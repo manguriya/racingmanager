@@ -1,0 +1,112 @@
+/* Phase 3 ① 부품 내구도 (me.parts[차량][부품] 0~100, 상수는 PRT) */
+const PRT={list:{eng:['엔진',9,.35],gbx:['기어박스',8,.25],chs:['섀시',6,.25],bat:['배터리',7,.2]},slow:60,slowK:.001,fail:25,failK:.12,push:1.35,
+ hz:.0007,repT:9,repTo:60,dmg:[6,14],lmp:.85,hnd:.94,
+ swapT:4,buyK:1.6,mkK:.9,mkN:2,mkMax:4,
+ cs:[.3,.035,.3,2.5]};/* 부품 값 배율 = 기본 + (차량 수준−50)×증가, 최저~최고. 차량이 좋아질수록 부품도 비싸짐 (econ-sim 재검증 2026-12-11) */
+const partScale=()=>{const c=PRT.cs,v=c[0]+((ME().car||50)-50)*c[1];return Math.max(c[2],Math.min(c[3],v))};
+/* 스태프 전문성: 50=배율 1.0, 100=0.8, 0=1.2 (파워유닛 엔지니어=엔진·배터리, 섀시 엔지니어=섀시·기어박스) */
+const PSPEC={eng:'pu',bat:'pu',gbx:'ch',chs:'ch'},specF=v=>1.2-.004*(v??50),partRate=(t,n)=>PRT.list[n][1]*specF(t.st[PSPEC[n]])*(n=='eng'||n=='bat'?engWear(t):1);
+/* 엔진 공급 계약 · 사용 횟수 제한 (me.sup, me.engN[드라이버] 이번 시즌 쓴 엔진 수, me.engPen[드라이버] 다음 경기 그리드 후퇴) */
+const ENGS={std:{n:'표준 공급',p:0,w:1,fee:0,d:'무난한 기본 계약'},wk:{n:'워크스 고성능',p:8,w:1.15,fee:40,d:'엔진 출력 +8(R&D 수준 환산, 개발 2회분) · 엔진·배터리 마모 ×1.15 · 경기당 40💰'},dur:{n:'내구 중시',p:-4,w:.8,fee:15,d:'엔진 출력 −4 · 엔진·배터리 마모 ×0.8 · 경기당 15💰'}};
+const ENGLIM={n:3,pen:5};
+/* 엔진 계약 기간 (2026-12-11): 1시즌 정가 · 2시즌 경기당 15% 할인. 기간 안에 다른 계약으로 바꾸면 해지금 = 경기당 비용 × 남은 경기 × 0.5
+   세이브: me.supT(계약 마지막 시즌) · me.supK(비용 배수) — cv7 그대로, 옛 세이브는 '이번 시즌까지' 로 봄 */
+const ENGC={k:{1:1,2:.85},brk:.5};
+const engSup=()=>{const m=ME();if(!ENGS[m.sup])return'std';if(m.sup!='std'&&m.supT==null)m.supT=G.season;return m.sup};
+const engFee=()=>{const m=ME(),k=engSup();return Math.round(ENGS[k].fee*(k=='std'?1:(m.supK||1)))};
+const engLeft=()=>{const m=ME();return engSup()=='std'?0:Math.max(0,(m.supT-G.season)*RACES+RACES-G.race)};
+const engBreak=()=>Math.round(engFee()*engLeft()*ENGC.brk);
+const engPow=t=>t.me?ENGS[ENGS[t.sup]?t.sup:'std'].p:0,engWear=t=>t.me?ENGS[ENGS[t.sup]?t.sup:'std'].w:1;
+const engN=()=>{const m=ME();m.engN||=[1,1];m.engPen||=[0,0];return m.engN};
+const engPenalty=di=>{engN();return ME().engPen[di]||0};
+function engUse(i){const m=ME();engN();m.engN[i]++;if(m.engN[i]>ENGLIM.n)m.engPen[i]+=ENGLIM.pen}
+function engSet(k,y){if(!ENGS[k]||dbgRacing())return;const m=ME(),cur=engSup();y=k=='std'?0:(ENGC.k[y]?+y:1);
+ if(k==cur&&k=='std')return;if(k==cur){m.supT=Math.max(m.supT,G.season+y-1);m.supK=ENGC.k[y];save();viewParts();return}/* 같은 계약은 연장(해지금 없음) */
+ const brk=cur!='std'&&engLeft()>0?engBreak():0;
+ if(brk){if(m.money<brk){alert('해지금 '+brk+'💰이 부족해요');return}if(!confirm(ENGS[cur].n+' 계약 해지금 '+brk+'💰을 내고 '+ENGS[k].n+(y?' ('+y+'시즌)':'')+'으로 바꿀까요?'))return;m.money-=brk}
+ m.sup=k;m.supX=null;if(k=='std'){delete m.supT;delete m.supK}else{m.supT=G.season+y-1;m.supK=ENGC.k[y]}save();viewParts()}
+const PNK={eng:'엔진',gbx:'기어박스',chs:'섀시',bat:'배터리'};
+const parts=i=>{const m=ME();m.parts||=[0,1].map(()=>({eng:100,gbx:100,chs:100,bat:100}));return m.parts[i]};
+const partMin=c=>Math.min(...Object.values(c.pv||parts(c.di)));
+const partPerf=c=>c.pl?(1-Math.max(0,PRT.slow-partMin(c))*PRT.slowK)*(c.fl&&c.fl.gbx?PRT.lmp:1)*(c.fl&&c.fl.chs?PRT.hnd:1):1;
+const partRisk=c=>c.pl?1+Math.max(0,PRT.fail-partMin(c))*PRT.failK:1;
+/* 공격 주행으로 달린 시간만큼 더 닳는다 */
+/* Phase 3 ② 레이스 중 실시간 내구도: 지금 값(c.pv) = 시작값(c.pS) − 마모(partK) + 보정(c.pA: 사고 파손 −, 피트 수리 +). 끝날 때 정산(partFinish)도 같은 식.
+   60 미만 성능 저하 → 25 미만 부품별 고장(c.fl): 엔진=블로우(리타이어) · 기어박스=속도 제한 · 섀시=핸들링 저하 · 배터리=오버테이크·충전 불가.
+   기어박스·섀시·배터리 고장은 피트에서 수리(+PRT.repT 초, 내구도 PRT.repTo 로 복구) */
+function partLive(c){const p=parts(c.di);c.pS||={...p};c.pA||={eng:0,gbx:0,chs:0,bat:0};c.pv||={};
+ const k=partK(c,Math.min(1,Math.max(0,c.d/TL/LAPS)));for(const n in PRT.list)c.pv[n]=Math.max(0,Math.min(100,c.pS[n]-partRate(c.team,n)*k+c.pA[n]))}
+const partMsg=(c,t)=>rEv('race:msg',c,{kind:'part'},'#'+c.num+' '+c.code+' '+t,6);
+function partFail(c,n){
+ if(n=='eng'){c.pA.eng-=100;c.dnf=true;c.v=0;R.dnf.push(c);rEv('race:dnf',c,{why:'engine',lap:c.lap},'#'+c.num+' '+c.code+' 엔진 블로우! 리타이어',6);return}
+ c.fl||={};c.fl[n]=1;
+ if(n=='bat'){c.bat=0;partMsg(c,'배터리 고장 — 오버테이크·충전 불가. 피트 수리 필요')}
+ else if(n=='gbx')partMsg(c,'기어박스 고장 — 속도 제한. 피트 수리 필요');
+ else partMsg(c,'섀시 손상 — 핸들링 저하. 피트 수리 필요')}
+/* 사고 파손: 스핀·접촉이면 섀시 손상 */
+function partDmg(c,why,a,b){if(!c.pl||c.dnf||!c.pA)return;const d=Math.round(rnd(a??PRT.dmg[0],b??PRT.dmg[1])*specF(c.team.st.ch));c.pA.chs-=d;partMsg(c,why+'로 섀시 손상 −'+d+'%')}
+/* 스페어 재고(구단 공용): ME().spare 부품별 개수, ME().build 제작 대기열. 구매=즉시·비쌈, 제작=저렴·PRT.mkN 경기 */
+const spares=()=>{const m=ME();m.spare||={eng:0,gbx:0,chs:0,bat:0};m.build||=[];return m.spare};
+const spBuyCost=n=>Math.ceil(100*PRT.list[n][2]*PRT.buyK*partScale()),spMkCost=n=>Math.ceil(100*PRT.list[n][2]*PRT.mkK*partScale());
+function spBuy(n){const m=ME(),c=spBuyCost(n);spares();if(m.money<c)return;m.money-=c;m.spare[n]++;save();viewParts()}
+function spMake(n){const m=ME(),c=spMkCost(n);spares();if(m.money<c||m.build.length>=PRT.mkMax)return;m.money-=c;m.build.push({n,left:PRT.mkN});save();viewParts()}
+function spTick(){const m=ME();spares();m.build.forEach(b=>b.left--);m.build.filter(b=>b.left<=0).forEach(b=>m.spare[b.n]++);m.build=m.build.filter(b=>b.left>0)}
+/* 피트에서 스페어 교체: 고장 났거나 60 미만인 부품에 스페어가 있으면 갈아 끼움(+PRT.swapT 초/개) */
+const partSwaps=c=>{const sp=spares();return c.pv?Object.keys(PRT.list).filter(n=>sp[n]>0&&((c.fl&&c.fl[n])||c.pv[n]<PRT.slow)):[]};
+const partPitExtra=c=>partPitRaw(c)*specF(c.team.st.mech),partPitRaw=c=>{if(!c.pl)return 0;const sw=partSwaps(c),fl=c.fl?Object.keys(c.fl).filter(n=>!sw.includes(n)).length:0;return(fl?PRT.repT:0)+sw.length*PRT.swapT};
+function partRepair(c){if(!c.pl||!c.pv)return;const sp=spares(),out=[];
+ for(const n of partSwaps(c)){sp[n]--;if(n=='eng')engUse(c.di);c.pA[n]+=100-c.pv[n];c.pv[n]=100;if(c.fl)delete c.fl[n];out.push('스페어 '+PNK[n])}
+ const ns=c.fl?Object.keys(c.fl):[];for(const n of ns){c.pA[n]+=Math.max(0,PRT.repTo-c.pv[n]);out.push('수리 '+PNK[n])}
+ c.fl=null;if(out.length)partMsg(c,'피트 작업 완료 ('+out.join(' · ')+')')}
+function partStep(dt){for(const c of R.pl)if(!c.fin&&!c.dnf){c.tAll=(c.tAll||0)+dt;if(c.mode=='push')c.tPush=(c.tPush||0)+dt;
+ if(c.d>0&&!R.done){partLive(c);const m=partMin(c),w=c.pw2||0;
+  if(m<PRT.fail&&w<2){c.pw2=2;partMsg(c,'부품 내구도 위험 — 고장 확률 급증. 피트 점검 권장')}else if(m<PRT.slow&&w<1){c.pw2=1;partMsg(c,'부품 마모 — 성능 저하 구간')}
+  if(c.ps==0)for(const n in PRT.list){const v=c.pv[n];if(v<PRT.fail&&!(c.fl&&c.fl[n])&&Math.random()<dt*PRT.hz*(1+(PRT.fail-v)*PRT.failK)*(1.3-c.team.st.mech*.006)*specF(c.team.st[PSPEC[n]])){partFail(c,n);if(c.dnf)break}}}}}
+/* 마모 배율 k: 달린 비율(done 0~1) × 공격 주행 비중 × 고온 × 메카닉. 결과 정산(partFinish)과 레이스 중 예측(predict.js partForecast)이 같은 식을 쓴다.
+   tt = 노면 온도(기본: 지금 R.tt). 부품별 마모량 = PRT.list[부품][1] × k */
+const partK=(c,done,tt)=>done*(1+(PRT.push-1)*(c.tPush||0)/(c.tAll||1))*(1+Math.max(0,(tt||R.tt||34)-34)*.01)*(1.3-c.team.st.mech*.006);
+function partFinish(){const w=G.wk;if(!R||!w||w.partDone)return;w.partDone=true;
+ for(const c of R.pl){const p=parts(c.di),done=Math.min(1,Math.max(0,c.d/TL/LAPS)),
+  k=partK(c,done),A=c.pA||{};
+  for(const n in p)p[n]=Math.max(0,Math.min(100,p[n]-partRate(c.team,n)*k+(A[n]||0)));
+  if(c.dnf)p.chs=Math.max(0,p.chs-10)}
+ spTick();for(const c of R.pl)if(c.gp)ME().engPen[c.di]=Math.max(0,(ME().engPen[c.di]||0)-c.gp);save()}
+EV.on('race:finish',partFinish,0,'부품 내구도');
+const partCost=(i,n)=>Math.ceil((100-parts(i)[n])*PRT.list[n][2]*engCost()*partScale());
+function partNew(i,n){parts(i)[n]=100;if(n=='eng')engUse(i)}
+function partFix(i,n){const m=ME(),sp=spares(),c=partCost(i,n);if(!c)return;
+ if(sp[n]>0)sp[n]--;else{if(m.money<c)return;m.money-=c}
+
+ partNew(i,n);save();if(typeof NS!='undefined'&&NS.tab=='car'&&NS.sub=='parts')viewParts();else fpView()}
+function partFixAll(i){const m=ME(),sp=spares();for(const n in PRT.list){const c=partCost(i,n);if(!c)continue;if(sp[n]>0){sp[n]--;partNew(i,n)}else if(m.money>=c){m.money-=c;partNew(i,n)}}save();viewParts()}
+function partsCard(){return`<div class="parts"><b>부품 내구도</b> <span class="mut">${PRT.slow} 미만 성능 저하 · ${PRT.fail} 미만 고장 급증</span>${ME().drivers.map((d,i)=>`<div class="cp"><span>${d.name}</span>${Object.entries(PRT.list).map(([n,[kr]])=>{const v=Math.floor(parts(i)[n]),cost=partCost(i,n);
+ return`<button ${!cost||(ME().money<cost&&!spares()[n])?'disabled':''} onclick="partFix(${i},'${n}')" style="border-bottom:3px solid ${v<PRT.fail?'#e5604d':v<PRT.slow?'#f5d142':'#4cc38a'}">${kr} ${v}%${cost?(spares()[n]?' · 스페어 교체':' · 교체 '+cost):''}</button>`}).join('')}</div>`).join('')}</div>`}
+
+/* 차량 > 부품 탭: 드라이버별 4개 부품의 내구도·상태·교체 비용 */
+const PEFF={eng:'엔진 블로우 → 즉시 리타이어',gbx:'기어박스 고장 → 속도 제한 (피트 수리)',chs:'섀시 손상 → 핸들링 저하 (피트 수리)',bat:'배터리 고장 → 오버테이크·충전 불가 (피트 수리)'};
+const PDESC={eng:'내연기관 + 전기모터',gbx:'변속기',chs:'차체·서스펜션 (스핀·접촉으로 손상)',bat:'에너지 저장·오버테이크 출력'};
+function viewParts(){ensure();const m=ME(),sp=spares(),st=v=>v<PRT.fail?['위험','#e5604d']:v<PRT.slow?['성능 저하','#f5d142']:['정상','#4cc38a'],mk=1.3-m.st.mech*.006;
+ $('#app').innerHTML=`<div class="top"><h1>차량</h1><div>💰 <b>${Math.round(m.money)}</b> · 종합 ${m.car}</div></div>
+ <div class="card"><h3>부품 내구도 <span class="mut" style="font-weight:400">${PRT.slow} 미만 성능 저하 · ${PRT.fail} 미만 고장 확률 급증 · 레이스가 끝나면 마모량만큼 줄어듭니다</span></h3>
+ <p class="mut" style="font-size:12px">예상 마모는 보통 주행·보통 노면 온도로 한 경기를 끝까지 달렸을 때의 값이에요(공격 주행·고온이면 더 닳고, 메카닉 ${m.st.mech}이 높을수록 덜 닳아요). 교체하면 100%로 돌아와요.</p></div>
+ ${engCardHTML()}
+ <div class="grid2">${m.drivers.map((d,i)=>{const p=parts(i),tot=Object.keys(PRT.list).reduce((a,n)=>a+(sp[n]>0?0:partCost(i,n)),0),any=Object.keys(PRT.list).some(n=>partCost(i,n)>0);
+  return`<div class="card"><h2>${E(d.name)}</h2>${Object.entries(PRT.list).map(([n,[kr,w,cc]])=>{const v=Math.floor(p[n]),[sn,sc]=st(v),cost=partCost(i,n),est=Math.round(partRate(m,n)*mk),after=Math.max(0,v-est);
+   return`<div class="pr"><b>${kr}</b><span class="bar" style="width:140px"><i style="width:${v}%;background:${sc}"></i></span><span style="color:${sc}">${v}% · ${sn}</span><button ${!cost||(m.money<cost&&!sp[n])?'disabled':''} onclick="partFix(${i},'${n}')">${cost?(sp[n]?'스페어 교체':'교체 '+cost+'💰'):'새 부품'}</button></div>
+   <div class="mut" style="margin:-4px 0 8px 104px;font-size:12px">${PDESC[n]} · 한 경기 예상 −${est}% → <span style="color:${st(after)[1]}">${after}%</span><br>${PEFF[n]}</div>`}).join('')}
+  <p><button ${!any?'disabled':''} onclick="partFixAll(${i})">모두 교체${tot?' · '+tot+'💰':''}</button> <span class="mut" style="font-size:12px">돈이 모자라면 살 수 있는 부품부터 교체해요 · 부품 값 ×${partScale().toFixed(2)} (차량 수준 ${m.car}, 차량이 좋아질수록 비싸짐)</span></p></div>`}).join('')}</div>`;
+
+ $('#app').insertAdjacentHTML('beforeend',`<div class="card"><h3>스페어 부품 <span class="mut" style="font-weight:400">구단 공용 재고 · 피트인할 때 60 미만이거나 고장 난 부품을 자동으로 갈아 끼워요 (개당 +${PRT.swapT}초, 고장 수리는 +${PRT.repT}초)</span></h3>
+ ${Object.entries(PRT.list).map(([n,[kr]])=>{const q=m.build.filter(b=>b.n==n);return`<div class="pr"><b>${kr}</b><span style="width:70px"><b>${sp[n]}</b>개</span><button ${m.money<spBuyCost(n)?'disabled':''} onclick="spBuy('${n}')">구매 ${spBuyCost(n)}💰 · 즉시</button><button ${m.money<spMkCost(n)||m.build.length>=PRT.mkMax?'disabled':''} onclick="spMake('${n}')">제작 ${spMkCost(n)}💰 · ${PRT.mkN}경기</button><span class="mut" style="font-size:12px">${q.length?'제작 중: '+q.map(b=>b.left+'경기 남음').join(', '):''}</span></div>`}).join('')}
+ <p class="mut" style="font-size:12px">제작 대기열 ${m.build.length}/${PRT.mkMax} · 엔진 스페어는 피트에서 갈 수 있지만 이미 터진 엔진(리타이어)은 살릴 수 없어요. 스페어는 주말 정비(교체 버튼)에도 먼저 쓰여요.</p></div>`);
+ injectNav('car','parts')}
+
+function engCardHTML(){const m=ME(),en=engN(),cur=engSup(),left=engLeft();
+ const btn=(k,y)=>{const e=ENGS[k],on=k==cur&&(k=='std'||(m.supK||1)==ENGC.k[y]);return`<button style="${on?'outline:2px solid var(--ac);background:#2b3552':''}" onclick="engSet('${k}',${y})"><b>${e.n}</b>${y?' · '+y+'시즌':''}${on?' ✓':''}<br><span class="mut" style="font-size:12px">${e.d}${y==2?' · 경기당 '+Math.round(e.fee*ENGC.k[2])+'💰(−15%)':''}</span></button>`};
+ return`<div class="card"><h3>엔진 공급 계약 · 사용 횟수 <span class="mut" style="font-weight:400">시즌당 드라이버별 ${ENGLIM.n}기까지 · 초과 1기마다 다음 경기 그리드 −${ENGLIM.pen}</span></h3>
+ <p>${cur=='std'?'현재: <b>표준 공급</b> (기간 없음, 무료)':`현재: <b>${ENGS[cur].n}</b> · 시즌 ${m.supT}까지 (남은 ${left}경기) · 경기당 ${engFee()}💰 · 지금 바꾸면 해지금 <b>${engBreak()}💰</b>`}${m.supX?` <span style="color:#f5d142">· 지난 계약(${E(m.supX)})이 끝나 표준으로 돌아왔어요</span>`:''}</p>
+ <div class="row">${btn('std',0)}${Object.keys(ENGS).filter(k=>k!='std').map(k=>btn(k,1)+btn(k,2)).join('')}</div>
+ <p>${m.drivers.map((d,i)=>`${E(d.name)}: 이번 시즌 엔진 <b style="color:${en[i]>ENGLIM.n?'#e5604d':en[i]==ENGLIM.n?'#f5d142':'inherit'}">${en[i]}/${ENGLIM.n}</b>${(m.engPen[i]||0)?` · <span style="color:#e5604d">다음 경기 그리드 −${m.engPen[i]}</span>`:''}`).join(' &nbsp;·&nbsp; ')}</p>
+ <p class="mut" style="font-size:12px">엔진을 새것으로 바꿀 때(교체·스페어)마다 1기씩 늘어요. 계약은 레이스 중에는 바꿀 수 없고, 기간 중 다른 계약으로 바꾸면 남은 경기 비용의 ${ENGC.brk*100}%를 해지금으로 내요. 기간이 끝나면 표준 공급으로 돌아가요.</p></div>`}
+/* 새 시즌: 엔진 사용 횟수·후퇴 초기화 */
+{const _ns=nextSeason;nextSeason=function(){_ns.apply(this,arguments);try{const m=ME();m.engN=[1,1];m.engPen=[0,0];if(m.sup&&m.sup!='std'&&m.supT!=null&&G.season>m.supT){m.supX=ENGS[m.sup]?ENGS[m.sup].n:m.sup;m.sup='std';delete m.supT;delete m.supK}}catch(e){}}}

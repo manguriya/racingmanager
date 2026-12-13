@@ -1,0 +1,62 @@
+/* Phase 4 ① 차량 세팅 6종(5분류) · 트랙별 숨은 이상값 · 드라이버 피드백 (G.wk.su · ideal · fb · suLog, 상수는 CSC)
+   - 세팅: 앞 윙 · 뒤 윙 · 차고 · 기어비 · 브레이크 밸런스 · 타이어 압력, 각각 -5~+5
+   - 이상값은 주말마다 정해지는 숨은 값(트랙 형상·시가지·노면·실제 날씨 + 주말 변동). 화면에는 나오지 않고 피드백으로만 방향을 알 수 있다
+   - 효과: 연습주행 '세팅 개선' 진행도(w.set)에 완성도 보정을 더한 값 csEff 가 예선 기록·경기 중 그립(sup)에 쓰인다
+   - 세이브 변경 없음(cv7): 위 필드는 처음 쓸 때 만들어지고, 없으면 예전과 똑같이 w.set 만 쓴다 */
+const CSC={lim:5,k:20,mid:40,spread:1.5,gain:.5,lo:-25,hi:125,noise:2.3,thr:1.5,log:12};
+const CS=[['fw','앞 윙','낮음','높음',.9],['rw','뒤 윙','낮음','높음',1.1],['rh','차고','낮음','높음',.9],['gr','기어비','짧음','긺',.8],['bb','브레이크 밸런스','리어','프런트',.8],['tp','타이어 압력','낮음','높음',.7]];
+/* 증상 문장: [이상값보다 높을 때, 낮을 때] */
+const CST={fw:['앞 다운포스가 과해 코너 진입에서 리어가 가볍습니다(오버스티어)','앞 그립이 모자라 코너 진입에서 앞이 밀립니다(언더스티어)'],
+ rw:['직선 끝에서 속도가 안 붙습니다(뒤 윙 항력 과다)','코너 출구에서 리어가 불안정합니다(뒤 다운포스 부족)'],
+ rh:['차가 떠서 노면 접지가 모자랍니다','바닥이 노면을 긁고 차가 튑니다'],
+ gr:['코너 출구 가속이 둔합니다','직선 끝에서 회전 한계에 걸립니다'],
+ bb:['제동 때 앞바퀴가 잠깁니다','제동 때 리어가 흔들립니다'],
+ tp:['타이어가 미끄럽고 중앙만 닳는 느낌입니다','타이어가 과열되고 반응이 무딥니다']};
+const csHash=s=>{let h=7;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))%2147483629;return h+1};
+const csZero=()=>({fw:0,rw:0,rh:0,gr:0,bb:0,tp:0});
+function csIdealCalc(t,rain){const tw=trackWear(t),R=seeded(csHash(t.id)),b=m=>(R()-.5)*m,hi=(tw.hi-.083)*10,km=(t.km||5)-5,st=t.st||t.street?1:0,ab=(tw.ab||1)-1,j=()=>(Math.random()-.5)*1.2,o={};
+ o.fw=b(3)+hi*.8+st*.6+rain*2.5+j();
+ o.rw=b(3)+hi*.8+st*.6+rain*3-km*.4+j();
+ o.rh=b(2.4)+st+rain*1.5+ab*2+j();
+ o.gr=b(3)-hi*1.2+km*.5+j();
+ o.bb=b(3)+hi*.5+j();
+ o.tp=b(2.4)-rain*2+ab*1.5+j();
+ for(const k in o)o[k]=Math.max(-4,Math.min(4,Math.round(o[k]*CSC.spread)));return o}
+function csEnsure(){const w=G&&G.wk;if(!w||w.su&&w.ideal)return;
+ const act=(G.wx&&G.wx.act&&G.wx.act.length?G.wx.act:G.plan)||[0],rain=Math.min(1,act.reduce((s,v)=>s+(v||0),0)/Math.max(1,act.length)/.9);
+ w.su||=[csZero(),csZero()];w.ideal=csIdealCalc(TK(),rain);w.fb||=[null,null];w.suLog||=[];save()}
+/* 완성도 0~100 (숨김). 이상값과의 차이 제곱 합이 작을수록 높다 */
+const csAcc=(su,id)=>100*Math.exp(-CS.reduce((s,[k,,,,wt])=>s+wt*Math.pow(su[k]-id[k],2),0)/CSC.k);
+/* 예선·경기에 쓰이는 세팅 값: 연습 진행도 + 완성도 보정. 세팅 정보가 없는 옛 주말은 예전 값 그대로 */
+function csEff(di){const w=G&&G.wk;if(!w)return 0;const s=w.set[di]||0;if(!w.su||!w.ideal)return s;
+ return Math.max(CSC.lo,Math.min(CSC.hi,s+(csAcc(w.su[di],w.ideal)-CSC.mid)*CSC.gain))}
+/* 드라이버 피드백: 실제 오차 + 잡음. 엔지니어·분석가·트랙 숙련도가 높고 '세팅 개선' 프로그램이면 더 정확 */
+function csFeedback(di,prog){const w=G.wk,t=ME(),su=w.su[di],id=w.ideal,lv=(stLv(t,'re'+di)+stLv(t,'ana'))/2,q=Math.max(0,Math.min(1,(lv-20)/80)),
+ nz=CSC.noise*(1.25-q*.7)*(prog=='set'?.55:1)*(1-proOf(t.drivers[di].name)/100*.3),g=()=>(rnd(-1,1)+rnd(-1,1)+rnd(-1,1))/1.7;
+ const p=CS.map(([k])=>({k,e:su[k]-id[k]+g()*nz})).filter(x=>Math.abs(x.e)>=CSC.thr).sort((a,b)=>Math.abs(b.e)-Math.abs(a.e)).slice(0,prog=='set'?3:2);
+ const hint=stLv(t,'re'+di)>=60;
+ return p.map(x=>({k:x.k,up:x.e>0,w:Math.abs(x.e)>=3.5?'심하게':Math.abs(x.e)>=2.5?'꽤':'약간',h:hint}))}
+/* 프랙티스 1회가 끝날 때(fpRun) 내 드라이버의 피드백과 기록을 남긴다 */
+function csFpDone(res){csEnsure();const w=G.wk;ME().drivers.forEach((d,di)=>{const prog=w.fpp[di],x=res.find(r=>r.ti==0&&r.di==di),items=csFeedback(di,prog);
+ w.fb[di]={n:w.fp+1,prog,items};w.suLog.push({n:w.fp+1,di,su:{...w.su[di]},t:x?x.t:0,prog,bad:items.length});if(w.suLog.length>CSC.log)w.suLog.shift()})}
+/* --- 화면 --- */
+const csFmt=v=>(v>0?'+':'')+v;
+function csFbHTML(di){const f=G.wk.fb[di];if(!f)return'<p class="mut" style="font-size:12px;margin:4px 0">프랙티스를 진행하면 드라이버 피드백이 나옵니다.</p>';
+ if(!f.items.length)return`<p style="margin:4px 0;font-size:12px"><b style="color:#4cc38a">FP${f.n} 피드백</b> — 밸런스가 좋습니다. 큰 문제가 느껴지지 않습니다.${f.prog=='set'?'':' <span class="mut">(세팅 개선 프로그램이면 더 정확합니다)</span>'}</p>`;
+ return`<div style="margin:4px 0;font-size:12px"><b style="color:#f5b942">FP${f.n} 피드백</b>${f.prog=='set'?'':' <span class="mut">(세팅 개선 프로그램이 아니면 큰 문제만 잡힙니다)</span>'}${f.items.map(x=>{const [nm]=CS.find(c=>c[0]==x.k).slice(1);return`<div>· ${x.w} — ${CST[x.k][x.up?0:1]}${x.h?` <span class="mut">→ 엔지니어: ${nm} ${x.up?'↓':'↑'}</span>`:''}</div>`}).join('')}</div>`}
+function csLogHTML(di){const L=G.wk.suLog.filter(x=>x.di==di).slice(-4);if(!L.length)return'';const b=Math.min(...L.map(x=>x.t));
+ return`<table style="font-size:11px;margin-top:4px"><tr><th>FP<th>세팅 (${CS.map(c=>c[1].replace('브레이크 밸런스','브레이크').replace('타이어 압력','압력')).join(' ')})<th>기록</tr>${L.map(x=>`<tr><td>${x.n}<td>${CS.map(([k])=>csFmt(x.su[k])).join(' ')}<td>${FQ(x.t)}${x.t==b?'':' <span class="mut">+'+(x.t-b).toFixed(2)+'</span>'}</tr>`).join('')}</table><p class="mut" style="font-size:11px;margin:2px 0 0">기록에는 타이어·주행 프로그램과 잡음이 섞여 있어 피드백과 함께 판단하세요.</p>`}
+function csDrv(di){const w=G.wk,d=ME().drivers[di];
+ return`<div style="flex:1;min-width:300px"><p style="margin:2px 0 6px"><b>#${di+1} ${d.name}</b></p>${CS.map(([k,nm,lo,hi])=>`<div class="csr"><span class="csn">${nm}</span><span class="mut csl">${lo}</span><span class="csb">${Array.from({length:CSC.lim*2+1},(_,i)=>{const v=i-CSC.lim;return`<i class="${w.su[di][k]==v?'on':''}${v==0?' z':''}" title="${csFmt(v)}" onclick="csSet(${di},'${k}',${v})"></i>`}).join('')}</span><span class="mut csl">${hi}</span><b class="csv">${csFmt(w.su[di][k])}</b></div>`).join('')}
+ <div class="cp" style="margin-top:6px"><button onclick="csCopy(${di},${1-di})">${1-di+1}번 차에 복사</button><button onclick="csReset(${di})">초기화</button></div>${csFbHTML(di)}${csLogHTML(di)}</div>`}
+function csCard(){csEnsure();const w=G.wk;if(!w||!w.su)return'';
+ return`<div class="card" id="cs-card" style="margin-top:10px"><h3>차량 세팅</h3><p class="mut" style="font-size:12px;margin:0 0 6px">이상값은 서킷·날씨마다 숨겨져 있습니다. 세팅을 바꾼 채 프랙티스를 돌리고, 드라이버 피드백이 알려 주는 방향으로 맞춰 가세요. 예선·경기에는 마지막으로 둔 세팅이 쓰입니다.</p><div class="row">${[0,1].map(csDrv).join('')}</div></div>`}
+function csRedraw(){const e=document.getElementById('cs-card');if(e)e.outerHTML=csCard()}
+function csSet(di,k,v){csEnsure();G.wk.su[di][k]=Math.max(-CSC.lim,Math.min(CSC.lim,v));save();csRedraw()}
+function csCopy(a,b){csEnsure();G.wk.su[b]={...G.wk.su[a]};save();csRedraw()}
+function csReset(di){csEnsure();G.wk.su[di]=csZero();save();csRedraw()}
+function csMount(){if(!G||!G.wk)return;const c=csCard(),r=document.querySelector('#app .row');if(r&&c)r.insertAdjacentHTML('afterend',c)}
+/* 새 주말·프랙티스/예선 화면에 연결 (기존 함수를 감싼다) */
+{const nw=newWk;newWk=function(){const r=nw.apply(this,arguments);csEnsure();return r}}
+{const f=fpView;fpView=function(){const r=f.apply(this,arguments);csMount();return r}}
+{const q=qView;qView=function(){const r=q.apply(this,arguments);csMount();return r}}
