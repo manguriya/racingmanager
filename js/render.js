@@ -2,7 +2,7 @@
 const head=s=>{const p=pos(s-8),q=pos(s+8);return Math.atan2(q[1]-p[1],q[0]-p[0])};
 const pt=(s,off)=>{const p=pos(s),a=head(s);return[p[0]-Math.sin(a)*off,p[1]+Math.cos(a)*off,a]};
 /* 팀별 피트 박스(바닥·갠트리·타이어 랙·차고 건물). 좌표: x = 진행 방향, y = 트랙 중심에서의 거리(차는 y=92) */
-function pitBay(x,t,s,sd=1){const p=pt(s,0);if(sd<0)p[2]+=Math.PI;const W=PS-4,h=W/2,c=t.color,R_=(a,b,w,hh,col)=>{x.fillStyle=col;x.fillRect(a,b,w,hh)},
+function pitBay(x,t,s,sd=1,sc){const p=pt(s,0);if(sd<0)p[2]+=Math.PI;const W=PS-4,h=W/2,c=t.color,R_=(a,b,w,hh,col)=>{x.fillStyle=col;x.fillRect(a,b,w,hh)},
  D=(a,b,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,7);x.fill()},
  txt=(t,y,fs,col)=>{x.save();x.translate(0,y);if(Math.cos(p[2])<0)x.rotate(Math.PI);x.fillStyle=col;x.font='900 '+fs+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,0,0,W-8);x.restore()},
  nm=t.name.split(' ')[0];
@@ -13,15 +13,24 @@ function pitBay(x,t,s,sd=1){const p=pt(s,0);if(sd<0)p[2]+=Math.PI;const W=PS-4,h
  x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=.9;x.beginPath();x.moveTo(14,85);x.lineTo(14,99);x.moveTo(9,85);x.lineTo(19,85);x.moveTo(9,99);x.lineTo(19,99);x.stroke();
  /* 레인과 작업 구역 사이의 팀 띠 */
  R_(-h,77.5,W,5,c);R_(-h,82.5,W,.8,'#fff');txt(nm,80.2,4.8,'#fff');
- /* 오버헤드 갠트리(호스 거치대)와 신호등 */
- for(const a of[-h+4,h-4]){R_(a-.8,85,1.6,24,'#2b2f38');R_(a-.3,85,.6,24,c);D(a,85,2.2,'#15171c');D(a,85,1.1,'#ff4438')}
- /* 타이어 랙 */
- for(const a of[-h+7,h-19])for(let k=0;k<3;k++){R_(a+k*4,103,3.6,5.5,'#e8892f');D(a+k*4+1.8,105.7,1.3,'#1a1a1a')}
- /* 차고 건물: 팀 색 처마 · 유리 지붕 · 팀 이름 띠 · 뒤쪽 통로 */
- R_(-h-2,109,PS,36,'#c9ccd1');R_(-h,109,W,3,c);R_(-h+1,112,W-2,21,'#2d3544');
- for(let k=0;k<4;k++)for(let j=0;j<2;j++)R_(-h+3+k*(W-6)/4,114+j*9.5,(W-6)/4-1.4,8,(k+j)%2?'#53607a':'#46526a');
- R_(-h+1,133,W-2,9,c);txt(nm,137.7,7.5,'#fff');R_(-h-2,109,1.6,36,'#eee8da');
- x.restore()}
+ x.restore();
+ /* 아래는 높이가 있는 것: 갠트리 · 타이어 랙 · 차고 건물 */
+ const F=s3Frame(p[0],p[1],p[2]);
+ for(const a of[-h+4,h-4]){const u=F(a,85),v=F(a,108);sc.add((u[1]+v[1])/2,x=>{x.lineCap='round';const up=14*S3.tilt;
+   for(const q of[u,v]){x.strokeStyle='#2b2f38';x.lineWidth=1.6;x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(q[0],q[1]-up);x.stroke()}
+   x.strokeStyle='#3a404c';x.lineWidth=2;x.beginPath();x.moveTo(u[0],u[1]-up);x.lineTo(v[0],v[1]-up);x.stroke();x.strokeStyle=c;x.lineWidth=.8;x.stroke();
+   x.fillStyle='#15171c';x.beginPath();x.arc(u[0],u[1]-up,2.4,0,7);x.fill();x.fillStyle='#ff4438';x.beginPath();x.arc(u[0],u[1]-up,1.2,0,7);x.fill()})}
+ for(const a of[-h+7,h-19])for(let k=0;k<3;k++){const q=F(a+k*4+1.8,105.5);sc.add(q[1],x=>{for(let j=0;j<3;j++){x.fillStyle=j%2?'#e8892f':'#1d1d20';x.beginPath();x.ellipse(q[0],q[1]-j*2,2,1.8,0,0,7);x.fill()}x.fillStyle='#55585f';x.beginPath();x.arc(q[0],q[1]-4,.7,0,7);x.fill()})}
+ const H=15,B=s3Quad(F,-h,109,h,145);sc.shadow(B,H);
+ sc.add((B[0][1]+B[2][1])/2,x=>{
+  s3Prism(x,B,0,H,'#d6d9de',null,(i,at)=>{const quad=(u0,v0,u1,v1,col)=>s3Poly(x,[at(u0,v0),at(u1,v0),at(u1,v1),at(u0,v1)],col);
+   if(i===0){/* 트랙 쪽: 열린 차고 문 */quad(.06,0,.94,.7,'#171b24');quad(.1,.5,.9,.62,'#2c3546');quad(.16,0,.34,.24,c);quad(.66,0,.84,.24,c);quad(0,.76,1,1,c)}
+   else if(i===2){/* 뒤쪽: 창문 */for(let k=0;k<4;k++)quad(.08+k*.23,.35,.25+k*.23,.68,'#53607a');quad(0,.82,1,1,c)}
+   else quad(0,.82,1,1,c)});
+  x.translate(p[0],p[1]-H);x.rotate(p[2]);
+  R_(-h,109,W,36,'#c9ccd1');R_(-h,109,W,3,c);R_(-h+1,112,W-2,21,'#2d3544');
+  for(let k=0;k<4;k++)for(let j=0;j<2;j++)R_(-h+3+k*(W-6)/4,114+j*9.5,(W-6)/4-1.4,8,(k+j)%2?'#53607a':'#46526a');
+  R_(-h+1,133,W-2,9,c);txt(nm,137.7,7.5,'#fff');R_(-h,109,1.4,36,'#eee8da');x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=.8;x.strokeRect(-h+.4,109.4,W-.8,35.2)})}
 /* ---------- 레코드라인 러버 (노면의 어두운 주행선) ----------
    여러 폭의 옅은 선을 겹쳐 가운데가 진하고 가장자리가 번지는 그라데이션을 만들고,
    제동 구간·코너는 단계별로 덧칠해 서서히 진해지게 한다. k 는 전체 세기, [a,b] 를 생략하면 한 바퀴 전체.
@@ -58,115 +67,189 @@ function marbleList(){const rn=seeded(5531),out=[];for(let s=0;s<TL;s+=2/GS){con
  const z=Math.max(0,Math.min(1,(q-.05)/.55)),dens=z*z*(3-2*z);if(dens<.02)continue;
  for(let n=0;n<3;n++){if(rn()>dens)continue;const dist=19+rn()*rn()*26,off=RL(s,.9)+(c>0?-1:1)*dist;if(Math.abs(off)>32)continue;
   /* 주행선에서 멀수록, 밀도가 낮을수록 더 옅고 작게 */
-  const fall=Math.max(0,1-(dist-19)/34),al=(.25+rn()*.5)*(.35+.65*dens)*(.4+.6*fall),p=pt(s+rn()*3,off);out.push([p[0],p[1],(.6+rn()*1.3)*(.7+.3*dens),(.5+rn()*1)*(.7+.3*dens),al])}}
+  const fall=Math.max(0,1-(dist-19)/34),al=Math.min(.95,(.45+rn()*.5)*(.4+.6*dens)*(.5+.5*fall)*1.15),p=pt(s+rn()*3,off);out.push([p[0],p[1],(.9+rn()*1.6)*(.75+.25*dens),(.8+rn()*1.2)*(.75+.25*dens),al])}}
  for(let i=out.length-1;i>0;i--){const j=Math.floor(rn()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
 /* 피트 월 부스: 트랙과 피트 레인 사이 담장 위, 각 팀 차고 앞. 지붕(팀 색)·모니터·앉은 사람(감독·엔지니어) */
-function pitWallStand(x,t,s,sd=1){const p=pt(s,46.5*sd);if(sd<0)p[2]+=Math.PI;const w=PS/GS-6;x.save();x.translate(p[0],p[1]);x.rotate(p[2]);
- const R_=(a,b,ww,h,col)=>{x.fillStyle=col;x.fillRect(a,b,ww,h)};
- R_(-w/2+1,-5,w,13,'rgba(0,0,0,.3)');R_(-w/2,-7,w,13,t.me?'#f4f6fa':'#2a3140');R_(-w/2,-7,w,3,t.color);
- for(let i=0;i<3;i++){const a=-w/2+2.5+i*(w-5)/3;R_(a,-3,(w-5)/3-1.5,3,'#10151f');R_(a+.7,-2.4,(w-5)/3-2.9,1.6,'#6fd3ff');
-  x.fillStyle=t.color;x.beginPath();x.arc(a+(w-5)/6-.7,3,2.1,0,7);x.fill()}
- x.restore()}
+function pitWallStand(x,t,s,sd=1,sc){const p=pt(s,46.5*sd);if(sd<0)p[2]+=Math.PI;const w=PS/GS-6,F=s3Frame(p[0],p[1],p[2]),B=s3Quad(F,-w/2,-6,w/2,6);
+ sc.shadow(B,7);
+ sc.add(p[1],x=>{
+  s3Prism(x,B,0,4,t.me?'#e6e9f0':'#39414f',t.me?'#f4f6fa':'#2a3140');
+  for(let i=0;i<3;i++){const u=-w/2+2.5+i*(w-5)/3,m=(w-5)/3-1.5;
+   s3Prism(x,s3Quad(F,u,-3,u+m,-1),4,8,'#20293a','#6fd3ff');
+   const q=F(u+m/2,2.5);x.fillStyle=t.color;x.fillRect(q[0]-1.8,q[1]-8*S3.tilt-2,3.6,4);x.fillStyle='#e0a878';x.beginPath();x.arc(q[0],q[1]-9.2*S3.tilt-2,1.7,0,7);x.fill()}
+  for(const u of[-w/2+.8,w/2-.8]){const q=F(u,-5);x.strokeStyle='#8a93a5';x.lineWidth=.9;x.beginPath();x.moveTo(q[0],q[1]-4*S3.tilt);x.lineTo(q[0],q[1]-14*S3.tilt);x.stroke()}
+  /* 지붕은 뒤쪽 절반만 덮어 사람·모니터가 보이게 */
+  s3Prism(x,s3Quad(F,-w/2,-7,w/2,-2),14,16,t.color,t.color)})}
 /* 관중: 피트 크루(meta.js man)와 비슷한 크기의 사람. 어깨(타원)+머리+머리카락, 트랙을 바라보는 방향. 위치별 고정 해시라 다시 구워도 같은 모습 */
 const CROWD_SHIRT=['#e5604d','#f5d142','#4a90d9','#f2f2f2','#2f3640','#f28a1f','#35b36b','#9b59d0','#e873a5','#4cc9d9'],CROWD_SKIN=['#f2c9a0','#e0a878','#c68a5c','#8d5a3a','#5e3b25','#f6d5b8'],CROWD_HAIR=['#1e1a17','#3b2a1c','#6b4423','#c9a54a','#8a8a8a','#b5412b','#101010'];
 function crowdH(v){let h=Math.floor(v*131.7)|0;h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489917);return(h^(h>>>16))>>>0}
-function crowdMan(x,px,py,ang,h){const sz=.8+(h%7)*.02,sh=CROWD_SHIRT[(h>>>4)%CROWD_SHIRT.length],sk=CROWD_SKIN[(h>>>9)%CROWD_SKIN.length],hr=CROWD_HAIR[(h>>>12)%CROWD_HAIR.length];
- x.save();x.translate(px,py);x.rotate(ang);
- x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(.7,.9,2.7*sz,3.7*sz,0,0,7);x.fill();
- x.fillStyle=sh;x.beginPath();x.ellipse(0,0,2.7*sz,3.7*sz,0,0,7);x.fill();x.strokeStyle='rgba(0,0,0,.4)';x.lineWidth=.5;x.stroke();
- x.fillStyle=sk;x.beginPath();x.arc(0,0,2.1*sz,0,7);x.fill();
- x.fillStyle=hr;x.beginPath();x.arc(-.4*sz,0,1.75*sz,0,7);x.fill();
- x.restore()}
+const CROWD_PANTS=['#2b3140','#3d4a63','#4a4038','#1f232b'];
+const crowdO=(look,a,arm)=>{const h=crowdH(look*3.17+1);return{a,arm,shirt:CROWD_SHIRT[look%CROWD_SHIRT.length],skin:CROWD_SKIN[(h>>>9)%CROWD_SKIN.length],hair:CROWD_HAIR[(h>>>12)%CROWD_HAIR.length],pants:CROWD_PANTS[(h>>>5)%CROWD_PANTS.length]}};
+function crowdMan(x,p){x.save();x.translate(p.x,p.y);x.scale(p.sz,p.sz);figPaint(x,crowdO(p.look,p.dir*Math.PI/4,0));x.restore()}
 /* ---------- 관중 움직임 ----------
-   바닥(bake)에는 가만히 서 있는 관중이 구워지고, 같은 사람 목록을 CROWD 에 보관한다.
-   매 프레임 crowdDraw 가 차량 가까이의 사람만 골라(구간 버킷) 그 위에 다시 그린다: 차가 지나갈수록 몸을 키우며 흔들고 양손을 들고,
-   일부(7명 중 1명)는 팀 색 깃발을 흔든다. 차가 멀어지면 서서히 가라앉는다. 레이스가 끝나면 결승선 근처 관중이 모두 환호. 세이브 변경 없음. */
-const CW={bw:30/GS,reach:130,up:14,down:2.6};
-let CROWD={list:[],bk:[],nB:1,act:[],fr:0,t:0};
-const crowdNew=()=>({list:[],bk:[],nB:1,act:[],fr:0,t:0});
-function crowdAdd(p,h,s){CROWD.list.push({x:p[0],y:p[1],a:p[2],h,s:((s%TL)+TL)%TL,e:0,w:0,f:0,on:false})}
-function crowdIndex(){const C=CROWD;C.nB=Math.max(1,Math.ceil(TL/CW.bw));C.bk=Array.from({length:C.nB},()=>[]);for(const p of C.list)C.bk[Math.min(C.nB-1,Math.floor(p.s/CW.bw))].push(p)}
-function crowdMan2(x,p,e,t,col){const h=p.h,sz=(.8+(h%7)*.02)*(1+.14*e),sh=CROWD_SHIRT[(h>>>4)%CROWD_SHIRT.length],sk=CROWD_SKIN[(h>>>9)%CROWD_SKIN.length],hr=CROWD_HAIR[(h>>>12)%CROWD_HAIR.length],ph=(h%628)/100,sw=Math.sin(t*(7+h%4)+ph);
- x.save();x.translate(p.x,p.y);x.rotate(p.a+sw*.2*e);
- x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(.7,.9,2.7*sz,3.7*sz,0,0,7);x.fill();
- x.fillStyle=sh;x.beginPath();x.ellipse(0,0,2.7*sz,3.7*sz,0,0,7);x.fill();x.strokeStyle='rgba(0,0,0,.4)';x.lineWidth=.5;x.stroke();
- x.fillStyle=sk;x.beginPath();x.arc(0,0,2.1*sz,0,7);x.fill();
- x.fillStyle=hr;x.beginPath();x.arc(-.4*sz,0,1.75*sz,0,7);x.fill();
- /* 두 손: 위로 든 팔이 위에서 보면 어깨 바깥·앞쪽으로 뻗어 흔들린다 */
- x.lineCap='round';
- for(const sd of[-1,1]){const w=Math.sin(t*(9+h%3)+ph+(sd>0?0:1.9)),hx=(1.2+1.6*w)*e*sz,hy=sd*(3.5+1.7*e)*sz;
-  x.strokeStyle=sh;x.lineWidth=1.3*sz;x.beginPath();x.moveTo(0,sd*3*sz);x.lineTo(hx,hy);x.stroke();
-  x.fillStyle=sk;x.beginPath();x.arc(hx,hy,.95*sz,0,7);x.fill();
-  if(col&&sd>0){const fw=Math.sin(t*14+ph)*1.4;x.strokeStyle='#3a2a1a';x.lineWidth=.6;x.beginPath();x.moveTo(hx,hy);x.lineTo(hx+.5,hy+4.5);x.stroke();
-   x.fillStyle=col;x.beginPath();x.moveTo(hx+.5,hy+4.5);x.lineTo(hx+4.6+fw,hy+4.9);x.lineTo(hx+4.2-fw*.5,hy+7.4);x.lineTo(hx+.5,hy+7);x.closePath();x.fill()}}
- x.restore()}
+   관중은 바닥(bake)에 굽지 않고 CROWD 에 보관해 crowdDraw 가 매 프레임 그린다.
+   - 평소: 사람마다 제각각(위치 해시) 살짝 몸을 흔들고 가끔 손을 든다
+   - 차량 접근: 관중석(stands 1개 = 1그룹) 전체가 한 번에 서서히 달아오르고, 지나가면 서서히 가라앉는다 (웨이브 없음)
+   레이스가 끝나면 결승선 근처 관중석이 환호. 세이브 변경 없음.
+   그림은 모습(look)·팔 높이(k)별 스프라이트를 한 번만 만들어 재사용. */
+const CW={reach:170,hold:.9,up:.45,down:.95,/* reach: 관중석 앞뒤 반응 거리, hold: 마지막 차 뒤 유지(초), up/down: 오르내림 시간 상수(초) */
+ looks:16,lv:7,ss:3,cols:32,gx:6.4,gy:6.4/* 사람 사이 최소 간격(가로·세로) */};
+let CROWD={list:[],gr:[],roofs:[],t:0,grid:new Map()};
+const crowdNew=()=>({list:[],gr:[],roofs:[],t:0,grid:new Map()});
+let CROWD_ATLAS=null;/* 가로 = 팔 높이, 세로 = 모습. 한 장으로 묶어 그리기가 가볍다 */
+/* 이미 선 사람과 겹치는 자리면 넣지 않는다 (null) */
+function crowdAdd(p,h,g){const G_=CROWD.grid,cx=Math.floor(p[0]/CW.gx),cy=Math.floor(p[1]/CW.gy);
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const q of G_.get((cx+i)+','+(cy+j))||[])if(((q.x-p[0])/CW.gx)**2+((q.y-p[1])/CW.gy)**2<1)return null;
+ const r=(n,m)=>((h>>>n)%m)/m,o={x:p[0],y:p[1],g,look:h%CW.looks,dir:((Math.round(p[2]/(Math.PI/4))%8)+8)%8,sz:.82+(h%7)*.02,flag:h%11===0?(h>>>3):-1,
+  p1:r(2,997)*6.283,p2:r(7,991)*6.283,p3:r(13,983)*6.283,f1:.7+r(5,101)*1.1,f2:6+r(11,103)*3.5,amp:.75+r(17,89)*.25},k=cx+','+cy;
+ G_.has(k)?G_.get(k).push(o):G_.set(k,[o]);CROWD.list.push(o);return o}
+function crowdAtlas(){if(CROWD_ATLAS)return CROWD_ATLAS;const S=CW.ss,n=CW.lv+1,c=document.createElement('canvas');c.width=22*S*CW.cols;c.height=22*S*Math.ceil(CW.looks*8*n/CW.cols);const x=c.getContext('2d');
+ for(let l=0;l<CW.looks;l++)for(let d=0;d<8;d++)for(let k=0;k<n;k++){const i=(l*8+d)*n+k;x.setTransform(S,0,0,S,(i%CW.cols*22+11)*S,(Math.floor(i/CW.cols)*22+14)*S);figPaint(x,crowdO(l,d*Math.PI/4,k/CW.lv))}
+ return CROWD_ATLAS=c}
+/* 관중석별 흥분도 e(0~1): 목표 → m → e 두 번 완만하게 따라가서 시작과 끝이 모두 부드럽다 */
+function crowdMood(dt){
+ for(const g of CROWD.gr){let near=R.cars.some(c=>!c.dnf&&!gone(c)&&Math.abs(sWrap(c.d-g.at,TL))<g.half+CW.reach/GS);
+  if(R.fin&&R.fin.length&&Math.abs(sWrap(g.at,TL))<g.half+260/GS)near=true;
+  g.hold=near?CW.hold:Math.max(0,g.hold-dt);const tg=g.hold>0?1:0,k=1-Math.exp(-dt/(tg?CW.up:CW.down));
+  g.m+=(tg-g.m)*k;g.e+=(g.m-g.e)*k}}
 function crowdDraw(x,V){
- const C=CROWD;if(!C||!C.list.length||!R||!R.cars)return;
- const T0=performance.now(),now=T0/1000,dt=Math.min(.06,Math.max(0,now-(C.t||now)));C.t=now;const fr=++C.fr;
- const cv=$('#cv'),vx=-V.ox/V.z,vy=-V.oy/V.z,vw=cv.width/V.z,vh=cv.height/V.z,mg=30,reachS=CW.reach/GS,nb=Math.ceil(reachS/CW.bw)+1;
- const src=[];for(const c of R.cars){if(c.dnf||gone(c))continue;src.push([c.d,1])}
- if(R.fin&&R.fin.length)src.push([0,.85,260/GS]);
- const touched=[];
- for(const[d,k,rs]of src){const r=rs||reachS,dd=((d%TL)+TL)%TL,b0=Math.floor(dd/CW.bw),n=Math.ceil(r/CW.bw)+1;
-  for(let i=-n;i<=n;i++){const B=C.bk[((b0+i)%C.nB+C.nB)%C.nB];if(!B)continue;
-   for(const p of B){const ds=Math.abs(sWrap(p.s-dd,TL));if(ds>r)continue;const g=1-ds/r,v=k*g*g*(3-2*g);
-    if(p.f!==fr){p.f=fr;p.tg=0;touched.push(p)}if(v>p.tg)p.tg=v}}}
- for(const p of touched){if(!p.on){p.on=true;C.act.push(p)}}
- const keep=[];
- for(const p of C.act){const tg=p.f===fr?p.tg:0;p.e+=(tg-p.e)*Math.min(1,dt*(tg>p.e?CW.up:CW.down));
-  if(p.e<.03&&tg===0){p.e=0;p.on=false;continue}keep.push(p);
-  if(p.x<vx-mg||p.x>vx+vw+mg||p.y<vy-mg||p.y>vy+vh+mg)continue;
-  const col=(p.h%7===0&&G&&G.teams&&G.teams.length)?G.teams[(p.h>>>3)%G.teams.length].color:null;
-  crowdMan2(x,p,p.e,now,col)}
- C.act=keep;PERF.rec('crowd',performance.now()-T0)}
-function bake(){const M=160,Z=Math.min(3,Math.sqrt(16e6/((BB.w+M*2)*(BB.h+M*2)))),cv=document.createElement('canvas');cv.width=(BB.w+M*2)*Z;cv.height=(BB.h+M*2)*Z;
+ const C=CROWD;if(!C.list.length||!R||!R.cars)return;
+ const T0=performance.now(),t=T0/1000,dt=Math.min(.06,Math.max(0,t-(C.t||t)));C.t=t;crowdMood(dt);
+ const cv=$('#cv'),z=V.z,mg=30,x0=-V.ox/z-mg,y0=-V.oy/z-mg,x1=x0+cv.width/z+mg*2,y1=y0+cv.height/z+mg*2,S=CW.ss,T=G&&G.teams;
+ const A=crowdAtlas(),W=22*S,H=22*S,N=CW.lv+1;x.save();
+ for(const p of C.list){if(p.x<x0||p.x>x1||p.y<y0||p.y>y1)continue;
+  const e=C.gr[p.g].e,slow=Math.sin(t*p.f1+p.p1),fast=Math.sin(t*p.f2+p.p2),lift=Math.max(0,Math.sin(t*p.f1*.8+p.p3));
+  let raise=(1-e)*.6*lift*lift*lift+e*p.amp*(.72+.28*fast);
+  if(p.flag>=0&&raise<.45)raise=.45;
+  const hop=e*Math.abs(Math.sin(t*p.f2*.5+p.p1))*2,px=p.x+slow*.35*(1-e)+Math.sin(t*p.f1*1.7+p.p2)*.4*e,py=p.y-hop*.6,s=p.sz*z*(1+.12*e);
+  x.setTransform(s,0,0,s,V.ox+px*z,V.oy+py*z);
+  const i=(p.look*8+p.dir)*N+Math.round(Math.min(1,raise)*CW.lv);x.drawImage(A,i%CW.cols*W,Math.floor(i/CW.cols)*H,W,H,-11,-14,22,22);
+  if(p.flag>=0&&T&&T.length){const hx=Math.cos(p.dir*Math.PI/4+1.1)*3.6,hy=Math.sin(p.dir*Math.PI/4+1.1)*3.6-3-raise*1.5,w=Math.sin(t*(4+10*e)+p.p2)*(.6+1.1*e);
+   x.strokeStyle='#3a2a1a';x.lineWidth=.6;x.beginPath();x.moveTo(hx,hy);x.lineTo(hx+.3,hy-4.5);x.stroke();
+   x.fillStyle=T[p.flag%T.length].color;x.beginPath();x.moveTo(hx+.3,hy-4.5);x.lineTo(hx+4.6+w,hy-4);x.lineTo(hx+4.2-w*.5,hy-1.8);x.lineTo(hx+.3,hy-2.1);x.closePath();x.fill()}}
+ x.restore();
+ for(const r of C.roofs)if(r.x>x0-60&&r.x<x1+60&&r.y>y0-60&&r.y<y1+60){x.save();r.fn(x);x.restore()}/* 지붕은 관중 위에 다시 */
+ PERF.rec('crowd',performance.now()-T0)}
+/* ---------- 입체 연석 ----------
+   블록 하나 = 트랙 쪽은 노면과 같은 높이, 바깥·진행 방향으로 솟는 경사면. 그래서 옆 단면과 톱니 모양 그림자가 생긴다.
+   폭 in~out 은 흰색 트랙 리밋선(35.5~38) 바깥. 급코너 안쪽에는 노랑·검정 소시지 연석. 값은 KB 만 고치면 된다 */
+const KB={in:37,mid:42,out:46.5,len:10,h:4.6,sh:2.4,tooth:.5,taper:6,sausage:.6,
+ col:{def:['#d8382b','#f1efea'],monza:['#d8382b','#f1efea','#2f9a58'],lusail:['#8e2248','#e9e7e2']}};
+function kerbs(x,runs,skip,clear){const C=KB.col[TK().id]||KB.col.def,T=S3.tilt;
+ const poly=(P,col)=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle=col;x.fill()},
+  stroke=(P,w,col)=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.lineWidth=w;x.strokeStyle=col;x.stroke()},
+  up=(p,h)=>[p[0],p[1]-h*T];
+ for(const sd of[-1,1])runs(s=>Math.abs(ks(s))>.22&&!skip(s,sd),(a,b)=>{const n=Math.max(1,Math.round((b-a)*GS/KB.len)),L=(b-a)/n;
+  for(let i=0;i<n;i++){const s0=a+i*L,s1=s0+L;if(skip(s0,sd)||skip(s1,sd)||!clear(pt(s0,sd*KB.out),43))continue;
+   /* 양 끝은 낮고 좁게 시작해 자연스럽게 솟는다 */
+   const k=Math.min(1,(i+1)/KB.taper,(n-i)/KB.taper),o=KB.in+(KB.out-KB.in)*(.6+.4*k),m=(KB.in+o)/2+.5,h0=KB.h*k*.35,h1=KB.h*k,
+    S=[0,.5,1].map(u=>s0+L*u),H=[h0,(h0+h1)/2,h1],I=S.map(s=>pt(s,sd*KB.in)),M=S.map((s,j)=>up(pt(s,sd*m),H[j]*.6)),G0=S.map((s,j)=>pt(s,sd*(o-KB.tooth*k*(1-j/2)))),O=G0.map((p,j)=>up(p,H[j])),
+    col=C[i%C.length],nx=I[1][0]-G0[1][0],ny=I[1][1]-G0[1][1],lit=-(nx*.8+ny*.6)/(Math.hypot(nx,ny)||1)*SUN.k;
+   /* 1) 그림자 (블록 끝이 높아서 톱니 모양) */
+   poly(G0.concat(G0.map((p,j)=>[p[0]+.8*KB.sh*H[j]/KB.h,p[1]+.6*KB.sh*H[j]/KB.h]).reverse()),shC(.3));
+   /* 2) 바깥 옆면 · 진행 방향 끝 단면 */
+   poly(G0.concat(O.slice().reverse()),s3Shade(col,.72));
+   poly([I[2],M[2],O[2],G0[2]],s3Shade(col,.62));
+   /* 3) 윗면: 안쪽 완만한 경사 + 바깥 마루 */
+   poly(I.concat(M.slice().reverse()),s3Shade(col,.92+.07*lit));
+   poly(M.concat(O.slice().reverse()),s3Shade(col,1.02+.08*lit));
+   /* 진행 방향 경사: 낮은 쪽은 어둡게, 솟은 끝은 밝게 */
+   {const g=x.createLinearGradient(I[0][0],I[0][1],I[2][0],I[2][1]);g.addColorStop(0,'rgba(0,0,0,.1)');g.addColorStop(.6,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(255,255,255,'+(.05+.07*SUN.k).toFixed(2)+')');
+    poly(I.concat(O.slice().reverse()),g)}
+   stroke(M,.5,'rgba(255,255,255,'+(.15+.3*SUN.k).toFixed(2)+')');
+   stroke([I[0],M[0],O[0]],.5,'rgba(0,0,0,.22)');/* 블록 이음새 */
+   /* 4) 타이어가 밟고 지나간 고무 자국 (안쪽 절반) */
+   poly(I.concat(S.map((s,j)=>up(pt(s,sd*(KB.in+2.8)),H[j]*.3)).reverse()),'rgba(20,18,18,'+(.1+.14*Math.min(1,Math.abs(ks(s0)))).toFixed(2)+')')}});
+ /* 소시지 연석: 급코너 안쪽(지름길 방지) */
+ if(TK().st)return;
+ for(const sd of[-1,1])for(let s=0,i=0;s<TL;s+=6/GS,i++){const c=ks(s),o=sd*(KB.out+3);
+  if(c*sd<KB.sausage||Math.abs(ks(s-9/GS))<.45||Math.abs(ks(s+9/GS))<.45||skip(s,sd)||roB(s,sd)<58||!clear(pt(s,o),45))continue;
+  const P=[pt(s,o),pt(s+2.5/GS,o),pt(s+5/GS,o)];x.lineCap='round';
+  stroke(P.map(p=>[p[0]+1.8,p[1]+1.3]),4,shC(.4));stroke(P,4,i%2?'#1d1e21':'#b98a10');stroke(P.map(p=>up(p,3.5)),3.4,i%2?'#34363b':'#f2bd1d');
+  stroke(P.map(p=>up(p,5)),1,'rgba(255,255,255,.35)');x.lineCap='butt'}}
+function bake(still){/* still=true: 관중을 그림에 함께 굽는다 (편집기 미리보기) */const M=160,Z=Math.min(3,Math.sqrt(16e6/((BB.w+M*2)*(BB.h+M*2)))),cv=document.createElement('canvas');cv.width=(BB.w+M*2)*Z;cv.height=(BB.h+M*2)*Z;
 const x=cv.getContext('2d');x.scale(Z,Z);x.translate(M-BB.x,M-BB.y);x.lineJoin='round';
 x.fillStyle=TK().st?'#8a8d91':'#6f9a55';x.fillRect(BB.x-M,BB.y-M,cv.width/Z,cv.height/Z);
 if(!TK().st)R.dec.forEach(d=>dot(d.x,d.y,d.r,d.c));
 function dot(a,b,r,c){x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
 const clear=(p,r)=>!TR.some(q=>(q[0]-p[0])**2+(q[1]-p[1])**2<r*r);
+const sc=s3Scene();/* 높이가 있는 것들 (js/scene3d.js) */
 function line(a,b,off,w,col){const trim=typeof off=='number'&&Math.abs(off)>30;let run=[];
 const flush=()=>{if(run.length>(trim?5:1)){x.beginPath();run.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.lineWidth=w;x.strokeStyle=col;x.stroke()}run=[]};
 for(let s=a;;s+=3/GS){const v=Math.min(s,b),o=typeof off=='function'?off(v):off,p=pt(v,o);if(trim&&!clear(p,Math.abs(o)-2))flush();else run.push(p);if(v==b)break}flush()}
 function box(s,off,w,hh,col){const p=pt(s,off);x.save();x.translate(p[0],p[1]);x.rotate(p[2]);x.fillStyle=col;x.fillRect(-w/2,-hh/2,w,hh);x.restore()}
 const PL=pitG(),PSD=PL.side,pit=s=>{const r=((s+TL/2)%TL+TL)%TL-TL/2;return r>PL.a-30/GS&&r<PL.z+30/GS};
+x.save();x.translate(3.2,2.4);line(0,TL,0,103,shC(.3,'30,38,20'));x.restore();/* 노면 턱 그림자 */
 line(0,TL,0,100,'#a9a58f');
 const runs=(test,fn)=>{const n=Math.ceil(TL/4),u=TL/n,m=[...Array(n)].map((_,i)=>test(i*u)),w=m.map((_,i)=>{for(let k=-7;k<=7;k++)if(m[(i+k+n)%n])return true;return false}),z=Math.max(0,w.indexOf(false));
 for(let i=0,a=-1;i<=n;i++){const on=i<n&&w[(z+i)%n];if(on&&a<0)a=i;if(!on&&a>=0){fn((z+a)*u,(z+i)*u);a=-1}}};
-for(const sd of[-1,1])runs(s=>Math.abs(ks(s))>.3&&(ks(s)>0?-1:1)==sd&&!(pit(s)&&sd===PSD),(a,b)=>{line(a,b,sd*62,40,'#d3bd8c');line(a,b,sd*46,12,'#55585e');x.setLineDash([14,30]);line(a,b,sd*46,12,'#b8443a');x.setLineDash([]);line(a,b,sd*93,2,'#cfd3d8');
-for(let s=a,i=0;s<=b;s+=8/GS,i++){const p=pt(s,sd*86);if(clear(p,80)){dot(p[0],p[1],4,'#222');dot(p[0],p[1],2.2,i%2?'#d8412f':'#eee')}}});
-/* 안전 펜스(캐치 펜스): 도로에서 93. 마셜은 이 펜스 뒤, 신호 패널은 펜스 앞(js/marshal.js) */
-for(const sd of[-1,1]){const a=PL.z+30/GS,b=TL+PL.a-30/GS;line(a,b,sd*93,5,'rgba(207,211,216,.22)');line(a,b,sd*93,1.6,'#aeb4bd');for(let s=a;s<=b;s+=12/GS){const p=pt(s,sd*93);if(clear(p,90))dot(p[0],p[1],1.5,'#3a3f48')}}
+const noRo=(s,sd)=>sd===PSD&&pit(s);
+roGround(x,noRo);
+const used=new Set(),cell=(a,b)=>Math.floor(a/24)+','+Math.floor(b/24);
+for(const sd of[-1,1])for(let s=0;s<TL;s+=10){if(noRo(s,sd))continue;for(let o=50;o<=roB(s,sd)+28;o+=12){const p=pt(s,sd*o);used.add(cell(p[0],p[1]))}}
+/* 방호벽: 가드레일 + 캐치 펜스(런오프 끝). 위험 코너는 펜스 앞에 타이어 방호벽 */
+for(const sd of[-1,1])for(let s=0;s<TL;s+=12/GS){const e=s+12/GS,d=roB(s,sd),f=roB(e,sd);if(noRo(s,sd)||noRo(e,sd)||Math.min(d,f)<48)continue;const p=pt(s,sd*d),q=pt(e,sd*f);
+ sc.add((p[1]+q[1])/2-.5,x=>{if(TK().st){const h=5*S3.tilt;s3Poly(x,[p,q,[q[0],q[1]-h],[p[0],p[1]-h]],'#b9bdc3');x.strokeStyle='#eef0f3';x.lineWidth=3.2}else{x.strokeStyle='#e4e8ec';x.lineWidth=2.6}
+  const h=TK().st?5*S3.tilt:2;x.beginPath();x.moveTo(p[0],p[1]-h);x.lineTo(q[0],q[1]-h);x.stroke()});s3Fence(sc,p,q,11)}
+/* 충격 흡수재: 위험도에 따라 1~3줄. 시가지의 급제동 코너(이스케이프)는 테크프로 */
+for(const c of RO.c){const rows=c.sev>.75?3:c.sev>.6?2:c.sev>.45||c.type==='st'?1:0;
+ /* 줄마다 시작·끝이 다르다: 런오프가 깊은 곳·코너 가운데로 갈수록 1 → 2 → 3줄 */
+ let pk=0;for(let s=c.a;s<=c.z;s+=6)pk=Math.max(pk,roB(s,c.sd));
+ const base=TK().st?RO.stBase:RO.base,len=c.z-c.a,fit=(s,r)=>(roB(s,c.sd)-base)/Math.max(1,pk-base)>=[.08,.38,.66][r]&&Math.min(s-c.a,c.z-s)/len>=[0,.14,.27][r];
+ for(let r=0;r<rows;r++){const off=s=>roB(s,c.sd)-7-r*6,ok=(s,o)=>o>46&&!noRo(s,c.sd)&&fit(s,r);
+  if(c.esc){for(let s=c.a,n=r;s<c.z;s+=9,n++){const o=off(s),e=off(s+8);if(!ok(s,o)||!ok(s+8,e))continue;const p=pt(s,c.sd*(o+2.8)),q=pt(s+8,c.sd*(e+2.8)),u=pt(s+8,c.sd*(e-2.8)),v=pt(s,c.sd*(o-2.8)),col=['#d8412f','#eef0f3','#2f5fb0'][n%3];sc.add(p[1],x=>s3Prism(x,[p,q,u,v],0,6,'#8c929b',col))}continue}
+  let q=null,d=r*3.25,n=0;for(let s=c.a;s<=c.z;s+=.6){const o=off(s),p=pt(s,c.sd*o);if(q)d+=Math.hypot(p[0]-q[0],p[1]-q[1]);q=p;if(d<6.5)continue;d-=6.5;if(ok(s,o))s3Tyres(sc,p,Math.floor(n/4)%2?'#d8412f':'#eee',3.1);n++}}}
+/* 피트월 트랙 쪽 캐치 펜스: 벽 구간만 (피트 진입·출구 합류부는 열어 둔다) */
+for(let s=PL.a+75/GS,e=PL.z-75/GS;s<e;s+=12/GS)s3Fence(sc,pt(s,42*PSD),pt(Math.min(e,s+12/GS),42*PSD),9);
 const lane=s=>pitLn(s,PL);
 line(PL.a,PL.z,lane,27,'#e8e8e4');
 line(0,TL,0,76,'#e8e8e4');line(0,TL,0,71,'#44474c');line(PL.a,PL.z,lane,23,'#44474c');
 line(PL.z,TL+PL.a,34.5*PSD,3,'#fff');line(PL.a+75/GS,PL.z-75/GS,34.5*PSD,3,'#fff');line(0,TL,-34.5*PSD,3,'#fff');
 raceLine(x,1,null,null,true);
-for(const d of[-39,39])runs(s=>Math.abs(ks(s))>.22&&!(d*PSD>0&&pit(s)),(a,b)=>{line(a,b,d,7,'#f2f2f2');x.setLineDash([10,10]);line(a,b,d,7,'#d8412f');x.setLineDash([])});
+kerbs(x,runs,(s,d)=>d*PSD>0&&pit(s),clear);
 for(let i=0;i<G.teams.length*2;i++){const s=-(Math.floor(i/2)*34+(i%2)*12+16)+13,o=i%2?-13:13;box(s,o,2,16,'#eee');box(s-6,o-8,12,1.5,'#eee');box(s-6,o+8,12,1.5,'#eee')}
 line(PL.c-PH-46/GS,PL.c+PH+46/GS,92*PSD,28,'#8d8f8a');
-line(PL.a+75/GS,PL.z-75/GS,49*PSD,4,'#cfd3d8');
-G.teams.forEach((t,i)=>pitWallStand(x,t,PL.c+(i-(G.teams.length-1)/2)*PS/GS,PSD));
-G.teams.forEach((t,i)=>pitBay(x,t,PL.c+(i-(G.teams.length-1)/2)*PS/GS,PSD));
+for(let s=PL.a+75/GS;s<PL.z-75/GS;s+=14/GS){const e=Math.min(PL.z-75/GS,s+14/GS),p=pt(s,47*PSD),q=pt(e,47*PSD),u=pt(e,51*PSD),v=pt(s,51*PSD);sc.add((p[1]+u[1])/2,x=>s3Prism(x,[p,q,u,v],0,4.5,'#c4c9cf','#e4e7ea'))}
+G.teams.forEach((t,i)=>pitWallStand(x,t,PL.c+(i-(G.teams.length-1)/2)*PS/GS,PSD,sc));
+G.teams.forEach((t,i)=>pitBay(x,t,PL.c+(i-(G.teams.length-1)/2)*PS/GS,PSD,sc));
  /* 관중석 (standList: 트랙별 위치·길이·방향·종류·두께). kind 'g' = 노면 관람(잔디 위 서 있는 관중), 아니면 계단식 관중석 */
  CROWD=crowdNew();
- for(const q of standList()){const sd=q.side,gnd=q.kind==='g',rows=standRows(q),c=STDM[gnd?'g':'s'],a=q.at-q.len/2,b=q.at+q.len/2,onPit=s=>sd===PSD&&pit(s);
-  if(!gnd){for(let s=a;s<=b;s+=12/GS){if(onPit(s))continue;for(let r=0;r<rows;r++){const o=sd*(c.r0+r*c.dr);if(!clear(pt(s,o),56))continue;box(s,o,12.5,8,r%2?'#8b919c':'#9aa0aa');for(let j=-1;j<=1;j++){const h=crowdH(s*GS+r*7.3+j*3.1);if(h%100<9)continue;const ss=s+j*4/GS+((h>>>3)%3-1)*.4/GS,oo=o+((h>>>5)%3-1)*.6,p=pt(ss,oo);crowdMan(x,p[0],p[1],p[2],h);crowdAdd(p,h,ss)}}}
-   if(sd!==PSD)line(a-10/GS,b+10/GS,sd*54,3,'#cfd3d8')}
-  else{for(let s=a;s<=b;s+=5/GS){if(onPit(s))continue;for(let r=0;r<rows;r++){const h=crowdH(s*GS*1.7+r*11.3+5);if(h%100<14)continue;const ss=s+((h>>>3)%5-2)*.9/GS,oo=sd*(c.r0+r*c.dr+((h>>>6)%5-2)*.9),p=pt(ss,oo);if(!clear(p,95))continue;crowdMan(x,p[0],p[1],p[2],h);crowdAdd(p,h,ss)}}}}
- crowdIndex();
-{const rn=Math.random,ground=(s,o,fn)=>{const p=pt(s,o);x.save();x.translate(p[0],p[1]);x.rotate(p[2]);fn();x.restore()},T=(s,o,t,c,fs)=>ground(s,o,()=>{if(Math.cos(pt(s,o)[2])<0)x.rotate(Math.PI);x.fillStyle=c;x.font='bold '+fs+'px sans-serif';x.textAlign='center';x.fillText(t,0,fs*.35)});
+ for(const q of standList()){const gi=CROWD.gr.push({at:q.at,half:q.len/2,hold:0,m:0,e:0})-1,sd=q.side,gnd=q.kind==='g',rows=standRows(q),c=STDM[gnd?'g':'s'],a=q.at-q.len/2,b=q.at+q.len/2,onPit=s=>sd===PSD&&pit(s);
+  if(!gnd){for(let s=a;s<=b;s+=12/GS){if(onPit(s))continue;for(let r=0;r<rows;r++){const o=sd*(c.r0+r*c.dr),m=pt(s,o);if(!clear(m,56))continue;
+      const z=5+r*4.6,B=s3Quad(s3Frame(m[0],m[1],m[2]),-6.25,-4,6.25,4),men=[];
+      for(let j=-1;j<=1;j++){const h=crowdH(s*GS+r*7.3+j*3.1);if(h%100<9)continue;const ss=s+j*4/GS+(r%2?1:0),oo=o+((h>>>5)%3-1)*.4,p=pt(ss,oo);p[1]-=z*S3.tilt;p[2]-=sd*Math.PI/2;/* 트랙 쪽을 바라봄 */const m_=crowdAdd(p,h,gi);if(m_)men.push(m_)}
+      sc.shadow(B,z);sc.add(m[1],x=>{s3Prism(x,B,0,z,'#7a808c',r%2?'#9097a2':'#b4bac3',r?null:(i,at)=>s3Poly(x,[at(0,.2),at(1,.2),at(1,.85),at(0,.85)],Math.floor(s*GS/48)%2?'#2f5f9e':'#c0433a'));if(still)for(const m_ of men)crowdMan(x,m_)})}}
+    /* 지붕: 뒷줄이 화면 위쪽인 관중석만 (아래쪽이면 관중을 가리므로, 대신 높은 뒷벽이 보인다) */
+    {const bo=sd*(c.r0+(rows-1)*c.dr+9),Z=5+(rows-1)*4.6+22;for(let s=a;s<b;s+=24/GS){const e=Math.min(b,s+24/GS),p=pt(s,bo),q=pt(e,bo);
+      if(onPit(s)||onPit(e)||Math.cos(p[2])*sd>-.35||!clear(p,70)||!clear(q,70))continue;const u=pt(e,bo-sd*11),v=pt(s,bo-sd*11);
+      sc.shadow([p,q,u,v],6);
+      const roof=x=>{x.strokeStyle='#59616f';x.lineWidth=1.8;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(p[0],p[1]-Z*S3.tilt);x.stroke();
+        s3Poly(x,[p,q,u,v],Math.floor(s*GS/24)%2?'#eef1f5':'#d5dae2',Z);x.strokeStyle='#5d6676';x.lineWidth=2;x.beginPath();x.moveTo(v[0],v[1]-Z*S3.tilt);x.lineTo(u[0],u[1]-Z*S3.tilt);x.stroke()};sc.add(p[1]+.5,roof);CROWD.roofs.push({x:p[0],y:p[1],fn:roof})}}
+    if(sd!==PSD)for(let s=a-10/GS;s<b+10/GS;s+=12/GS){const p=pt(s,sd*54),q=pt(Math.min(b+10/GS,s+12/GS),sd*54);sc.add((p[1]+q[1])/2,x=>s3Poly(x,[p,q,[q[0],q[1]-4*S3.tilt],[p[0],p[1]-4*S3.tilt]],'#cfd3d8'))}}
+   else{for(let s=a;s<=b;s+=5/GS){if(onPit(s))continue;for(let r=0;r<rows;r++){const h=crowdH(s*GS*1.7+r*11.3+5);if(h%100<14)continue;const ss=s+((h>>>3)%5-2)*.9/GS,oo=sd*(c.r0+r*c.dr+((h>>>6)%5-2)*.9),p=pt(ss,oo);if(!clear(p,95))continue;p[2]-=sd*Math.PI/2;const m_=crowdAdd(p,h,gi);if(m_&&still)sc.add(p[1],x=>crowdMan(x,m_))}}}}
+const mark=(s,o)=>{const p=pt(s,o);used.add(cell(p[0],p[1]))};
+for(const q of standList()){const c=STDM[q.kind==='g'?'g':'s'],far=c.r0+standRows(q)*c.dr+22;for(let s=q.at-q.len/2-20;s<=q.at+q.len/2+20;s+=10)for(let o=c.r0-10;o<=far;o+=14)mark(s,q.side*o)}
+for(let s=PL.a;s<=PL.z;s+=10)for(let o=50;o<=190;o+=14)mark(s,PSD*o);
+/* 빈 자리인지: 반지름 r, 화면 위로 솟는 높이 h 까지 도로·런오프·관중석·피트·다른 소품과 겹치지 않는가 */
+const free=(a,b,r,h=0)=>{for(let z=0;;z+=12){const y=b-Math.min(z,h);if(!clear([a,y],52+r)||[-r,0,r].some(u=>[-r,0,r].some(v=>used.has(cell(a+u,y+v)))))return false;if(z>=h)return true}},
+ take=(a,b,r)=>{for(const u of[-r,0,r])for(const v of[-r,0,r])used.add(cell(a+u,b+v))};
+{let seed=20261213;const rn=()=>(seed=seed*16807%2147483647)/2147483647,/* 다시 구워도 나무 위치가 같게 */ground=(s,o,fn)=>{const p=pt(s,o);x.save();x.translate(p[0],p[1]);x.rotate(p[2]);fn();x.restore()},T=(s,o,t,c,fs)=>ground(s,o,()=>{if(Math.cos(pt(s,o)[2])<0)x.rotate(Math.PI);x.fillStyle=c;x.font='bold '+fs+'px sans-serif';x.textAlign='center';x.fillText(t,0,fs*.35)});
 for(let i=0;i<14;i++)for(let k=0;k<2;k++)box(k*5-2.5,-35+i*5+2.5,5,5,(i+k)%2?'#15171b':'#f6f6f6');
-box(0,-47,6,6,'#3a4150');box(0,47,6,6,'#3a4150');box(0,0,4,94,'rgba(25,30,42,.3)');for(let i=0;i<5;i++){const p=pt(0,-30+i*15);dot(p[0],p[1],2,'#c0392b')}
+box(0,0,4,94,'rgba(25,30,42,.3)');
 T(PL.a+36/GS,66*PSD,'PIT IN','#f2f2f2',9);T(PL.z-16/GS,66*PSD,'PIT OUT','#f2f2f2',9);
 ground(PL.a+81/GS,66*PSD,()=>{if(Math.cos(pt(PL.a+81/GS,66*PSD)[2])<0)x.rotate(Math.PI);x.fillStyle='#d8412f';x.beginPath();x.arc(0,0,8,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(0,0,5.8,0,7);x.fill();x.fillStyle='#111';x.font='bold 7px sans-serif';x.textAlign='center';x.fillText('80',0,2.4)});
-if(!TK().st)for(let n=0;n<160*GS*GS;n++){const a=BB.x-M+40+rn()*(BB.w+2*M-80),b=BB.y-M+40+rn()*(BB.h+2*M-80);if(!clear([a,b],125))continue;let g_=false;for(let s=PL.c-PH-40;s<=PL.c+PH+40&&!g_;s+=20/GS){const p=pt(s,126*PSD);g_=(p[0]-a)**2+(p[1]-b)**2<42*42}if(g_)continue;const r=6+rn()*7;dot(a+3,b+4,r,'rgba(0,0,0,.22)');dot(a,b,r,rn()<.5?'#2f6a37':'#3a7a3f');dot(a-r*.25,b-r*.25,r*.55,'#4f9150')}
-for(let s=60;s<TL-60;s+=380/GS)for(const sd of[-1,1]){if(pit(s)&&sd===PSD)continue;if(!clear(pt(s,sd*104),98))continue;ground(s,sd*104,()=>{x.fillStyle='#e8742a';x.fillRect(-4,-3,8,6);x.fillStyle='#fff';x.fillRect(-4,-.7,8,1.4);x.fillStyle='rgba(0,0,0,.2)';x.fillRect(-4,3,8,1.5)})}
-for(let s=100;s<TL-100;s+=140/GS){const q=Math.floor(s/(140/GS)),sd=q%2?1:-1;if(pit(s)||Math.abs(ks(s))>.08||!clear(pt(s,sd*118),108))continue;box(s,sd*118,26,5,'#1b2030');box(s,sd*118,24,3.2,G.teams[q%G.teams.length].color)}}
+for(let s=60;s<TL-60;s+=380/GS)for(const sd of[-1,1]){if(pit(s)&&sd===PSD)continue;const p=pt(s,sd*104);if(roB(s,sd)>90||!free(p[0],p[1],6,10))continue;take(p[0],p[1],6);sc.add(p[1],x=>{const[a,b]=p;x.fillStyle=shC(.26);x.beginPath();x.ellipse(a+2.7,b+2,5,2.6,.64,0,7);x.fill();x.fillStyle='#c75f1c';x.fillRect(a-4.5,b-1.5,9,3);s3Poly(x,[[a-3,b-1],[a+3,b-1],[a,b-11]],'#f07e2c');x.fillStyle='#fff';x.fillRect(a-1.7,b-6,3.4,1.8)})}
+for(let s=100;s<TL-100;s+=140/GS){const q=Math.floor(s/(140/GS)),sd=q%2?1:-1;if(pit(s)||Math.abs(ks(s))>.08||roB(s,sd)>100)continue;const p=pt(s,sd*118);if(!free(p[0],p[1],14,10))continue;take(p[0],p[1],14);const B=s3Quad(s3Frame(p[0],p[1],p[2]),-13,-2,13,2),col=G.teams[q%G.teams.length].color;sc.shadow(B,9);sc.add(p[1],x=>s3Prism(x,B,0,9,'#2a3044','#596177',(i,at)=>{if(i===0||i===2)s3Poly(x,[at(.05,.18),at(.95,.18),at(.95,.86),at(.05,.86)],col)}))}
+/* 런오프(자갈·아스팔트)와 펜스 안쪽에는 나무를 심지 않는다: 나무 밑동과 잎 높이 두 점을 실제 펜스 거리로 검사 */
+const RZ=[];for(let s=0;s<TL;s+=4){const c=pt(s,0),q=pt(s,1);RZ.push([c[0],c[1],q[0]-c[0],q[1]-c[1],roB(s,1),roB(s,-1)])}
+const inRo=(a,b,m)=>RZ.some(z=>{const u=a-z[0],v=b-z[1],d=(u*z[2]+v*z[3]>=0?z[4]:z[5])+m;return u*u+v*v<d*d});
+if(!TK().st)for(let n=0;n<160*GS*GS;n++){const a=BB.x-M+40+rn()*(BB.w+2*M-80),b=BB.y-M+40+rn()*(BB.h+2*M-80);const r=6+rn()*7;if(!free(a,b,r+3,r*2.4)||inRo(a,b,r+6)||inRo(a,b-r*1.15*S3.tilt,r+6))continue;take(a,b,r*.7);s3Tree(sc,a,b,r,rn()<.5)}}
+CROWD.list.sort((a,b)=>a.y-b.y);CROWD.grid.clear();
+sc.flush(x);
 /* 다리 오버레이(데크 + 그림자 + 난간). 아래 도로를 지나는 차량을 먼저 그리고, 그 위에 덮은 뒤, 다리 위 차량을 그린다 */
 const brs=BR.map(B=>{const ps=[];for(let s=B.a;s<=B.b;s+=6/GS)ps.push(pt(s,0));const x0=Math.min(...ps.map(p=>p[0]))-110,y0=Math.min(...ps.map(p=>p[1]))-110,x1=Math.max(...ps.map(p=>p[0]))+110,y1=Math.max(...ps.map(p=>p[1]))+110,c=document.createElement('canvas');c.width=Math.ceil((x1-x0)*Z);c.height=Math.ceil((y1-y0)*Z);const g=c.getContext('2d');g.scale(Z,Z);g.translate(-x0,-y0);g.lineJoin='round';g.lineCap='butt';
 const seg=(a,b,off,w,col,dx,dy)=>{g.beginPath();for(let s=a;;s+=3/GS){const v=Math.min(s,b),p=pt(v,off);s==a?g.moveTo(p[0]+(dx||0),p[1]+(dy||0)):g.lineTo(p[0]+(dx||0),p[1]+(dy||0));if(v==b)break}g.lineWidth=w;g.strokeStyle=col;g.stroke()};
-seg(B.a+14/GS,B.b-14/GS,0,112,'rgba(0,0,0,.34)',9,12);seg(B.a+14/GS,B.b-14/GS,0,104,'rgba(0,0,0,.28)',5,7);
+seg(B.a+14/GS,B.b-14/GS,0,112,shC(.32),12,9);seg(B.a+14/GS,B.b-14/GS,0,104,shC(.26),7,5);
 seg(B.a+26/GS,B.b-26/GS,0,98,'#8d939c');seg(B.a+26/GS,B.b-26/GS,0,90,'#c9ced6');
 seg(B.a,B.b,0,76,'#e8e8e4');seg(B.a,B.b,0,71,'#44474c');raceLine(g,1,B.a,B.b,true);seg(B.a,B.b,-34.5,3,'#fff');seg(B.a,B.b,34.5,3,'#fff');
 for(const sd of[-1,1])for(let s=B.a+30/GS;s<=B.b-30/GS;s+=14/GS){const p=pt(s,sd*46);g.fillStyle='#6d737c';g.beginPath();g.arc(p[0],p[1],2.1,0,7);g.fill()}
@@ -187,7 +270,8 @@ function draw(){const t0=performance.now();drawAll();PERF.rec('draw',performance
    네 장 모두 같은 위치·크기이며 fit()(race.js)이 함께 맞춘다. 시간은 PERF 에 track/car/ui/draw 로 남는다. */
 let ctxT=null,ctxU=null,ctxR=null;
 function layersInit(){ctx=$('#cv').getContext('2d');ctxT=$('#cvT').getContext('2d');ctxR=$('#cvR').getContext('2d');ctxU=$('#cvU').getContext('2d')}
-function drawTrack(V){const cv=$('#cvT'),k=cv.width+','+cv.height+','+V.z+','+V.ox+','+V.oy;if(R.tk===k)return;R.tk=k;
+function drawTrack(V){if(sunUpdate()){R.bg=null;R.tk=null}/* 날씨가 바뀌면 배경 그림자를 다시 굽는다 */
+const cv=$('#cvT'),k=cv.width+','+cv.height+','+V.z+','+V.ox+','+V.oy;if(R.tk===k)return;R.tk=k;
 const x=ctxT;if(!R.bg)R.bg=bake();x.setTransform(V.z,0,0,V.z,V.ox,V.oy);x.imageSmoothingQuality=R.cam?'low':'high';x.lineJoin='round';
 /* 구운 이미지는 화면에 보이는 부분만 복사한다 (확대·추적캠에서 큰 이득) */
 {const B=R.bg,Z=B.cv.width/B.w,vx=-V.ox/V.z,vy=-V.oy/V.z,ax=Math.max(vx,B.x),ay=Math.max(vy,B.y),bx=Math.min(vx+cv.width/V.z,B.x+B.w),by=Math.min(vy+cv.height/V.z,B.y+B.h);
@@ -281,19 +365,26 @@ function pickBox(x){const X=11.4,Y=7,L=3.6,P=[[-1,-1],[1,-1],[1,1],[-1,1]],t=per
  for(const[sx,sy]of P){x.moveTo(sx*X,sy*(Y-L));x.lineTo(sx*X,sy*Y);x.lineTo(sx*(X-L),sy*Y)}
  x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=1.7;x.stroke();
  x.shadowColor=`rgba(255,212,0,${(.5+.15*Math.sin(t*2.6)).toFixed(2)})`;x.shadowBlur=5;x.strokeStyle='#ffd400';x.lineWidth=.8;x.stroke();x.restore()}
+/* 그림자 스프라이트(1회 생성): 차체·윙·타이어 윤곽 — 선명한 것과 번진 것 두 장을 햇빛 세기로 섞는다 */
+let _csh=null;
+function carShadow(x,a){if(!_csh)_csh=[.8,4].map(blur=>{const S=5,cv=document.createElement('canvas');cv.width=40*S;cv.height=28*S;const g=cv.getContext('2d');g.shadowColor='#000';g.shadowBlur=blur*S;g.shadowOffsetX=1000;g.translate(cv.width/2-1000,cv.height/2);g.scale(S*1.25,S*1.25);g.beginPath();f1Body(g);g.rect(8.3,-5.3,1.9,10.6);g.rect(-10.4,-5,2.2,10);for(const[X,Y,l,w]of F1WH)g.rect(X-l/2,Y-w/2,l,w);g.fill();return cv});
+ const k=SUN.k,ga=x.globalAlpha;
+ for(const[dx,dy,img,al]of[[1.1,.82,_csh[0],.42*k],[1.1,.82,_csh[1],.2*(1-k)],[0,0,_csh[0],.22]]){if(al<=0)continue;x.save();x.translate(dx,dy);x.rotate(a);x.globalAlpha=ga*al;x.drawImage(img,-20,-14,40,28);x.restore()}}
 function drawAll(){const cv=$('#cv'),x=ctx,V=view();let t=performance.now();
 if(t-(R.miniT||0)>66){R.miniT=t;mini();mview()}
 drawTrack(V);rubDraw(V);fxUpdate(V);PERF.rec('track',performance.now()-t);t=performance.now();
 x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(V.z,0,0,V.z,V.ox,V.oy);x.lineJoin='round';
-const car=(d,off,col,pl,c,sc)=>{const p=pos(d),a=head(d),yaw=c?(c.yaw||0)+c.spin:0;x.save();x.translate(p[0]-Math.sin(a)*off,p[1]+Math.cos(a)*off);x.rotate(a+yaw);
+const car=(d,off,col,pl,c,sc)=>{const p=pos(d),a=head(d),yaw=c?(c.yaw||0)+c.spin:0;x.save();x.translate(p[0]-Math.sin(a)*off,p[1]+Math.cos(a)*off);
+carShadow(x,a+yaw);
+x.rotate(a+yaw);
 if(c&&c.dirty>.05&&c.dirty>c.slip){/* 더티 에어만 차 뒤에 주황빛. 슬립스트림은 drawWake */const col='255,150,70',al=.05+.3*c.dirty;x.save();x.translate(-24,0);x.scale(1,.38);const gr=x.createRadialGradient(0,0,0,0,0,26);gr.addColorStop(0,`rgba(${col},${al})`);gr.addColorStop(.5,`rgba(${col},${al*.45})`);gr.addColorStop(1,`rgba(${col},0)`);x.fillStyle=gr;x.beginPath();x.arc(0,0,26,0,7);x.fill();x.restore()}
 x.scale(1.25,1.25);const st=c?c.steer||0:carSteer(d,c);if(sc){safetyCar(x,st);x.restore();return p}/* 세이프티카: 슈퍼카 (js/meta.js) */
 if(c&&c.xm&&!c.ot){x.save();x.globalAlpha=.55*c.xg;x.strokeStyle='#7dffb0';x.lineWidth=1.2;x.lineCap='round';for(const y of[-6.5,6.5]){x.beginPath();x.moveTo(11,y);x.lineTo(-22,y);x.stroke()}x.restore()}
 if(c&&c.ot){const t=performance.now()/1000;x.save();x.globalCompositeOperation='lighter';x.lineCap='round';
-const g=x.createLinearGradient(-48,0,-8,0);g.addColorStop(0,'rgba(0,170,255,0)');g.addColorStop(1,'rgba(90,225,255,.9)');x.strokeStyle=g;
-for(const y of[-3.5,3.5]){x.lineWidth=3;x.beginPath();x.moveTo(-9,y);x.lineTo(-48,y);x.stroke()}
-x.strokeStyle='rgba(210,250,255,.95)';x.lineWidth=1;x.beginPath();x.moveTo(-9,0);for(let i=1;i<=5;i++)x.lineTo(-9-i*6,Math.sin(t*45+i*2.3)*4);x.stroke();
-const a=.5+.2*Math.sin(t*18),q=x.createRadialGradient(0,0,4,0,0,18);q.addColorStop(0,`rgba(60,200,255,${a})`);q.addColorStop(1,'rgba(60,200,255,0)');x.fillStyle=q;x.beginPath();x.arc(0,0,18,0,7);x.fill();x.restore()}
+const g=x.createLinearGradient(-48,0,-8,0);g.addColorStop(0,'rgba(0,170,255,0)');g.addColorStop(1,'rgba(90,225,255,.24)');x.strokeStyle=g;
+for(const y of[-3.5,3.5]){x.lineWidth=1.6;x.beginPath();x.moveTo(-9,y);x.lineTo(-34,y);x.stroke()}
+x.strokeStyle='rgba(210,250,255,.22)';x.lineWidth=.6;x.beginPath();x.moveTo(-9,0);for(let i=1;i<=5;i++)x.lineTo(-9-i*6,Math.sin(t*45+i*2.3)*4);x.stroke();
+const a=.1+.03*Math.sin(t*18),q=x.createRadialGradient(0,0,4,0,0,18);q.addColorStop(0,`rgba(60,200,255,${a})`);q.addColorStop(1,'rgba(60,200,255,0)');x.fillStyle=q;x.beginPath();x.arc(0,0,18,0,7);x.fill();x.restore()}
 paintFast(x,livOf(c,col),c&&c.num);drawFrontWheels(x,st);tailLight(x,c);if(pl)pickBox(x);x.restore();return p};
 const o=order();const CL=[...R.cars].filter(c=>!gone(c)&&!c.dnf).sort((a,b)=>a.d-b.d),onB=c=>BR.some(B=>(((c.d-B.a)%TL)+TL)%TL<=B.b-B.a),dc=c=>{const p=car(c.d,c.off,c.team.color,c.pl,c);
 };/* 차를 따라다니던 타이어 종류·수명 동그라미는 삭제 — 타이밍 타워(타이어 아이콘)와 차량 데이터(남은 수명)에 같은 정보가 있음 */
@@ -302,13 +393,13 @@ fxDraw(x);/* 고무 파편 · 휠락 연기 · 웅덩이 물보라 (js/fx2.js) *
 drawPit(x);
 if(R.flag==2&&!R.done)car(o[0].d+75,0,'#ffd400',false,null,true);
 marshDraw(x,V);/* 마셜·신호등·옐로 구역·체커기 (js/marshal.js) */
-crowdDraw(x,V);/* 차량 가까이의 관중 응원 (아래 '관중 움직임') */
+crowdDraw(x,V);/* 관중 (아래 '관중 움직임') */
 PERF.rec('car',performance.now()-t);t=performance.now();drawUI();PERF.rec('ui',performance.now()-t)}
 /* ---------- start lights ---------- */
-function startLights(x,cv){const k=R.dpr||1,u=Math.max(.6,Math.min(1.2,cv.width/k/1100))*k,out=R.cd<=0,n=out?0:Math.max(0,Math.min(5,Math.floor(R.cd0-R.cd))),W=360*u,H=110*u,X=cv.width/2-W/2,Y=cv.height*.12;
-x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=out?Math.max(0,1-(R.t-.9)/.7):1;x.fillStyle='rgba(8,10,16,.9)';x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1.5*k;x.beginPath();x.roundRect?x.roundRect(X,Y,W,H,14*u):x.rect(X,Y,W,H);x.fill();x.stroke();
-for(let i=0;i<5;i++)for(const fy of[.3,.7]){const cx=X+W/10+i*W/5,cy=Y+H*fy,on=i<n;x.save();x.fillStyle=on?'#ff2a1a':'#2a1114';if(on){x.shadowColor='#ff2a1a';x.shadowBlur=26*u}x.beginPath();x.arc(cx,cy,17*u,0,7);x.fill();x.restore();x.strokeStyle='#12151c';x.lineWidth=3*u;x.beginPath();x.arc(cx,cy,17*u,0,7);x.stroke()}
-x.font='bold '+(24*u)+'px sans-serif';x.textAlign='center';x.fillStyle=out?'#4cc38a':'#c9d2e6';x.fillText(out?'LIGHTS OUT — GO!':(n<5?'GET READY':'HOLD…'),cv.width/2,Y+H+30*u);x.restore()}
+function startLights(x,cv){const k=R.dpr||1,u=Math.max(.6,Math.min(1.2,cv.width/k/1100))*k,out=R.cd<=0,n=out?0:Math.max(0,Math.min(5,Math.floor(R.cd0-R.cd))),Y=cv.height*.17;
+x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=out?Math.max(0,1-(R.t-.9)/.7):1;
+x.lineWidth=5*u;x.strokeStyle='rgba(8,10,16,.85)';x.lineJoin='round';
+x.font='bold '+(24*u)+'px sans-serif';x.textAlign='center';x.fillStyle=out?'#4cc38a':'#c9d2e6';{const m=out?'LIGHTS OUT — GO!':(n<5?'GET READY':'HOLD…'),f=x.fillStyle;x.strokeText(m,cv.width/2,Y);x.fillStyle=f;x.fillText(m,cv.width/2,Y)}x.restore()}
 /* ---------- driver stats ---------- */
 const DST=[['pace','속도'],['tm','타이어 관리'],['brk','브레이킹'],['cor','코너링'],['ovt','추월'],['def','수비'],['wet','웨트 주행'],['st','출발 반응'],['con','일관성']];
 const sub=d=>'제동 '+(d.brk??'-')+' · 코너 '+(d.cor??'-')+' · 추월 '+(d.ovt??'-')+' · 수비 '+(d.def??'-')+' · 웨트 '+(d.wet??'-')+' · 출발 '+(d.st??'-')+' · 일관 '+(d.con??'-');

@@ -71,7 +71,7 @@ const loop=now=>{PERF.frame(now);const dt=Math.min(.1,(now-last)/1000);last=now;
 draw();if(now-R.lastMon>200){R.lastMon=now;PERF.time('mon',mon)}raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop)}
 function setSp(s){if(!s&&R.speed)R.sp0=R.speed;R.speed=s;const p=$('#sp0');p.textContent=s?'⏸':'▶';p.className=s?'':'on';[1,2,4,8].forEach(x=>$('#sp'+x).className=x==s?'on':'')}
 const LOCK={brk:75,p:.02,t0:.45,t1:.7,wear:1,grip:.5,push:30};/* 휠락: 제동 페달 문턱(%) · 제동 구간당 확률 · 지속(초) · 마모 증가 · 남는 제동력 · 바깥으로 밀리는 속도 */
-const grip=c=>{const w=c.wear,u=w/100,r=R.rain||0,pen=tyrePen(c.tire,r,c.drv.wet);return TIRE[c.tire].g*(1-tempPen(c.tire,R.tt))*rubGrip(c.tire)*partPerf(c)*famK(c)*(1+(c.sup||0)*.00012)*(1-pen)*(1-Math.min(.45,.06*u+.22*u*u*u+(w>75?(w-75)*.006:0)))};
+const grip=c=>{const w=c.wear,u=w/100,r=R.rain||0,pen=tyrePen(c.tire,r,c.drv.wet);return TIRE[c.tire].g*(1-tempPen(c.tire,R.tt))*rubGrip(c.tire)*(c.gvK||1)*partPerf(c)*famK(c)*(1+(c.sup||0)*.00012)*(1-pen)*(1-Math.min(.45,.06*u+.22*u*u*u+(w>75?(w-75)*.006:0)))};
 /* 체커기(F1 방식): 선두가 결승선을 통과하면 나머지 차량은 다음 결승선 통과가 마지막이다.
    endL = 그 차가 마치게 되는 랩 수. 순위는 완주 랩 수 → 통과 순서(끝난 차) / 주행 거리(달리는 차) */
 const endL=c=>c.endL||LAPS;
@@ -88,7 +88,7 @@ o.forEach((c,i)=>{
 if(gone(c)){c.v=0;return}
 if(c.dnf){c.v=0;return}
 if(c.ps){pitRun(c,dt,sc,mv,o);return}
-if(c.stopT>0){c.stopT-=dt;yel=true;c.v=Math.max(0,c.v-170*dt);c.d+=c.v*dt;c.spin+=c.v*dt*.07;c.ov=0;if(c.stopT<=0)c.spin=0;mv(c,ks(c.d)>0?-50:50,45);return}
+if(c.stopT>0){c.stopT-=dt;yel=true;c.v=Math.max(0,c.v-170*dt);c.d+=c.v*dt;c.spin+=c.v*dt*.07;c.ov=0;if(c.stopT<=0)c.spin=0;{const sd0=ks(c.d)>0?-1:1;mv(c,sd0*(roGravAt(c.d,sd0)?68:50),45)}return}
 const k=Math.round(c.d/TL),rel=c.d-k*TL;
 if(c.pit&&!c.fin&&k>0&&k<endL(c)&&rel>=pitG().a-54/GS&&rel<pitG().a+90/GS){c.ps=1;c.pit=false;c.eo=c.off;c.pr0=rel;c.inPit=true;c.pslope=Math.tan(c.yaw||0);c.t3=0;c.pk=k;c.box=k*TL+boxS(c);c.passT=0;c.xm=c.ot=false;c.xg=0;c.slip=c.dirty=0;return}
 const t=c.team,m=MODE[c.mode],q=c.drv.pace/100,kC=ks(c.d),kA=Math.max(Math.abs(kC),Math.abs(ks(c.d+45)),Math.abs(ks(c.d+90))*.8);
@@ -96,7 +96,7 @@ const pE=.93+(t.rd.eng+engPow(t))*.0014,pA=.93+t.rd.aero*.0014,cB=t.rd.chs,bB=t.
 let vd=BASE*((pE+pA)/2)*(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise*(1-kA*(.2-.12*(.25*q+.15*c.drv.tm/100+.35*(c.drv.cor??c.drv.pace)/100+.25*(c.drv.brk??c.drv.pace)/100)));
 const scv=sc?scSpeed(c,o):0;if(sc)vd=Math.min(vd,scv);if(!c.pl)vd*=1+DM().ai;if(R.t<4)vd*=1+((c.drv.st??50)-50)*.0006*(1-R.t/4);
 let near=null,blk=null;
-for(let j=i-1;j>=0;j--){const a=o[j],g=a.d-c.d;if(g>SLP.see)break;if(a.ps||a.fin||a.dnf)continue;if(!near)near=a;if(!blk&&g<(sc?40:32)&&Math.abs(c.off-a.off)<12)blk=a}
+for(let j=i-1;j>=0;j--){const a=o[j],g=a.d-c.d;if(g>SLP.see)break;if(a.ps==2||a.fin||a.dnf)continue;if(!near)near=a;if(!blk&&g<(sc?40:32)&&Math.abs(c.off-a.off)<12)blk=a}
 if(!blk)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin||a.yld)continue;const L=c.d-a.d,k=Math.round(L/TL),ph=a.d+k*TL-c.d;if(k>=1&&ph>0&&ph<(sc?40:32)&&Math.abs(c.off-a.off)<12){blk=Object.create(a,{d:{get:()=>a.d+k*TL}});break}}
 let atk=!!near&&near.d-c.d<45;if(!atk)atk=R.cars.some(a=>a!==c&&!a.dnf&&!a.ps&&c.d>a.d&&c.d-a.d<35);
 c.vis=sprayBlind(c,near);vd*=1-RFX.pace*c.vis;/* 앞차 물보라에 가린 시야 */
@@ -282,7 +282,12 @@ const boxS=c=>pitG().c+(G.teams.findIndex(t=>t.name===c.team.name)-(G.teams.leng
 /* curve = 작업 레인(박스)으로 들어가고 나오는 곡선 길이, xs = 박스에서 출발해 곡선을 시작하는 거리, lean = 입구 앞에서 피트 쪽으로 붙기 시작하는 거리,
    ramp = 진입·탈출로가 트랙에서 패스트 레인으로 벌어지는 길이, slope = 앞으로 간 거리 대비 옆으로 갈 수 있는 최대 비(≈ yawMax 각),
    yawMax·yawRate = 피트 안 차체 방향의 최대 각·변화 속도, stopA = 박스 앞 정지 감속도 */
-const PITX={ent:190/GS,line:55/GS,brake:300,/* 리미터 라인까지 감속도 150 의 2배 (v²=lim²+2·a·거리) */curve:96/GS,xs:8,lean:260/GS,ramp:112/GS,slope:.55,yawMax:.5,yawRate:6,stopA:160,queue:24,acc:80,exitLine:61/GS,end:136/GS,yield:55};
+const PITX={ent:190/GS,line:55/GS,brake:300,/* 리미터 라인까지 감속도 150 의 2배 (v²=lim²+2·a·거리) */curve:96/GS,xs:8,lean:260/GS,ramp:112/GS,slope:.55,yawMax:.85,yawRate:6,stopA:160,queue:24,acc:80,exitLine:61/GS,end:136/GS,yield:55};
+/* 피트 레인 교통: 작업 레인 차가 패스트 레인에 합류해도 되는지(뒤에서 오는 피트 차가 충분히 멀리 있나) · 앞차와 간격 */
+PITX.safe=14;PITX.safeT=.95;PITX.gap=18;PITX.look=64;PITX.maxWait=8;PITX.xc=26;PITX.slopeX=1;PITX.wqv=30;
+function pitBehind(c){const P=pitG();let w=null,wg=1e9;for(const a of R.cars){if(a===c||a.dnf||!(a.ps==1||a.ps==3)||a.box===c.box||a.off*P.side>82)continue;
+ const g=((c.d-a.d)%TL+TL)%TL;if(g>TL/2)continue;const need=PITX.safe+Math.max(a.v,30)*PITX.safeT;if(g<need&&g<wg){w=a;wg=g}}return w}
+const pitClear=c=>!pitBehind(c);
 /* 피트 레인 길이(차고 줄·진입·탈출 거리)를 GS 만큼 줄였으므로, 레인에서 쓰는 시간이 예전과 같도록 리미터 속도를 보정한다.
    예전 거리(PH0·진입 190·탈출 136 …)로 진입→탈출 시간을 계산해 두고, 지금 거리에서 같은 시간이 되는 리미터 속도 비율을 이분법으로 구한다 (GS=1 이면 1). */
 const pitK=(()=>{let key='',k=1;const trip=(P,A,lim)=>{const dt=1/120;let rel=-(P+A.ent),v=BASE*.9,t=0;
@@ -294,23 +299,24 @@ const sm01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 const q5=x=>{x=Math.max(0,Math.min(1,x));return x*x*x*(x*(6*x-15)+10)};/* 5차 보간: 양 끝에서 기울기·곡률이 0 → 꺾임 없는 S자 */
 const pitLn=(s,P=pitG())=>P.side*(36+30*sm01(Math.min(s-P.a,P.z-s)/PITX.ramp));/* 양 끝에서 트랙 쪽으로 부드럽게 합류 (render.js 가 같은 함수로 도로를 그린다) */
 /* 옆 이동: 길(T)을 따라가되, 앞으로 간 거리만큼만 옆으로 간다(서 있으면 옆으로 못 감). 실제 기울기를 c.pslope 에 남겨 차체 방향에 쓴다 */
-function pitSet(c,dt,T,d0){const o=c.off,ds=(c.d-d0)*GS;c.off=o+lim(T-o,ds*PITX.slope);
+function pitSet(c,dt,T,d0){const o=c.off,ds=Math.max((c.d-d0)*GS,c.wq?dt*PITX.wqv:0);c.off=o+lim(T-o,ds*(c.ps==3?PITX.slopeX:PITX.slope));/* 대기 중(wq)에도 천천히 작업 레인으로 비켜서서 패스트 레인을 막지 않는다 */
  if(ds>1e-4)c.pslope=(c.off-o)/ds;c.ov=dt>0?(c.off-o)/dt:0}
 function pitRun(c,dt,sc,mv,o){c.brk=0;c.thr=40;
 if(c.fin&&c.ps==1)c.ps=3;
-if(c.ps==2){c.v=0;c.ov=0;mv(c,92*pitG().side,90);if(c.pw>0){c.pw-=dt;return}if((c.pitT-=dt)<=0){c.pitT=0;c.tire=c.nt;c.wear=0;c.age=0;c.ps=3;famPit(c);partRepair(c);c.lastPit=c.pitT0;c.pitShow=R.t+4;c.pits.push({from:c.oldT,l:c.pk,t:c.pitT0,err:!!c.pitErr,a:c.oldT,b:c.tire})}return}
+if(c.ps==2){c.v=0;c.ov=0;mv(c,92*pitG().side,90);if(c.pw>0){c.pw-=dt;return}if((c.pitT-=dt)<=0){c.pitT=0;if(pitBehind(c)&&(c.rw=(c.rw||0)+dt)<PITX.maxWait)return;c.rw=0;c.tire=c.nt;c.wear=0;c.age=0;c.ps=3;famPit(c);partRepair(c);c.lastPit=c.pitT0;c.pitShow=R.t+4;c.pits.push({from:c.oldT,l:c.pk,t:c.pitT0,err:!!c.pitErr,a:c.oldT,b:c.tire})}return}
 const P=pitG(),rel=c.d-c.pk*TL,lim=BASE*(sc?.5:.65)*pitK(),d0=c.d;let pv,T;
 if(c.ps==1){
  /* 같은 팀 차가 내 박스에 있으면 곡선이 시작되는 자리(패스트 레인)에서 기다린다 */
- const occ=R.cars.some(a=>a!==c&&a.box===c.box&&a.ps==2),ce=occ?c.box-PITX.queue:c.box,stop=ce,dist=Math.max(0,stop-c.d);/* 수리 중인 팀 차가 있으면 그 바로 뒤(작업 레인)까지만 들어가 기다린다. ce = 곡선이 끝나는 자리 */
- const tl=P.a+81/GS-rel;pv=Math.min(tl>0?Math.sqrt(lim*lim+PITX.brake*tl):lim,dist>.15?Math.max(8,Math.sqrt(2*PITX.stopA*dist)):occ?0:8);/* 박스 앞에서 속도를 거의 0 으로 줄이고 살짝 기어 들어간다 */
+ const occ=R.cars.some(a=>a!==c&&a.box===c.box&&(a.ps==2||(a.ps==3&&(a.d-a.box)*GS<48))),ce=occ?c.box-PITX.queue:c.box,stop=ce,dist=Math.max(0,stop-c.d);/* 수리 중인 팀 차가 있으면 그 바로 뒤(작업 레인)까지만 들어가 기다린다. ce = 곡선이 끝나는 자리 */
+ c.wq=occ&&dist<=.5;const tl=P.a+81/GS-rel;pv=Math.min(tl>0?Math.sqrt(lim*lim+PITX.brake*tl):lim,dist>.15?Math.max(8,Math.sqrt(2*PITX.stopA*dist)):occ?0:8);/* 박스 앞에서 속도를 거의 0 으로 줄이고 살짝 기어 들어간다 */
  /* 길 = 진입로(트랙 → 패스트 레인) + 진입 때 남은 옆 간격을 서서히 푸는 항 + 박스 앞 곡선(패스트 레인 → 작업 레인) */
  const dev=c.eo-pitLn(c.pr0,P),Lm=Math.max(60/GS,Math.min(Math.abs(dev)*4.7/GS,Math.max(20,c.box-PITX.curve-c.pk*TL-c.pr0-8)));
  T=pitLn(rel,P)+dev*(1-q5((rel-c.pr0)/Lm))+P.side*26*(c.t3=Math.max(c.t3||0,q5(1-(ce-c.d)/PITX.curve)));c.thr=c.v<pv?60:15}
 else{const x=c.d-c.box;pv=rel<P.z-75/GS?lim:BASE*.92;
  if(rel>P.z-106/GS&&R.cars.some(a=>a!==c&&!a.dnf&&!a.ps&&((c.d-a.d)%TL+TL)%TL<PITX.yield&&a.v>c.v-10))pv=Math.min(pv,c.v);
- T=pitLn(rel,P)+P.side*26*(1-q5((x-PITX.xs)/PITX.curve));c.thr=100}
+ T=pitLn(rel,P)+P.side*26*(1-sm01(x/PITX.xc));c.thr=100}/* 출발: 직진 없이 바로 패스트 레인 쪽으로 꺾는다 (옆 박스 침범 방지) */
+{let g0=PITX.look;for(const a of R.cars){if(a===c||a.dnf||!(a.ps==1||a.ps==3||(c.ps==1&&!a.ps&&!a.fin))||Math.abs(a.off-c.off)>20)continue;const g=((a.d-c.d)%TL+TL)%TL;if(g>PITX.look||g>=g0||(g<3&&a.num<c.num))continue;g0=g;pv=Math.min(pv,Math.max(0,a.v+(g-PITX.gap)*3))}}/* 레인 안 앞차와 겹치지 않게 간격 유지 */
 c.v+=Math.max(-170*dt,Math.min((c.ps==3?PITX.acc:70)*dt,pv-c.v));c.d+=c.v*dt;pitSet(c,dt,T,d0);
-if(c.ps==1&&c.d>=c.box){c.d=c.box;c.ps=2;const pp=pitPlan(c.team,c.di||0);c.pitT=c.pitT0=pp.t+partPitExtra(c);c.pitErr=pp.err;c.oldT=c.tire;c.stops++;c.pw=c.pw0=c.pen/K;if(c.pen>0){c.srv+=c.pen;if(c.pl)rEv('race:pit',c,{kind:'pen',s:c.pen},'#'+c.num+' '+c.code+' 피트에서 페널티 +'+c.pen+'초 이행',6);c.pen=0}if(pp.err)rEv('race:pit',c,{kind:'err'},'#'+c.num+' '+c.code+' 피트 실수 (휠 너트)',6);}
+if(c.ps==1&&c.d>=c.box){c.d=c.box;c.ps=2;c.wq=false;const pp=pitPlan(c.team,c.di||0);c.pitT=c.pitT0=pp.t+partPitExtra(c);c.pitErr=pp.err;c.oldT=c.tire;c.stops++;c.pw=c.pw0=c.pen/K;if(c.pen>0){c.srv+=c.pen;if(c.pl)rEv('race:pit',c,{kind:'pen',s:c.pen},'#'+c.num+' '+c.code+' 피트에서 페널티 +'+c.pen+'초 이행',6);c.pen=0}if(pp.err)rEv('race:pit',c,{kind:'err'},'#'+c.num+' '+c.code+' 피트 실수 (휠 너트)',6);}
 if(c.ps==3&&c.d>c.pk*TL+P.z){c.ps=0;c.inPit=false;c.pslope=null;c.sl=0;c.off=36*P.side;c.ov=0}
 book(c,o,sc)}

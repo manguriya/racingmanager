@@ -33,7 +33,7 @@ function drawFrontWheels(x,st){steerWheels(x,F1FW,st)}
 function paint(x,L,num,nofw){const f=(c,X,Y,W,H)=>{x.fillStyle=c;x.fillRect(X,Y,W,H)},pg=(c,P)=>{x.fillStyle=c;x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.fill()},b=L.b,p=L.p,a=L.a,
  lin=(X0,Y0,X1,Y1,S)=>{const g=x.createLinearGradient(X0,Y0,X1,Y1);S.forEach(([t,c])=>g.addColorStop(t,c));return g};
 /* 1) 바닥 그림자 — 차체·윙·타이어 모양을 한 번에 (겹쳐도 진해지지 않게 한 경로로) */
-x.save();x.translate(.9,1.3);x.fillStyle='rgba(0,0,0,.27)';x.beginPath();f1Body(x);x.rect(8.3,-5.3,1.9,10.6);x.rect(-10.4,-5,2.2,10);for(const[X,Y,l,w]of F1WH)x.rect(X-l/2,Y-w/2,l,w);x.fill();x.restore();
+x.save();x.translate(0,0);x.fillStyle='rgba(0,0,0,.2)';x.beginPath();f1Body(x);x.rect(8.3,-5.3,1.9,10.6);x.rect(-10.4,-5,2.2,10);for(const[X,Y,l,w]of F1WH)x.rect(X-l/2,Y-w/2,l,w);x.fill();x.restore();
 /* 2) 서스펜션 암 */
 x.save();x.strokeStyle='#23262e';x.lineWidth=.35;x.lineCap='round';x.beginPath();
 for(const s of[-1,1]){x.moveTo(4.2,s*1.2);x.lineTo(6,s*3.4);x.moveTo(5.4,s*1);x.lineTo(6.6,s*3.4);x.moveTo(-5.2,s*1.8);x.lineTo(-6.8,s*3.4);x.moveTo(-6.3,s*1.7);x.lineTo(-5.9,s*3.4)}x.stroke();x.restore();
@@ -91,7 +91,7 @@ const SCWH=[[6.6,-4.9,4.2,2.5],[6.6,4.9,4.2,2.5],[-6.4,-5,4.4,2.8],[-6.4,5,4.4,2
 const SCFW=SCWH.filter(q=>q[0]>0);
 function paintSC(x){const f=(c,X,Y,W,H)=>{x.fillStyle=c;x.fillRect(X,Y,W,H)},lin=(X0,Y0,X1,Y1,S)=>{const g=x.createLinearGradient(X0,Y0,X1,Y1);S.forEach(([t,c])=>g.addColorStop(t,c));return g},rr=(X,Y,W,H,r)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,W,H,r):x.rect(X,Y,W,H)},GREEN='#22d27a';
 /* 그림자 */
-x.save();x.translate(1,1.4);x.fillStyle='rgba(0,0,0,.28)';x.beginPath();f1Body(x,SCHW);x.rect(-11.2,-3.9,2.4,7.8);for(const[X,Y,l,w]of SCWH)if(X<0)x.rect(X-l/2,Y-w/2,l,w);x.fill();x.restore();
+x.save();{const[ux,uy]=sunLocal(x,.8,.6);x.translate(ux,uy)}x.fillStyle=shC(.28);x.beginPath();f1Body(x,SCHW);x.rect(-11.2,-3.9,2.4,7.8);for(const[X,Y,l,w]of SCWH)if(X<0)x.rect(X-l/2,Y-w/2,l,w);x.fill();x.restore();
 /* 뒷바퀴(차체 아래) */
 for(const[X,Y,l,w]of SCWH)if(X<0)f1Wheel(x,X,Y,l,w,0);
 /* 차체: 메탈릭 실버 + 원통형 음영 */
@@ -170,30 +170,86 @@ function lvDel(i){ME().livs.splice(i,1);save();lvUI()}
 function lvApply(){const m=ME();m.liv={...LV};m.color=LV.b;save();hub()}
 /* ---------- pit crew animation ---------- */
 const lerp=(a,b,f)=>a+(b-a)*Math.max(0,Math.min(1,f)),ease=f=>{f=Math.max(0,Math.min(1,f));return f*f*(3-2*f)};
-function man(x,px,py,col,hold,sz=1){const D=(a,b,r,c)=>{x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()};
-D(px+.9,py+1.2,3.4*sz,'rgba(0,0,0,.28)');x.fillStyle=col;x.beginPath();x.ellipse(px,py,3.7*sz,2.7*sz,0,0,7);x.fill();x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=.5;x.stroke();
-D(px,py,2.1*sz,'#f4f4f2');D(px,py-.5*sz,1.1*sz,col);if(hold)D(px+2.6*sz,py,.9,hold)}
+/* 인물(거의 탑뷰 + 살짝 입체): 원점 = 발. 몸통을 바닥에서 조금 띄워 옆면이 살짝 보이게 그린다.
+   o: a 바라보는 방향(rad), shirt·pants·skin·hair, helmet(있으면 머리카락 대신), arm 0(내림)~1(머리 위), noArms, stripe(조끼 띠) */
+const FIGZ={body:2.2,head:3.6};
+function figArm(x,a,sd,q,shirt,skin){const sa=a+sd*Math.PI/2,sx=Math.cos(sa)*2.9,sy=Math.sin(sa)*2.9-FIGZ.body,
+  d=a+sd*(1.45-.55*q),L=1.2+4*q,hx=sx+Math.cos(d)*L,hy=sy+Math.sin(d)*L-q*2.8;
+ x.lineCap='round';x.strokeStyle='rgba(0,0,0,.4)';x.lineWidth=2;x.beginPath();x.moveTo(sx,sy);x.lineTo(hx,hy);x.stroke();x.strokeStyle=shirt;x.lineWidth=1.35;x.stroke();
+ x.fillStyle=skin;x.beginPath();x.arc(hx,hy,.9,0,7);x.fill();return[hx,hy]}
+function figPaint(x,o){const a=o.a||0,c=Math.cos(a),s=Math.sin(a),E=(px,py,rx,ry,col)=>{x.fillStyle=col;x.beginPath();x.ellipse(px,py,rx,ry,a,0,7);x.fill()},D=(px,py,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(px,py,r,0,7);x.fill()};
+ {const[ux,uy]=sunLocal(x,1.02,.77);E(ux,uy,2.6,3.6,shC(.28))}
+ E(0,0,2,2.9,o.pants||'#2b3140');E(0,-FIGZ.body/2,2.2,3.2,o.pants||'#2b3140');
+ E(0,-FIGZ.body,2.4,3.6,o.shirt);x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=.45;x.stroke();
+ if(o.stripe){x.save();x.translate(0,-FIGZ.body);x.rotate(a);x.fillStyle=o.stripe;x.fillRect(-.9,-3.3,.7,6.6);x.restore()}
+ let hands=null;if(!o.noArms){const q=o.arm||0;hands=[figArm(x,a,-1,o.armA??q,o.shirt,o.skin),figArm(x,a,1,o.armB??q,o.shirt,o.skin)]}
+ const hy=-FIGZ.head;D(0,hy,2.05,o.skin);
+ if(o.helmet){D(-c*.25,hy-s*.25,2.1,o.helmet);x.fillStyle='#1b2430';x.beginPath();x.moveTo(c*.3,hy+s*.3);x.arc(0,hy,2.1,a-.7,a+.7);x.closePath();x.fill()}
+ else D(-c*.5,hy-s*.5,1.75,o.hair);
+ x.strokeStyle='rgba(0,0,0,.4)';x.lineWidth=.4;x.beginPath();x.arc(0,hy,2.1,0,7);x.stroke();return hands}
+/* 피트 크루: 회전된 피트 좌표의 (px,py) 를 화면 위치로 바꿔 Q 에 모았다가, 먼 사람부터 세워 그린다. (fx,fy) = 바라볼 곳 */
+function man(Q,x,px,py,col,hold,sz=1,fx=px,fy=0){const m=x.getTransform(),a=m.transformPoint(new DOMPoint(px,py)),b=m.transformPoint(new DOMPoint(fx,fy));
+ Q.push({x:a.x,y:a.y,z:Math.hypot(m.a,m.b),a:Math.atan2(b.y-a.y,b.x-a.x),col,hold,sz})}
+function crewDraw(x,Q){Q.sort((a,b)=>a.y-b.y);for(const c of Q){const s=c.z*c.sz,fx=Math.cos(c.a),fy=Math.sin(c.a);x.save();x.setTransform(s,0,0,s,c.x,c.y);
+  const g=c.sg,hd=figPaint(x,{shirt:c.col,pants:c.col,skin:'#e0a878',helmet:'#f4f4f2',a:c.a,arm:c.hold?.15:0,armA:g&&g.aA,armB:g&&g.aB,stripe:'#f4f4f2'});
+  if(g)lolli(x,g,hd[1]);
+  else if(c.hold==='stop'||c.hold==='go'){const hx=fx*4,hy=fy*4-2;x.strokeStyle='#cfd3d8';x.lineWidth=.8;x.beginPath();x.moveTo(hx,hy);x.lineTo(hx,hy-5.5);x.stroke();
+   x.fillStyle=c.hold==='go'?'#30d158':'#ff3b30';x.beginPath();x.arc(hx,hy-7,2.3,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=.5;x.stroke()}
+  else if(c.hold){x.fillStyle=c.hold;x.beginPath();x.arc(fx*4,fy*4-2.2,1.1,0,7);x.fill()}
+  x.restore()}Q.length=0}
+/* ---------- 롤리팝 신호수 (팀별 상태 · 부드럽게 이동/올림/뒤집기) ----------
+   상태는 팀마다 따로 (SG.m). 박스 앞에 서서 차가 들어오면 서서히 판을 올리고(정지), 작업이 끝나면 판을 뒤집어 초록(출발)으로 바꾸며
+   차 진로 밖으로 비켜선다. 차량 뒷부분이 박스 구역을 완전히 벗어날 때까지 초록 신호를 흔들어 유지한 뒤 판을 내리고 대기 위치로 돌아간다. */
+const SGP={stop:[31,-3],go:[30,11],idle:[24,7.5],carL:21,rate:7,flipT:.16,goAt:.88,chkAt:.7};
+const SG={r:null,m:new Map()};
+function sigState(t){if(SG.r!==R){SG.r=R;SG.m=new Map()}let s=SG.m.get(t.name);if(!s){s={t:R.t,x:SGP.idle[0],y:SGP.idle[1],lx:SGP.idle[0],ly:-60,up:0,flip:0,ph:0,ln:0,aA:0,aB:0};SG.m.set(t.name,s)}return s}
+/* 차량이 박스 구역(가로 폭 2h)을 완전히 벗어났나 — 차 뒤끝이 박스 앞 경계를 지나야 true */
+function boxCleared(c,h){return c.box==null||(c.d-c.box)*GS-SGP.carL/2>h}
+function sigUpdate(S,car,mode,f,sd,thr){const dt=Math.max(0,Math.min(.1,R.t-S.t));S.t=R.t;const k=1-Math.exp(-SGP.rate*dt);
+ let up=0,tx,ty,spd=.5,ln=0,amp=0,lkx,lky;const P=SGP[mode]||SGP.idle;tx=P[0];ty=P[1];
+ if(mode==='stop'||mode==='go'){up=1;const dist=car&&car.ps==1&&car.box!=null?(car.box-car.d)*GS:0;
+  if(mode==='stop'){const far=Math.max(0,Math.min(1,(dist-110)/90));up=1-.45*far;spd=1.2+1.8*far;ln=-2.2;amp=.35+1.9*far}/* 멀리서는 판을 낮게 크게 흔들어 신호 → 가까워지면 높이 들고 고정 */
+  else{spd=11;ln=1.4;amp=3.4}}
+ const cx=car&&car.box!=null?(car.d-car.box)*GS:0,cy=car?(car.off-92*sd)*sd:-60;
+ if(mode==='idle'){lkx=S.x;lky=-60}else{lkx=cx;lky=cy}
+ /* 보내기 전 뒤쪽 확인: 작업이 끝나갈 때 피트 레인 뒤(진입 쪽)를 돌아보고, 접근 차가 있으면 그 차를 보며 정지판 유지 */
+ if(car&&car.ps==2&&f>SGP.chkAt&&(thr||mode==='stop')){if(thr){lkx=(thr.d-car.box)*GS;lky=(thr.off-92*sd)*sd}else{lkx=-140;lky=-40}}
+ S.x+=(tx-S.x)*k;S.y+=(ty-S.y)*k;S.lx+=(lkx-S.lx)*Math.min(1,k*1.5);S.ly+=(lky-S.ly)*Math.min(1,k*1.5);
+ S.up+=(up-S.up)*Math.min(1,dt*(up>S.up?5:3.5));
+ const ft=mode==='go'?1:0;S.flip+=Math.max(-dt/SGP.flipT,Math.min(dt/SGP.flipT,ft-S.flip));
+ S.ph+=dt*spd;S.ln+=((ln+Math.sin(S.ph)*amp)*S.up-S.ln)*Math.min(1,dt*18);
+ S.aB=.3+.7*S.up+(mode==='go'?.12*Math.sin(S.ph):0);S.aA=.1+.3*S.up}
+function sigPush(Q,x,S,col){const m=x.getTransform(),a=m.transformPoint(new DOMPoint(S.x,S.y)),b=m.transformPoint(new DOMPoint(S.lx,S.ly)),e=m.transformPoint(new DOMPoint(S.x+1,S.y)),z=Math.hypot(m.a,m.b)||1;
+ Q.push({x:a.x,y:a.y,z,a:Math.atan2(b.y-a.y,b.x-a.x),col,hold:null,sz:1,sg:{up:S.up,flip:S.flip,ln:S.ln,aA:S.aA,aB:S.aB,ex:[(e.x-a.x)/z,(e.y-a.y)/z]}})}
+/* 손에 쥔 롤리팝: 막대 + 원판. 판은 빨강(정지)↔초록(출발)으로 가로로 뒤집히며 바뀐다 */
+function lolli(x,g,h){if(g.up<.04||!h)return;const hx=h[0],hy=h[1],U=g.up,len=2.6+5*U,tx=hx+g.ex[0]*g.ln,ty=hy-len+g.ex[1]*g.ln*.5,r=3*(.7+.3*U),al=Math.min(1,U*3);
+ x.save();x.globalAlpha=al;x.strokeStyle='#cfd3d8';x.lineWidth=.8;x.lineCap='round';x.beginPath();x.moveTo(hx,hy);x.lineTo(tx,ty);x.stroke();
+ const sx=Math.max(.07,Math.abs(Math.cos(g.flip*Math.PI))),go=g.flip>=.5;x.translate(tx,ty);x.scale(sx,1);
+ x.fillStyle=go?'#30d158':'#ff3b30';x.beginPath();x.arc(0,0,r,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=.55;x.stroke();
+ if(sx>.45){x.strokeStyle='#fff';x.fillStyle='#fff';x.lineWidth=.75;if(go){x.beginPath();x.moveTo(-1.4,.8);x.lineTo(0,-1);x.lineTo(1.4,.8);x.stroke()}else x.fillRect(-1.5,-.5,3,1)}
+ x.restore()}
 function tyre(x,px,py,col){x.fillStyle='#151515';x.beginPath();x.arc(px,py,2.7,0,7);x.fill();x.strokeStyle=col;x.lineWidth=.8;x.beginPath();x.arc(px,py,1.9,0,7);x.stroke()}
 function drawPit(x){const W=[[8,-6.5],[8,6.5],[-7,-6.5],[-7,6.5]];
-G.teams.forEach((t,ti)=>{const PL=pitG(),sd=PL.side,s=PL.c+(ti-(G.teams.length-1)/2)*PS/GS,cars=R.cars.filter(c=>c.team===t),sv=cars.find(c=>c.ps==2),inc=cars.find(c=>c.ps==1);
+G.teams.forEach((t,ti)=>{const PL=pitG(),sd=PL.side,s=PL.c+(ti-(G.teams.length-1)/2)*PS/GS,cars=R.cars.filter(c=>c.team===t),sv=cars.find(c=>c.ps==2),inc=cars.find(c=>c.ps==1),h0=(PS-4)/2,out=cars.find(c=>c.ps==3&&!c.dnf&&!boxCleared(c,h0));
 /* 차가 들어오는/서 있는 박스는 테두리를 밝히고, 정차 중이면 진행 막대를 채운다 */
-if(sv||inc){const q=pt(s,0),h=(PS-4)/2;x.save();x.translate(q[0],q[1]);x.rotate(q[2]);x.scale(1,sd);x.strokeStyle=t.color;x.globalAlpha=.3+.2*Math.sin(R.t*9);x.lineWidth=5;x.strokeRect(-h,77.5,h*2,31.5);x.globalAlpha=1;x.lineWidth=1.8;x.strokeRect(-h,77.5,h*2,31.5);
+if(sv||inc||out){const q=pt(s,0),h=(PS-4)/2;x.save();x.translate(q[0],q[1]);x.rotate(q[2]);x.scale(1,sd);x.strokeStyle=t.color;x.globalAlpha=.3+.2*Math.sin(R.t*9);x.lineWidth=5;x.strokeRect(-h,77.5,h*2,31.5);x.globalAlpha=1;x.lineWidth=1.8;x.strokeRect(-h,77.5,h*2,31.5);
  if(sv){x.fillStyle='#30d158';x.fillRect(-h,109.5,h*2*Math.max(0,Math.min(1,1-sv.pitT/sv.pitT0)),2)}x.restore()}
 let base=s,off=92*sd;if(sv){base=sv.d;off=sv.off}const p=pt(base,off);x.save();x.translate(p[0],p[1]);x.rotate(p[2]);x.scale(1,sd);const col=t.color;
  const txt=(v,a,b)=>{x.save();x.translate(a,b);x.scale(1,sd);x.fillText(v,0,0);x.restore()};
-if(!sv&&!inc){for(let i=0;i<5;i++)man(x,-16+i*8,i%2?9.5:11.5,col,null,.85);x.restore();return}
+const Q=[],S=sigState(t),sc=out||sv||inc,sf=sv&&sv.pitT0>0?1-sv.pitT/sv.pitT0:0,thr=sv&&sf>SGP.chkAt?pitBehind(sv):null,smode=!sc?'idle':out?'go':sv?(sf>SGP.goAt&&!thr?'go':'stop'):'stop';/* 나가는 차가 박스를 완전히 벗어날 때까지 초록 우선 */
+sigUpdate(S,sc,smode,sf,sd,thr);
+if(!sv&&!inc){for(let i=0;i<5;i++)man(Q,x,-16+i*8,i%2?6.5:8.5,col,null,.85,-16+i*8,-60);sigPush(Q,x,S,col);crewDraw(x,Q);x.restore();return}
 const f=sv?1-sv.pitT/sv.pitT0:0,err=sv&&sv.pitErr,nt=sv?TIRE[sv.nt].c:'#999',ot=sv?TIRE[sv.oldT||sv.tire].c:'#999';
 const jin=sv?ease(f/.12):0,jout=sv?ease((f-.9)/.1):0,lift=jin*(1-jout);
-man(x,lerp(23,16,jin)+jout*6,0,col,'#ddd');man(x,lerp(-23,-16,jin)-jout*6,0,col,'#ddd');
+man(Q,x,lerp(23,16,jin)+jout*6,0,col,'#ddd',1,0,0);man(Q,x,lerp(-23,-16,jin)-jout*6,0,col,'#ddd',1,0,0);
 if(lift>.05){x.strokeStyle='#ccc';x.lineWidth=1.2;x.beginPath();x.moveTo(17,0);x.lineTo(13,0);x.moveTo(-17,0);x.lineTo(-13,0);x.stroke()}
 W.forEach(([wx,wy],i)=>{const wd=Math.sign(wy),slow=err&&i==0,e1=slow?.62:.42,e2=slow?.88:.78,gx=wx,gy=wy+wd*4,
 off1=ease((f-.14)/(e1-.14)*2),on1=ease((f-(e1+.02))/(e2-e1-.02));
 if(sv&&f<e2+.05&&off1>0)tyre(x,lerp(wx,wx-6,off1),lerp(wy,wy+wd*13,off1),ot);
 if(sv&&on1<1)tyre(x,lerp(wx+5,wx,on1),lerp(wy+wd*13,wy,on1),nt);
-man(x,gx,gy+Math.sin(R.t*30+i)*(sv&&f>.14&&f<e2?.5:0),col,'#888');man(x,lerp(wx+5,wx+4,on1),wy+wd*(on1>.95?10:13),col);
+man(Q,x,gx,gy+Math.sin(R.t*30+i)*(sv&&f>.14&&f<e2?.5:0),col,'#888');man(Q,x,lerp(wx+5,wx+4,on1),wy+wd*(on1>.95?10:13),col);
 if(slow&&f>.4&&f<e2){x.fillStyle='#ff3b30';x.font='bold 9px sans-serif';x.textAlign='center';txt('!',gx,gy-wd*7+3)}});
-const go=sv&&f>.93;man(x,20,-11,col);x.strokeStyle='#bbb';x.lineWidth=.8;x.beginPath();x.moveTo(20,-11);x.lineTo(go?20:16,go?-19:-6);x.stroke();
-x.fillStyle=go?'#30d158':'#ff3b30';x.beginPath();x.arc(go?20:16,go?-19:-6,2.4,0,7);x.fill();
+sigPush(Q,x,S,col);crewDraw(x,Q);
 if(sv){x.scale(1,sd);x.rotate(-p[2]);x.fillStyle='rgba(10,14,24,.85)';x.fillRect(-15,-31,30,10);x.fillStyle=err?'#ff8a80':'#fff';x.font='bold 7px sans-serif';x.textAlign='center';x.fillText(sv.pw>0?'PEN '+(sv.pw*K).toFixed(1)+'s':(sv.pitT0-sv.pitT).toFixed(1)+'s',0,-23.5)}
 x.restore()})}
 /* ---------- broadcast UI ---------- */
