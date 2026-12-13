@@ -191,3 +191,48 @@ body.rc .ip{background:rgba(7,11,21,.58)!important;backdrop-filter:none!importan
 body.rc .ic{background:rgba(7,11,21,.56)!important;backdrop-filter:none!important}
 body.rc #ctl .ch{height:auto;min-height:24px;align-items:center;padding-bottom:2px}
 body.rc #ctl .cs{row-gap:2px;line-height:1.45}
+
+/* ---------- 선수·팀 정보창 · 이름 링크 · 성장 한계 표시 (talent.js) ---------- */
+.nl{cursor:pointer;border-bottom:1px dotted var(--mut);transition:color .12s}.nl:hover{color:var(--ac);border-bottom-color:var(--ac)}
+.tlm{position:fixed;inset:0;z-index:1000;background:rgba(5,8,15,.74);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:28px 12px}
+.tlb{position:relative;background:linear-gradient(180deg,#172138,#121a2d);border:1px solid var(--line);border-radius:14px;max-width:780px;width:100%;padding:18px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.tlb h2{margin:0 36px 6px 0}.tlb h3{margin:14px 0 6px}.tlx{position:absolute;right:10px;top:10px;padding:3px 9px}
+.tlb .pr .bar{width:150px}.tlb .chips{margin-top:10px}
+.cap{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;opacity:.75;display:block}
+.pr .bar{overflow:visible}.pr .bar i{border-radius:99px}
+.tw{overflow-x:auto}
+@media(max-width:700px){.tlm{padding:10px 6px}.tlb{padding:14px 12px}.tlb .pr .bar{width:90px}}
+
+/* ================= UI-7 (js/uiplus.js) : 메뉴 · 레이스 상단 바 · 그래프 수치 ================= */
+/* 드롭다운 */
+details.dd{position:relative;display:inline-block}
+details.dd>summary{list-style:none;cursor:pointer;user-select:none;white-space:nowrap;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:#1b2742;font-size:12.5px}
+details.dd>summary::-webkit-details-marker{display:none}
+details.dd>summary:hover,details.dd[open]>summary{border-color:var(--ac);color:#fff}
+.ddm{position:absolute;right:0;top:calc(100% + 4px);z-index:60;display:flex;flex-direction:column;gap:3px;min-width:150px;padding:6px;background:rgba(10,14,24,.98);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+.ddm button{text-align:left;white-space:nowrap;width:100%}
+#pnm .ddm{left:0;right:auto}
+#pnm .ddm button:not(.on){opacity:.55}#pnm .ddm button.on::before{content:'✓ ';color:var(--ac)}
+/* 상단 메뉴: 상태 바는 한 줄 띠(스크롤하면 사라짐), 탭 줄만 고정 */
+.mn-st{margin:0 0 6px}
+.mn-st .sbar{flex-direction:row;flex-wrap:wrap;align-items:center;gap:3px 16px;margin:0;padding:6px 12px;border-radius:10px;background:rgba(255,255,255,.035)}
+.mn-st .sbar .sb-r{gap:8px}.mn-st .sbar .sb-bar{flex:0 0 96px;order:0}
+.mn-st .sbar .sb-nx{flex-direction:row;gap:8px;align-items:baseline;margin:0;padding:3px 8px}
+.mn-st .sbar .sb-ch{justify-content:flex-start}
+.mnav .mt .sep{flex:0 0 1px;align-self:stretch;margin:5px 4px;background:var(--line)}
+.mnav .ms{flex-wrap:nowrap}
+@media(max-width:700px){.mn-st .sbar .sb-bar{flex:1 1 100%;order:-1}.mnav .ms{width:100%;justify-content:flex-end}}
+/* 레이스 상단 바 */
+body.rc #hd .hg.seg{border-left:0;padding-left:0}
+body.rc #hd button.on,body.rc #hd summary:hover{border-color:var(--ac)}
+body.rc #hd #gmb{min-width:92px}
+/* 레이스 그래프 패널 */
+#gr{max-height:90vh;overflow:auto}
+#gr canvas{max-width:100%;height:auto}
+#gr .grv{display:flex;flex-wrap:wrap;gap:3px 14px;min-height:20px;margin:6px 0 2px;font-size:12px;line-height:1.5}
+#gr .grv i,#grl i{display:inline-block;width:10px;height:3px;margin-right:4px;vertical-align:middle}
+#gr .grv b{color:var(--tx)}
+#grt{max-height:230px;overflow:auto;margin-top:6px}
+#grt:empty{display:none}
+#grt .rt td,#grt .rt th{padding:3px 8px;font-size:12px;white-space:nowrap}
+#gr button.on{border-color:var(--ac)}

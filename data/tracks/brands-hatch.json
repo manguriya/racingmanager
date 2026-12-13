@@ -5,7 +5,7 @@
 "laps":10,
 "corners":9,
 "dir":1,
-"street":false,
+"biome":"forest","street":false,
 "abrasion":1.03,
 "sharp":0.9,
 "climate":{"air":17,"sun":0.45,"rain":0.38},

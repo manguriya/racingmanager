@@ -17,19 +17,45 @@ function f1Body(x,HW){HW=HW||F1HW;/* 차체 윤곽(기본 F1 모노코크+사이
  const sm=(P,s,cont)=>{cont?x.lineTo(P[0][0],s*P[0][1]):x.moveTo(P[0][0],s*P[0][1]);for(let i=1;i<P.length-1;i++)x.quadraticCurveTo(P[i][0],s*P[i][1],(P[i][0]+P[i+1][0])/2,s*(P[i][1]+P[i+1][1])/2);const e=P[P.length-1];x.lineTo(e[0],s*e[1])};
  sm(HW,-1);sm(HW.slice().reverse(),1,true);x.closePath()}
 const F1WH=[[6.2,-4.4,3,2],[6.2,4.4,3,2],[-6.4,-4.6,3.6,2.5],[-6.4,4.6,3.6,2.5]];/* 타이어 중심 x,y · 길이 · 폭 (앞 2 · 뒤 2) */
-/* 타이어 1개 (ang: 조향각 rad, side: -1 위쪽 / 1 아래쪽 — 림이 보이는 쪽) */
-function f1Wheel(x,X,Y,l,w,ang,side){const sd=side||(Y<0?-1:1),t=-w/2,lin=(y0,y1,S)=>{const g=x.createLinearGradient(0,y0,0,y1);S.forEach(([k,c])=>g.addColorStop(k,c));return g},rr=(a,b,c,d,r)=>{x.beginPath();x.roundRect?x.roundRect(a,b,c,d,r):x.rect(a,b,c,d)};
- x.save();x.translate(X,Y);x.rotate(ang||0);
- x.fillStyle='#0b0b0d';rr(-l/2,t,l,w,.55);x.fill();
- x.fillStyle=lin(t,t+w,[[0,'#16161a'],[.35,'#3d3e45'],[.55,'#2a2b31'],[1,'#0e0e11']]);rr(-l/2+.2,t+.15,l-.4,w-.3,.45);x.fill();
- x.fillStyle='rgba(255,255,255,.16)';x.fillRect(-l/2+.5,t+w*.28,l-1,.22);
- x.fillStyle=sd<0?'#c9ccd4':'#9aa0ad';x.fillRect(-l/2+.35,sd<0?t-.12:t+w-.1,l-.7,.22);x.restore()}
+/* 타이어 표면 마모 (wr 0 = 새것 ~ 1 = 다 닳음): 새 타이어는 매끈한 검정, 닳을수록 회색 가루 · 거친 알갱이 · 긁힌 자국이 늘고
+   가장자리가 들쭉날쭉해진다. 난수는 크기·마모 단계로 시드를 고정해 같은 단계는 늘 같은 모양 (스프라이트 캐시용) */
+function tyreWear(x,l,w,wr,sd){if(wr<=.04)return;
+  let s=(Math.round(wr*100)*7919+Math.round(l*10)*131+Math.round(w*10)*17+(sd<0?3:5))>>>0;const rn=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296},t=-w/2,hl=l/2;
+  /* ① 회색 가루: 마모로 거칠어진 면은 검정이 바랜다 */
+  x.fillStyle=`rgba(168,158,146,${(.02+.17*wr).toFixed(3)})`;x.fillRect(-hl+.25,t+.2,l-.5,w-.4);
+  /* ② 알갱이: 밝은 가루 반 · 어두운 구멍 반, 마모가 심할수록 많고 크다 */
+  const n=Math.round((8+70*wr)*l*w/7.5);
+  for(let i=0;i<n;i++){const px=-hl+.3+rn()*(l-.6),py=t+.25+rn()*(w-.5),sz=.06+rn()*(.08+.1*wr);
+   x.fillStyle=rn()<.35+.3*wr?`rgba(196,186,172,${(.1+.24*wr).toFixed(3)})`:'rgba(0,0,0,.5)';x.fillRect(px,py,sz*1.4,sz)}
+  /* ③ 긁힌 자국 (마모 50% 이상) */
+  if(wr>.5){const k=Math.round((wr-.5)*12);x.strokeStyle='rgba(200,192,180,.22)';x.lineWidth=.07;x.lineCap='round';x.beginPath();
+   for(let i=0;i<k;i++){const px=-hl+.5+rn()*(l-1.6),py=t+.3+rn()*(w-.6);x.moveTo(px,py);x.lineTo(px+.5+rn()*1.1,py+(rn()-.5)*.25)}x.stroke()}
+  /* ④ 코드가 비치는 밝은 조각 (마모 80% 이상) */
+  if(wr>.8){const k=1+Math.round((wr-.8)*10);for(let i=0;i<k;i++){x.fillStyle='rgba(205,200,190,.26)';x.fillRect(-hl+.6+rn()*(l-1.6),t+.35+rn()*(w-1),.3+rn()*.3,.18+rn()*.12)}}
+  /* ⑤ 들쭉날쭉한 가장자리 (마모 35% 이상): 긴 변에 작은 돌기 */
+  if(wr>.35){const k=Math.round(wr*l*3);x.fillStyle='#0b0b0d';for(let i=0;i<k;i++){const px=-hl+.5+rn()*(l-1),bw=.15+rn()*.3,bh=.06+rn()*.1*wr;x.fillRect(px,rn()<.5?t-bh:t+w-.05,bw,bh+.05)}}}
+/* 타이어 1개 (ang: 조향각 rad, side: -1 위쪽 / 1 아래쪽 — 림이 보이는 쪽, cmp: 장착 타이어 색(휠 띠), wr: 마모 0~1. cmp·wr 를 생략하면 예전 모양) */
+function f1Wheel(x,X,Y,l,w,ang,side,cmp,wr){const sd=side||(Y<0?-1:1),t=-w/2,lin=(y0,y1,S)=>{const g=x.createLinearGradient(0,y0,0,y1);S.forEach(([k,c])=>g.addColorStop(k,c));return g},rr=(a,b,c,d,r)=>{x.beginPath();x.roundRect?x.roundRect(a,b,c,d,r):x.rect(a,b,c,d)};
+  x.save();x.translate(X,Y);x.rotate(ang||0);wr=wr||0;
+  x.fillStyle='#0b0b0d';rr(-l/2,t,l,w,.55);x.fill();
+  x.fillStyle=lin(t,t+w,[[0,'#16161a'],[.35,'#3d3e45'],[.55,'#2a2b31'],[1,'#0e0e11']]);rr(-l/2+.2,t+.15,l-.4,w-.3,.45);x.fill();
+  tyreWear(x,l,w,wr,sd);
+  /* 가운데 하이라이트: 새것은 이어진 선, 닳을수록 끊겨서 거칠어 보인다 */
+  x.fillStyle='rgba(255,255,255,.16)';if(wr<.3)x.fillRect(-l/2+.5,t+w*.28,l-1,.22);else{const n=3+Math.round(wr*8),sp=(l-1)/n;for(let i=0;i<n;i++)x.fillRect(-l/2+.5+i*sp,t+w*.28,sp*(1-.75*(wr-.3)/.7*(i%2?1:.6)),.22)}
+  /* 휠(옆면 띠): 장착 타이어 색. 색이 없으면 예전 회백색 */
+  const y0=sd<0?t-.14:t+w-.16;x.fillStyle=cmp||(sd<0?'#c9ccd4':'#9aa0ad');x.fillRect(-l/2+.35,y0,l-.7,cmp?.34:.22);
+  if(cmp){x.fillStyle=sd<0?'rgba(255,255,255,.2)':'rgba(0,0,0,.3)';x.fillRect(-l/2+.35,y0,l-.7,.34)}
+  x.restore()}
 /* 앞 타이어 스프라이트(캐시) + 조향각대로 그리기. 코너 안쪽 바퀴가 바깥보다 조금 더 꺾인다(애커먼) */
 const _fws={};
-function wheelSprite(side,l,w){const k=side+'|'+l+'|'+w;let s=_fws[k];if(!s){const S=10,cv=document.createElement('canvas');cv.width=Math.ceil((l+1)*S);cv.height=Math.ceil((w+1)*S);const g=cv.getContext('2d');g.translate(cv.width/2,cv.height/2);g.scale(S,S);f1Wheel(g,0,0,l,w,0,side);s=_fws[k]={cv,w:cv.width/S,h:cv.height/S}}return s}
+function wheelSprite(side,l,w,cmp,wb){const k=[side,l,w,cmp||'',wb|0].join('|');let s=_fws[k];if(!s){const S=10,cv=document.createElement('canvas');cv.width=Math.ceil((l+1)*S);cv.height=Math.ceil((w+1)*S);const g=cv.getContext('2d');g.translate(cv.width/2,cv.height/2);g.scale(S,S);f1Wheel(g,0,0,l,w,0,side,cmp,(wb|0)/7);s=_fws[k]={cv,w:cv.width/S,h:cv.height/S}}return s}
 function steerWheels(x,wh,st){for(const[X,Y,l,w]of wh){const side=Y<0?-1:1,s=wheelSprite(side,l,w),a=st*(Y*st>0?1.12:.88);x.save();x.translate(X,Y);x.rotate(a);x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);x.restore()}}
 const F1FW=F1WH.filter(q=>q[0]>0);
 function drawFrontWheels(x,st){steerWheels(x,F1FW,st)}
+/* 경기 중 네 바퀴(캐시한 차 그림에는 바퀴를 넣지 않는다): 앞은 조향각대로, 뒤는 직진.
+   장착 타이어 색(c.tire → 휠 띠)과 마모(c.wear 0~100 → 8단계, 표면 거칠기)를 반영. 같은 조합은 스프라이트 하나를 돌려 쓴다 */
+function drawCarWheels(x,st,c){const cmp=c&&c.tire&&TIRE[c.tire]?TIRE[c.tire].c:null,wb=c?Math.max(0,Math.min(7,Math.floor((c.wear||0)/12.5))):0;
+  for(const[X,Y,l,w]of F1WH){const s=wheelSprite(Y<0?-1:1,l,w,cmp,wb);x.save();x.translate(X,Y);if(X>0)x.rotate(st*(Y*st>0?1.12:.88));x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);x.restore()}}
 function paint(x,L,num,nofw){const f=(c,X,Y,W,H)=>{x.fillStyle=c;x.fillRect(X,Y,W,H)},pg=(c,P)=>{x.fillStyle=c;x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.fill()},b=L.b,p=L.p,a=L.a,
  lin=(X0,Y0,X1,Y1,S)=>{const g=x.createLinearGradient(X0,Y0,X1,Y1);S.forEach(([t,c])=>g.addColorStop(t,c));return g};
 /* 1) 바닥 그림자 — 차체·윙·타이어 모양을 한 번에 (겹쳐도 진해지지 않게 한 경로로) */
@@ -37,8 +63,8 @@ x.save();x.translate(0,0);x.fillStyle='rgba(0,0,0,.2)';x.beginPath();f1Body(x);x
 /* 2) 서스펜션 암 */
 x.save();x.strokeStyle='#23262e';x.lineWidth=.35;x.lineCap='round';x.beginPath();
 for(const s of[-1,1]){x.moveTo(4.2,s*1.2);x.lineTo(6,s*3.4);x.moveTo(5.4,s*1);x.lineTo(6.6,s*3.4);x.moveTo(-5.2,s*1.8);x.lineTo(-6.8,s*3.4);x.moveTo(-6.3,s*1.7);x.lineTo(-5.9,s*3.4)}x.stroke();x.restore();
-/* 3) 타이어 — 가운데가 밝은 원통 + 바깥 옆면 + 트레드 홈 (nofw: 앞 타이어는 빼고 — 경기 중엔 조향각대로 따로 그린다) */
-for(const[X,Y,l,w]of F1WH){if(nofw&&X>0)continue;f1Wheel(x,X,Y,l,w,0)}
+/* 3) 타이어 — 가운데가 밝은 원통 + 바깥 옆면 + 트레드 홈 (nofw: 네 바퀴 모두 빼고 — 경기 중엔 drawCarWheels 가 타이어 색·마모·조향각대로 따로 그린다) */
+for(const[X,Y,l,w]of F1WH){if(nofw)continue;f1Wheel(x,X,Y,l,w,0)}
 /* 4) 차체: 바탕색 → 리버리 패턴(윤곽으로 자름) → 음영 */
 x.save();x.beginPath();f1Body(x);x.clip();f(b,-10,-6,20,12);
 x.save();x.scale(1,.72);
@@ -253,15 +279,18 @@ sigPush(Q,x,S,col);crewDraw(x,Q);
 if(sv){x.scale(1,sd);x.rotate(-p[2]);x.fillStyle='rgba(10,14,24,.85)';x.fillRect(-15,-31,30,10);x.fillStyle=err?'#ff8a80':'#fff';x.font='bold 7px sans-serif';x.textAlign='center';x.fillText(sv.pw>0?'PEN '+(sv.pw*K).toFixed(1)+'s':(sv.pitT0-sv.pitT).toFixed(1)+'s',0,-23.5)}
 x.restore()})}
 /* ---------- broadcast UI ---------- */
-function mon(){const o=order(),l=o[0];{const lp=$('#lp');if(!lp.firstChild)lp.innerHTML='<b class="lapn"></b><span class="wx"></span>';lp.firstChild.textContent='LAP '+Math.min(LAPS,l.lap)+' / '+LAPS;lp.lastChild.textContent=WX(R.rain,R.cl)+(R.rain>.03?' '+mmFmt(wxMM(R.rain))+' (누적 '+mmTx(R.mmL.reduce((a,b)=>a+(b||0),0))+')':'')+' · 노면 '+Math.round(R.tt)+'°'}
-$('#fl').innerHTML=['<span class="fg g">● GREEN</span>','<span class="fg y">● YELLOW FLAG</span>','<span class="fg s">● SAFETY CAR</span>'][R.flag]+marshHud()+(R.msgT>R.t?' <span class="mut">'+R.msg+'</span>':'');
-const bm=o.findIndex(c=>lapped(c,l));
-$('#tw').innerHTML='<table><colgroup><col style="width:22px"><col style="width:4px"><col style="width:46px"><col style="width:56px"><col style="width:44px"><col></colgroup>'+o.map((c,i)=>{let g='–',gv=99;if(!c.dnf&&!c.fin){if(!i)g='LAP '+Math.min(LAPS,c.lap);else{const ref=R.gm?l:o[i-1],df=ref.d-c.d;gv=df/Math.max(c.v,80)*K;g=df>=TL*.98?'+'+Math.floor(df/TL)+'L':'+'+gv.toFixed(1)}}
-return`<tr data-i="${R.cars.indexOf(c)}" class="${c.pl?'me':''} ${c===R.sel?'sel':''} ${i===bm?'bm':''}"${i===bm?' title="점선 아래: 선두에게 1랩 이상 뒤진 차량"':''}><td>${i+1}<td style="background:${c.team.color};padding:0;width:4px"><td><b>${c.code}</b>${c.pl&&c.pv&&(c.fl||c.dnf||partMin(c)<PRT.slow)?`<span style="color:${c.fl||partMin(c)<PRT.fail?'#e5604d':'#f5d142'};font-size:11px" title="부품 경고">⚠</span>`:''}${c.ot?'<span style="color:#6fd3ff" title="오버테이크 모드">⚡</span>':c.xm?'<span style="color:#4cc38a;font-size:10px" title="X-모드">X</span>':''}<td style="color:${gv<1&&!R.gm?'#4cc38a':'inherit'}">${g}<td>${tg(c)}<span title="${c.age}랩 사용">${lifeTx(life(c),0)}</span><td>${c.sc.map(s=>`<i class="sec" style="background:${SCC[s]||'#444'}"></i>`).join('')}</tr>`}).join('')+'</table>';
-const bp=Math.min(99,...R.cars.flatMap(c=>c.pits.map(x=>x.t)));
-$('#st').innerHTML='<table>'+o.map(c=>{let s='',k='';
+/* DOM 갱신 최소화: 문자열이 이전과 같으면 아무것도 하지 않는다 (일시정지·정체 구간에서 innerHTML 재생성·레이아웃 제거). 이 요소들은 mon() 만 쓴다 */
+const setH=(e,h)=>{if(e&&e._h!==h){e._h=h;e.innerHTML=h}},setT=(e,t)=>{if(e&&e._t!==t){e._t=t;e.textContent=t}};
+function mon(){const o=order(),l=o[0];{const lp=$('#lp');if(!lp.firstChild)lp.innerHTML='<b class="lapn"></b><span class="wx"></span>';setT(lp.firstChild,'LAP '+Math.min(LAPS,l.lap)+' / '+LAPS);setT(lp.lastChild,WX(R.rain,R.cl)+(R.rain>.03?' '+mmFmt(wxMM(R.rain))+' (누적 '+mmTx(R.mmL.reduce((a,b)=>a+(b||0),0))+')':'')+' · 노면 '+Math.round(R.tt)+'°')}
+setH($('#fl'),['<span class="fg g">● GREEN</span>','<span class="fg y">● YELLOW FLAG</span>','<span class="fg s">● SAFETY CAR</span>'][R.flag]+marshHud()+(R.msgT>R.t?' <span class="mut">'+R.msg+'</span>':''));
+const _B=document.body.classList,noTw=_B.contains('notw'),noSt=noTw||_B.contains('nost'),noTel=_B.contains('noside');/* CSS 가 display:none 으로 숨기는 패널은 HTML 도 만들 필요가 없다 (모바일 기본값) */
+if(!noTw){const bm=o.findIndex(c=>lapped(c,l));
+setH($('#tw'),'<table><colgroup><col style="width:22px"><col style="width:4px"><col style="width:46px"><col style="width:56px"><col style="width:44px"><col></colgroup>'+o.map((c,i)=>{let g='–',gv=99;if(!c.dnf&&!c.fin){if(!i)g='LAP '+Math.min(LAPS,c.lap);else{const ref=R.gm?l:o[i-1],df=ref.d-c.d;gv=df/Math.max(c.v,80)*K;g=df>=TL*.98?'+'+Math.floor(df/TL)+'L':'+'+gv.toFixed(1)}}
+return`<tr data-i="${R.cars.indexOf(c)}" class="${c.pl?'me':''} ${c===R.sel?'sel':''} ${i===bm?'bm':''}"${i===bm?' title="점선 아래: 선두에게 1랩 이상 뒤진 차량"':''}><td>${i+1}<td style="background:${c.team.color};padding:0;width:4px"><td><b>${c.code}</b>${c.pl&&c.pv&&(c.fl||c.dnf||partMin(c)<PRT.slow)?`<span style="color:${c.fl||partMin(c)<PRT.fail?'#e5604d':'#f5d142'};font-size:11px" title="부품 경고">⚠</span>`:''}${c.ot?'<span style="color:#6fd3ff" title="오버테이크 모드">⚡</span>':c.xm?'<span style="color:#4cc38a;font-size:10px" title="X-모드">X</span>':''}<td style="color:${gv<1&&!R.gm?'#4cc38a':'inherit'}">${g}<td>${tg(c)}<span title="${c.age}랩 사용">${lifeTx(life(c),0)}</span><td>${c.sc.map(s=>`<i class="sec" style="background:${SCC[s]||'#444'}"></i>`).join('')}</tr>`}).join('')+'</table>')}
+if(!noSt){const bp=Math.min(99,...R.cars.flatMap(c=>c.pits.map(x=>x.t)));
+setH($('#st'),'<table>'+o.map(c=>{let s='',k='';
 if(c.dnf){s='DNF';k='#e5604d'}else if(c.fin){s='🏁';k='#4cc38a'}else if(c.stopT>0){s='STOP';k='#f5d142'}else if(c.ps==2){if(c.pw>0){s='PEN '+(c.pw*K).toFixed(1);k='#ff9a4d'}else{s='BOX '+(c.pitT0-c.pitT).toFixed(1);k='#ffa500'}}else if(c.pitShow>R.t&&c.lastPit){s=c.lastPit.toFixed(2)+'s';k=c.lastPit<=bp?'#b266ff':'#4cc38a'}else if(c.ps||c.inPit){s='PIT';k='#6fd3ff'}else if(c.w2w>R.t){s='⚔ W2W';k='#ff7a7a'}else if(c.bfC){s='⚑ 양보';k='#4aa3ff'}else if(c.pen){s='+'+c.pen+'s';k='#ff9a4d'}
-return`<tr data-i="${R.cars.indexOf(c)}" class="${c.pl?'me':''} ${c===R.sel?'sel':''}"><td>${s?`<span class="stc" style="color:${k||'inherit'}">${s}</span>`:''}</tr>`}).join('')+'</table>';
+return`<tr data-i="${R.cars.indexOf(c)}" class="${c.pl?'me':''} ${c===R.sel?'sel':''}"><td>${s?`<span class="stc" style="color:${k||'inherit'}">${s}</span>`:''}</tr>`}).join('')+'</table>')}
 const sig=R.pl.map(c=>[c.em,c.mode,c.nt,c.pit,c.tire,c.stops,c.fin,c.dnf].join()).join('|');
 if(sig!==R.sig){R.sig=sig;const sg=(a,fn,cur)=>`<div class="sg">${a.map(([k,n])=>`<button data-k="${k}" class="${cur==k?'on':''}" onclick="${fn(k)}">${n}</button>`).join('')}</div>`;
 $('#ctl').innerHTML='<div class="cg">'+R.pl.map((c,i)=>`<div class="cd"><div class="ch"><span class="cn" style="border-color:${c.team.color}">#${c.num} ${c.code}</span>${tg(c)}<div class="cs" id="w${i}"></div></div>
@@ -269,12 +298,12 @@ $('#ctl').innerHTML='<div class="cg">'+R.pl.map((c,i)=>`<div class="cd"><div cla
 <div class="cr"><span class="cl">교체</span>${sg(Object.keys(TIRE).map(k=>[k,`<i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${TIRE[k].c};margin-right:4px"></i>${k}`]),k=>`R.pl[${i}].nt='${k}'`,c.nt)}<button class="pitb ${c.pit?'on':''}" onclick="R.pl[${i}].pit=!R.pl[${i}].pit" ${c.fin?'disabled':''}>${c.pit?'피트인 예약됨':'다음 랩 피트인'}</button></div>
 <div class="cm" id="m${i}"></div></div>`).join('')+'</div>'}
 refreshGr();R.pl.forEach((c,i)=>{const e=$('#w'+i),m=$('#m'+i);
-if(e)e.innerHTML=`<span class="st"><i>배터리</i><b>${Math.round(c.bat)}%</b></span><span class="st"><i>타이어</i>${lifeBar(life(c),48)}${lifeTx(life(c))}</span>${c.pv?`<span class="st" title="부품 내구도 (엔진·기어박스·섀시·배터리)"><i>부품</i>${Object.keys(PRT.list).map(n=>{const v=Math.floor(c.pv[n]),f=c.fl&&c.fl[n]||c.dnf&&n=='eng';return`<b style="color:${f?'#e5604d':v<PRT.fail?'#e5604d':v<PRT.slow?'#f5d142':'#4cc38a'}">${PNK[n][0]}${f?'✕':v}</b>`}).join(' ')}</span>`:''}<span class="st" title="타이어 남은 랩(지금 마모 속도 기준)"><i>타이어 수명</i><b>${tyLeft(c)}</b></span><span class="st" title="앞차·뒤차와의 간격"><i>간격</i>${gapTx(c)}</span><span class="st"><i>피트</i><b>${c.stops}회</b></span><span class="st"><i>BEST</i><b>${c.best?ft(c.best):'–'}</b></span>`;
-if(m){const a=[];if(c.stops<RULES.pit.min&&!c.fin)a.push('<b style="color:#ff9a4d">의무 피트 필요</b>');if(!cmpOK(c)&&!c.fin)a.push('<b style="color:#ff9a4d">다른 컴파운드 필요</b>');if(c.pen)a.push('<b style="color:#ff9a4d">미이행 페널티 +'+c.pen+'초'+(c.pit?' (이번 피트에서 이행)':' (피트인 시 이행)')+'</b>');if(c.srv)a.push('이행 '+c.srv+'초');if(c.lastPit)a.push('직전 피트 '+c.lastPit.toFixed(1)+'s');if(c.sp&&c.sp.some(s=>!s.done))a.push('계획 '+c.sp.filter(s=>!s.done).map(s=>'L'+s.l+'→'+s.t).join(' '));m.innerHTML=a.join(' · ')||'&nbsp;'}});
+if(e)setH(e,`<span class="st"><i>배터리</i><b>${Math.round(c.bat)}%</b></span><span class="st"><i>타이어</i>${lifeBar(life(c),48)}${lifeTx(life(c))}</span>${c.pv?`<span class="st" title="부품 내구도 (엔진·기어박스·섀시·배터리)"><i>부품</i>${Object.keys(PRT.list).map(n=>{const v=Math.floor(c.pv[n]),f=c.fl&&c.fl[n]||c.dnf&&n=='eng';return`<b style="color:${f?'#e5604d':v<PRT.fail?'#e5604d':v<PRT.slow?'#f5d142':'#4cc38a'}">${PNK[n][0]}${f?'✕':v}</b>`}).join(' ')}</span>`:''}<span class="st" title="타이어 남은 랩(지금 마모 속도 기준)"><i>타이어 수명</i><b>${tyLeft(c)}</b></span><span class="st" title="앞차·뒤차와의 간격"><i>간격</i>${gapTx(c)}</span><span class="st"><i>피트</i><b>${c.stops}회</b></span><span class="st"><i>BEST</i><b>${c.best?ft(c.best):'–'}</b></span>`);
+if(m){const a=[];if(c.stops<RULES.pit.min&&!c.fin)a.push('<b style="color:#ff9a4d">의무 피트 필요</b>');if(!cmpOK(c)&&!c.fin)a.push('<b style="color:#ff9a4d">다른 컴파운드 필요</b>');if(c.pen)a.push('<b style="color:#ff9a4d">미이행 페널티 +'+c.pen+'초'+(c.pit?' (이번 피트에서 이행)':' (피트인 시 이행)')+'</b>');if(c.srv)a.push('이행 '+c.srv+'초');if(c.lastPit)a.push('직전 피트 '+c.lastPit.toFixed(1)+'s');if(c.sp&&c.sp.some(s=>!s.done))a.push('계획 '+c.sp.filter(s=>!s.done).map(s=>'L'+s.l+'→'+s.t).join(' '));setH(m,a.join(' · ')||'&nbsp;')}});
 /* 자동 오버테이크가 지금 쓰는 모드를 점선으로 표시 */
 R.pl.forEach((c,i)=>document.querySelectorAll('#ctl .cd:nth-child('+(i+1)+') button[data-k]').forEach(b=>{if(['atk','str','off'].includes(b.dataset.k))b.classList.toggle('au',c.em=='auto'&&!c.fin&&!c.dnf&&b.dataset.k==c.am)}));
 const B2=(v,col)=>`<span class="bar"><i style="width:${Math.max(0,Math.min(100,v))}%;background:${col}"></i></span>`;
-$('#tel').innerHTML=R.pl.map((s,i)=>{const kmh=Math.round(s.v*1.8),gear=Math.max(1,Math.min(8,Math.ceil(s.v/24))),
+if(!noTel)setH($('#tel'),R.pl.map((s,i)=>{const kmh=Math.round(s.v*1.8),gear=Math.max(1,Math.min(8,Math.ceil(s.v/24))),
  chg=s.ot?`<span class="cp2" style="color:#6fd3ff">${s.otK<1?'부스트':'오버테이크'}</span>`:s.brk>0?'<span class="cp2" style="color:#4cc38a">충전</span>':'',
  aero=`<span class="cp2" style="color:${s.xm?'#4cc38a':'#9fb0c8'}">${s.xm?'X-모드':'Z-모드'}</span>`,
  det=s.tl!=null&&s.tlT>0?'<span class="cp2" style="color:#c792ff">우회 경로</span>':'',
@@ -286,7 +315,7 @@ $('#tel').innerHTML=R.pl.map((s,i)=>{const kmh=Math.round(s.v*1.8),gear=Math.max
 <div class="t2-r"><i>BAT</i>${B2(s.bat,s.ot?'#6fd3ff':'#4cc38a')}<b>${Math.round(s.bat)}%</b></div>
 <div class="t2-c">${chg}${aero}${det}${air}</div>
 <div class="t2-r"><i>TYRE</i>${tg(s)}${lifeBar(life(s),70)}${lifeTx(life(s))}</div>
-<div class="mut t2-s">직전 ${s.last?ft(s.last):'–'} · 베스트 ${s.best?ft(s.best):'–'}<br>페이스 ${s.drv.pace} · 타이어관리 ${s.drv.tm}</div></div>`}).join('')}
+<div class="mut t2-s">직전 ${s.last?ft(s.last):'–'} · 베스트 ${s.best?ft(s.best):'–'}<br>페이스 ${s.drv.pace} · 타이어관리 ${s.drv.tm}</div></div>`}).join(''))}
 /* ---------- graphs ---------- */
 const GT=[['lap','랩타임'],['wear','타이어 잔량'],['pos','순위'],['gap','리더와 격차'],['wx','날씨·강수량'],['tmp','노면 온도'],['evo','트랙 에볼루션']];
 const gtabs=(pf,fn)=>GT.map(([k,n])=>`<button id="${pf}_${k}" class="${k=='lap'?'on':''}" onclick="${fn}('${k}')">${n}</button>`).join(' ');
@@ -297,7 +326,13 @@ const fcHTML=()=>{const w=wxInfo(),c=clim(TK()),tot=wxTotalMM(),mx=Math.max(1,..
  <p class="mut" style="font-size:12px">경기 중 예상 강수량 합계 <b>${tot<.05?'0':tmFmt(tot)}mm</b> · 🌡 예보 기온 ${w.air.toFixed(0)}°C (±${w.te}°) · ☀ 일사량 ${Math.round(w.sun*100)}% · 📡 기상 레이더 Lv ${w.lv} (개발실에서 업그레이드) · 서킷 기후 <b>${climLabel(c.r)}</b> (주말 비 확률 약 ${Math.round(c.r*100)}%)</p>
  <p class="mut" style="font-size:11px">${WXL.map(L=>`${L.ic} ${L.n}`).join(' · ')} · 비 세기: 이슬비 ≈1 · 약한 비 ≈3 · 비 ≈7 · 강한 비 ≈15 · 폭우 25mm/h</p>`};
 const tmFmt=v=>v<10?v.toFixed(1):String(Math.round(v));
-function chart(cv,series,o){const x=cv.getContext('2d'),W=cv.width,H=cv.height,L=54,B=22,T=10,Rr=12,w=(W-L-Rr)/Math.max(1,o.xmax-1);x.clearRect(0,0,W,H);
+/* 그래프 여백(CHR)과 수치 표시 방식(CHV.all: null=자동 · true=모든 점 · false=끝값만) */
+const CHR={L:54,R:60},CHV={all:null};
+function chartLabels(x,series,o,X,Y,W,H,Rr,B){const f=o.fmt||(v=>v.toFixed(0)),raw=p=>p[2]!=null?p[2]:p[1],real=series.filter(s=>!(s.pred&&s.nodots)&&s.pts.length),all=CHV.all==null?(real.length<=3&&o.xmax<=24):CHV.all;
+  if(all){x.font='10.5px sans-serif';x.textAlign='center';real.forEach(s=>{x.fillStyle=s.col;s.pts.forEach((p,i)=>{if(i<s.pts.length-1)x.fillText(f(raw(p)),X(p[0]),Y(p[1])-6)})})}
+  const ends=real.map(s=>({s,p:s.pts[s.pts.length-1],y:Y(s.pts[s.pts.length-1][1])})).sort((a,b)=>a.y-b.y);let last=-99;ends.forEach(e=>{e.y=Math.max(e.y,last+12);last=e.y});
+  x.textAlign='left';x.font='bold 11px sans-serif';ends.forEach(e=>{x.fillStyle=e.s.col;x.fillText(f(raw(e.p)),Math.min(X(e.p[0])+6,W-Rr+2),Math.min(H-B,e.y)+4)})}
+function chart(cv,series,o){const x=cv.getContext('2d'),W=cv.width,H=cv.height,L=CHR.L,B=22,T=10,Rr=CHR.R,w=(W-L-Rr)/Math.max(1,o.xmax-1);x.clearRect(0,0,W,H);
 const ys=series.flatMap(s=>s.pts.map(p=>p[1]));let a=o.ymin??Math.min(...ys),b=o.ymax??Math.max(...ys);if(!ys.length||!isFinite(a)){x.fillStyle='#8a97b0';x.font='14px sans-serif';x.textAlign='center';x.fillText('아직 데이터가 없습니다 (1랩 완주 후 표시)',W/2,H/2);return}if(a==b){a-=1;b+=1}
 const X=v=>L+(v-1)*w,Y=v=>o.inv?T+(v-a)/(b-a)*(H-T-B):H-B-(v-a)/(b-a)*(H-T-B);
 if(o.rain)o.rain.forEach((r,i)=>{if(r>.15){x.fillStyle=`rgba(74,163,255,${.08+.14*r})`;x.fillRect(X(i+1)-w/2,T,w,H-T-B)}});
@@ -306,7 +341,7 @@ x.strokeStyle='#2a3555';x.fillStyle='#8a97b0';x.font='11px sans-serif';x.textAli
 for(let i=0;i<=4;i++){const v=a+(b-a)*i/4,y=Y(v);x.beginPath();x.moveTo(L,y);x.lineTo(W-Rr,y);x.stroke();x.fillText(o.fmt?o.fmt(v):v.toFixed(0),L-5,y+4)}
 x.textAlign='center';for(let i=1;i<=o.xmax;i++)x.fillText(i,X(i),H-6);
 series.forEach(s=>{x.strokeStyle=s.col;x.fillStyle=s.col;x.lineWidth=2;x.setLineDash(s.dash||[]);x.beginPath();s.pts.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke();x.setLineDash([]);if(!s.nodots)s.pts.forEach(p=>{x.beginPath();x.arc(X(p[0]),Y(p[1]),2.5,0,7);x.fill()})});
- if(o.now){x.strokeStyle='#5a6a90';x.fillStyle='#8a97b0';x.lineWidth=1;x.setLineDash([3,3]);x.beginPath();x.moveTo(X(o.now),T);x.lineTo(X(o.now),H-B);x.stroke();x.setLineDash([]);x.font='10px sans-serif';x.textAlign=o.now>o.xmax*.85?'right':'left';x.fillText('현재 ◀ 실제 | 예측 ▶',X(o.now)+(o.now>o.xmax*.85?-4:4),T+9)}}
+ if(o.now){x.strokeStyle='#5a6a90';x.fillStyle='#8a97b0';x.lineWidth=1;x.setLineDash([3,3]);x.beginPath();x.moveTo(X(o.now),T);x.lineTo(X(o.now),H-B);x.stroke();x.setLineDash([]);x.font='10px sans-serif';x.textAlign=o.now>o.xmax*.85?'right':'left';x.fillText('현재 ◀ 실제 | 예측 ▶',X(o.now)+(o.now>o.xmax*.85?-4:4),T+9)}chartLabels(x,series,o,X,Y,W,H,Rr,B);cv._ch={series,o,X,Y,T,B,H,W,Rr}}
 function showChart(cv,lg,tab,cars){let series,o={xmax:LAPS,rain:R.plan};
 if(tab=='tmp'){const pf=Array.from({length:LAPS},(_,i)=>[i+1,wxFore(i+1)]),ac=(R.tth||[]).map((v,i)=>[i+1,v]).filter(p=>p[1]!=null&&p[0]<=Math.min(LAPS,R.lead)),al=[...pf,...ac].map(p=>p[1]);o={ymin:Math.floor(Math.min(...al)-2),ymax:Math.ceil(Math.max(...al)+2),xmax:LAPS,rain:R.plan,fmt:v=>v.toFixed(0)+'°'};if(!R.done)o.now=Math.min(LAPS,R.lead);series=[{name:'예보',col:'#f5b942',dash:[5,4],pts:pf},{name:'실제',col:'#ff7a45',pts:ac}]}else if(tab=='wx'){const fa=G.plan.map((v,i)=>[i+1,wxMM(v)]),ac=R.plan.slice(0,Math.min(LAPS,R.lead)).map((v,i)=>[i+1,wxMM(v)]),mx=Math.max(5,...fa.map(p=>p[1]),...ac.map(p=>p[1]));o={ymin:0,ymax:Math.ceil(mx*1.1),xmax:LAPS,fmt:v=>(v<10?v.toFixed(1):v.toFixed(0))+'mm/h'};if(!R.done)o.now=Math.min(LAPS,R.lead);series=[{name:'예보 강수량',col:'#7fb8d6',dash:[5,4],pts:fa},{name:'실제 강수량',col:'#4aa3ff',pts:ac}]}
 else if(tab=='evo'){const ac=(R.rubH||[]).map((v,i)=>[i+1,v*100]).filter(p=>p[1]!=null&&!isNaN(p[1])&&p[0]<=Math.min(LAPS,R.lead)),fc=evoForecast(),cur=ac.length?ac[ac.length-1][1]:null,end=fc&&fc.length?fc[fc.length-1][1]:null;
@@ -314,7 +349,7 @@ else if(tab=='evo'){const ac=(R.rubH||[]).map((v,i)=>[i+1,v*100]).filter(p=>p[1]
  series=[{name:'트랙 고무'+(cur!=null?' '+Math.round(cur)+'% (마른 타이어 접지 +'+evoGrip(cur/100).toFixed(1)+'%)':''),col:'#e0b46a',pts:ac}];
  if(fc&&fc.length>1)series.push({name:'예측'+(end!=null?' → 종료 시 '+Math.round(end)+'% (접지 +'+evoGrip(end/100).toFixed(1)+'%)':'')+' · 비 오는 랩은 씻겨 내려감',col:'#e0b46a',dash:[2,4],pred:true,nodots:true,pts:fc})}
 else{const key={lap:'t',wear:'w',pos:'p',gap:'g'}[tab];series=cars.map(c=>({name:c.code+(c.pl?'★':''),col:c.team.color,dash:c.pl&&c.di==1?[6,4]:null,pts:c.hist.map(h=>[h.l,tab=='wear'?100-h.w:h[key]])}));
-if(tab=='lap'){const all=series.flatMap(s=>s.pts.map(p=>p[1])),mn=Math.min(...all);o.ymin=mn*.97;o.ymax=mn*1.35;o.fmt=v=>ft(v);series.forEach(s=>s.pts=s.pts.map(p=>[p[0],Math.min(p[1],o.ymax)]))}
+if(tab=='lap'){const all=series.flatMap(s=>s.pts.map(p=>p[1])),mn=Math.min(...all);o.ymin=mn*.97;o.ymax=mn*1.35;o.fmt=v=>ft(v);series.forEach(s=>s.pts=s.pts.map(p=>[p[0],Math.min(p[1],o.ymax),p[1]]))}
 if(tab=='wear'){o.ymin=0;o.ymax=100;o.life=true;o.fmt=v=>v.toFixed(0)+'%';if(!R.done){o.now=Math.min(LAPS,R.lead);cars.forEach(c=>{const f=tireForecast(c);if(f&&f.pts.length>1)series.push({name:c.code+' 예측',col:c.team.color,dash:[2,4],pred:true,nodots:true,pts:f.pts,note:f.lim?'· 한계('+PRD.limit+'%) L'+f.lim+(f.pitL?' (피트 L'+f.pitL+' 반영)':''):f.pitL?'· 피트 L'+f.pitL+' 반영':'· 끝까지 여유'})})}}if(tab=='pos'){o.ymin=1;o.ymax=R.cars.length;o.inv=true}if(tab=='gap'){o.ymin=0;o.fmt=v=>v.toFixed(1)+'s'}}
 chart($(cv),series,o);$(lg).innerHTML=series.map(s=>`<span style="margin-right:12px"><i style="display:inline-block;width:14px;height:3px;background:${s.col};vertical-align:middle;margin-right:4px"></i>${s.name}${s.dash&&!s.pred&&!['예보','예보 강수량'].includes(s.name)?' (2번)':''}${s.note?' <span class="mut" style="font-size:11px">'+s.note+'</span>':''}</span>`).join('')}
 const grCars=()=>[...new Set([...R.pl,R.sel,order()[0]])];
@@ -336,11 +371,11 @@ el.innerHTML=`<table class="rt"><tr><th style="${th}">드라이버${H}${sum}</tr
 function resVal(t,l){const el=[];if(t=='tmp')return`<b>랩 ${l}</b> · 예보 ${Math.round(wxFore(l))}° · 실제 ${R.tth[l-1]==null?'–':Math.round(R.tth[l-1])+'°'}`;if(t=='wx'){const F=WXL[wxLvF(l)],A=R.plan[l-1]==null?null:WXL[R.lv[l-1]];return`<b>랩 ${l}</b> · 예보 ${F.ic} ${F.n}${G.plan[l-1]?' '+mmFmt(wxMM(G.plan[l-1])):''} · 실제 ${A?A.ic+' '+A.n+(R.plan[l-1]?' '+mmFmt(wxMM(R.plan[l-1])):'')+(R.mmL[l-1]!=null?' · 랩 '+R.mmL[l-1].toFixed(2)+'mm':''):'–'}`}if(t=='evo'){const v=R.rubH[l-1],fc=evoForecast(),p=fc&&fc.find(p=>p[0]==l);return`<b>랩 ${l}</b> · 트랙 고무 ${v==null?'–':Math.round(v*100)+'% (접지 +'+evoGrip(v).toFixed(1)+'%)'}${v==null&&p?' · 예측 '+Math.round(p[1])+'%':''}`}
 const k=RK[t],f=resFm(t);(R.rcars||[]).forEach(c=>{const h=c.hist.find(h=>h.l==l);if(h)el.push(`<span style="margin-right:14px"><i style="display:inline-block;width:10px;height:3px;background:${c.team.color};vertical-align:middle;margin-right:4px"></i><b>${c.code}</b> ${f(h[k])}</span>`)});return`<b style="margin-right:12px">랩 ${l}</b>`+(el.join('')||'<span class="mut">데이터 없음</span>')}
 function resTab(t){R.rtab=t;GT.forEach(([k])=>{const b=$('#rt_'+k);if(b)b.className=k==t?'on':''});R.rcars=[...R.pl,R.fin[0]].filter((c,i,a)=>c&&a.indexOf(c)==i);showChart('#rc','#rl',t,R.rcars);resTable(t);
-const cv=$('#rc');cv.onpointermove=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*cv.width/r.width,w=(cv.width-66)/Math.max(1,LAPS-1),l=Math.max(1,Math.min(LAPS,Math.round((x-54)/w)+1));$('#rv').innerHTML=resVal(R.rtab,l)};cv.onpointerleave=()=>{$('#rv').innerHTML=''}}
+const cv=$('#rc');cv.onpointermove=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*cv.width/r.width,w=(cv.width-CHR.L-CHR.R)/Math.max(1,LAPS-1),l=Math.max(1,Math.min(LAPS,Math.round((x-54)/w)+1));$('#rv').innerHTML=resVal(R.rtab,l)};cv.onpointerleave=()=>{$('#rv').innerHTML=''}}
 /* ---------- results ---------- */
 const SP=[['동네 카센터',30,'fin',0,20,0],['네온 에너지',45,'top',8,45,0],['블루웨이브 통신',60,'pts',8,50,50],['오로라 항공',80,'top',5,80,55],['타이탄 은행',110,'pts',25,100,62]];
 const goal=s=>s[2]=='fin'?'두 대 모두 완주':s[2]=='top'?`${s[3]}위 이내 1대`:`팀 ${s[3]}점 이상`;
-const costs=()=>{const m=ME();return[['드라이버 급여',-(m.drivers[0].sal+m.drivers[1].sal)],['스태프 급여',-Math.round(m.st.mech*ECON.cost.mech+m.st.eng*ECON.cost.eng+(m.st.pu||0)*ECON.cost.pu+(m.st.ch||0)*ECON.cost.ch+(m.st.ana||0)*ECON.cost.ana+((m.st.re0||0)+(m.st.re1||0))*ECON.cost.re)],...(typeof ENGS!=='undefined'&&ENGS[m.sup]&&ENGS[m.sup].fee?[['엔진 공급 계약 ('+ENGS[m.sup].n+')',-Math.round(ENGS[m.sup].fee*(m.supK||1))]]:[]),['피트 크루 급여',-Math.round(m.crew*ECON.cost.crew)],['차량 정비',-Math.round(m.car*ECON.cost.car)],...(ECON.cost.opsTier?[['구단 운영비 ('+REP_N[repTier(m.rep||0)]+')',-Math.round(ECON.cost.ops+ECON.cost.opsTier*Math.max(0,repTier(m.rep||0)-ECON.cost.opsFrom))]]:[])]};
+const costs=()=>{const m=ME();return[['드라이버 급여',-(m.drivers[0].sal+m.drivers[1].sal)],['스태프 급여',-Math.round(m.st.mech*ECON.cost.mech+m.st.eng*ECON.cost.eng+(m.st.pu||0)*ECON.cost.pu+(m.st.ch||0)*ECON.cost.ch+(m.st.ana||0)*ECON.cost.ana+((m.st.re0||0)+(m.st.re1||0))*ECON.cost.re+(m.st.sc||0)*(ECON.cost.sc||0))],...(typeof ENGS!=='undefined'&&ENGS[m.sup]&&ENGS[m.sup].fee?[['엔진 공급 계약 ('+ENGS[m.sup].n+')',-Math.round(ENGS[m.sup].fee*(m.supK||1))]]:[]),['피트 크루 급여',-Math.round(m.crew*ECON.cost.crew)],['차량 정비',-Math.round(m.car*ECON.cost.car)],...(ECON.cost.opsTier?[['구단 운영비 ('+REP_N[repTier(m.rep||0)]+')',-Math.round(ECON.cost.ops+ECON.cost.opsTier*Math.max(0,repTier(m.rep||0)-ECON.cost.opsFrom))]]:[])]};
 function ensure(){RACES=G.races||10;{const OLD=['Leo Vance','Mika Tanaka','Ravi Rao','Ines Duarte','Tomas Berg','Cole Mercer','Aiko Sato','Nico Ferro','Sam Okoye','Luka Marin','Eva Holt','Jin Park','Zane Cruz','Hugo Lenz','Rina Kwon','Otto Brandt','Dara Quinn'],T={'Fiasco Automobili': '피아스코 오토모빌리', 'Corner Cutters': '코너 커터스', 'Tail Band Racing': '테일 밴드 레이싱', 'Orange PLO': '오렌지 플로', 'Violet Apex': '바이올렛 에이펙스', 'Mint Gears': '민트 기어스', 'Maroon Motors': '마룬 모터스', 'Azure Velocity': '아주르 벨로시티', 'Golden Pulse': '골든 펄스'},seen=new Set(),cs=new Set();G.teams.forEach(t=>{if(T[t.name])t.name=T[t.name];t.drivers.forEach(d=>{if(OLD.includes(d.name)||seen.has(d.name)||cs.has(code(d.name)))d.name=nm(seen,cs);seen.add(d.name);cs.add(code(d.name))})})}
 PH=PS*(G.teams.length-1)/2/GS;G.cal||=newCal();G.sp||=[{i:0,miss:0},{i:1,miss:0}];G.log||=[];G.debt||=0;migrateSave(G);
 {/* 일정 검증: 없는 트랙 id·중복은 안 쓴 트랙으로 대체 */

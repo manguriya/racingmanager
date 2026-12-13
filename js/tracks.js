@@ -6,8 +6,8 @@
 const TRACK_SCHEMA=1;
 let BASE_T=[];/* 기본 트랙(tracks.json) 목록. 사용자 트랙을 빼고 CIRC 를 다시 만들 때 쓴다 */
 function trackToLegacy(t){
- return{id:t.id,n:t.name,km:t.km,l:t.laps,t:t.corners,dir:t.dir,st:t.street?1:0,ab:t.abrasion??1,sh:t.sharp||0,cl:t.climate?{a:t.climate.air,s:t.climate.sun,r:t.climate.rain}:null,author:t.author||'base',
-  p:t.points.flatMap(q=>q),bridges:t.bridges||[],...(typeof t.start==='number'?{start:t.start}:{}),...(Array.isArray(t.cornerAt)?{ca:t.cornerAt}:{}),...(t.pit?{pit:t.pit}:{}),...(t.stands?{stands:t.stands}:{})}}
+ return{id:t.id,n:t.name,km:t.km,l:t.laps,t:t.corners,dir:t.dir,st:t.street?1:0,...(t.biome?{biome:t.biome}:{}),...(t.paint?{paint:t.paint}:{}),ab:t.abrasion??1,sh:t.sharp||0,cl:t.climate?{a:t.climate.air,s:t.climate.sun,r:t.climate.rain}:null,author:t.author||'base',
+  p:t.points.flatMap(q=>q),bridges:t.bridges||[],...(typeof t.start==='number'?{start:t.start}:{}),...(Array.isArray(t.cornerAt)?{ca:t.cornerAt}:{}),...(t.pit?{pit:t.pit}:{}),...(t.stands?{stands:t.stands}:{}),...(t.venue?{venue:t.venue}:{})}}
 async function loadBaseTracks(){
  let data=null,src='';
  if(location.protocol!=='file:'){try{const get=async f=>{const r=await fetch('data/tracks/'+f+'.json',{cache:'no-cache'});if(!r.ok)throw new Error(f+'.json '+r.status);return r.json()};

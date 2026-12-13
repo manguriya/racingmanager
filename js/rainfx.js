@@ -34,5 +34,5 @@ function wetArt(){const B=R.bg,Z=Math.min(1,Math.sqrt(3e6/(B.w*B.h))),
  for(let s=0;s<TL;s+=22){const o=(rn()-.5)*54,L=12+rn()*40;road(gb,o,.8+rn()*2,`rgba(170,200,235,${.05+rn()*.1})`,s,s+L)}/* 빛 반사 */
  for(let s=0;s<TL;s+=55){const o=(rn()<.5?-1:1)*(8+rn()*18),q=s+rn()*55,rx=9+rn()*18,ry=4+rn()*6;{const pp=pt(q,o);P.push({s:q,o,rx,ry,x:pp[0],y:pp[1],a:pp[2]})}blob(gp,q,o,rx,ry,'120,160,205,.42');blob(gp,q+2,o-1.5,rx*.45,ry*.3,'225,240,255,.4')}
  return{a,b,p,P}}
-function wetDraw(x){const w=R.wet||0;if(w<.02)return;const A=R.wetArt||(R.wetArt=wetArt()),B=R.bg;
- for(const[img,al]of[[A.a,clamp01(w*2.2)],[A.b,w],[A.p,clamp01((w-.45)*1.9)]])if(al>.01){x.globalAlpha=al;x.drawImage(img,B.x,B.y,B.w,B.h)}x.globalAlpha=1}
+function wetDraw(x,V,cw,ch){const w=R.wet||0;if(w<.02)return;const A=R.wetArt||(R.wetArt=wetArt()),B=R.bg;
+ for(const[img,al]of[[A.a,clamp01(w*2.2)],[A.b,w],[A.p,clamp01((w-.45)*1.9)]])if(al>.01){x.globalAlpha=al;rubBlit(x,img,B,V,cw,ch)}x.globalAlpha=1}

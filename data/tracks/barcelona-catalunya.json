@@ -5,7 +5,7 @@
 "laps":9,
 "corners":14,
 "dir":1,
-"street":false,
+"biome":"meadow","street":false,
 "abrasion":1.22,
 "climate":{"air":24,"sun":0.8,"rain":0.1},
 "author":"base",

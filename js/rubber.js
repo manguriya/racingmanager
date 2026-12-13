@@ -6,12 +6,12 @@ function rubStep(dt){gravStep(dt);if(R.rubL==null)R.rubL=R.rain>.15?0:EVO.start;
  if(R.rain>.15){R.rubL=Math.max(0,R.rubL-R.rain*EVO.wash*dt);return}
  let d=0;for(const c of R.cars)if(!c.dnf&&!c.fin)d+=c.v*dt;
  R.rubL=Math.min(1,R.rubL+d/TL/(R.cars.length*LAPS*EVO.laps))}
-function rubInit(){const B=R.bg,Z=Math.min(3,Math.sqrt(14e6/(B.w*B.h))),cv=document.createElement('canvas');cv.width=B.w*Z;cv.height=B.h*Z;
+function rubInit(){const B=R.bg,Z=Math.min(3,Math.sqrt(PERF.px(14e6)/(B.w*B.h))),cv=document.createElement('canvas');cv.width=B.w*Z;cv.height=B.h*Z;
  const x=cv.getContext('2d');x.setTransform(Z,0,0,Z,-B.x*Z,-B.y*Z);x.lineCap='round';
  const M=R.mk={cv,x,n:0,t:0,wash:0,key:''};
- const Zg=Math.min(2,Math.sqrt(6e6/(B.w*B.h))),gcv=document.createElement('canvas');gcv.width=B.w*Zg;gcv.height=B.h*Zg;const gx=gcv.getContext('2d');gx.setTransform(Zg,0,0,Zg,-B.x*Zg,-B.y*Zg);M.gcv=gcv;M.gx=gx;
+ /* 자갈 바퀴 홈 캔버스(M.gcv/M.gx)는 자갈에 들어간 차가 처음 나올 때 rubGrv() 가 만든다 (대부분의 경기에선 안 쓰므로 메모리 절약) */
  /* 도로 고무 조각(마블) 전용 캔버스: 주행선 캔버스(농도 .25~.55로 겹침)와 분리해 진하게, 해상도도 더 높게 */
- {const Zm=Math.min(4,Math.sqrt(16e6/(B.w*B.h))),mcv=document.createElement('canvas');mcv.width=B.w*Zm;mcv.height=B.h*Zm;const mx=mcv.getContext('2d');mx.setTransform(Zm,0,0,Zm,-B.x*Zm,-B.y*Zm);M.mcv=mcv;M.mx=mx}
+ {const Zm=Math.min(4,Math.sqrt(PERF.px(16e6)/(B.w*B.h))),mcv=document.createElement('canvas');mcv.width=B.w*Zm;mcv.height=B.h*Zm;const mx=mcv.getContext('2d');mx.setTransform(Zm,0,0,Zm,-B.x*Zm,-B.y*Zm);M.mcv=mcv;M.mx=mx}
   /* 출발 때의 옅은 주행선은 바닥 이미지에 있다. 여기서는 '다 쌓였을 때의 주행선'을 따로 만들어 두고(흐린 선이라 절반 해상도),
     트랙 고무가 늘어난 만큼만 진하게 겹친다. 마블은 같은 비율로 조금씩 뿌린다 */
  const F=document.createElement('canvas');F.width=cv.width/2;F.height=cv.height/2;const f=F.getContext('2d');f.setTransform(Z/2,0,0,Z/2,-B.x*Z/2,-B.y*Z/2);raceLine(f);
@@ -50,13 +50,24 @@ function rubMarks(){const M=R.mk,dry=R.rain<=.15;
    if(Math.random()<.08*c.rk){const s=ks(c.d)>0?-1:1,m=pt(c.d+Math.random()*30/GS,RL(c.d,1)*.3+s*(12+Math.random()*Math.random()*24));M.x.fillStyle=`rgba(22,17,15,${.15+Math.random()*.3})`;M.x.beginPath();M.x.ellipse(m[0],m[1],.5+Math.random()*1.2,.4+Math.random()*.6,Math.random()*3,0,7);M.x.fill();M.n++}}
   if(gz||!(dry&&R.cd<=0&&len<90*GS))rubBreak(c);/* 자국을 안 그린 구간(비·큰 이동)이 끼면 곡선을 끊어 먼 점끼리 이어지지 않게 */
   c.rp=p;c.rv=c.v}}
+/* 바닥 이미지(img)를 월드 사각형 B 에 맞춰 그리되, 화면에 보이는 부분만 복사한다 (drawTrack 과 같은 방식).
+   전에는 14M·16M 픽셀짜리 캔버스를 통째로 매번 그려서, 시점이 계속 바뀌는 추적캠에서 가장 큰 비용이었다 */
+function rubBlit(x,img,B,V,cw,ch){const Z=img.width/B.w,vx=-V.ox/V.z,vy=-V.oy/V.z,ax=Math.max(vx,B.x),ay=Math.max(vy,B.y),bx=Math.min(vx+cw/V.z,B.x+B.w),by=Math.min(vy+ch/V.z,B.y+B.h);
+ if(bx>ax&&by>ay)x.drawImage(img,(ax-B.x)*Z,(ay-B.y)*Z,(bx-ax)*Z,(by-ay)*Z,ax,ay,bx-ax,by-ay)}
 function rubDraw(V){const M=R.mk||rubInit(),now=performance.now();rubMarks();rubMarbles();
  if(R.rain>.15&&R.t-M.wash>1){M.wash=R.t;for(const[x,c2]of[[M.x,M.cv],[M.mx,M.mcv]]){x.save();x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-out';x.fillStyle=`rgba(0,0,0,${.12*R.rain})`;x.fillRect(0,0,c2.width,c2.height);x.restore()}M.n++}
  const cv=$('#cvR'),key=cv.width+','+cv.height+','+V.z+','+V.ox+','+V.oy,moved=key!==M.key;
- if(!moved&&now-M.t<250)return;M.t=now;M.key=key;rubInfo();
- const x=ctxR,B=R.bg;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(V.z,0,0,V.z,V.ox,V.oy);x.globalAlpha=rubBuild();x.drawImage(M.full,B.x,B.y,B.w,B.h);x.globalAlpha=.4+.4*(R.rubL||0);x.drawImage(M.cv,B.x,B.y,B.w,B.h);x.globalAlpha=1;x.drawImage(M.mcv,B.x,B.y,B.w,B.h);x.drawImage(M.gcv,B.x,B.y,B.w,B.h);gravDraw(x,V,cv);wetDraw(x)}
+ if(!moved&&(R.speed===0||now-M.t<250))return;/* 일시정지 중에는 시점이 안 바뀌면 다시 그릴 이유가 없다 */
+ M.t=now;M.key=key;if(now-(M.ti||0)>250){M.ti=now;rubInfo()}
+ const x=ctxR,B=R.bg;x.imageSmoothingEnabled=true;x.imageSmoothingQuality=R.cam?'low':'high';x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(V.z,0,0,V.z,V.ox,V.oy);
+ const bl=rubBuild(),cw=cv.width,ch=cv.height;
+ if(bl>.003){x.globalAlpha=bl;rubBlit(x,M.full,B,V,cw,ch)}/* 쌓인 고무가 없으면(알파 0) 건너뛴다 */
+ if(M.n>0){x.globalAlpha=.4+.4*(R.rubL||0);rubBlit(x,M.cv,B,V,cw,ch)}
+ x.globalAlpha=1;if(M.mi>0||M.mHas){M.mHas=true;rubBlit(x,M.mcv,B,V,cw,ch)}
+ if(M.gcv)rubBlit(x,M.gcv,B,V,cw,ch);
+ gravDraw(x,V,cv);wetDraw(x,V,cw,ch)}
 function rubInfo(){let e=$('#rubi');if(!e){e=document.createElement('div');e.id='rubi';$('#cv').parentNode.appendChild(e)}
- {const f=evoForecast(),en=f&&f.length>1?' → '+Math.round(f[f.length-1][1])+'%':'';e.textContent='트랙 고무 '+Math.round((R.rubL||0)*100)+'%'+en+' (접지 +'+evoGrip(R.rubL||0).toFixed(1)+'%) · '+R.pl.map(c=>{const o=TIRE[c.tire].opt;return c.code+' '+(!o?TIRE[c.tire].n:R.tt<o[0]?'타이어 저온':R.tt>o[1]?'타이어 과열':'적정 온도')}).join(' · ')}}
+ {const f=evoForecast(),en=f&&f.length>1?' → '+Math.round(f[f.length-1][1])+'%':'';const tx='트랙 고무 '+Math.round((R.rubL||0)*100)+'%'+en+' (접지 +'+evoGrip(R.rubL||0).toFixed(1)+'%) · '+R.pl.map(c=>{const o=TIRE[c.tire].opt;return c.code+' '+(!o?TIRE[c.tire].n:R.tt<o[0]?'타이어 저온':R.tt>o[1]?'타이어 과열':'적정 온도')}).join(' · ');if(e._tx!==tx){e._tx=tx;e.textContent=tx}}}
 
 /* ================= 자갈 (2026-12-13) =================
    · 스핀으로 자갈 코너 바깥(자갈 구간, 오프 58 이상)까지 나간 차는 자갈에 '바퀴 홈'을 남긴다 (rubber 캔버스와 별도 M.gcv)
@@ -64,13 +75,15 @@ function rubInfo(){let e=$('#rubi');if(!e){e=document.createElement('div');e.id=
    · 조각이 많은 곳은 접지 소폭 하락(c.gvK, race.js grip 에서 곱함). 차가 지나가면 서서히 쓸려 사라지고, 비가 오면 씻겨 내려간다 */
 const GRV={zone:58,carry:160,step:3.2,cap:1400,sweep:.9,wash:.06,grip:.07,carryGrip:.025,inGrip:.62,cell:14};
 function gravZone(c){return Math.abs(c.off)>GRV.zone&&roGravAt(c.d,c.off>0?1:-1)}
-function gvQ(c,ln,P,w,col){const x=R.mk.gx,k='gq'+ln,st=c[k];if(!st){c[k]={p:P,m:P};return}
+function rubGrv(){const M=R.mk,B=R.bg;if(!M.gx){const Zg=Math.min(2,Math.sqrt(PERF.px(6e6)/(B.w*B.h))),gcv=document.createElement('canvas');gcv.width=B.w*Zg;gcv.height=B.h*Zg;const gx=gcv.getContext('2d');gx.setTransform(Zg,0,0,Zg,-B.x*Zg,-B.y*Zg);M.gcv=gcv;M.gx=gx}return M.gx}
+function gvQ(c,ln,P,w,col){const x=rubGrv(),k='gq'+ln,st=c[k];if(!st){c[k]={p:P,m:P};return}
  const m=[(st.p[0]+P[0])/2,(st.p[1]+P[1])/2];x.strokeStyle=col;x.lineWidth=w;x.lineCap='butt';x.beginPath();x.moveTo(st.m[0],st.m[1]);x.quadraticCurveTo(st.p[0],st.p[1],m[0],m[1]);x.stroke();c[k]={p:P,m:m}}
-const gdKey=(x,y)=>Math.floor(x/GRV.cell)+','+Math.floor(y/GRV.cell);
+const gdCK=(cx,cy)=>(cx+4096)*8192+(cy+4096),/* 셀 번호 → 숫자 키 (±4096 셀 = ±57000px 안). 문자열 키는 매 호출 9개씩 만들어졌다 */
+gdKey=(x,y)=>gdCK(Math.floor(x/GRV.cell),Math.floor(y/GRV.cell));
 function gdInit(){return R.gd||(R.gd={list:[],grid:new Map(),t:0})}
 function gdAdd(g){const D=gdInit(),k=gdKey(g.x,g.y);D.list.push(g);let a=D.grid.get(k);if(!a)D.grid.set(k,a=[]);a.push(g)}
-function gdNear(x,y,r,fn){const D=gdInit(),cx=Math.floor(x/GRV.cell),cy=Math.floor(y/GRV.cell);
- for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=D.grid.get((cx+i)+','+(cy+j));if(!a)continue;for(const g of a){if(g.al<=.06)continue;const dx=g.x-x,dy=g.y-y;if(dx*dx+dy*dy<r*r)fn(g)}}}
+function gdNear(x,y,r,fn){const D=gdInit();if(!D.list.length)return;const cx=Math.floor(x/GRV.cell),cy=Math.floor(y/GRV.cell);
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=D.grid.get(gdCK(cx+i,cy+j));if(!a)continue;for(const g of a){if(g.al<=.06)continue;const dx=g.x-x,dy=g.y-y;if(dx*dx+dy*dy<r*r)fn(g)}}}
 function gdCompact(){const D=gdInit();D.list=D.list.filter(g=>g.al>.06);if(D.list.length>GRV.cap)D.list.splice(0,D.list.length-GRV.cap);D.grid=new Map();for(const g of D.list){const k=gdKey(g.x,g.y);let a=D.grid.get(k);if(!a)D.grid.set(k,a=[]);a.push(g)}}
 function gravStep(dt){const D=gdInit();if(!R.cars)return;
  for(const c of R.cars){if(c.dnf||c.inPit||c.ps||(c.fin&&c.v<1)){c.gvK=1;continue}

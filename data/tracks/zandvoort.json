@@ -5,7 +5,7 @@
 "laps":10,
 "corners":14,
 "dir":1,
-"street":false,
+"biome":"coast","street":false,
 "abrasion":1.13,
 "climate":{"air":18,"sun":0.5,"rain":0.3},
 "author":"base",

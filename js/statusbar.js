@@ -10,7 +10,7 @@ function sbBadges(m){const b=[];
   if(lo)b.push([`🔧 부품 ${lo}`,`내구도 ${SBC.partWarn()} 미만 부품 ${lo}개`+(ps.some(v=>v<SBC.partBad())?' (고장 위험 포함)':''),ps.some(v=>v<SBC.partBad())?'bad':'warn','car','parts'])}catch(e){}
  try{const mx=Math.max(0,...(m.engN||[]));if(mx>=ENGLIM.n)b.push([`⚙️ 엔진 ${mx}/${ENGLIM.n}`,mx>ENGLIM.n?'엔진 사용 한도 초과 — 다음 경기 그리드 후퇴':'엔진 사용 한도에 도달 — 새 엔진을 쓰면 그리드 후퇴',mx>ENGLIM.n?'bad':'warn','car','parts'])}catch(e){}
  try{const sp=(G.sp||[]).filter(c=>c.miss>=SBC.spMiss);if(sp.length){const w=Math.max(...sp.map(c=>c.miss));b.push([`💼 미달 ${w}/${SPC.cut}`,`스폰서 경기 목표 미달 누적 ${w}회 — ${SPC.cut}회 연속이면 계약 해지`,w>=SPC.cut-1?'bad':'warn','spon','ct'])}}catch(e){}
- try{if(G.debt>0||m.money<0)b.push([`⚠️ 적자${G.debt?' '+G.debt:''}`,G.debt?`적자 ${G.debt}경기 연속 — 3경기 연속이면 팀 해체`:'자금이 마이너스예요','bad','spon','fin'])}catch(e){}
+ try{if(G.debt>0||m.money<0)b.push([`⚠️ 적자${G.debt?' '+G.debt:''}`,G.debt?`적자 ${G.debt}경기 연속${debtMax()<99?` — ${debtMax()}경기 연속이면 팀 해체`:''}`:'자금이 마이너스예요','bad','spon','fin'])}catch(e){}
  return b}
 function sbHTML(){try{ensure();const m=ME(),end=G.race>=RACES,T=end?null:trk(G.cal[G.race%RACES]),f=G.fin&&G.fin.s==G.season?G.fin:null,last=f&&f.races&&f.races.length?f.races[f.races.length-1]:null,
   bd=sbBadges(m),pc=Math.min(100,Math.round(Math.min(G.race,RACES)/RACES*100)),

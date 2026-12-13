@@ -10,7 +10,7 @@ const ECON={
  perf:3,                      /* 득점 보너스: 1점당 */
  prize:{top:130,ratio:4.5,ref:10},  /* 시즌 상금: 1위 130, 꼴찌 약 29 (10경기 기준) */
  /* Phase 1 ⑤ : 흩어져 있던 경제 숫자를 이리로 모으고 tools/econ-sim.js 로 조정. 스폰서 숫자는 sponsor.js 의 SPC (knee·slope·bonus 등) */
- cost:{mech:.1,eng:.15,pu:.05,ch:.05,ana:.05,re:.025,crew:.2,car:.25,ops:0,opsTier:18,opsFrom:4},  /* 경기당 지출: 스태프(정비·R&D)·피트 크루·차량 정비는 능력치 × 계수, 구단 운영비 = ops + opsTier × (명성 등급 − opsFrom, 0 미만은 0) */
+ cost:{mech:.1,eng:.15,pu:.05,ch:.05,ana:.05,re:.025,sc:.05,crew:.2,car:.25,ops:0,opsTier:18,opsFrom:4},  /* 경기당 지출: 스태프(정비·R&D)·피트 크루·차량 정비는 능력치 × 계수, 구단 운영비 = ops + opsTier × (명성 등급 − opsFrom, 0 미만은 0) */
  fan:{base:3,tier:2.6},      /* 경기당 팬 수입 = base + 명성 등급 × tier */
  merch:{tier:1,tp:.6},       /* 굿즈 = 명성 등급 × tier + 득점 × tp */
  prem:30,                    /* 최고 등급 스폰서 지원금 프리미엄(%) — 등급별로 비례 */

@@ -12,6 +12,10 @@ const PERF={
   budget:{draw:{avg:4,p95:12},step:{avg:3,p95:10},mon:{p95:20}}  /* ms. x1 전체뷰 기준. 측정 편차(±50%)를 감안해 실측(draw 1~2 / step 1 / mon 2~3)의 2~3배로 잡았다 */
  },
  N:180,on:false,k:{},last:0,hudT:0,el:null,
+ /* 저사양(메모리 2GB 이하 또는 작은 터치 화면 = 대부분의 폰) 판정. 일반 PC 는 해당 없음 — 화질이 그대로다. 구운 배경·고무 자국 캔버스의 픽셀 예산을 줄여 메모리를 아낀다 (탭이 강제 종료되는 것을 막기 위함).
+    PERF.low=false 로 두면 어느 기기에서든 예전과 같은 최대 화질. px(n) = 저사양이면 n 의 55% */
+ low:(()=>{try{const m=navigator.deviceMemory;return!!((m&&m<=2)||(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<900))}catch(e){return false}})(),
+ px(n){return this.low?n*.55:n},
  rec(k,ms){const r=this.k[k]||(this.k[k]={a:new Float32Array(this.N),i:0,n:0});r.a[r.i]=ms;r.i=(r.i+1)%this.N;if(r.n<this.N)r.n++},
  time(k,fn){const t=performance.now(),v=fn();this.rec(k,performance.now()-t);return v},
  stat(k){const r=this.k[k];if(!r||!r.n)return{n:0,avg:0,p95:0,max:0};const v=Array.from(r.a.subarray(0,r.n)).sort((a,b)=>a-b),s=v.reduce((a,b)=>a+b,0);return{n:r.n,avg:s/r.n,p95:v[Math.min(r.n-1,Math.floor(r.n*.95))],max:v[r.n-1]}},

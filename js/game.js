@@ -1,5 +1,7 @@
 /* ---------- data ---------- */
-function mkDrv(b){const r=w=>Math.max(25,Math.min(95,Math.round(b+rnd(-w,w))));return{name:nm(),pace:Math.round(b+rnd(-6,6)),tm:Math.round(b+rnd(-10,10)),brk:r(12),cor:r(12),ovt:r(14),def:r(14),wet:r(16),st:r(14),con:r(12),pts:0}}
+/* 에너지 관리(ene): 배터리를 아껴 쓰고 잘 모으는 능력. 예전 세이브처럼 값이 없으면 일관성·타이어 관리·속도 평균으로 대신한다 */
+const eneOf=d=>d.ene??Math.round(((d.con??50)+(d.tm??50)+(d.pace??50))/3);
+function mkDrv(b){const r=w=>Math.max(25,Math.min(95,Math.round(b+rnd(-w,w))));return{name:nm(),pace:Math.round(b+rnd(-6,6)),tm:Math.round(b+rnd(-10,10)),brk:r(12),cor:r(12),ovt:r(14),def:r(14),wet:r(16),st:r(14),con:r(12),ene:r(12),pts:0}}
 function newGame(name,color,o={}){const n=o.teams||8;RACES=o.races||10;NU.clear();const d1=mkDrv(58),d2=mkDrv(56);if(o.d1)d1.name=o.d1;if(o.d2)d2.name=o.d2;NU.add(d1.name);NU.add(d2.name);
 const me={name,color,car:48,crew:40,money:o.money||300,drivers:[d1,d2],pts:0,me:true};if(o.pat!=null)me.liv={pat:o.pat,b:color,p:o.p,a:o.a,fin:o.fin,num:o.num};
 const ts=[me,...AI.slice(0,n-1).map(a=>({name:a[0],color:a[1],car:Math.round(rnd(42,68)),crew:Math.round(rnd(35,65)),drivers:[mkDrv(rnd(52,72)),mkDrv(rnd(50,70))],pts:0}))];
@@ -14,7 +16,7 @@ const suT=(k,v)=>{SU[k]=v.replace(/[<>&"']/g,'')};
 function suSet(k,v){SU[k]=v;if(['b','p','a'].includes(k))suDraw();else setup()}
 function suDraw(){drawLiv($('#sup'),SU,12,7);document.querySelectorAll('#spg canvas').forEach((c,i)=>drawLiv(c,{...SU,pat:i,num:false},3))}
 function setup(){document.body.classList.remove('rc');const op=(k,vals,f)=>vals.map(v=>`<button class="${SU[k]==v?'on':''}" onclick="suSet('${k}',${typeof v=='string'?`'${v}'`:v})">${f(v)}</button>`).join(''),ci=(k,n)=>`${n} <input type="color" value="${SU[k]}" oninput="suSet('${k}',this.value)">`;
-$('#app').innerHTML=`<h1>PIT WALL MANAGER</h1><div class="row"><div class="card"><h3>게임 설정</h3>
+$('#app').innerHTML=`<h1>RACING MANAGER</h1><div class="row"><div class="card"><h3>게임 설정</h3>
 <div class="pr"><b>참가 팀 수</b>${op('teams',[6,8,10],v=>v+'팀 · '+v*2+'대')}</div><div class="pr"><b>시즌당 경기 수</b>${op('races',[6,8,10,12,16],v=>v+'경기')}</div>
 <div class="pr"><b>난이도</b>${op('diff',['easy','normal','hard'],v=>DIF[v].n)}</div><div class="pr"><b>시작 자금</b>${op('money',[200,300,500],v=>v+'💰')}</div></div>
 <div class="card"><h3>팀 커스텀</h3><p>팀 이름 <input value="${SU.name}" maxlength="20" oninput="suT('name',this.value)"></p><p>드라이버 이름 <input placeholder="1번(비우면 랜덤)" maxlength="16" value="${SU.d1}" oninput="suT('d1',this.value)"> <input placeholder="2번(비우면 랜덤)" maxlength="16" value="${SU.d2}" oninput="suT('d2',this.value)"></p>

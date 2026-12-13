@@ -114,12 +114,13 @@ let NS={tab:'season',sub:'ov'};
 function navHTML(t,s){NS={tab:t,sub:s||(SUBT[t]?SUBT[t][0][0]:'')};const m=ME(),tr=repTier(m.rep||0);
  return`<div class="mnav"><div class="mt">${typeof sbHTML=='function'?sbHTML():''}${NAVT.map(([k,n])=>`<button class="${k==t?'on':''}" onclick="goTab('${k}')">${n}</button>`).join('')}</div><div class="ms"><span class="mut">💰 <b style="color:var(--tx)">${Math.round(m.money)}</b></span><span class="rb t${tr}" title="구단 명성">${REP_N[tr]} · ${fmtN(m.rep||0)}</span><button onclick="exportJSON()" title="현재 저장을 JSON 파일로 내려받기">📤 JSON 저장</button><button onclick="importPick(CUR)" title="JSON 파일에서 불러오기">📥 불러오기</button><button onclick="setup()">💾 슬롯</button></div></div>${SUBT[t]?`<div class="msub">${SUBT[t].map(([k,n])=>`<button class="${k==NS.sub?'on':''}" onclick="goTab('${t}','${k}')">${n}</button>`).join('')}</div>`:''}`}
 function injectNav(t,s){const a=$('#app');if(a)a.insertAdjacentHTML('afterbegin',navHTML(t,s))}
-function goTab(t,s){ensure();if(G.debt>=3){hub();return}
+function goTab(t,s){ensure();if(G.debt>=debtMax()){hub();return}
  const f={season:()=>viewSeason(s),sched:()=>calendar(),team:()=>viewTeam(s),drv:()=>s=='mkt'?transfer():viewDrivers(),car:()=>s=='liv'?livery():s=='parts'?viewParts():viewCar(),rd:()=>rdView(),spon:()=>viewSpon(s),rec:()=>viewRec(s),atlas:()=>viewAtlas()};
  f[t]();window.scrollTo(0,0)}
 
+const debtMax=()=>(typeof G!=="undefined"&&G&&G.rules&&G.rules.debt)||3;
 function hub(){ensure();
- if(G.debt>=3){$('#app').innerHTML=`<div class="card"><h2>파산</h2><p>3경기 연속 적자 상태가 이어져 팀이 해체됐습니다.</p><button class="big" onclick="localStorage.removeItem(slotKey(CUR));location.reload()">새 팀 창설</button></div>`;return}
+ if(G.debt>=debtMax()){$('#app').innerHTML=`<div class="card"><h2>파산</h2><p>${debtMax()}경기 연속 적자 상태가 이어져 팀이 해체됐습니다.</p><button class="big" onclick="localStorage.removeItem(slotKey(CUR));location.reload()">새 팀 창설</button></div>`;return}
  viewSeason('ov')}
 
 /* 공용 표 조각 */
@@ -131,7 +132,7 @@ function viewSeason(sub){sub=sub||'ov';ensure();if(sub=='gra')return viewStdGrap
  const me=ME(),end=G.race>=RACES,db=G.db,rs=db.races.filter(x=>x.s==G.season),ts=[...G.teams].sort((a,b)=>b.pts-a.pts),dr=G.teams.flatMap(t=>t.drivers.map(d=>({d,t}))).sort((a,b)=>b.d.pts-a.d.pts),sd=db.seasons.find(x=>x.s==G.season),k=repTier(me.rep||0),pos=ts.indexOf(me)+1;
  const head=`<div class="top"><h1>${E(me.name)}</h1><div>💰 <b>${Math.round(me.money)}</b> · 시즌 ${G.season} · ${end?'시즌 종료':`R${G.race+1}/${RACES}`}</div></div>`;
  const act=end?`<div class="card"><h2>🏆 시즌 ${G.season} 종료 — 컨스트럭터 챔피언: ${E(ts[0].name)}</h2>${sd&&sd.dch?`<p>드라이버 챔피언 <b>${E(sd.dch.n)}</b> (${E(sd.dch.tm)}) · 내 팀 ${sd.my.pos}위 · ${sd.my.pts}점</p>`:''}<button class="big" onclick="nextSeason()">다음 시즌 (프리시즌)</button> <button onclick="goTab('rec','awd')">🏅 시즌 수상 보기</button></div>`
-  :`<div class="card"><button class="big" onclick="prep()">▶ 레이스 위크엔드 (프랙티스·예선·전략) — R${G.race+1} ${TK().n}, ${TK().l}랩</button> <button onclick="cycDiff()">⚖ 난이도: ${DIF[G.diff||'normal'].n}</button>${G.debt?`<p>⚠ 적자 ${G.debt}/3경기. 3경기 연속이면 파산합니다.</p>`:''}</div>`;
+  :`<div class="card"><button class="big" onclick="prep()">▶ 레이스 위크엔드 (프랙티스·예선·전략) — R${G.race+1} ${TK().n}, ${TK().l}랩</button> <button onclick="cycDiff()">⚖ 난이도: ${DIF[G.diff||'normal'].n}</button>${G.debt?`<p>⚠ 적자 ${G.debt}경기 연속.${debtMax()<99?` ${debtMax()}경기 연속이면 파산합니다.`:''}</p>`:''}</div>`;
  let body='';
  if(sub=='ov'){
   const last=rs[rs.length-1];
@@ -185,8 +186,8 @@ function viewTeam(sub){sub=sub||'ov';ensure();
 /* ---------- 선수 ---------- */
 function viewDrivers(){ensure();const me=ME(),db=G.db,up=(l,c,f,d)=>`<button ${me.money<c?'disabled':''} onclick="${f}">${l} <span class="mut">(${d}) ${c}💰</span></button>`;
  $('#app').innerHTML=`<div class="top"><h1>선수</h1><div>💰 <b>${Math.round(me.money)}</b> · 계약·영입은 <a href="#" style="color:var(--ac)" onclick="goTab('drv','mkt');return false">이적 시장</a></div></div>
- <div class="grid2">${me.drivers.map((d,i)=>{const r=db.drv[d.name],ss=r&&r.sea[G.season];return`<div class="card"><h2>${E(d.name)}</h2><p class="mut">${d.age}세 · ${d.tr} · 급여 ${d.sal} · 계약 ${d.yrs}년 · 잠재력 ${d.pot}</p>
- <p>${up('훈련 +2',40+d.pace,`buy('tr',${i})`,'페이스 '+d.pace+' · 타이어관리 '+d.tm)}</p>${statPanel(d,i)}
+ <div class="grid2">${me.drivers.map((d,i)=>{const r=db.drv[d.name],ss=r&&r.sea[G.season];return`<div class="card"><h2>${E(d.name)}</h2><p class="mut">${d.age}세 · ${d.tr} · 급여 ${d.sal} · 계약 ${d.yrs<=1?'<b style="color:var(--bad)">이번 시즌 만료</b>':d.yrs+'년'} · 잠재력 ${d.pot} · ${tlStage(d.age)}</p>
+ <p>${up('훈련 +'+Math.max(0,tlTrainGain(d,'pace')),40+d.pace,`buy('tr',${i})`,'페이스 '+d.pace+' · 타이어관리 '+d.tm)}</p>${statPanel(d,i)}
  <h3>통산 기록</h3>${r?`<div class="chips" style="margin:0 0 8px">${chip('출전',r.r,'리타이어 '+r.dnf)}${chip('우승',r.w,'포디움 '+r.p)}${chip('폴',r.pl,'패스트랩 '+r.fl)}${chip('득점',r.pts,'최고 '+(r.best<99?r.best+'위':'–'))}${chip('챔피언',r.ch,'레이스 MVP '+r.dotd)}</div>
  ${r.aw.length?`<p>${r.aw.map(a=>`<span class="aw">${AWI[a.k]} S${a.s} ${AWN[a.k]}</span>`).join('')}</p>`:'<p class="mut">아직 수상 기록이 없습니다.</p>'}${ss?`<p class="mut">이번 시즌 ${ss.r}경기 · ${ss.pts}점 · 우승 ${ss.w} · 포디움 ${ss.p}</p>`:''}`:'<p class="mut">아직 출전 기록이 없습니다.</p>'}</div>`}).join('')}</div>`;
  injectNav('drv','my')}
