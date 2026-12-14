@@ -236,3 +236,102 @@ body.rc #hd #gmb{min-width:92px}
 #grt:empty{display:none}
 #grt .rt td,#grt .rt th{padding:3px 8px;font-size:12px;white-space:nowrap}
 #gr button.on{border-color:var(--ac)}
+
+/* 트랙 에디터 옵션 탭 (js/teui.js) */
+@media(min-width:1001px){.ted-side{position:sticky;top:8px;height:calc(100vh - 140px);min-height:440px}.teui-body{flex:1;min-height:0;overflow-y:auto}}
+.teui-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}
+.teui-tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;font-size:12px;font-weight:700;white-space:nowrap}
+.teui-tabs button i{font-style:normal;font-size:17px}
+.teui-pane>.card{margin:0 0 8px}
+.tef.wide{grid-template-columns:1fr;gap:5px}
+.teui-save{margin:6px 0 0;flex:none}.teui-save #teMsg{max-height:12vh;overflow-y:auto;font-size:12px}.teui-save h3{margin:0 0 4px}
+.teui-shape{margin:0 0 6px}.teui-shape .tetb{margin-top:6px!important}
+
+/* ---- 레이스 우측 도킹 패널 ---- */
+body.rc :is(#pwp,#stg,#cdp,#gr){position:fixed!important;left:auto!important;right:8px!important;top:var(--ht,56px)!important;bottom:var(--bot,8px)!important;transform:none!important;width:370px!important;max-width:calc(100vw - 16px);max-height:none!important;overflow:auto;box-sizing:border-box;margin:0;padding:0 12px 10px!important;background:rgba(10,15,28,.94)!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:10px;z-index:40;font-size:12.5px}
+body.rc #gr{width:min(520px,44vw)!important;padding-top:10px!important}
+body.rc .dkh{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;padding:9px 0 8px;margin-bottom:8px;background:#0a0f1c;border-bottom:1px solid rgba(255,255,255,.14);font-size:14px}
+body.rc .dkb{display:flex;gap:4px;margin-bottom:8px}body.rc .dkb button{flex:1;padding:5px 4px}
+body.rc :is(#pwp,#stg,#cdp,#gr) table.rt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+body.rc :is(#pwp,#stg) :is(td,th){padding:4px 5px;text-align:left;white-space:nowrap}
+body.rc #pwv_data :is(td,th):nth-child(n+3),body.rc #pwv_wx :is(td,th):nth-child(n+3){text-align:right}
+body.rc #stgc h3,body.rc #cdc h3{margin:6px 0;font-size:13.5px}body.rc #cdc h4{margin:8px 0 3px;color:#a8b5cd}
+#pwr{line-height:1.5}
+body.rc #grc{width:100%}
+body.rc #ctl .cs{display:grid;grid-template-columns:1fr 1.5fr 2fr .7fr;gap:4px;white-space:normal}
+body.rc #ctl .cs .st{display:flex!important;flex-direction:column;align-items:flex-start;gap:0;min-width:0;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.07)}
+body.rc #ctl .cs .warn{grid-column:1/-1;color:#f5d142}
+body.rc #ctl .cl{width:48px;min-width:48px}
+body.rc #ctl .cr .sg{flex:1;display:flex}body.rc #ctl .cr .sg button{flex:1}
+body.rc #ctl .pitb{margin-left:0}
+@media(max-width:800px){body.rc :is(#pwp,#stg,#cdp,#gr){left:8px!important;width:auto!important;top:auto!important;height:46vh}}
+
+/* ---- 2차: 반투명 창 ---- */
+body.rc :is(#pwp,#stg,#cdp,#gr){bottom:auto!important;width:340px!important;max-height:calc(100vh - var(--ht,56px) - var(--bot,8px) - 8px)!important;height:auto!important;background:rgba(8,13,26,.62)!important;font-size:12px}
+body.rc #gr{width:min(460px,42vw)!important}
+body.rc .dkh{background:rgba(8,13,26,.92);padding:6px 0;margin-bottom:6px;font-size:13px}
+body.rc :is(#pwp,#stg,#cdp,#gr) button{padding:3px 6px;font-size:11.5px}
+body.rc.dk #mmw{display:none}
+body.rc #gr>div:first-child{display:grid!important;grid-template-columns:repeat(4,1fr);gap:3px!important}body.rc #gr>div:first-child>span{display:none}
+body.rc #grl{font-size:11px;line-height:1.5}
+body.rc .box{background:rgba(255,255,255,.06);border-radius:6px;padding:6px 8px;min-width:0}
+body.rc .box.pw{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:8px;margin-bottom:4px}
+body.rc .big{font-size:17px;font-weight:800}
+body.rc #cdc{display:grid!important;grid-template-columns:1fr 1fr;gap:6px!important}body.rc #cdc>p{grid-column:1/-1;margin:0}
+body.rc .cdb{display:inline-block;width:42px;height:5px;background:#1c2740;vertical-align:middle}body.rc .cdb i{display:block;height:5px}
+body.rc .pwm{border-left:2px solid;padding:2px 8px;margin:3px 0;background:rgba(255,255,255,.05)}
+/* ---- 2차: 작은 하단 카드 ---- */
+body.rc #ctl{background:none!important;border:0!important;box-shadow:none!important;padding:0;max-height:none;overflow:visible;pointer-events:none;scrollbar-gutter:auto}
+body.rc #ctl .cg{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+body.rc #ctl .cd{pointer-events:auto;width:min(350px,calc(50% - 4px));gap:4px;padding:5px 6px;background:rgba(8,13,26,.66);border:1px solid var(--hl);border-top:3px solid;border-radius:8px}
+body.rc #ctl .ch{height:18px;min-height:0;padding:0;gap:6px;white-space:nowrap}body.rc #ctl .cn{border:0;padding:0;font-size:13px}
+body.rc #ctl .tyre{width:15px;height:15px}
+body.rc #ctl .cm{flex:1;min-width:0;height:auto;min-height:0;font-size:10.5px;text-align:right}
+body.rc #ctl .cs{grid-template-columns:1fr 1.2fr 2fr .6fr;gap:2px;font-size:11.5px}
+body.rc #ctl .cs .st{padding:1px 5px;line-height:1.35;white-space:nowrap;overflow:hidden}body.rc #ctl .cs i{font-size:9.5px}body.rc #ctl .cs u{text-decoration:none;color:#a8b5cd;font-weight:400}
+body.rc #ctl .cells{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+body.rc #ctl .cells button{padding:1px 4px;line-height:1.3;font-size:11.5px;border-radius:5px}
+body.rc #ctl .cc{display:flex;flex-direction:column;align-items:center}body.rc #ctl .cc small{font-size:9.5px;color:#a8b5cd}
+body.rc #ctl .cc.sel{border-color:var(--ac);box-shadow:inset 0 -2px 0 var(--ac)}
+body.rc #ctl .cr{height:auto;min-height:0}body.rc #ctl .cr .sg button{padding:2px 4px;font-size:11.5px}
+body.rc #ctl .tdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+@media(max-width:800px){body.rc #ctl .cg{flex-direction:column;align-items:stretch;gap:4px}body.rc #ctl .cd{width:100%}body.rc :is(#pwp,#stg,#cdp,#gr){top:var(--ht,56px)!important;width:auto!important}}
+
+/* ---- 조작판 간격 칸 컴팩트화: 라벨 왼쪽, 앞·뒤 차 두 줄(한 줄씩, 줄바꿈 없음) → 다른 칸과 같은 높이 ---- */
+#ctl .cs .st.gpc,body.rc #ctl .cs .st.gpc{display:grid!important;grid-template-columns:auto minmax(0,1fr);column-gap:8px;row-gap:0;align-items:center;line-height:1.3}
+#ctl .st.gpc>i{grid-row:1/3;grid-column:1}
+#ctl .st.gpc .gp{grid-column:2;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;min-width:0}
+#ctl .st.gpc .gp .mut{margin-right:2px}
+body.rc #ctl .cs{grid-template-columns:1fr 1.3fr 2.4fr .7fr}
+
+/* ---- 조작판: 탭 없이 주행·에너지·다음 타이어를 항상 펼쳐 두기 (한 번 클릭으로 변경) ---- */
+#ctl .cq{display:flex;flex-direction:column;gap:2px}
+#ctl .cq .cr{gap:4px;height:auto;min-height:0}
+#ctl .cq .cl{flex:none}
+body.rc #ctl .cq .cl{width:58px;min-width:58px;font-size:10.5px;font-weight:600}
+body.rc #ctl .cq .cr .sg button{padding:2px 3px;font-size:11.5px;white-space:nowrap}
+body.rc #ctl .cq .pitb{flex:none;min-width:0;width:78px;padding:2px 4px;font-size:11.5px;border-radius:7px}
+
+/* ---- 우측 패널: 가로 스크롤 방지 · 세로 수치표 · 선수 선택 ---- */
+body.rc :is(#pwp,#gr){overflow-x:hidden}
+body.rc #pwv_data :is(td,th){padding:3px 2px;font-size:11px}
+body.rc #pwv_data .dot{margin-right:2px}
+#grt{max-height:min(300px,38vh);overflow-x:hidden;overflow-y:auto}
+#grt table.rt3{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#grt .rt3 th{position:sticky;top:0;z-index:2;background:#172138;text-align:right;padding:3px 5px;font-size:11.5px;white-space:nowrap}
+#grt .rt3 td{text-align:right;padding:2px 5px;font-size:11.5px;white-space:nowrap}
+#grt .rt3 :is(th,td):first-child{text-align:left;color:var(--mut)}
+#grt .rt3.sm :is(th,td){padding:2px 2px;font-size:10.5px}
+#grt .rt3 tr.cur td{background:rgba(255,180,58,.13)}
+#grt .rt3 tr.sum td{border-bottom:1px solid var(--line);font-weight:700}
+#grt .tcd{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px}
+#gpk{margin:4px 0}
+#gpk>summary{cursor:pointer;list-style:none;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:#1b2742;font-size:11.5px}
+#gpk>summary::-webkit-details-marker{display:none}
+#gpk[open]>summary,#gpk>summary:hover{border-color:var(--ac)}
+#gpk .gph{display:flex;gap:4px;margin:6px 0 4px}
+#gpk .gpl{display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;max-height:150px;overflow-y:auto}
+#gpk .gpi{display:flex;align-items:center;gap:5px;font-size:11.5px;white-space:nowrap;overflow:hidden;cursor:pointer}
+#gpk .gpi input{margin:0}#gpk .gpi i{width:8px;height:8px;border-radius:50%;flex:none}
+#gpk .gpi .mut{overflow:hidden;text-overflow:ellipsis}
+#gpk .gpi.off{opacity:.4}

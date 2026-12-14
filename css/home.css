@@ -9,7 +9,7 @@ body:not(.rc) #app:has(#home){max-width:none;margin:0;padding:0}
 .hm-main{margin:auto 0;max-width:620px;width:100%}
 .hm-logo{width:100%;max-width:600px;height:auto;display:block;margin-bottom:4vh;filter:drop-shadow(0 6px 22px rgba(0,0,0,.6))}
 .hm-menu{display:flex;flex-direction:column;gap:10px}
-.hm-b{display:flex;align-items:center;gap:14px;text-align:left;padding:13px 18px;border-radius:6px;background:rgba(22,29,46,.72);border:1px solid rgba(120,140,190,.25);border-left:4px solid #3a4a72;backdrop-filter:blur(6px);transition:transform .12s,background .12s,border-color .12s}
+.hm-b{display:flex;align-items:center;gap:14px;text-align:left;padding:13px 18px;border-radius:6px;background:rgba(22,29,46,.86);border:1px solid rgba(120,140,190,.25);border-left:4px solid #3a4a72;will-change:transform;transition:transform .12s,background .12s,border-color .12s}
 .hm-b:hover:not(:disabled){transform:translateX(8px);background:rgba(40,54,88,.85);border-color:var(--ac);border-left-color:var(--ac)}
 .hm-b.pri{border-left-color:var(--ac);background:rgba(60,44,16,.7)}
 .hm-ic{font-size:22px;width:30px;text-align:center;flex:none}
@@ -62,6 +62,7 @@ body:not(.rc) #app:has(.res){max-width:none;margin:0;padding:10px 18px}
 
 /* ===== 시작 화면 배경: 중계 컷 · 자막 ===== */
 #hmBg{filter:blur(1.6px) saturate(1.05);transform:scale(1.02)}
+#hmStage{contain:layout paint}
 .hm-shade{background:radial-gradient(ellipse at 24% 50%,rgba(8,13,22,.86) 0,rgba(8,13,22,.5) 40%,rgba(8,13,22,.08) 100%),linear-gradient(180deg,rgba(8,13,22,.3),rgba(8,13,22,.1) 40%,rgba(8,13,22,.55))}
 #hmCap{position:absolute;right:5vw;bottom:9vh;z-index:2;pointer-events:none;min-width:260px;max-width:420px;padding:10px 18px 10px 16px;background:linear-gradient(90deg,rgba(10,15,29,.88),rgba(10,15,29,.6));border-left:5px solid var(--ac);transform:skewX(-6deg);opacity:0}
 #hmCap>*{transform:skewX(6deg);display:block}
@@ -74,3 +75,22 @@ body:not(.rc) #app:has(.res){max-width:none;margin:0;padding:10px 18px}
 @keyframes hcOut{to{opacity:0;transform:skewX(-6deg) translateX(-20px)}}
 @keyframes hcBl{50%{opacity:.25}}
 @media(max-width:900px){#hmCap{right:3vw;bottom:12vh;min-width:0;max-width:70vw}#hmCap b{font-size:17px}}
+
+/* 시작 화면 배경 = 실제 경기 화면 (homebg.js). 메뉴가 왼쪽이라 화면 중심을 오른쪽으로 민다 */
+#hmBg+#hmStage{position:absolute;top:0;bottom:0;left:0;width:124%}
+#hmStage #cvT,#hmStage #cvR,#hmStage #cv,#hmStage #cvU{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:0;pointer-events:none}
+#hmStage #mm,#hmStage #rubi{display:none}
+@media(max-width:900px){#hmBg+#hmStage{width:100%}}
+/* 배경 장면 전환 */
+#hmStage .hm-wipe,#hmStage .hm-dip{position:absolute;inset:0;pointer-events:none}
+#hmStage .hm-dip{background:#080d16;opacity:0;transition:opacity .25s}
+#hmStage .hm-dip.on{opacity:1}
+.hm-wipe{display:flex;align-items:center;justify-content:center;background:linear-gradient(105deg,#0b1122,#141d36);transform:translateX(102%);visibility:hidden;transition:transform .5s cubic-bezier(.7,0,.3,1),visibility 0s .5s}
+.hm-wipe.on{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.7,0,.3,1)}
+.hm-wipe::before{content:"";position:absolute;top:0;bottom:0;left:-14px;width:14px;background:linear-gradient(#ffb43a,#ff7a3a)}
+.hm-wipe>div{text-align:center;color:#fff;margin-left:12%}
+.hm-wipe small{display:block;letter-spacing:5px;color:#ffb43a;font-weight:700}
+.hm-wipe b{display:block;font-size:34px;margin:6px 0 12px}
+.hm-wipe i{display:block;width:180px;height:4px;margin:auto;overflow:hidden;background:rgba(255,255,255,.14)}
+.hm-wipe i::after{content:"";display:block;width:40%;height:100%;background:#ffb43a;animation:hmRun .9s linear infinite}
+@keyframes hmRun{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
