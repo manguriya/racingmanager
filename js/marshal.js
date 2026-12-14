@@ -235,8 +235,15 @@ function marshGantry(x,now,kz){
  x.restore()}
 /* 피트 출구 신호: 적색(출발 전) · 청색 점멸(트랙에서 차가 접근) · 녹색(개방) */
 function marshExitOff(s){const P=pitG();return P.side*Math.max(58,Math.abs(pitLn(s,P))+24)}
+/* 신호등 자리: 곡선 피트 길 바깥쪽에서 피트 길·본 트랙 어느 쪽도 가리지 않는 가장 가까운 곳 */
+let _mx={k:null};
+function marshExitPt(s){const P=pitG(),key=[TL,P.a,P.z,P.side,JSON.stringify(TW.pit?.path||0)].join();if(_mx.tr===TR&&_mx.k===key&&_mx.s===s)return _mx.p;
+ const road=[];for(let u=0;u<TL;u+=8)road.push(pt(u,0));const lane=[];for(let u=P.a;u<=P.z;u+=6)lane.push(pitPt(u,pitLn(u,P)));
+ const free=(q,L,r)=>L.every(v=>Math.hypot(v[0]-q[0],v[1]-q[1])>r);let best=null;
+ for(let d=24;d<150&&!best;d+=4)for(const sd of[1,-1]){const q=pitPt(s,pitLn(s,P)+P.side*sd*d);/* 등 머리는 화면 위쪽으로 솟으므로 그 높이까지 비어 있어야 한다 */if(free(q,road,52)&&[0,22,44].every(h=>{const v=[q[0],q[1]-h];return free(v,lane,22)&&free(v,road,44)})){best=q;break}}
+ _mx={k:key,tr:TR,s,p:best||pitPt(s,pitLn(s,P)+P.side*40)};return _mx.p}
 function marshPitExit(x,now){
- const es=pitG().z-72/GS,p=pt(es,marshExitOff(es));let st='g';
+ const es=pitG().z-72/GS,p=marshExitPt(es);let st='g';
  if(R.cd>0||R.t<1.6||R.intro)st='r';
  else for(const c of R.cars){if(c.dnf||c.ps||c.fin||c.d<=0||gone(c))continue;const dd=mNorm(es-mNorm(c.d));if(dd>0&&dd<190){st='b';break}}
    /* 기둥 위에 세운 검은 신호함 (위: 적 · 가운데: 청 · 아래: 녹, 램프마다 차양) */
@@ -310,7 +317,7 @@ function marshDraw(x,V){
    if(P.mate){const m=P.mate;m.face=P.face;marshMan(x,m,null,0,dt,MSH.kman,0);
     x.fillStyle='#d8261c';x.fillRect(m.x+3,m.y-4.5,2.4,5);x.fillStyle='#15171b';x.fillRect(m.x+3.5,m.y-6,1.4,1.6)}}
  for(const P of M.posts)if(vis(P.px,P.py))marshPanel(x,P,now);
- const g=pt(3,0),pe=pt(pitG().z-72/GS,marshExitOff(pitG().z-72/GS)),st=pt(38/GS,-57*pitG().side);
+ const g=pt(3,0),pe=marshExitPt(pitG().z-72/GS),st=pt(38/GS,-57*pitG().side);
  if(vis(g[0],g[1])||vis(st[0],st[1])||vis(pe[0],pe[1])||V.z<1.4){marshGantry(x,now,kz);marshPitExit(x,now);marshStarter(M,x,now,dt,kz,V)}
  x.restore();PERF.rec('marsh',performance.now()-T0)}
 

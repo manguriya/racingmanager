@@ -8,7 +8,7 @@ const TRK_KEY='pwm_custom_tracks';
 const TRK_LIM={km:[1,12],laps:[1,100],corners:[0,60],abrasion:[.5,1.6],sharp:[0,1],climate:{air:[0,45],sun:[0,1],rain:[0,1]},pts:[16,400],coord:1e5,file:50,custom:100,bytes:3e6,dist:[20,100]};
 let CUSTOM=[];/* 사용자 트랙(파일 형식) */
 const trkBase=t=>BASE_T.some(b=>b.id===t.id);/* 트랙 폴더에 있는 트랙 */
-const trackFromLegacy=t=>{const p=[];for(let i=0;i<t.p.length;i+=2)p.push([t.p[i],t.p[i+1]]);return{id:t.id,name:t.n,km:t.km,laps:t.l,corners:t.t,dir:t.dir,street:!!t.st,...(t.biome?{biome:t.biome}:{}),...(t.paint?{paint:t.paint}:{}),abrasion:t.ab??1,...(t.sh?{sharp:t.sh}:{}),climate:t.cl?{air:t.cl.a,sun:t.cl.s,rain:t.cl.r}:{air:22,sun:.5,rain:.2},author:t.author,...(t.bridges&&t.bridges.length?{bridges:t.bridges}:{}),...(typeof t.start==='number'?{start:t.start}:{}),...(Array.isArray(t.ca)?{cornerAt:t.ca}:{}),...(t.pit?{pit:t.pit}:{}),...(t.stands?{stands:t.stands}:{}),...(t.venue?{venue:t.venue}:{}),points:p}};
+const trackFromLegacy=t=>{const p=[];for(let i=0;i<t.p.length;i+=2)p.push([t.p[i],t.p[i+1]]);return{id:t.id,name:t.n,km:t.km,laps:t.l,corners:t.t,dir:t.dir,street:!!t.st,...(t.biome?{biome:t.biome}:{}),...(t.paint?{paint:t.paint}:{}),abrasion:t.ab??1,...(t.sh?{sharp:t.sh}:{}),climate:t.cl?{air:t.cl.a,sun:t.cl.s,rain:t.cl.r}:{air:22,sun:.5,rain:.2},author:t.author,...(t.bridges&&t.bridges.length?{bridges:t.bridges}:{}),...(typeof t.start==='number'?{start:t.start}:{}),...(Array.isArray(t.ca)?{cornerAt:t.ca}:{}),...(t.pit?{pit:t.pit}:{}),...(t.stands?{stands:t.stands}:{}),...(t.runoff?{runoff:t.runoff}:{}),...(t.venue?{venue:t.venue}:{}),points:p}};
 /* 같은 트랙인지(작성자 표기는 무시) */
 const trkSame=(a,b)=>['id','name','km','laps','corners','dir','street'].every(k=>a[k]===b[k])&&(a.abrasion??1)===(b.abrasion??1)&&(a.sharp||0)===(b.sharp||0)&&(a.biome||'')===(b.biome||'')&&JSON.stringify(a.paint||[])===JSON.stringify(b.paint||[])&&JSON.stringify(a.climate||null)===JSON.stringify(b.climate||null)&&JSON.stringify(a.bridges||[])===JSON.stringify(b.bridges||[])&&(a.start??null)===(b.start??null)&&JSON.stringify(a.cornerAt||null)===JSON.stringify(b.cornerAt||null)&&JSON.stringify(a.pit||null)===JSON.stringify(b.pit||null)&&JSON.stringify(a.stands??null)===JSON.stringify(b.stands??null)&&JSON.stringify(a.venue??null)===JSON.stringify(b.venue??null)&&JSON.stringify(a.points)===JSON.stringify(b.points);
 
@@ -52,14 +52,15 @@ function trkNorm(r){
   if(r.pit!=null){const p=r.pit,K=['in','out','box'],obj=p&&typeof p==='object',none=obj&&K.every(k=>p[k]==null),
     ok=obj&&(p.side==null||p.side===1||p.side===-1)&&(none||(K.every(k=>typeof p[k]==='number'&&isFinite(p[k])&&Math.abs(p[k])<=5000)&&p.in<0&&p.out>0));
    if(!ok)er.push('pit: {in, out, box, side} 형식이어야 해요 (시작선 기준 거리, in<0<out, side 는 1=오른쪽·-1=왼쪽)');
-   else if(!none||p.side===-1)t.pit={...(none?{}:{in:Math.round(p.in),out:Math.round(p.out),box:Math.round(p.box)}),...(p.side===-1?{side:-1}:{})}}
+   else if(!none||p.side===-1)t.pit={...(none?{}:{in:Math.round(p.in),out:Math.round(p.out),box:Math.round(p.box)}),...(p.side===-1?{side:-1}:{}),...(!none&&Array.isArray(p.path)&&p.path.length?{path:p.path.filter(q=>Array.isArray(q)&&Number.isFinite(q[0])&&Number.isFinite(q[1])&&Math.abs(q[0])<=5000).slice(0,30).map(q=>[Math.round(q[0]),Math.round(Math.max(48,Math.min(220,q[1])))])}:{})}}
   /* 관중석 (생략=기본 1개, []=없음) */
   if(r.stands!=null){const ok=Array.isArray(r.stands)&&r.stands.length<=12&&r.stands.every(q=>q&&Number.isFinite(q.at)&&Math.abs(q.at)<=1e4&&Number.isFinite(q.len)&&q.len>=40&&q.len<=1e4&&(q.side===1||q.side===-1)&&(q.kind==null||q.kind==='g'||q.kind==='s')&&(q.rows==null||(Number.isFinite(q.rows)&&q.rows>=1&&q.rows<=14)));
+    if(Array.isArray(r.runoff)){const z=r.runoff.filter(q=>q&&Array.isArray(q.pts)&&q.pts.length>1&&q.pts.every(v=>isFinite(v?.[0])&&isFinite(v?.[1]))).slice(0,40);if(z.length)t.runoff=z.map(q=>({side:q.side<0?-1:1,kind:q.kind==='a'?'a':'g',pts:q.pts.map(v=>[Math.round(v[0]),Math.round(v[1])])}))}
    if(!ok)er.push('stands: [{at, len, side, kind?, rows?}] 형식이어야 해요 (최대 12개, len 40 이상, side 1 또는 -1, kind 는 g(노면 관람) 또는 생략, rows 1~14)');else t.stands=r.stands.map(q=>({at:Math.round(q.at),len:Math.round(q.len),side:q.side,...(q.kind==='g'?{kind:'g'}:{}),...(q.rows!=null?{rows:Math.round(q.rows)}:{})}))}
  /* 시설 배치 (venue: {v?, items?, fence?}, 좌표는 코스 점 좌표, 생략=자동) */
   if(r.venue!=null){const q=r.venue,N=v=>Number.isFinite(v)&&Math.abs(v)<=1e6,
     ok=q&&typeof q==='object'&&(q.v==null||(Number.isInteger(q.v)&&q.v>=0&&q.v<1000))&&(q.items==null||(Array.isArray(q.items)&&q.items.length<=80&&q.items.every(i=>i&&['hall','lot','plaza','heli'].includes(i.k)&&N(i.x)&&N(i.y)&&N(i.a))))&&(q.fence==null||(Array.isArray(q.fence)&&q.fence.length<=8&&q.fence.every(P=>Array.isArray(P)&&P.length>=3&&P.length<=600&&P.every(p=>Array.isArray(p)&&N(p[0])&&N(p[1])))));
-   if(!ok)er.push('venue: {v, items, fence} 형식이 올바르지 않아요');else t.venue=JSON.parse(JSON.stringify(q))}
+   if(!ok||(q.roads!=null&&!(Array.isArray(q.roads)&&q.roads.length<=300&&q.roads.every(P=>Array.isArray(P)&&P.length>=2&&P.length<=300&&P.every(p=>Array.isArray(p)&&N(p[0])&&N(p[1]))))))er.push('venue: {v, items, fence, roads} 형식이 올바르지 않아요');else t.venue=JSON.parse(JSON.stringify(q))}
 /* 코스 점 */
  let pv=null;const P=r.points;
  if(!Array.isArray(P))er.push('points: [[x,y], …] 배열이어야 해요');
@@ -92,7 +93,7 @@ function trkNorm(r){
      t.points=Q}}}}
  if(t.km&&t.laps){const d=t.km*t.laps;if(d<L.dist[0]||d>L.dist[1])wr.push(`레이스 거리가 ${d.toFixed(1)}km예요 (보통 ${L.dist[0]}~${L.dist[1]}km) — 경기 시간이 너무 짧거나 길 수 있어요`)}
  if(er.length)return{t:null,pv,errors:er,warns:wr,head:{id:t.id,name:t.name}};
- return{t:{id:t.id,name:t.name,km:t.km,laps:t.laps,corners:t.corners,dir:t.dir,street:t.street,...(t.paint?{paint:t.paint}:{}),...(t.biome?{biome:t.biome}:{}),abrasion:t.abrasion,...(t.sharp?{sharp:t.sharp}:{}),climate:t.climate,author:t.author,...(t.bridges.length?{bridges:t.bridges}:{}),...(t.start!=null?{start:t.start}:{}),...(t.cornerAt?{cornerAt:t.cornerAt}:{}),...(t.pit?{pit:t.pit}:{}),...(t.stands?{stands:t.stands}:{}),...(t.venue?{venue:t.venue}:{}),points:t.points},pv,errors:er,warns:wr,head:{id:t.id,name:t.name}}}
+ return{t:{id:t.id,name:t.name,km:t.km,laps:t.laps,corners:t.corners,dir:t.dir,street:t.street,...(t.paint?{paint:t.paint}:{}),...(t.biome?{biome:t.biome}:{}),abrasion:t.abrasion,...(t.sharp?{sharp:t.sharp}:{}),climate:t.climate,author:t.author,...(t.bridges.length?{bridges:t.bridges}:{}),...(t.start!=null?{start:t.start}:{}),...(t.cornerAt?{cornerAt:t.cornerAt}:{}),...(t.pit?{pit:t.pit}:{}),...(t.stands?{stands:t.stands}:{}),...(t.runoff?{runoff:t.runoff}:{}),...(t.venue?{venue:t.venue}:{}),points:t.points},pv,errors:er,warns:wr,head:{id:t.id,name:t.name}}}
 
 /* 실제로 코스를 만들어 본다. 게임이 쓰는 코스 상태(TR, TL …)는 그대로 되돌려 놓는다. */
 function trkBuildCheck(t){

@@ -317,6 +317,7 @@ function venueGround(x,B){
  /* 이하는 울타리 안쪽에서만 */
  x.save();path(x);x.clip('evenodd');
  const road=(pts,w,col,edge)=>{if(pts.length<2)return;x.lineCap='round';x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));if(edge){x.lineWidth=w+2.4;x.strokeStyle=edge;x.stroke()}x.lineWidth=w;x.strokeStyle=col;x.stroke();x.lineCap='butt'};
+ x.restore();rnPaint(x,V.net,V.junctions||[]);x.save();path(x);x.clip('evenodd');/* 통합 도로망 (js/roads.js): 울타리 안팎을 함께 */
  /* 서비스 도로(순환): 막힌 곳(런오프·관중석·피트)에서는 끊는다 */
  const dash=pts=>{x.save();x.setLineDash([7,9]);x.lineWidth=.9;x.strokeStyle='rgba(235,228,170,.75)';x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke();x.restore()};
  const rp=[];/* 순환 도로가 트랙 때문에 끊기는 끝 = 지하차도 입구 */
@@ -345,7 +346,6 @@ function venueGround(x,B){
   x.restore()}
  x.restore();
  /* 출입구 도로: 울타리 밖으로 뻗는다 */
- for(const g of V.gates){road(g.out,16,'#6f7378','#575a60');dash(g.out)}
  x.restore()}
 
 /* ---------- 입체 소품 ---------- */

@@ -17,19 +17,20 @@ const SCC={y:'#f5d142',g:'#4cc38a',p:'#b266ff'};
 /* ---------- layout & camera ---------- */
 function fit(){const cv=$('#cv');if(!cv||!R)return;const d=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight,B=document.body.classList,G6=6;
 const hd=$('#hd').getBoundingClientRect(),top=hd.bottom+G6;document.documentElement.style.setProperty('--ht',top+'px');
-const left=(B.contains('notw')&&B.contains('noside'))?8:$('#left').getBoundingClientRect().right+G6,right=8,
+const left=(B.contains('notw')&&B.contains('noside'))?8:$('#left').getBoundingClientRect().right+G6,dk=$('#pwp')||$('#stg')||$('#cdp')||(R.grOn?$('#gr'):null),right=8,
 ctl=$('#ctl'),bot=ctl&&ctl.innerHTML?H-ctl.getBoundingClientRect().top+G6:8;
-const w=Math.max(120,W-left-right),h=Math.max(120,H-top-bot);
+document.documentElement.style.setProperty('--bot',bot+'px');
+const w=Math.max(120,W-left-right),h=Math.max(120,H-top-8);
 for(const id of['cvT','cv','cvU','cvR']){const e=$('#'+id);Object.assign(e.style,{left:left+'px',top:top+'px',width:w+'px',height:h+'px'});e.width=Math.round(w*d);e.height=Math.round(h*d)}R.tk=null;R.uiOn=true;
 const mw=$('#mmw');if(mw){mw.style.right=(right+8)+'px';mw.style.bottom=(bot+8)+'px'}
-const z=$('#zm');if(z){z.style.right=(right+8)+'px';z.style.top=(top+8)+'px'}
-const pad=60;R.fs=Math.min(w/(BB.w+pad*2),h/(BB.h+pad*2))*d;R.dpr=d;
+const z=$('#zm');if(z){z.style.right=(dk&&W>=800?dk.offsetWidth+16:right+8)+'px';z.style.top=(top+8)+'px'}
+const pad=60;R.fs=Math.min(w/(BB.w+pad*2),Math.max(120,h-(W<800?bot:bot*.7))/(BB.h+pad*2))*d;R.dpr=d;
 ['pb1','pb2'].forEach((id,i)=>{const e=$('#'+id);if(e)e.className=B.contains(i?'noside':'notw')?'':'on'});{const e=$('#pb3');if(e)e.className=B.contains('nost')?'':'on'}}
 window.onresize=()=>{if(R&&document.body.classList.contains('rc'))fit()};
 function panel(k){document.body.classList.toggle(k);if(R)R.lastMon=0;/* 숨겼던 패널을 켜면 바로 채운다 (mon 이 숨은 패널은 건너뛰므로) */fit()}
 function setCam(on){R.cam=on;if(!on){const V=view();R.cx=($('#cv').width/2-V.ox)/V.z;R.cy=($('#cv').height/2-V.oy)/V.z;R.zoom=V.z/R.fs}const b=$('#camb');if(b){b.textContent=on?'🎥 추적':'🎥 전체';b.className=on?'on':''}}
 function view(){const cv=$('#cv');R.zoom??=1;R.zf??=2.8*GS;if(R.cx==null){R.cx=BB.x+BB.w/2;R.cy=BB.y+BB.h/2}
-let cx=R.cx,cy=R.cy,z=R.fs*R.zoom;if(R.cam){const p=pt(R.sel.d,R.sel.off);cx=p[0];cy=p[1];z=R.fs*R.zf}
+let cx=R.cx,cy=R.cy,z=R.fs*R.zoom;if(R.cam){const p=R.sel.inPit?pitPt(R.sel.d,R.sel.off):pt(R.sel.d,R.sel.off);cx=p[0];cy=p[1];z=R.fs*R.zf}
 return{z,ox:cv.width/2-cx*z,oy:cv.height/2-cy*z}}
 function clampCam(){R.zoom=Math.max(.7,Math.min(8*GS,R.zoom));R.zf=Math.max(GS,Math.min(10*GS,R.zf));
 R.cx=Math.max(BB.x-60,Math.min(BB.x+BB.w+60,R.cx));R.cy=Math.max(BB.y-60,Math.min(BB.y+BB.h+60,R.cy))}
@@ -54,8 +55,10 @@ document.onkeydown=e=>{if(!R||!document.body.classList.contains('rc')||e.target.
    see = 앞차를 살피는 거리(추월·정렬 판단용, 효과 거리와 별개) */
 const SLP={rng:132,see:165,p:1.4,v0:40,v1:200,min:.3,wear:.12};/* wear: 바람막이를 받는 동안 타이어 마모 감소. c.tow 에 곱한다 (바짝 붙으면 약 10% 덜 닳음) */
 const slpRng=v=>SLP.rng*Math.max(SLP.min,Math.min(1,(v-SLP.v0)/(SLP.v1-SLP.v0)));
+/* 출전 차량 한 대의 시작 상태 (경기와 시작 화면 배경이 함께 쓴다) */
+function raceCar(c,i,plan){const lane=i%2?-1:1;return{...c,gp:i+1,code:code(c.drv.name),d:-(Math.floor(i/2)*34+(i%2)*12+16),v:0,tire:c.pl?G.pick[c.di]:(wetTyre(plan[0])||(Math.random()<.35?'S':Math.random()<.7?'M':'H')),wear:0,mode:'norm',pit:false,nt:'M',pitT:0,inPit:false,stops:0,lap:1,lapStart:null,last:null,best:null,fin:false,passT:0,psgn:1,pa:null,lane,off:lane*13,ov:0,spin:0,bat:60,em:'auto',ps:0,pk:0,box:0,noise:1,stopT:0,age:0,sec:-1,ss:0,sb:[1e9,1e9,1e9],sc:['','',''],hist:[],dnf:false,drs:false,thr:0,brk:0,zi:-1,drsOk:false,slip:0,dirty:0,tl:null,tlT:0,lt:Math.random()*.4,pen:0,srv:0,pw:0,pw0:0,tow:0,pits:[],w2w:0,sqT:0,sq:0,dive:0,dvX:false,pcd:0,ent:null,entU:0,entC:0,df:0,dfT:0,dfCd:0,dfAct:0,dfTo:0,cut:0,cutT:0,cutTo:0,cutArm:false,bf:0,bfN:0,bfC:null,ign:false,yld:false,ys:0,sm:1,sup:c.pl&&G.wk?csEff(c.di):0,sp:c.pl&&G.wk?(G.wk.sp[c.di]||[]).map(s=>({...s})):[]}}
 function startRace(){releaseRace();const ti=TI(G.cal[G.race%RACES]),T=CIRC[ti];buildTrack(ti);LAPS=T.l;const wr=wxRace(G.plan.map(v=>Math.random()<.2?pick([0,.4,.9]):v)),plan=wr.plan,tt0=trkTemp(wr.air,wr.sun,plan[0],WXL[wr.lv[0]].c);
-const cars=G.grid.map((c,i)=>{const lane=i%2?-1:1;return{...c,gp:i+1,code:code(c.drv.name),d:-(Math.floor(i/2)*34+(i%2)*12+16),v:0,tire:c.pl?G.pick[c.di]:(wetTyre(plan[0])||(Math.random()<.35?'S':Math.random()<.7?'M':'H')),wear:0,mode:'norm',pit:false,nt:'M',pitT:0,inPit:false,stops:0,lap:1,lapStart:null,last:null,best:null,fin:false,passT:0,psgn:1,pa:null,lane,off:lane*13,ov:0,spin:0,bat:60,em:'auto',ps:0,pk:0,box:0,noise:1,stopT:0,age:0,sec:-1,ss:0,sb:[1e9,1e9,1e9],sc:['','',''],hist:[],dnf:false,drs:false,thr:0,brk:0,zi:-1,drsOk:false,slip:0,dirty:0,tl:null,tlT:0,lt:Math.random()*.4,pen:0,srv:0,pw:0,pw0:0,tow:0,pits:[],w2w:0,sqT:0,sq:0,dive:0,dvX:false,pcd:0,ent:null,entU:0,entC:0,df:0,dfT:0,dfCd:0,dfAct:0,dfTo:0,cut:0,cutT:0,cutTo:0,cutArm:false,bf:0,bfN:0,bfC:null,ign:false,yld:false,ys:0,sm:1,sup:c.pl&&G.wk?csEff(c.di):0,sp:c.pl&&G.wk?(G.wk.sp[c.di]||[]).map(s=>({...s})):[]}});
+const cars=G.grid.map((c,i)=>raceCar(c,i,plan));
 R={cars,t:0,cd:6.4,speed:1,plan,rain:plan[0],rt:plan[0],air:wr.air,sun:wr.sun,tt:tt0,twf:twFactor(tt0),tth:[],rubH:[],mmL:[],lv:wr.lv,cl:WXL[wr.lv[0]].c,ct:WXL[wr.lv[0]].c,lead:1,gtab:'lap',grOn:false,dnf:[],fin:[],done:false,acc:0,lastMon:0,pl:cars.filter(c=>c.pl),flag:0,scT:0,gb:[1e9,1e9,1e9],gm:0,sig:'',msg:'',msgT:0,rcl:[],
 dec:Array.from({length:150*GS*GS},()=>({x:BB.x-120+Math.random()*(BB.w+240),y:BB.y-120+Math.random()*(BB.h+240),r:rnd(4,12),c:Math.random()<.5?'#527f42':'#4b7a3d'}))};
 R.sel=R.pl[0];R.cd+=Math.random()*1.2;R.cd0=R.cd;
@@ -80,8 +83,7 @@ const lapped=(c,l)=>!c.dnf&&(R.fin.length?endL(c)<LAPS:l.d-c.d>=TL);
 function chequer(w){for(const c of R.cars)if(c!==w&&!c.dnf&&!c.fin)c.endL=Math.min(LAPS,Math.floor(Math.max(0,c.d)/TL)+1)}
 function order(){return[...R.cars].sort((a,b)=>{if(a.dnf!=b.dnf)return a.dnf?1:-1;const l=endL(b)-endL(a);if(l)return l;if(a.fin&&b.fin)return R.fin.indexOf(a)-R.fin.indexOf(b);if(a.fin)return-1;if(b.fin)return 1;return b.d-a.d})}
 function step(dt){if(R.done)return;if(R.intro===undefined)introStart();if(R.intro){introStep(dt);return}if(R.cd>0){R.cd-=dt;return}R.t+=dt;R.rt=R.plan[Math.min(LAPS,R.lead)-1];R.rain+=Math.sign(R.rt-R.rain)*Math.min(Math.abs(R.rt-R.rain),dt*.06);R.ct=WXL[R.lv[Math.min(LAPS,R.lead)-1]].c;R.cl+=Math.sign(R.ct-R.cl)*Math.min(Math.abs(R.ct-R.cl),dt*.06);{const li=Math.min(LAPS,R.lead)-1;R.mmL[li]=(R.mmL[li]||0)+wxMM(R.rain)*dt*K/3600}{const tg=trkTemp(R.air,R.sun,R.rain,R.cl);R.tt+=(tg-R.tt)*Math.min(1,dt*WXC.lagT);R.twf=twFactor(R.tt);R.tth[Math.min(LAPS,R.lead)-1]=R.tt}wetStep(dt);rubStep(dt);R.rubH[Math.min(LAPS,R.lead)-1]=R.rubL;partStep(dt);
-if(R.flag==2&&(R.scT-=dt)<=0){R.flag=0;rEv('race:sc',null,{on:false})}
-const o=order(),sc=R.flag==2;let yel=false;R.lead=o[0].lap;
+const o=order(),sc=R.flag==2;let yel=false;R.lead=o[0].lap;if(sc)scRun(dt,o);
 const mv=(c,t,sp)=>{const e=t-c.off;c.off+=Math.sign(e)*Math.min(Math.abs(e),dt*sp)};
 const mvs=(c,t)=>steerTo(c,t,dt);
 o.forEach((c,i)=>{
@@ -177,6 +179,7 @@ if(!c.fin&&c.d>0&&Math.random()<dt*.00012*(1.4-t.car/100)*(1.3-t.st.mech*.006)){
 if(!c.ot&&!(c.fl&&c.fl.bat))c.bat=Math.min(100,c.bat+dt*(c.brk>0?7+c.brk*.1:.8)*(.8+bB*.004)*puRegen(c)*batRegen(c)*((c.em=='auto'?c.am:c.em)=='off'?1.35:1));
 const dq=(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise,perf=pE*dq,pa=pA*dq;
 let top=195*perf*(1+.085*(c.tow||0))*(c.xm?1+.015*c.xg:.985)*(c.ot?1+.05*c.otK:1)*(c.sm||1);if(sc)top=Math.min(top,scv);if(c.bfC&&c.yld)top=Math.min(top,Math.max(c.bfC.v*.85,BASE*.4));
+if(i&&R.t-R.greenAt<.9)top=Math.min(top,Math.max(c.v,BASE*.35));/* 재출발: 뒤차는 반응이 한 박자 늦다 */
 drive(c,dt,top,(c.cutT>0?1.2:1)*135*pa**3*(1+.25*(.4*q+.6*c.drv.tm/100-.6))*(1-.18*c.dirty),(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+((c.drv.brk??c.drv.pace)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*perf*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
 /* 휠락: 아주 강하게 제동하다 가끔 앞바퀴가 잠긴다(제동 능력치 낮음·비·마모된 타이어일수록 잘 걸림). 연기·짙은 자국은 js/fx2.js, 여기서는 타이어 마모만 조금 더한다 */
 lockCheck(c,dt,sc);
@@ -266,7 +269,7 @@ function lockCheck(c,dt,sc){if((c.lkT||0)>0){c.lkT-=dt;return}
  if(Math.random()<p){c.lkT=LOCK.t0+Math.random()*LOCK.t1;c.wear=Math.min(100,c.wear+LOCK.wear);if(c.pl)rEv('race:msg',c,{kind:'lock'},'#'+c.num+' '+c.code+' 휠락! 제동 거리가 늘어납니다',5)}}
 /* 세이프티카: 선두는 SC 속도, 뒤차는 앞차와 간격(SCR.gap)까지 빠르게 따라붙고 추월은 하지 않는다 */
 const SCR={lead:.42,max:.72,min:.25,gap:32,k:1.8};
-function scSpeed(c,o){if(c===o.find(a=>!a.dnf&&!a.fin&&!a.ps&&!(a.stopT>0)))return BASE*SCR.lead;
+function scSpeed(c,o){if(c===o.find(a=>!a.dnf&&!a.fin&&!a.ps&&!(a.stopT>0)))return scLeadSp();
  let g=1e9,a=null;for(const x of R.cars){if(x===c||x.dnf||x.fin||x.ps||x.stopT>0)continue;const q=((x.d-c.d)%TL+TL)%TL;if(q<g){g=q;a=x}}
  if(!a)return BASE*SCR.lead;return Math.max(BASE*SCR.min,Math.min(BASE*SCR.max,a.v+(g-SCR.gap)*SCR.k))}
 function book(c,o,sc){const t=c.team;
@@ -302,7 +305,7 @@ const pitK=(()=>{let key='',k=1;const trip=(P,A,lim)=>{const dt=1/120;let rel=-(
  let lo=BASE*.2,hi=L;for(let i=0;i<24;i++){const m=(lo+hi)/2;trip(P0/GS,PITX,m)>t0?lo=m:hi=m}return k=Math.min(1,(lo+hi)/2/L)}})();
 const sm01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 const q5=x=>{x=Math.max(0,Math.min(1,x));return x*x*x*(x*(6*x-15)+10)};/* 5차 보간: 양 끝에서 기울기·곡률이 0 → 꺾임 없는 S자 */
-const pitLn=(s,P=pitG())=>P.side*(36+30*sm01(Math.min(s-P.a,P.z-s)/PITX.ramp));/* 양 끝에서 트랙 쪽으로 부드럽게 합류 (render.js 가 같은 함수로 도로를 그린다) */
+const pitLn=(s,P=pitG())=>P.side*(P.pts?pitInterp(P.pts,s):36+30*sm01(Math.min(s-P.a,P.z-s)/PITX.ramp));/* 양 끝에서 트랙 쪽으로 부드럽게 합류 (render.js 가 같은 함수로 도로를 그린다) */
 /* 옆 이동: 길(T)을 따라가되, 앞으로 간 거리만큼만 옆으로 간다(서 있으면 옆으로 못 감). 실제 기울기를 c.pslope 에 남겨 차체 방향에 쓴다 */
 function pitSet(c,dt,T,d0){const o=c.off,ds=Math.max((c.d-d0)*GS,c.wq?dt*PITX.wqv:0);c.off=o+lim(T-o,ds*(c.ps==3?PITX.slopeX:PITX.slope));/* 대기 중(wq)에도 천천히 작업 레인으로 비켜서서 패스트 레인을 막지 않는다 */
  if(ds>1e-4)c.pslope=(c.off-o)/ds;c.ov=dt>0?(c.off-o)/dt:0}

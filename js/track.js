@@ -85,14 +85,54 @@ BR=[];for(const b of BRG){const oa=cum[Math.round(b.over[0]*M)],ob=cum[Math.min(
 for(let k=0;k<N;k++){const s=k*TL/N;if(s<oa||s>ob)continue;let m0=1e9;for(let m=0;m<N;m++){const u=m*TL/N;if(u<ua||u>ub)continue;const e=(TR[k][0]-TR[m][0])**2+(TR[k][1]-TR[m][1])**2;if(e<m0)m0=e}dm[k]=Math.sqrt(m0)}
 let kc=0;for(let k=1;k<N;k++)if(dm[k]<dm[kc])kc=k;
 if(dm[kc]<62){let lo=kc,hi=kc;while(lo>0&&dm[lo-1]<62)lo--;while(hi<N-1&&dm[hi+1]<62)hi++;BR.push({a:lo*TL/N-52/GS-S0,b:hi*TL/N+52/GS-S0})}}
-TW=twCalc(CIRC[ti].ab);TW.pit=CIRC[ti].pit||null;TW.stands=CIRC[ti].stands||null;/* TW 에 실어 두면 미리보기의 상태 보관·복원을 그대로 탄다 */TW.f=FM/* 코스 점(800개) → 점 순서 비율. 에디터가 쓴다 */}
+TW=twCalc(CIRC[ti].ab);TW.pit=CIRC[ti].pit||null;TW.stands=CIRC[ti].stands||null;TW.ro=CIRC[ti].runoff||null;/* TW 에 실어 두면 미리보기의 상태 보관·복원을 그대로 탄다 */TW.f=FM/* 코스 점(800개) → 점 순서 비율. 에디터가 쓴다 */}
 /* ---------- 피트 레인 위치 ----------
    값은 시작선 기준 게임 거리(s). a=입구(레인 시작, 음수) · z=출구(레인 끝, 양수) · c=차고 줄 중심. 트랙 데이터 pit:{in,out,box} 가 없으면 기존 위치 */
 const PITM=50;/* 차고 줄 끝과 입구·출구 사이 최소 여유 */
 function pitCalc(raw,tl,ph){const dz=ph+136/GS,max=Math.max(dz,tl/2-90),need=2*(ph+PITM);
  let a=Math.max(-max,Math.min(-60,raw?.in??-dz)),z=Math.min(max,Math.max(60,raw?.out??dz));
  if(z-a<need){const m=(a+z)/2;a=m-need/2;z=m+need/2}
- return{a,z,c:Math.max(a+ph+PITM,Math.min(z-ph-PITM,raw?.box??0)),side:raw?.side===-1?-1:1}}/* side: 진행 방향 1=오른쪽, -1=왼쪽 */
+ return{a,z,c:Math.max(a+ph+PITM,Math.min(z-ph-PITM,raw?.box??0)),side:raw?.side===-1?-1:1,...pitPts(raw,a,z,Math.max(a+ph+PITM,Math.min(z-ph-PITM,raw?.box??0)),ph)}}/* side: 진행 방향 1=오른쪽, -1=왼쪽 */
+/* 피트 길 노드: raw.path=[[s, 도로 중심에서 거리],…]. 노드가 있을 때만 기준점 목록(pts)을 만든다. 차고 구간은 66 으로 고정,
+   차가 따라갈 수 있게 노드 사이 기울기를 제한한다. */
+const PITN={min:48,max:220,slope:.42};
+function pitPts(raw,a,z,c,ph){if(!raw?.path?.length)return null;const g0=c-ph-30,g1=c+ph+30;
+ const N=raw.path.filter(q=>(q[0]>a+15&&q[0]<g0-10)||(q[0]>g1+10&&q[0]<z-15)).map(q=>[q[0],Math.max(PITN.min,Math.min(PITN.max,q[1])),1]);
+ if(!N.length)return null;const P=[[a,36],...N,[g0,66],[g1,66],[z,36]].sort((p,q)=>p[0]-q[0]);
+ const lim=(i,j)=>{if(!P[i][2])return;const d=Math.abs(P[i][0]-P[j][0])*GS*PITN.slope;P[i][1]=Math.max(P[j][1]-d,Math.min(P[j][1]+d,P[i][1]))};
+ for(let i=1;i<P.length-1;i++)lim(i,i-1);for(let i=P.length-2;i>0;i--)lim(i,i+1);
+ return{pts:P}}
+/* 단조 3차 보간: 노드를 지나면서 튀지 않고 부드럽게 */
+function pitInterp(P,s){const n=P.length;if(s<=P[0][0])return P[0][1];if(s>=P[n-1][0])return P[n-1][1];
+ let i=0;while(s>P[i+1][0])i++;const sl=k=>(P[k+1][1]-P[k][1])/Math.max(1e-6,P[k+1][0]-P[k][0]),
+ tan=k=>{if(k<=0||k>=n-1)return 0;const x=sl(k-1),y=sl(k);return x*y<=0?0:2*x*y/(x+y)},
+ h=P[i+1][0]-P[i][0],t=(s-P[i][0])/h,t2=t*t,t3=t2*t;
+ return(2*t3-3*t2+1)*P[i][1]+(t3-2*t2+t)*h*tan(i)+(3*t2-2*t3)*P[i+1][1]+(t3-t2)*h*tan(i+1)}
+/* ---------- 피트 길 곡선 ----------
+   중심선에서 옆으로 민 선은 급코너에서 접혀 꼬인다. 입구~차고, 차고~출구 구간은 화면 좌표의 매끈한 곡선으로 다시 만든다.
+   at(s,o)=중심선 기준 좌표 → [x,y], lnAt(s)=기본 옆 거리. 반환: s → [x,y,방향] (구간 밖이면 null) */
+function pitCurve(at,P,ph,path,lnAt){const g0=P.c-ph-30,g1=P.c+ph+30;
+ const cross=(p,q,r,s)=>{const d=(q[0]-p[0])*(s[1]-r[1])-(q[1]-p[1])*(s[0]-r[0]);if(Math.abs(d)<1e-9)return null;const t=((r[0]-p[0])*(s[1]-r[1])-(r[1]-p[1])*(s[0]-r[0]))/d,u=((r[0]-p[0])*(q[1]-p[1])-(r[1]-p[1])*(q[0]-p[0]))/d;return t>0&&t<1&&u>0&&u<1?[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]:null};
+ const seg=(a,b)=>{if(b-a<20)return null;const N=(path||[]).filter(q=>q[0]>a+10&&q[0]<b-10).sort((p,q)=>p[0]-q[0]);let V=[];
+  if(N.length){/* 노드를 지나는 곡선(구심 Catmull-Rom) */
+   const e=s=>at(s,lnAt(s)),C=[at(a-40,lnAt(a)),e(a),...N.map(q=>at(q[0],q[1]*P.side)),e(b),at(b+40,lnAt(b))];
+   for(let i=1;i<C.length-2;i++){const p=[C[i-1],C[i],C[i+1],C[i+2]],t=[0];for(let k=1;k<4;k++)t[k]=t[k-1]+Math.max(1e-3,Math.sqrt(Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1])));
+    const L=(A,B,i0,i1,u)=>[0,1].map(j=>(A[j]*(t[i1]-u)+B[j]*(u-t[i0]))/(t[i1]-t[i0]));
+    for(let n=0;n<16;n++){const u=t[1]+(t[2]-t[1])*n/16,A=L(p[0],p[1],0,1,u),B=L(p[1],p[2],1,2,u),D=L(p[2],p[3],2,3,u);V.push(L(L(A,B,0,2,u),L(B,D,1,3,u),1,2,u))}}
+   V.push(e(b))}
+  else{for(let s=a;s<b;s+=5)V.push(at(s,lnAt(s)));V.push(at(b,lnAt(b)))}
+  /* 접혀서 생긴 고리를 잘라낸다 */
+  for(let i=0;i<V.length-3;i++)for(let j=V.length-2;j>i+1;j--){const x=cross(V[i],V[i+1],V[j],V[j+1]);if(x){V.splice(i+1,j-i,x);break}}
+  for(let it=0;it<(N.length?4:30);it++)for(let i=2;i<V.length-2;i++)V[i]=[(V[i-1][0]+2*V[i][0]+V[i+1][0])/4,(V[i-1][1]+2*V[i][1]+V[i+1][1])/4];
+  const cum=[0];for(let i=1;i<V.length;i++)cum.push(cum[i-1]+Math.hypot(V[i][0]-V[i-1][0],V[i][1]-V[i-1][1]));
+  return s=>{const d=(s-a)/(b-a)*cum[cum.length-1];let i=1;while(i<V.length-1&&cum[i]<d)i++;const f=Math.max(0,Math.min(1,(d-cum[i-1])/Math.max(1e-6,cum[i]-cum[i-1]))),p=V[i-1],q=V[i];
+   return[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f,Math.atan2(q[1]-p[1],q[0]-p[0])]}};
+ const E=seg(P.a,g0),X=seg(g1,P.z);return s=>s>P.a&&s<g0&&E?E(s):s>g1&&s<P.z&&X?X(s):null}
+let _pitC={k:'',tr:null,f:null};
+/* 피트 구역의 (s, 옆 거리) → [x,y,방향]. 구간 밖은 pt() 와 같다 */
+function pitPt(s,off){const P=pitG(),r=sWrap(s,TL),path=TW.pit?.path,k=[P.a,P.z,P.c,P.side,PH,JSON.stringify(path||0)].join();
+ if(_pitC.tr!==TR||_pitC.k!==k)_pitC={k,tr:TR,f:pitCurve((u,o)=>pt(u,o),P,PH,path,u=>pitLn(u,P))};
+ const q=_pitC.f(r);if(!q)return pt(s,off);const d=off-pitLn(r,P);return[q[0]-Math.sin(q[2])*d,q[1]+Math.cos(q[2])*d,q[2]]}
 const pitG=()=>pitCalc(TW.pit,TL,PH);
 /* 관중석 [{at: 가운데(시작선 기준 거리), len: 길이, side}]. 트랙 데이터에 없으면 출발선의 피트 반대편 1개, 빈 배열이면 없음 */
 const standDef=(ph,pitSide)=>[{at:0,len:2*(ph+26/GS),side:-pitSide}];

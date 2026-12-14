@@ -27,13 +27,10 @@ function pwCmd(i,k,v){const c=R&&R.pl[i];if(!c)return;const me='피트 월 → '
     pwLog(me,'현재 P'+(order().indexOf(c)+1)+'. 간격 '+(c.ps?'피트 레인 안':gapTx(c).replace(/<[^>]+>/g,''))+', 타이어 '+Math.round(life(c))+'%.');pwLog(dr,'고마워요.')}
   pwDraw()}
 function pwRadio(){const el=$('#pwr');if(!el)return;const L=(R&&R.pwL)||[];
-  el.innerHTML=L.map(m=>`<div style="margin:3px 0;line-height:1.4"><span class="mut">L${m.lap}</span> <b style="color:${m.who.startsWith('피트 월')?'#ffb43a':m.who.includes('드라이버')?'#6fd3ff':'#9fb0c8'}">${E(m.who)}</b> ${E(m.t)}</div>`).join('')||'<p class="mut">아직 교신이 없어요</p>'}
+  el.innerHTML=L.map(m=>`<div class="pwm" style="border-color:${m.who.startsWith('피트 월')?'#ffb43a':'#6fd3ff'}"><span class="mut">L${m.lap}</span> <b style="color:${m.who.startsWith('피트 월')?'#ffb43a':m.who.includes('드라이버')?'#6fd3ff':'#9fb0c8'}">${E(m.who)}</b> ${E(m.t)}</div>`).join('')||'<p class="mut">아직 교신이 없어요</p>'}
 const pwBtn=(i,k,v,t)=>`<button data-pw="${i}.${k}.${v}" onclick="pwCmd(${i},'${k}','${v}')" style="padding:4px 9px;font-size:12px">${t}</button>`;
 const pwRow=(l,h)=>`<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:5px"><span class="mut" style="width:44px">${l}</span>${h}</div>`;
-function pwCmdHTML(){return R.pl.map((c,i)=>`<div style="border-left:4px solid ${c.team.color};background:#0f1628;padding:7px 9px;margin-bottom:8px"><b>#${c.num} ${E(c.drv.name)}</b><div id="pwd${i}"></div>
-  ${pwRow('피트',pwBtn(i,'box','',' 🛠 박스, 박스')+pwBtn(i,'stay','','스테이 아웃'))}${pwRow('타이어',Object.keys(TIRE).map(k=>pwBtn(i,'nt',k,k)).join(''))}
-  ${pwRow('페이스',Object.keys(MODE).map(k=>pwBtn(i,'mode',k,MODE[k].n)).join(''))}${pwRow('에너지',[['auto','자동'],['atk','공격'],['str','부스트'],['off','충전']].map(([k,n])=>pwBtn(i,'em',k,n)).join(''))}
-  ${pwRow('교신',pwBtn(i,'gap','','📻 상황 전달'))}</div>`).join('')+'<b>📻 무전 기록</b><div id="pwr" style="max-height:190px;overflow:auto;margin-top:4px"></div>'}
+function pwCmdHTML(){return'<div class="dkb">'+R.pl.map((c,i)=>pwBtn(i,'gap','','📻 '+c.code+' 상황 전달')).join('')+'</div><div id="pwr"></div>'}
 function pwData(o){const me=R.pl.find(c=>c===R.sel)||R.pl[0];
   return`<p class="mut" style="margin:0 0 6px">Δ = 직전 랩을 ${E(me.code)} 와 비교 (<span style="color:#e5604d">−는 상대가 더 빠름</span>) · 순위표에서 내 드라이버를 누르면 기준이 바뀌어요</p><table class="rt" style="width:100%"><tr><th>P<th>드라이버<th>직전<th>Δ<th>베스트<th>타이어<th>피트</tr>${o.map((c,i)=>{const d=c!==me&&c.last&&me.last?(c.last-me.last)*K:null;
    return`<tr class="${c.pl?'me':''}"><td>${i+1}<td><span class="dot" style="background:${c.team.color}"></span> ${c.code}<td>${c.dnf?'DNF':c.last?ft(c.last):'–'}<td style="color:${d<0?'#e5604d':'#4cc38a'}">${d==null?'':(d>0?'+':'')+d.toFixed(2)}<td>${c.best?ft(c.best):'–'}<td>${tg(c)} ${Math.round(life(c))}%<td>${c.stops}</tr>`}).join('')}</table>`}
@@ -54,7 +51,7 @@ function pwLook(){const c=R.pl[0],p=pt(boxS(c),47);setCam(false);R.zoom=$('#cv')
 function pwClose(){clearInterval(PW.timer);const el=$('#pwp');if(el)el.remove()}
 function pwToggle(){if($('#pwp'))return pwClose();const el=document.createElement('div');el.id='pwp';
   el.style.cssText='position:fixed;right:8px;top:var(--ht,56px);width:430px;max-width:calc(100vw - 16px);max-height:calc(100vh - var(--ht,56px) - 8px);overflow:auto;box-sizing:border-box;background:#131b2ef5;border:1px solid #2a3555;border-radius:10px;padding:10px;z-index:40;font-size:12px';
-  el.innerHTML=`<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><b style="font-size:14px">📻 피트 월</b><span style="flex:1"></span><button onclick="pwLook()" title="트랙에서 우리 팀 피트 월 보기">🎥 위치</button><button onclick="pwClose()">✕</button></div>
-  <div style="display:flex;gap:4px;margin-bottom:8px">${[['cmd','지휘 · 무전'],['data','실시간 데이터'],['wx','기상 레이더']].map(([k,n])=>`<button id="pwt_${k}" onclick="PW.tab='${k}';pwDraw()">${n}</button>`).join('')}</div>
+  el.innerHTML=`<div class="dkh"><b style="font-size:14px">📻 피트 월</b><span style="flex:1"></span><button onclick="pwLook()" title="트랙에서 우리 팀 피트 월 보기">🎥 위치</button><button onclick="pwClose()">✕</button></div>
+  <div class="dkb">${[['cmd','무전'],['data','실시간 데이터'],['wx','기상 레이더']].map(([k,n])=>`<button id="pwt_${k}" onclick="PW.tab='${k}';pwDraw()">${n}</button>`).join('')}</div>
   <div id="pwv_cmd">${pwCmdHTML()}</div><div id="pwv_data"></div><div id="pwv_wx"></div>`;
   document.body.appendChild(el);pwRadio();pwDraw();PW.timer=setInterval(pwDraw,500)}

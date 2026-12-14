@@ -30,15 +30,42 @@ function chNum(){CHV.all=CHN[(chNumIdx()+1)%3][0];uiHud();refreshGr()}
 function chTable(){R.grTab=!R.grTab;uiHud();grTable(true)}
 /* 차트를 그릴 때마다 화면을 저장해 두고(커서 표시용), 표도 새 랩이 생겼을 때만 다시 만든다 */
 {const rg=refreshGr;refreshGr=function(){rg();if(!R||!R.grOn)return;const cv=$('#grc');if(!cv)return;
- try{cv._img=cv.getContext('2d').getImageData(0,0,cv.width,cv.height)}catch(e){cv._img=null}grTable()}}
+ try{cv._img=cv.getContext('2d').getImageData(0,0,cv.width,cv.height)}catch(e){cv._img=null}gpBuild();grTable()}}
+/* 세로 표: 랩이 위→아래, 선수(차량)가 가로. 열 수를 제한해 가로 스크롤을 막는다 */
 function grTable(force){const el=$('#grt');if(!el||!R)return;
  if(!R.grOn||!R.grTab){el.innerHTML='';R._gtk='';return}
  const t=R.gtab,cars=grCars(),k=[t,R.lead,cars.map(c=>c.code+c.hist.length).join()].join('|');if(k==R._gtk&&!force)return;R._gtk=k;
- if(!RK[t]){el.innerHTML='<div id="rtab"></div>';try{resTable(t)}catch(e){el.innerHTML=''}return}   /* 날씨·노면·에볼루션·앞뒤 간격은 기존 표 재사용 */
- const f=resFm(t),key=RK[t],n=Math.max(1,...cars.map(c=>c.hist.length)),n2=Math.min(LAPS,n),th='position:sticky;top:0;background:#172138;z-index:2;text-align:right',sl='position:sticky;left:0;background:#131b2e;z-index:1';
- const best=Array.from({length:n2},(_,i)=>Math.min(...cars.map(c=>{const h=c.hist.find(h=>h.l==i+1);return h?h.t:1e9})));
- el.innerHTML=`<table class="rt rt2"><tr><th style="position:sticky;left:0;top:0;background:#172138;z-index:3">드라이버${Array.from({length:n2},(_,i)=>`<th style="${th}">L${i+1}`).join('')}${t=='lap'?`<th style="${th}">평균`:''}</tr>${cars.map(c=>{const av=t=='lap'&&c.hist.length?c.hist.reduce((a,h)=>a+h.t,0)/c.hist.length:0;
-  return`<tr class="${c.pl?'me':''}"><td style="${sl};box-shadow:inset 4px 0 0 ${c.team.color}"><b>${c.code}</b> <span class="mut" style="font-size:11px">${c.drv.name}${c.dnf?' · DNF':''}</span>${Array.from({length:n2},(_,i)=>{const h=c.hist.find(h=>h.l==i+1);return`<td style="text-align:right;${h&&t=='lap'&&h.t==best[i]?'color:#b266ff;font-weight:700':''}">${h?f(h[key]):'<span class="mut">–</span>'}`}).join('')}${t=='lap'?`<td style="text-align:right">${av?ft(av):'–'}`:''}</tr>`}).join('')}</table>`}
+ const cur=Math.min(LAPS,Math.max(1,R.lead)),laps=Array.from({length:LAPS},(_,i)=>i+1),
+  tbl=(heads,rows,cls)=>`<table class="rt rt3 ${cls||''}"><tr><th>랩${heads.map(h=>`<th>${h}`).join('')}</tr>${rows.join('')}</table>`,
+  row=(l,cells)=>`<tr class="${l==cur&&!R.done?'cur':''}"><td>L${l}${cells.map(v=>`<td>${v}`).join('')}</tr>`,
+  nm=c=>`<span class="tcd" style="background:${c.team.color}"></span><span title="${c.drv.name}">${c.code}${c.pl?'★':''}${c.dnf?' ✕':''}</span>`,dash='<span class="mut">–</span>';
+ let h='';
+ if(RK[t]){const f=resFm(t),key=RK[t],n=Math.min(LAPS,Math.max(1,...cars.map(c=>c.hist.length))),at=(c,l)=>c.hist.find(x=>x.l==l);
+  const rows=laps.slice(0,n).map(l=>{const best=Math.min(...cars.map(c=>at(c,l)?at(c,l).t:1e9));return row(l,cars.map(c=>{const x=at(c,l);return x?(t=='lap'&&x.t==best?`<b style="color:#b266ff">${f(x[key])}</b>`:f(x[key])):dash}))});
+  if(t=='lap')rows.unshift(`<tr class="sum"><td>평균${cars.map(c=>`<td>${c.hist.length?ft(c.hist.reduce((a,x)=>a+x.t,0)/c.hist.length):'–'}`).join('')}</tr>`);
+  h=tbl(cars.map(nm),rows,cars.length>4?'sm':'')}
+ else if(t=='tmp')h=tbl(['예보','실제'],laps.map(l=>row(l,[Math.round(wxFore(l))+'°',R.tth[l-1]==null?dash:Math.round(R.tth[l-1])+'°'])));
+ else if(t=='wx'){const ic=(L,v)=>{const mm=wxMM(v||0);return`<span title="${L.n}">${L.ic}</span>${mm?' '+tmFmt(mm):''}`};
+  h=tbl(['예보(mm/h)','실제(mm/h)','랩 강수(mm)'],laps.map(l=>row(l,[ic(WXL[wxLvF(l)],G.plan[l-1]),R.plan[l-1]==null?dash:ic(WXL[R.lv[l-1]],R.plan[l-1]),R.mmL[l-1]==null?dash:R.mmL[l-1]<.005?'·':R.mmL[l-1].toFixed(2)])))
+   +`<p class="mut" style="font-size:11px;margin:4px 0 0">경기 중 강수량 합계 <b>${tmFmt(R.mmL.reduce((a,b)=>a+(b||0),0))}mm</b></p>`}
+ else if(t=='evo'){const fm=Object.fromEntries((evoForecast()||[]).map(p=>[p[0],p[1]]));
+  h=tbl(['트랙 고무','마른 접지','예측'],laps.map(l=>{const v=R.rubH[l-1];return row(l,[v==null?dash:Math.round(v*100)+'%',v==null?dash:'+'+evoGrip(v).toFixed(1)+'%',v!=null||fm[l]==null?'':Math.round(fm[l])+'%'])}))}
+ else if(t=='int'){const cs=intCars(),cl=(c,l,d)=>{const g=intAt(c,l,d);return g?g.c.code+' '+g.s.toFixed(1)+'s':dash};
+  h=tbl(cs.flatMap(c=>[c.code+' 앞',c.code+' 뒤']),laps.map(l=>row(l,cs.flatMap(c=>[cl(c,l,-1),cl(c,l,1)]))),'sm')}
+ const top=el.scrollTop,end=top>0&&top+el.clientHeight>=el.scrollHeight-4;el.innerHTML=h;el.scrollTop=end?el.scrollHeight:top}
+/* 그래프·표에 보일 선수 고르기 (기본: 내 팀 + 선택한 선수 + 선두) */
+const GPMAX=6,GRH=170;/* 최대 선택 인원, 그래프 세로 크기(px) */
+const gpIdx=()=>grCars().map(c=>R.cars.indexOf(c));
+function gpBuild(){const g=$('#gr');if(!R||!R.grOn||!g||!g.children[0])return;let w=$('#gpk');
+ if(!w){w=document.createElement('details');w.id='gpk';g.children[0].insertAdjacentElement('afterend',w);
+  w.innerHTML=`<summary></summary><div class="gph"><button onclick="gpReset()">기본 (내 팀·선택·선두)</button><button onclick="gpTop()">상위 ${GPMAX}명</button></div><div class="gpl">${[...R.cars.filter(c=>c.pl),...R.cars.filter(c=>!c.pl)].map(c=>`<label class="gpi"><input type="checkbox" data-i="${R.cars.indexOf(c)}" onchange="gpSet(${R.cars.indexOf(c)},this.checked)"><i style="background:${c.team.color}"></i><b>${c.code}</b><span class="mut">${c.drv.name}</span></label>`).join('')}</div>`}
+ const ix=gpIdx(),full=ix.length>=GPMAX;
+ w.querySelectorAll('input[data-i]').forEach(b=>{const on=ix.includes(+b.dataset.i);b.checked=on;b.disabled=full&&!on;b.parentNode.classList.toggle('off',b.disabled)});
+ const sm=w.firstElementChild,tx='👥 선수 선택 · '+ix.length+'명'+(R.gpick?'':' (기본)');if(sm.textContent!==tx)sm.textContent=tx}
+function gpApply(){R._gtk='';refreshGr()}
+function gpSet(i,on){let a=gpIdx();if(on){if(a.length<GPMAX)a.push(i)}else if(a.length>1)a=a.filter(x=>x!=i);R.gpick=a;gpApply()}
+function gpReset(){R.gpick=null;gpApply()}
+function gpTop(){R.gpick=order().slice(0,GPMAX).map(c=>R.cars.indexOf(c));gpApply()}
 /* 커서를 올리면 그 랩의 수치: 세로선 + 점 + 아래 한 줄 */
 function grBind(){const cv=$('#grc');if(!cv||cv._hb)return;cv._hb=1;
  cv.onpointermove=e=>{const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*cv.width/r.width,w=(cv.width-CHR.L-CHR.R)/Math.max(1,LAPS-1);grHover(Math.max(1,Math.min(LAPS,Math.round((px-CHR.L)/w)+1)))};
@@ -54,3 +81,12 @@ function grHover(l){const cv=$('#grc'),out=$('#grv');if(!cv||!out)return;const x
  x.restore();
  let tx='';if(!RK[R.gtab]&&R.gtab!='int'){try{tx=resVal(R.gtab,l)}catch(e){}}
  out.innerHTML=tx||(`<b>랩 ${l}</b> `+(parts.join('')||'<span class="mut">데이터 없음</span>'))}
+
+/* ---- 4) 우측 도킹 패널: 그래프·피트월·전략·차량은 한 번에 하나만, 트랙은 남은 폭에 맞춤 ---- */
+function dkSync(){if(!document.body.classList.contains('rc'))return;
+ for(const[b,p]of[['#pwb','#pwp'],['#stgb','#stg'],['#cdb','#cdp']]){const e=$(b);if(e)e.className=$(p)?'on':''}
+ document.body.classList.toggle('dk',!!($('#pwp')||$('#stg')||$('#cdp')||R.grOn));fit()}
+function dkClose(){if($('#pwp'))pwClose();if($('#stg'))stClose();if($('#cdp'))cdClose();if(R&&R.grOn)toggleGr()}
+for(const[n,isOpen]of[['pwToggle',()=>$('#pwp')],['stToggle',()=>$('#stg')],['cdToggle',()=>$('#cdp')],['toggleGr',()=>R&&R.grOn]]){const f=window[n];window[n]=function(){if(!isOpen())dkClose();f();dkSync();if(n==='toggleGr')refreshGr()}}
+for(const n of['pwClose','stClose','cdClose']){const f=window[n];window[n]=function(){const had=$('#pwp')||$('#stg')||$('#cdp');f();if(had)dkSync()}}
+{const f=refreshGr;refreshGr=function(){const cv=$('#grc');if(R&&R.grOn&&cv){const w=cv.clientWidth;if(w&&(cv.width!==w||cv.height!==GRH)){cv.width=w;cv.height=GRH}}f()}}

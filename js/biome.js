@@ -329,11 +329,7 @@ function bnAvoid(B,P,gap){if(!B.out)return P;const cx=BB.x+BB.w/2,cy=BB.y+BB.h/2
 const bnNear=(Ps,x,y,m)=>Ps.some(P=>P.some(p=>Math.abs(p[0]-x)<m&&Math.abs(p[1]-y)<m&&Math.hypot(p[0]-x,p[1]-y)<m));
 /* 출입구에서 바깥으로 이어지는 도로 (js/venue.js vnNetwork 가 길을 찾는다) */
 function bnAccess(B){return B.vn&&B.vn.ext?B.vn.ext:[]}
-function bnAccessPaint(x,B){const A=bnAccess(B);if(!A.length)return;x.save();x.lineCap=x.lineJoin='round';
- for(const P of A){const path=()=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))};
-  path();x.lineWidth=21;x.strokeStyle='rgba(40,46,32,.22)';x.stroke();path();x.lineWidth=18.4;x.strokeStyle='#575a60';x.stroke();path();x.lineWidth=16;x.strokeStyle='#6f7378';x.stroke();
-  x.save();x.setLineDash([7,9]);x.lineCap='butt';path();x.lineWidth=.9;x.strokeStyle='rgba(235,228,170,.7)';x.stroke();x.restore()}
- x.restore()}
+function bnAccessPaint(x,B){if(B.vn&&B.vn.net)rnPaint(x,B.vn.net,B.vn.junctions||[])}
 function biomeBake(x,id){
  const B=biomeSetup(id);bnGridInit(B);bnField(B);bnVenue(B);
  /* 넓은 바깥 층: 코스에서 멀리까지 저해상도로 */

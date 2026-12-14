@@ -23,7 +23,7 @@ function teInit(t,mode){/* t: 파일 형식 트랙(없으면 빈 캔버스) */
   :{id:'',name:'',km:4.5,laps:10,corners:10,street:false,biome:'',paint:[],ab:1,sh:TEC.sharp,air:22,sun:.5,rain:.2,author:'me'};
  if(mode==='new'){m.name=teUniqName(t?t.name+' (편집)':'내 서킷');m.id=teUniqId(t?t.id+'-edit':'')}
  TE={open:true,mode,id:mode==='edit'?t.id:'',orig:t&&mode==='edit'?JSON.parse(JSON.stringify(t)):null,pts,m,ver:0,
-  pit:t&&t.pit?{...t.pit}:null,stands:t&&t.stands?teClone2(t.stands):null,stSel:0,venue:t&&t.venue?JSON.parse(JSON.stringify(t.venue)):null,vsel:-1,vlay:null,
+  pit:t&&t.pit?{...t.pit}:null,stands:t&&t.stands?teClone2(t.stands):null,runoff:t&&t.runoff?teClone2(t.runoff):null,stSel:0,venue:t&&t.venue?JSON.parse(JSON.stringify(t.venue)):null,vsel:-1,vlay:null,
    br:((t&&t.bridges)||[]).map(b=>({o:b.over.map(v=>Math.round(v*n)),u:b.under.map(v=>Math.round(v*n))})),
   cr:t&&Array.isArray(t.cornerAt)?t.cornerAt.map(v=>v*n):null,st:t&&typeof t.start==='number'?t.start*n:null,/* cr: 직접 표시한 코너(점 번호 단위, null=자동 감지) · st: 시작선(null=자동) */
   tool:n?'move':'draw',sel:-1,undo:[],redo:[],dirty:mode==='new'&&!!t,idAuto:mode==='new'&&!t,view:{cx:TEC.def.w/2,cy:TEC.def.h/2,hw:TEC.def.w/2*TEC.fit},vb:null,grid:true,snap:false,bg:null,
@@ -32,7 +32,7 @@ function teInit(t,mode){/* t: 파일 형식 트랙(없으면 빈 캔버스) */
 function teNew(){teInit(null,'new');teMount(true)}
 function teOpen(id){const t=CIRC.find(x=>x.id===id);if(!t)return;
  if(trkBase(t)&&!TD.dir)teInit(trackFromLegacy(t),'new');else teInit(trackFromLegacy(t),'edit');teMount(true)}
-function teTpl(){tePush();TE.pts=trkSampleTrack().points.map(p=>[p[0],p[1]]);TE.br=[];TE.cr=null;TE.st=null;TE.pit=null;TE.stands=null;TE.sel=-1;teFit();teAfter(true)}
+function teTpl(){tePush();TE.pts=trkSampleTrack().points.map(p=>[p[0],p[1]]);TE.br=[];TE.cr=null;TE.st=null;TE.pit=null;TE.stands=null;TE.runoff=null;TE.sel=-1;teFit();teAfter(true)}
 
 /* ---------- 화면 ---------- */
 function teMount(fit){ensure();const m=TE.m,ed=TE.mode==='edit';
@@ -41,12 +41,12 @@ function teMount(fit){ensure();const m=TE.m,ed=TE.mode==='edit';
  $('#app').innerHTML=`<div class="top"><h1>트랙 에디터</h1><div><span class="mut">${ed?(trkBase({id:TE.id})?'폴더 트랙 편집':'사용자 트랙 편집'):'새 트랙'}</span> <button onclick="teExit()">← 도감으로</button></div></div>
  <div class="ted"><div class="ted-main">
   <div class="card"><div class="tetb">
-   ${tb('move','🖱','이동','점을 끌어 옮기기 · 빈 곳을 끌면 화면 이동 · Shift+끌기 = 여러 개 선택 · 선 위를 더블클릭하면 점 추가 · 점 우클릭/Delete = 삭제 (키 1)')}${tb('add','✏️','점 추가','빈 곳을 클릭하면 점을 추가 (선택한 점 뒤, 선 위면 그 사이). 점을 끌어 옮길 수도 있어요 (키 2)')}${tb('draw','✋','자유 그리기','마우스를 누른 채 코스를 한 바퀴 그리면 자동으로 점 N개로 바뀌어요. 기존 점은 대체됩니다 (되돌리기 가능, 키 3)')}<button id="teT_bg" class="${TE.tool=='bg'?'on':''}" onclick="teTool('bg')" title="참고 이미지를 끌어서 옮기기 (키 4)" ${TE.bg?'':'disabled'}>🖼 이미지 이동</button>${tb('stand','🏟','관중석','가운데 점을 끌어 옮기고(도로 건너편으로 끌면 반대편), 양 끝 점을 끌어 길이를 조절해요')}${tb('corner','🔶','코너 표시','코스를 클릭하면 코너를 추가하고, 표시 근처를 클릭하면(또는 우클릭) 지워요. 처음 누르면 자동 감지 결과가 출발점이 돼요 (키 5)')}${tb('start','🏁','시작선·피트','코스 위를 클릭해 시작선을 옮겨요. 입구·출구 손잡이와 차고(청록 네모)는 끌어서 따로 옮길 수 있어요. 방향키로 미세 이동 (키 6)')}
+   ${tb('move','🖱','이동','점을 끌어 옮기기 · 빈 곳을 끌면 화면 이동 · Shift+끌기 = 여러 개 선택 · 선 위를 더블클릭하면 점 추가 · 점 우클릭/Delete = 삭제 (키 1)')}${tb('add','✏️','점 추가','빈 곳을 클릭하면 점을 추가 (선택한 점 뒤, 선 위면 그 사이). 점을 끌어 옮길 수도 있어요 (키 2)')}${tb('draw','✋','자유 그리기','마우스를 누른 채 코스를 한 바퀴 그리면 자동으로 점 N개로 바뀌어요. 기존 점은 대체됩니다 (되돌리기 가능, 키 3)')}<button id="teT_bg" class="${TE.tool=='bg'?'on':''}" onclick="teTool('bg')" title="참고 이미지를 끌어서 옮기기 (키 4)" ${TE.bg?'':'disabled'}>🖼 이미지 이동</button>${tb('ro','🟨','안전지대','코스 바깥을 눌러 자갈·아스팔트 안전지대를 만들고 노드로 모양을 조절해요')}${tb('stand','🏟','관중석','가운데 점을 끌어 옮기고(도로 건너편으로 끌면 반대편), 양 끝 점을 끌어 길이를 조절해요')}${tb('corner','🔶','코너 표시','코스를 클릭하면 코너를 추가하고, 표시 근처를 클릭하면(또는 우클릭) 지워요. 처음 누르면 자동 감지 결과가 출발점이 돼요 (키 5)')}${tb('start','🏁','시작선·피트','코스 위를 클릭해 시작선을 옮겨요. 입구·출구 손잡이와 차고(청록 네모)는 끌어서 따로 옮길 수 있어요. 방향키로 미세 이동 (키 6)')}
    ${tb('select','⬚','영역 선택','빈 곳을 끌어 사각형 안의 점을 여러 개 선택 · 선택한 점을 끌면 한 번에 이동 · Shift+끌기/클릭 = 선택 추가·해제 · Ctrl+A 전체 · Esc 해제 (키 7)')}
 <span class="sep"></span><button id="teUndo" onclick="teUndo()" title="되돌리기 (Ctrl+Z)">↶</button><button id="teRedo" onclick="teRedo()" title="다시 실행 (Ctrl+Y)">↷</button>
    <span class="sep"></span><button onclick="teZoom(1/${TEC.zoom})" title="확대">＋</button><button onclick="teZoom(${TEC.zoom})" title="축소">－</button><button onclick="teFit();teDraw()" title="코스가 화면에 꽉 차게">⛶ 맞춤</button>
    <label class="tecb" title="격자 표시"><input type="checkbox" ${TE.grid?'checked':''} onchange="TE.grid=this.checked;teDraw()"> 격자</label><label class="tecb" title="점을 ${TEC.snap} 단위 격자에 맞춰 찍기"><input type="checkbox" ${TE.snap?'checked':''} onchange="TE.snap=this.checked"> 스냅</label>
-   <span class="sep"></span><button onclick="teRacePreview()" title="실제 레이스 화면에서 보이는 모습(노면·피트 건물·그리드·코너 번호)을 미리 봐요">🎬 트랙 미리보기</button>
+   <span class="sep"></span><button onclick="teSimOpen()">🏎 모의 경기</button><button onclick="teRacePreview()" title="실제 레이스 화면에서 보이는 모습(노면·피트 건물·그리드·코너 번호)을 미리 봐요">🎬 트랙 미리보기</button>
   </div>
   <svg id="teSv" class="tesv t-${TE.tool}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="트랙 편집 캔버스"></svg>
   <div id="teInfo" class="mut tehint"></div>
@@ -124,6 +124,7 @@ function teDraw(){if(!teAlive())return;const sv=$('#teSv'),V=teVB(),k=V.k,A=TE.p
   B.xz.map(d=>`<path d="${d}" fill="none" stroke="#4cc38a" stroke-width="4" stroke-linecap="round" opacity=".85" vector-effect="non-scaling-stroke"/>`).join('')+
   B.corners.map(c=>`<text x="${c.x}" y="${c.y}" font-size="${10*k}" fill="#9fb0d6" text-anchor="middle" dominant-baseline="middle" style="pointer-events:none">${c.t}</text>`).join('')+
   `<g transform="translate(${B.start.x} ${B.start.y}) rotate(${B.start.a})" style="pointer-events:none"><path d="M0 ${-12*k}V${12*k}" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/><path d="M${4*k} 0l${-9*k} ${-6*k}v${12*k}z" fill="#f5b942"/></g><text x="${B.start.x}" y="${B.start.y-16*k}" font-size="${10*k}" fill="#f5b942" text-anchor="middle" style="pointer-events:none">START</text></g>`)}
+ if(B)s.push(teRoSvg(B,k));
  if(B&&TE.tool!=='stand')s.push(teStandSvg(B,k));
  if(B&&TE.tool!=='start')s.push(tePitSvg(B,k));
  if(n>=2){const d='M'+A.map(p=>p[0]+' '+p[1]).join('L');
@@ -147,11 +148,11 @@ function teDraw(){if(!teAlive())return;const sv=$('#teSv'),V=teVB(),k=V.k,A=TE.p
 /* ---------- 정보 줄 · 툴바 ---------- */
 function teBar(){if(!teAlive())return;const A=TE.pts,n=A.length;let a=0;for(let i=0;i<n;i++){const p=A[i],q=A[(i+1)%n];a+=p[0]*q[1]-q[0]*p[1]}
  const dir=n<3?'':a>=0?'↻ 시계':'↺ 반시계',el=$('#teInfo');
- const hint={move:'점을 끌어 옮기고, 빈 곳을 끌면 화면이 이동해요. 선 위를 더블클릭하면 점이 추가돼요. 마우스 휠로 확대/축소.',add:'빈 곳을 클릭해 점을 추가해요. 점 순서대로 한 바퀴 돌고, 마지막 점은 첫 점과 자동으로 이어져요(점선).',draw:'마우스를 누른 채 코스를 한 바퀴 그려 보세요. 놓으면 점 '+TE.nPts+'개로 변환돼요.',bg:'참고 이미지를 끌어서 옮겨요.',corner:'코스 위를 클릭하면 코너가 추가돼요. 주황 표시 근처를 클릭(또는 우클릭)하면 지워져요. 처음 클릭하면 자동 감지 결과를 가져와서 직접 고치는 모드가 돼요.',start:'코스 위를 클릭하면 그 자리가 시작선이 돼요 (방향키로 미세 이동, Shift=크게). 피트 레인(청록 띠)과 차고(네모)가 시작선을 따라와요.',stand:'관중석의 가운데(네모)를 끌면 위치가, 양 끝(동그라미)을 끌면 길이가 바뀌어요. 도로 건너편으로 끌면 반대편에 놓여요. 추가·삭제는 오른쪽 관중석 칸에서 해요.'}[TE.tool];
+ const hint={move:'점을 끌어 옮기고, 빈 곳을 끌면 화면이 이동해요. 선 위를 더블클릭하면 점이 추가돼요. 마우스 휠로 확대/축소.',add:'빈 곳을 클릭해 점을 추가해요. 점 순서대로 한 바퀴 돌고, 마지막 점은 첫 점과 자동으로 이어져요(점선).',draw:'마우스를 누른 채 코스를 한 바퀴 그려 보세요. 놓으면 점 '+TE.nPts+'개로 변환돼요.',bg:'참고 이미지를 끌어서 옮겨요.',corner:'코스 위를 클릭하면 코너가 추가돼요. 주황 표시 근처를 클릭(또는 우클릭)하면 지워져요. 처음 클릭하면 자동 감지 결과를 가져와서 직접 고치는 모드가 돼요.',start:'코스 위를 클릭하면 그 자리가 시작선이 돼요 (방향키로 미세 이동, Shift=크게). 피트 레인(청록 띠)과 차고(네모)가 시작선을 따라와요.',ro:'코스 바깥 클릭 = 안전지대 추가 · 노란 노드 끌기 = 넓이 조절 · 바깥선 끌기 = 노드 추가 · 우클릭 = 노드 삭제 (목록은 「코스·피트」 탭)',stand:'관중석의 가운데(네모)를 끌면 위치가, 양 끝(동그라미)을 끌면 길이가 바뀌어요. 도로 건너편으로 끌면 반대편에 놓여요. 추가·삭제는 오른쪽 관중석 칸에서 해요.'}[TE.tool];
  if(el)el.innerHTML=`${hint}<br>점 <b>${n}</b>개${dir?' · '+dir:''}${TE.sel>=0&&A[TE.sel]?` · 선택 #${TE.sel+1} (${A[TE.sel][0]}, ${A[TE.sel][1]})`:''} · Ctrl+Z 되돌리기 · Delete 점 삭제 · 방향키 미세 이동 · 키 1~7 도구`;
  const d=$('#teDir');if(d)d.textContent=dir;
  const u=$('#teUndo'),r=$('#teRedo');if(u)u.disabled=!TE.undo.length;if(r)r.disabled=!TE.redo.length}
-function teTool(t){if(t==='bg'&&!TE.bg)return;TE.tool=t;TE.stroke=null;['move','add','draw','bg','corner','start','select','stand'].forEach(k=>{const b=$('#teT_'+k);if(b)b.classList.toggle('on',k===t)});const sv=$('#teSv');if(sv)sv.className.baseVal='tesv t-'+t;teDraw()}
+function teTool(t){if(t==='bg'&&!TE.bg)return;TE.tool=t;TE.stroke=null;['move','add','draw','bg','corner','start','select','stand','ro'].forEach(k=>{const b=$('#teT_'+k);if(b)b.classList.toggle('on',k===t)});const sv=$('#teSv');if(sv)sv.className.baseVal='tesv t-'+t;teDraw()}
 
 /* ---------- 입력(포인터) ---------- */
 /* 여러 개 선택: 번호가 아니라 점 배열 참조로 들고 있어, 점 추가·삭제로 번호가 밀려도 어긋나지 않는다 */
@@ -239,9 +240,9 @@ function teKeyDown(e){if(!teAlive())return;const t=e.target;if(t&&/^(INPUT|TEXTA
   TE.pts[TE.sel]=[teR(p[0]+(k==='ArrowRight'?s:k==='ArrowLeft'?-s:0)),teR(p[1]+(k==='ArrowDown'?s:k==='ArrowUp'?-s:0))];teAfter(false)}}
 
 /* ---------- 편집 연산 (모두 되돌리기 가능) ---------- */
-const teSS=()=>({venue:TE.venue?JSON.parse(JSON.stringify(TE.venue)):null,paint:TE.m.paint.map(s=>s.slice()),pts:teClone(TE.pts),br:TE.br.map(b=>({o:b.o.slice(),u:b.u.slice()})),cr:TE.cr?TE.cr.slice():null,st:TE.st,pit:TE.pit?{...TE.pit}:null,stands:TE.stands?teClone2(TE.stands):null});
+const teSS=()=>({venue:TE.venue?JSON.parse(JSON.stringify(TE.venue)):null,paint:TE.m.paint.map(s=>s.slice()),pts:teClone(TE.pts),br:TE.br.map(b=>({o:b.o.slice(),u:b.u.slice()})),cr:TE.cr?TE.cr.slice():null,st:TE.st,pit:TE.pit?{...TE.pit}:null,stands:TE.stands?teClone2(TE.stands):null,runoff:TE.runoff?teClone2(TE.runoff):null});
 function tePush(){TE.undo.push(teSS());if(TE.undo.length>TEC.undo)TE.undo.shift();TE.redo=[]}
-function teRestore(s){TE.venue=s.venue?JSON.parse(JSON.stringify(s.venue)):null;TE.vsel=-1;TE.m.paint=s.paint.map(a=>a.slice());TE.pts=teClone(s.pts);TE.br=s.br.map(b=>({o:b.o.slice(),u:b.u.slice()}));TE.cr=s.cr?s.cr.slice():null;TE.st=s.st==null?null:s.st;TE.pit=s.pit?{...s.pit}:null;TE.stands=s.stands?teClone2(s.stands):null;if(TE.cr)teCorSync();if(TE.sel>=TE.pts.length)TE.sel=TE.pts.length-1}
+function teRestore(s){TE.venue=s.venue?JSON.parse(JSON.stringify(s.venue)):null;TE.vsel=-1;TE.m.paint=s.paint.map(a=>a.slice());TE.pts=teClone(s.pts);TE.br=s.br.map(b=>({o:b.o.slice(),u:b.u.slice()}));TE.cr=s.cr?s.cr.slice():null;TE.st=s.st==null?null:s.st;TE.pit=s.pit?{...s.pit}:null;TE.stands=s.stands?teClone2(s.stands):null;TE.runoff=s.runoff?teClone2(s.runoff):null;if(TE.cr)teCorSync();if(TE.sel>=TE.pts.length)TE.sel=TE.pts.length-1}
 function teUndo(){if(!TE.undo.length)return;TE.redo.push(teSS());teRestore(TE.undo.pop());teAfter(true)}
 function teRedo(){if(!TE.redo.length)return;TE.undo.push(teSS());teRestore(TE.redo.pop());teAfter(true)}
 function teTouch(){TE.ver++;TE.dirty=true;TE.saved=''}
@@ -259,10 +260,10 @@ function teResampleArr(P,N){const n=P.length,L=[0];for(let i=0;i<n;i++){const a=
  const out=[];let j=0;for(let k=0;k<N;k++){const s=k*T/N;while(j<n-1&&L[j+1]<s)j++;const a=P[j],b=P[(j+1)%n],f=(s-L[j])/((L[j+1]-L[j])||1);out.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])}return out}
 function teResample(){const n=TE.pts.length;if(n<3){alert('점이 3개 이상 있어야 해요');return}const N=TE.nPts;tePush();{const f=N/n;if(TE.cr)TE.cr=TE.cr.map(v=>v*f);if(TE.st!=null)TE.st=TE.st*f}
  TE.pts=teResampleArr(TE.pts,N).map(p=>[teR(p[0]),teR(p[1])]);TE.br=TE.br.map(b=>({o:b.o.map(i=>Math.round(i*N/n)),u:b.u.map(i=>Math.round(i*N/n))})).filter(b=>b.o[0]<b.o[1]&&b.u[0]<b.u[1]);TE.sel=-1;teAfter(true)}
-function teClear(){if(!TE.pts.length)return;tePush();TE.pts=[];TE.br=[];TE.cr=null;TE.st=null;TE.pit=null;TE.stands=null;TE.sel=-1;teAfter(true)}
+function teClear(){if(!TE.pts.length)return;tePush();TE.pts=[];TE.br=[];TE.cr=null;TE.st=null;TE.pit=null;TE.stands=null;TE.runoff=null;TE.sel=-1;teAfter(true)}
 function teStrokeDone(){const S=TE.stroke;TE.stroke=null;if(!S||S.length<8){teDraw();return}
  tePush();let P=teResampleArr(S,TE.nPts);for(let i=0;i<TEC.pass;i++)P=teSmoothArr(P);
- TE.pts=P.map(p=>[teR(p[0]),teR(p[1])]);TE.br=[];TE.cr=null;TE.st=null;TE.pit=null;TE.stands=null;TE.sel=-1;teTool('move');teAfter(true)}
+ TE.pts=P.map(p=>[teR(p[0]),teR(p[1])]);TE.br=[];TE.cr=null;TE.st=null;TE.pit=null;TE.stands=null;TE.runoff=null;TE.sel=-1;teTool('move');teAfter(true)}
 
 /* ---------- 참고 이미지 ---------- */
 function teBgPick(){let f=document.getElementById('tebgf');if(!f){f=document.createElement('input');f.type='file';f.id='tebgf';f.accept='image/png,image/jpeg,image/webp,image/gif';f.style.display='none';document.body.appendChild(f)}
@@ -310,7 +311,7 @@ function teBrDel(k){tePush();TE.br.splice(k,1);teAfter(true)}
 /* ---------- 검사 ---------- */
 function teRaw(){const m=TE.m,N=v=>(v===''||v==null)?NaN:Number(v),A=TE.pts;let a=0;for(let i=0;i<A.length;i++){const p=A[i],q=A[(i+1)%A.length];a+=p[0]*q[1]-q[0]*p[1]}
  const r={id:String(m.id).trim(),name:m.name,km:N(m.km),laps:N(m.laps),corners:N(m.corners),dir:a>=0?1:-1,street:!!m.street,...(m.biome?{biome:m.biome}:{}),...(m.paint.length?{paint:m.paint}:{}),abrasion:N(m.ab),sharp:N(m.sh),climate:{air:N(m.air),sun:N(m.sun),rain:N(m.rain)},points:teClone(A)};
- const au=String(m.author||'').trim();if(au)r.author=au;if(TE.br.length)r.bridges=teBrR();{const n=A.length||1,fr=v=>Math.round((((v%n)+n)%n)/n*1e4)/1e4%1;if(TE.st!=null)r.start=fr(TE.st);if(TE.cr)r.cornerAt=[...new Set(TE.cr.map(fr))].sort((a,b)=>a-b)}if(TE.pit)r.pit={...TE.pit};if(TE.stands)r.stands=teClone2(TE.stands);if(TE.venue)r.venue=JSON.parse(JSON.stringify(TE.venue));return r}
+ const au=String(m.author||'').trim();if(au)r.author=au;if(TE.br.length)r.bridges=teBrR();{const n=A.length||1,fr=v=>Math.round((((v%n)+n)%n)/n*1e4)/1e4%1;if(TE.st!=null)r.start=fr(TE.st);if(TE.cr)r.cornerAt=[...new Set(TE.cr.map(fr))].sort((a,b)=>a-b)}if(TE.pit)r.pit={...TE.pit};if(TE.stands)r.stands=teClone2(TE.stands);if(TE.runoff?.length)r.runoff=teClone2(TE.runoff);if(TE.venue)r.venue=JSON.parse(JSON.stringify(TE.venue));return r}
 function teLock(){if(TE.mode!=='edit'||!G)return'';if(G.race<RACES&&G.cal[G.race%RACES]===TE.id&&G.wk&&G.wk.race===G.race)return`이번 경기(R${G.race+1}) 주말 준비가 이미 시작돼서 이 트랙은 지금 저장할 수 없어요 — 날씨·랩 수가 이미 정해졌어요. 경기가 끝난 뒤에 고쳐 주세요`;return''}
 function teCheck(){const raw=teRaw(),x=trkNorm(raw),er=x.errors.slice(),wr=x.warns.slice(),nm=String(raw.name||'').trim().replace(/\s+/g,' ').toLowerCase();
  if(nm){const o=CIRC.find(t=>t.n.toLowerCase()===nm&&t.id!==(TE.mode==='edit'?TE.id:null));if(o)er.push(`name: 다른 트랙(${o.id})과 이름이 같아요 — 이름이 같으면 목록에서 구분이 안 돼요`)}
@@ -400,7 +401,7 @@ function tePitInfo(T){const P=pitCalc(TE.pit,T.TL,T.ph);let K=0;for(let i=0;i<T.
 function teNearS(w,prev,off=66*tePitPos().side){const T=TE.build.pit;let best=0,bd=1e18;for(let i=0;i<T.S.length;i++){const s=-T.TL/2+i*T.step;if(prev!=null&&Math.abs(sWrap(s-prev,T.TL))>300)continue;const p=T.S[i],d=(p[0]+p[2]*off-w[0])**2+(p[1]+p[3]*off-w[1])**2;if(d<bd){bd=d;best=s}}return best}
 function tePitMove(key,v){const T=TE.build.pit,P=tePitPos(),m=T.ph+PITM,o={in:P.a,out:P.z,box:P.c};
  if(key==='in')o.in=Math.min(v,o.box-m,-60);else if(key==='out')o.out=Math.max(v,o.box+m,60);else o.box=Math.max(o.in+m,Math.min(o.out-m,v));
- const q=pitCalc(o,T.TL,T.ph);TE.pit={in:Math.round(q.a),out:Math.round(q.z),box:Math.round(q.c),...(P.side<0?{side:-1}:{})}}
+ const q=pitCalc(o,T.TL,T.ph);TE.pit={...(TE.pit?.path?{path:TE.pit.path}:{}),in:Math.round(q.a),out:Math.round(q.z),box:Math.round(q.c),...(P.side<0?{side:-1}:{})}}
 function tePitReset(){if(!TE.pit)return;tePush();TE.pit=TE.pit.side===-1?{side:-1}:null;teAfter(false)}
 function tePitFlip(){tePush();const p={...(TE.pit||{})};if(p.side===-1)delete p.side;else p.side=-1;TE.pit=Object.keys(p).length?p:null;teAfter(false)}
 
@@ -436,9 +437,12 @@ function teStandSvg(B,k){const T=B.pit;if(!T)return'';const ed=TE.tool==='stand'
 function teStandPanel(ok,B){if(!ok||!B.pit)return'<p class="mut">코스가 만들어지면 편집할 수 있어요</p>';const L=teStands(),P=tePitPos(),m=v=>Math.round(v*(+TE.m.km||0)*1000/B.pit.TL);
  const clash=L.some(q=>q.side===P.side&&q.at+q.len/2>P.a&&q.at-q.len/2<P.z);
  return L.map((q,i)=>`<div class="tetb"><button onclick="TE.stSel=${i};teTool('stand');teSpRender()" class="${TE.tool==='stand'&&TE.stSel===i?'on':''}">${q.kind==='g'?'노면 관람':'관중석'} ${i+1}</button><button onclick="teStandKind(${i})" title="관중석 ⇄ 노면 관람(잔디 위에 서서 보는 관중)">${q.kind==='g'?'🌿 노면':'🏟 관중석'}</button><label class="mut">길이 <input type="number" step="10" value="${m(q.len)}" onchange="teStandLen(${i},this.value)" style="width:72px">m</label><label class="mut">두께 <input type="number" step="1" min="1" max="${STDM[q.kind==='g'?'g':'s'].max}" value="${standRows(q)}" onchange="teStandRows(${i},this.value)" style="width:52px">줄</label><button onclick="teStandFlip(${i})" title="도로 반대편으로">⇄ ${q.side>0?'오른쪽':'왼쪽'}</button><button onclick="teStandDel(${i})" title="삭제">🗑</button></div>`).join('')+(L.length?'':'<p class="mut">관중석 없음</p>')+(clash?'<p class="wr">피트 구역과 겹치는 부분은 관중석이 그려지지 않아요</p>':'')+`<div class="tetb"><button onclick="teStandAdd()">＋ 관중석 추가</button><button onclick="teStandReset()" ${TE.stands?'':'disabled'}>기본으로</button></div>`}
+/* 편집기용 피트 길: 게임과 같은 곡선 함수를 쓴다 */
+function tePitD(T,P){const ln=s=>pitLn(s,P),f=pitCurve((s,o)=>tePitAt(T,s,o),P,T.ph,TE.pit?.path,ln);let d='';
+ for(let s=P.a;;s+=6){const v=Math.min(s,P.z),q=f(v)||tePitAt(T,v,ln(v));d+=(d?'L':'M')+q[0]+' '+q[1];if(v===P.z)break}return d}
 function tePitSvg(B,k){const T=B.pit;if(!T)return'';const P=tePitPos(),ed=TE.tool==='start',q=(s,o)=>{const p=tePitAt(T,s,o);return p[0]+' '+p[1]},
-  off=s=>P.side*(66-30*Math.max(0,Math.min(1,1-Math.min(s-P.a,P.z-s)/(70/GS)))),nx='vector-effect="non-scaling-stroke"';
- let lane='';for(let s=P.a;;s+=6){const v=Math.min(s,P.z);lane+=(lane?'L':'M')+q(v,off(v));if(v===P.z)break}
+  off=s=>P.pts?pitLn(s,P):P.side*(66-30*Math.max(0,Math.min(1,1-Math.min(s-P.a,P.z-s)/(70/GS)))),nx='vector-effect="non-scaling-stroke"';
+ const lane=tePitD(T,P);
  let o=`<path d="${lane}" fill="none" stroke="#2fb7c9" stroke-width="4" stroke-linecap="round" opacity=".85" ${nx} style="pointer-events:none"/>`;
  const h=(PS-4)/2/GS,ev=ed?'data-p="box" style="cursor:grab"':'style="pointer-events:none"';
  for(let i=0;i<T.nT;i++){const c=P.c+(i-(T.nT-1)/2)*PS/GS;o+=`<path d="M${q(c-h,78*P.side)}L${q(c+h,78*P.side)}L${q(c+h,145*P.side)}L${q(c-h,145*P.side)}Z" fill="#2fb7c9" fill-opacity="${ed?.4:.2}" stroke="#2fb7c9" stroke-width="1" ${nx} ${ev}/>`}
@@ -465,10 +469,13 @@ function teRacePreview(){if(!teAlive())return;if(!G||!G.teams||!G.teams.length){
  setTimeout(()=>{let o=null,er='';try{o=teRvBuild(c)}catch(e){er=e.message||String(e)}
   if(!document.getElementById('teRv'))return;if(!o){teRvShell('미리보기를 만들지 못했어요: '+er,true);return}
   TE.rv=o;teRvShow()},40)}
+function teBtTrack(c){let ab=Number(TE.m.ab);ab=isFinite(ab)?Math.max(TRK_LIM.abrasion[0],Math.min(TRK_LIM.abrasion[1],ab)):1;
+ let sh=Number(TE.m.sh);sh=isFinite(sh)?Math.max(0,Math.min(1,sh)):0;const br=teBrR(),r=c.raw;
+ return {id:'te-preview',name:'preview',km:1,laps:1,corners:0,dir:1,street:!!TE.m.street,biome:TE.m.biome,paint:TE.m.paint,abrasion:ab,sharp:sh,climate:null,author:'custom',bridges:teBrOk(br)?br:[],points:c.x.pv,...(r.start!=null?{start:r.start}:{}),...(r.cornerAt?{cornerAt:r.cornerAt}:{}),...(r.pit?{pit:r.pit}:{}),...(r.stands?{stands:r.stands}:{}),...(r.runoff?{runoff:r.runoff}:{}),...(r.venue?{venue:r.venue}:{})}}
 function teRvBuild(c){/* 게임 코스 상태(TR·TL·R·일정 …)를 미리보기용으로 잠시 바꿔 bake() 를 돌리고 되돌린다 */
  const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,R,G.cal];let ab=Number(TE.m.ab);ab=isFinite(ab)?Math.max(TRK_LIM.abrasion[0],Math.min(TRK_LIM.abrasion[1],ab)):1;
  let sh=Number(TE.m.sh);sh=isFinite(sh)?Math.max(0,Math.min(1,sh)):0;const br=teBrR(),r=c.raw;
- const bt={id:'te-preview',name:'preview',km:1,laps:1,corners:0,dir:1,street:!!TE.m.street,biome:TE.m.biome,paint:TE.m.paint,abrasion:ab,sharp:sh,climate:null,author:'custom',bridges:teBrOk(br)?br:[],points:c.x.pv,...(r.start!=null?{start:r.start}:{}),...(r.cornerAt?{cornerAt:r.cornerAt}:{}),...(r.pit?{pit:r.pit}:{}),...(r.stands?{stands:r.stands}:{}),...(r.venue?{venue:r.venue}:{})};
+ const bt=teBtTrack(c);
  try{CIRC=[trackToLegacy(bt)];buildTrack(0);G.cal=G.cal.slice();G.cal[G.race%RACES]='te-preview';
   R={dec:Array.from({length:150*GS*GS},()=>({x:BB.x-120+Math.random()*(BB.w+240),y:BB.y-120+Math.random()*(BB.h+240),r:rnd(4,12),c:Math.random()<.5?'#527f42':'#4b7a3d'}))};
   const bk=bake(true),ang=s=>{const p=pos(s),q=pos(s+4);return[p[0],p[1],Math.atan2(q[1]-p[1],q[0]-p[0])]},bars=[[0,'#fff'],[TL/3,'#f5d142'],[TL*2/3,'#f5d142']].map(([s,col])=>({a:ang(s),col})),lab=[];

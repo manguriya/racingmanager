@@ -1,63 +1,102 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Racing Manager</title>
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/ui.css">
-<link rel="stylesheet" href="css/home.css">
+<script>
+/* ▼ 파일을 GitHub에 올릴 때마다 이 값만 바꿔 주세요 (예: 20261214b → 20261215a).
+   값이 바뀌면 브라우저가 옛 캐시 대신 새 파일을 받아 옵니다. */
+var APP_VER='20261215a';
+</script>
+<script>
+(function(){
+  var V='?v='+APP_VER;
+  ['css/style.css','css/ui.css','css/home.css'].forEach(function(f){
+    document.write('<link rel="stylesheet" href="'+f+V+'">');
+  });
+})();
+</script>
 </head><body><div id="app"></div>
-<script src="data/tracks-builtin.js"></script>
-<script src="js/core.js"></script>
-<script src="js/biome.js"></script>
-<script src="js/events.js"></script>
-<script src="js/perf.js"></script>
-<script src="js/track.js"></script>
-<script src="js/tracks.js"></script>
-<script src="js/trackio.js"></script>
-<script src="js/migrate.js"></script>
-<script src="js/game.js"></script>
-<script src="js/weekend.js"></script>
-<script src="js/qlive.js"></script>
-<script src="js/race.js"></script>
-<script src="js/compound.js"></script>
-<script src="js/scene3d.js"></script>
-<script src="js/runoff.js"></script>
-<script src="js/venue.js"></script>
-<script src="js/render.js"></script>
-<script src="js/marshal.js"></script>
-<script src="js/rubber.js"></script>
-<script src="js/rainfx.js"></script>
-<script src="js/fx2.js"></script>
-<script src="js/meta.js"></script>
-<script src="js/gapchart.js"></script>
-<script src="js/strategy.js"></script>
-<script src="js/cardata.js"></script>
-<script src="js/rd.js"></script>
-<script src="js/records.js"></script>
-<script src="js/econ.js"></script>
-<script src="js/sponsor.js"></script>
-<script src="js/fame.js"></script>
-<script src="js/finance.js"></script>
-<script src="js/standings.js"></script>
-<script src="js/weather.js"></script>
-<script src="js/predict.js"></script>
-<script src="js/pro.js"></script>
-<script src="js/parts.js"></script>
-<script src="js/trackdir.js"></script>
-<script src="js/atlas.js"></script>
-<script src="js/tracked.js"></script>
-<script src="js/tevenue.js"></script>
-<script src="js/save.js"></script>
-<script src="js/debug.js"></script>
-<script src="js/events-wire.js"></script>
-<script src="js/staff.js"></script>
-<script src="js/pitwall.js"></script>
-<script src="js/carfam.js"></script>
-<script src="js/carsetup.js"></script>
-<script src="js/statusbar.js"></script>
-<script src="js/tips.js"></script>
-<script src="js/uiplus.js"></script>
-<script src="js/talent.js"></script>
-<script src="js/home.js"></script>
-<script src="js/homebg.js"></script>
-<script src="js/main.js"></script>
+<script>
+/* 스크립트를 순서대로 불러옵니다 (순서는 예전 index.html 과 동일).
+   불러오기에 실패한 파일은 window.__lf 에 모아 둡니다. */
+window.__lf=[];
+(function(){
+  var V='?v='+APP_VER;
+  var files=[
+  'data/tracks-builtin.js',
+  'js/core.js',
+  'js/biome.js',
+  'js/events.js',
+  'js/perf.js',
+  'js/track.js',
+  'js/tracks.js',
+  'js/trackio.js',
+  'js/migrate.js',
+  'js/game.js',
+  'js/weekend.js',
+  'js/qlive.js',
+  'js/race.js',
+  'js/compound.js',
+  'js/scene3d.js',
+  'js/runoff.js',
+  'js/venue.js',
+  'js/render.js',
+  'js/marshal.js',
+  'js/rubber.js',
+  'js/rainfx.js',
+  'js/fx2.js',
+  'js/meta.js',
+  'js/gapchart.js',
+  'js/strategy.js',
+  'js/cardata.js',
+  'js/rd.js',
+  'js/records.js',
+  'js/econ.js',
+  'js/sponsor.js',
+  'js/fame.js',
+  'js/finance.js',
+  'js/standings.js',
+  'js/weather.js',
+  'js/predict.js',
+  'js/pro.js',
+  'js/parts.js',
+  'js/trackdir.js',
+  'js/atlas.js',
+  'js/tracked.js',
+  'js/tevenue.js',
+  'js/tepit.js',
+  'js/teui.js',
+  'js/save.js',
+  'js/debug.js',
+  'js/events-wire.js',
+  'js/staff.js',
+  'js/pitwall.js',
+  'js/carfam.js',
+  'js/carsetup.js',
+  'js/statusbar.js',
+  'js/tips.js',
+  'js/uiplus.js',
+  'js/talent.js',
+  'js/home.js',
+  'js/homebg.js',
+  'js/teru.js',
+  'js/roads.js',
+  'js/teview.js',
+  'js/simhud.js',
+  'js/main.js'
+  ];
+  files.forEach(function(f){
+    document.write('<script src="'+f+V+'" onerror="window.__lf.push(\''+f+'\')"><\/script>');
+  });
+})();
+</script>
+<script>
+/* main.js 가 시작된 뒤 일부 파일이 빠졌다면 안내 문구를 보여 줍니다. */
+window.addEventListener('load',function(){
+  if(!window.__lf.length)return;
+  var d=document.createElement('div');
+  d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#7a1f2b;color:#fff;padding:10px 14px;font:13px/1.5 sans-serif';
+  d.innerHTML='⚠ 일부 파일을 불러오지 못했습니다: <b>'+window.__lf.join(', ')+'</b><br>GitHub 에 해당 파일이 올라가 있는지 확인하고, 아래 버튼으로 새로고침해 주세요. <button onclick="location.reload(true)" style="margin-left:8px">강력 새로고침</button>';
+  document.body.appendChild(d);
+});
+</script>
 </body></html>
