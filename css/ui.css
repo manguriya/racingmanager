@@ -565,25 +565,25 @@ body:not(.rc) .dh+div>h3:first-child{margin-top:0}
 
 /* ---------- UI-5 스폰서 시장 카드 (색: 스폰서 --sc · 난이도 --dc · 금액 막대 h0~h3) ---------- */
 .spg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-bottom:8px;align-items:stretch}
-body:not(.rc) .card.spc{display:flex;flex-direction:column;gap:6px;margin:0;background:linear-gradient(180deg,color-mix(in srgb,var(--sc) 14%,#161d2e),#161d2e 55%);border:1px solid color-mix(in srgb,var(--sc) 35%,#2c3853);border-top:3px solid var(--sc)}
-.spc.on{border-color:var(--dc);border-top-color:var(--sc);box-shadow:0 0 0 2px var(--dc),inset 0 0 18px color-mix(in srgb,var(--dc) 22%,transparent)}.spc.dis{opacity:.7}
-.sph{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}.sph>b{color:var(--sc)}
+body:not(.rc) .card.spc{display:flex;flex-direction:column;gap:6px;margin:0;background:linear-gradient(180deg,color-mix(in srgb,var(--sc) 30%,#1a2236),color-mix(in srgb,var(--sc) 9%,#161d2e) 60%);border:1px solid color-mix(in srgb,var(--sc) 60%,#2c3853);border-top:4px solid var(--sc)}
+.spc.on{border-color:var(--dc);border-top-color:var(--sc);box-shadow:0 0 0 2px var(--dc),inset 0 0 18px color-mix(in srgb,var(--dc) 22%,transparent)}.spc.dis .spq,.spc.dis .spsum{opacity:.88}.spc.dis .spbtn{opacity:.75}
+.sph{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}.sph>b{font-size:15.5px;letter-spacing:.2px;color:color-mix(in srgb,var(--sc) 45%,#fff);text-shadow:0 0 10px color-mix(in srgb,var(--sc) 55%,transparent)}
 .spb{font-size:11px;font-weight:700;padding:1px 7px;border-radius:9px;border:1px solid var(--line,#2c3853)}
 .spb.on{background:var(--dc);color:#0d1220;border-color:var(--dc)}.spb.ok{color:#6bd48a;border-color:#6bd48a}.spb.off{color:#e5604d;border-color:#e5604d}
 .spd{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--dc)}.spd .dot{width:9px;height:9px;border-radius:50%;background:var(--dc)}
-.spc:not(.on) .spd{font-weight:500;opacity:.85}
+.spc:not(.on) .spd{font-weight:600}.spd{filter:brightness(1.25)}
 .splg{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:11.5px;margin-bottom:8px;color:var(--mut,#8a96b3)}.splg .sepl{opacity:.4}
-.g{color:#6bd48a}.c{color:#f0b429}
-.sps{font-size:11.5px}.spw{color:#e5604d}
+.g{color:#7ee6a0}.c{color:#ffc94d}
+.sps{font-size:11.5px;color:#b4bfd8}.spw{color:#ff7a66;font-weight:700}
 .spq{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.spt{position:relative;display:flex;flex-direction:column;gap:1px;padding:5px 7px 8px;background:var(--p,#161d2e);border-radius:4px;font-size:11px;min-width:0;overflow:hidden;border-left:3px solid #6b7a99}
+.spt{position:relative;display:flex;flex-direction:column;gap:1px;padding:5px 7px 8px;background:color-mix(in srgb,var(--sc) 8%,#121a2b);border-radius:4px;font-size:11px;min-width:0;overflow:hidden;border-left:4px solid #6b7a99}.spt>span.mut{color:#aab6d0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px}.spt>span.mut em{white-space:nowrap}
 .spt.g{border-left-color:#3fbf8f}.spt.c{border-left-color:#f0b429}
-.spt em{font-style:normal;font-size:10px;margin-left:5px;padding:0 4px;border-radius:3px}
+.spt em{font-style:normal;font-size:10px;margin-left:0;padding:0 4px;border-radius:3px;font-weight:700}
 .spt.g em{background:rgba(63,191,143,.18);color:#6bd48a}.spt.c em{background:rgba(240,180,41,.18);color:#f0b429}
-.spt b{font-size:15px;font-variant-numeric:tabular-nums;color:var(--tx,#e8ecf5)}
-.spt i{position:absolute;left:0;bottom:0;height:3px;background:#6b7a99}
+.spt b{font-size:16px;font-variant-numeric:tabular-nums;color:var(--tx,#e8ecf5)}
+.spt i{position:absolute;left:0;bottom:0;height:4px;background:#6b7a99}
 .spt.h1 i{background:#4f9cf5}.spt.h2 i{background:#f0b429}.spt.h3 i{background:#ff8a3d}
-.spt.h3 b{color:#ffb066}.spt.h2 b{color:#f5d142}.spt.h0 b{color:#aab4cc}
-.spsum{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;font-weight:700;padding:3px 7px;background:rgba(0,0,0,.22);border-radius:4px}
+.spt.h3 b{color:#ffb066}.spt.h2 b{color:#ffe070}.spt.h1 b{color:#cfe2ff}.spt.h0 b{color:#c3cce0}
+.spsum{display:flex;justify-content:space-between;gap:6px;font-size:12px;font-weight:700;padding:4px 8px;background:rgba(0,0,0,.3);border-radius:4px}
 .spm{display:flex;align-items:center;gap:8px;font-size:12px}
 .spbtn{margin-top:auto;width:100%}
