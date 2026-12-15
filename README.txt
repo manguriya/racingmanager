@@ -1095,3 +1095,8 @@
  - js/talent.js: tlRt(tlShow/tlCap 결과) → 색 칩. 이적 시장 3개 표 · 선수 정보창 · 팀 정보창 · 성장·계약 현황에 적용, js/meta.js(본부 드라이버 표)·render.js(출전 목록)·records.js(예상 잠재력)도 같은 기준
  - 팀 정보창 차량 칸: tlLivHTML(팀) + tlLivDraw(), 정보창을 연 뒤 drawLiv 로 그림(tlModal 끝에서 호출). css/ui.css .tmcar .tmparts .tmliv
  - 확인: jsdom 에서 새 게임 → 이적 시장 칩 40개, 팀 정보창 칩 16개·리버리 캔버스, 선수 정보창 칩 14개·범례, 내 선수 화면 칩 38개. 캔버스 그림 자체는 jsdom 이라 확인 못 함
+
+■ 팀 풀네임/약칭 · 드라이버 3글자 코드 [적용 · 2026-12-15]
+ - 팀: t.name = 풀네임(소개·시상식), 짧은 이름 = tShort(팀|이름) (core.js TEAM_SHORT 표, 내 팀은 t.short — 시작 화면 '팀 약칭' 입력, 비우면 자동). 표·목록은 tNm()/tShort() 사용, 마우스를 올리면 풀네임.
+ - 드라이버: code(이름) → 첫 단어 기준 영문 3글자 (맥스 카터=MAX, 이토 후지=ITO, 한서진=HAN). race.js CODE_LAT/CODE_KOR 사전 + 자동 로마자. CODE_FROM='last' 로 성 기준 전환. d.code 가 있으면 우선. 같은 레이스에서 겹치면 uniqCodes 가 성 기준→숫자로 조정.
+ - 세이브 변경 없음(cv7 그대로). APP_VER 20261215i.

@@ -3,7 +3,7 @@
 const eneOf=d=>d.ene??Math.round(((d.con??50)+(d.tm??50)+(d.pace??50))/3);
 function mkDrv(b,nat){nat||=natRand();const r=w=>Math.max(25,Math.min(95,Math.round(b+rnd(-w,w))));return{name:natNm(nat),nat,pace:Math.round(b+rnd(-6,6)),tm:Math.round(b+rnd(-10,10)),brk:r(12),cor:r(12),ovt:r(14),def:r(14),wet:r(16),st:r(14),con:r(12),ene:r(12),pts:0}}
 function newGame(name,color,o={}){const n=o.teams||8;RACES=o.races||10;NU.clear();const d1=mkDrv(58,'KOR'),d2=mkDrv(56);if(o.d1)d1.name=o.d1;if(o.d2)d2.name=o.d2;NU.add(d1.name);NU.add(d2.name);
-const me={name,color,nat:'KOR',car:48,crew:40,money:o.money||300,drivers:[d1,d2],pts:0,me:true};if(o.pat!=null)me.liv={pat:o.pat,b:color,p:o.p,a:o.a,fin:o.fin,num:o.num};
+const me={name,short:(o.short||'').trim()||undefined,color,nat:'KOR',car:48,crew:40,money:o.money||300,drivers:[d1,d2],pts:0,me:true};if(o.pat!=null)me.liv={pat:o.pat,b:color,p:o.p,a:o.a,fin:o.fin,num:o.num};
 const ts=[me,...AI.slice(0,n-1).map(a=>{const tn=a[2]||NAT_TEAM[a[0]]||natRand(),hm=()=>Math.random()<NAT_HOME?tn:natRand();return{name:a[0],color:a[1],nat:tn,...(a[3]?{liv:{...a[3],b:a[1],fin:a[3].fin||'gloss',num:true}}:{}),car:Math.round(rnd(42,68)),crew:Math.round(rnd(35,65)),drivers:[mkDrv(rnd(52,72),hm()),mkDrv(rnd(50,70),hm())],pts:0}})];natGuard(ts);
 G={teams:ts,season:1,race:0,races:RACES,diff:o.diff||'normal',natv:1};NU.clear();save();hub()}
 const slotKey=i=>i==1?'pwm1':'pwm_s'+i;let CUR=1;
@@ -11,7 +11,7 @@ function save(){try{localStorage.setItem(slotKey(CUR),JSON.stringify(G))}catch(e
 const ME=()=>G.teams[0];
 /* ---------- screens ---------- */
 function slotInfo(i){try{const g=JSON.parse(localStorage.getItem(slotKey(i)));if(!g)return null;const m=g.teams[0];return{n:m.name,c:m.color,s:g.season,r:g.race,k:g.races||10,m:Math.round(m.money),new:saveTooNew(g),cv:g.cv}}catch(e){return null}}
-const SU={name:'마이 레이싱 팀',b:'#2f58b8',p:'#f2f2f2',a:'#15181d',pat:1,fin:'gloss',num:true,d1:'',d2:'',teams:8,races:10,diff:'normal',money:300};
+const SU={name:'마이 레이싱 팀',short:'',b:'#2f58b8',p:'#f2f2f2',a:'#15181d',pat:1,fin:'gloss',num:true,d1:'',d2:'',teams:8,races:10,diff:'normal',money:300};
 const suT=(k,v)=>{SU[k]=v.replace(/[<>&"']/g,'')};
 function suSet(k,v){SU[k]=v;if(['b','p','a'].includes(k))suDraw();else setup()}
 function suDraw(){drawLiv($('#sup'),SU,12,7);document.querySelectorAll('#spg canvas').forEach((c,i)=>drawLiv(c,{...SU,pat:i,num:false},3))}
@@ -19,7 +19,7 @@ function setup(){document.body.classList.remove('rc');const op=(k,vals,f)=>vals.
 $('#app').innerHTML=`<h1>RACING MANAGER</h1><div class="row"><div class="card"><h3>게임 설정</h3>
 <div class="pr"><b>참가 팀 수</b>${op('teams',[6,8,10],v=>v+'팀 · '+v*2+'대')}</div><div class="pr"><b>시즌당 경기 수</b>${op('races',[6,8,10,12,16],v=>v+'경기')}</div>
 <div class="pr"><b>난이도</b>${op('diff',['easy','normal','hard'],v=>DIF[v].n)}</div><div class="pr"><b>시작 자금</b>${op('money',[200,300,500],v=>v+'💰')}</div></div>
-<div class="card"><h3>팀 커스텀</h3><p>팀 이름 <input value="${SU.name}" maxlength="20" oninput="suT('name',this.value)"></p><p>드라이버 이름 <input placeholder="1번(비우면 랜덤)" maxlength="16" value="${SU.d1}" oninput="suT('d1',this.value)"> <input placeholder="2번(비우면 랜덤)" maxlength="16" value="${SU.d2}" oninput="suT('d2',this.value)"></p>
+<div class="card"><h3>팀 커스텀</h3><p>팀 이름(풀네임) <input value="${SU.name}" maxlength="24" oninput="suT('name',this.value)"></p><p>팀 약칭 <input placeholder="비우면 자동" maxlength="8" value="${SU.short}" oninput="suT('short',this.value)"> <span class="mut" style="font-size:12px">표·목록에는 약칭, 소개·시상식에는 풀네임</span></p><p>드라이버 이름 <input placeholder="1번(비우면 랜덤)" maxlength="16" value="${SU.d1}" oninput="suT('d1',this.value)"> <input placeholder="2번(비우면 랜덤)" maxlength="16" value="${SU.d2}" oninput="suT('d2',this.value)"></p>
 <div class="cp">${ci('b','바디')} ${ci('p','패턴')} ${ci('a','포인트')} ${[['gloss','광택'],['matte','무광'],['metal','메탈']].map(([k,n])=>`<button class="${SU.fin==k?'on':''}" onclick="suSet('fin','${k}')">${n}</button>`).join('')}<button class="${SU.num?'on':''}" onclick="suSet('num',${!SU.num})">번호 ${SU.num?'표시':'숨김'}</button></div>
 <canvas id="sup" width="400" height="150" style="max-width:360px;background:linear-gradient(135deg,#2b3446,#1d2433)"></canvas><div id="spg" class="pgrid" style="margin-top:8px">${PAT.map((n,i)=>`<canvas width="64" height="36" title="${n}" class="${SU.pat==i?'on':''}" onclick="suSet('pat',${i})"></canvas>`).join('')}</div></div></div>
 <p class="mut">아래 슬롯의 "새 게임"을 누르면 위 설정으로 그 슬롯에서 시작합니다.</p>

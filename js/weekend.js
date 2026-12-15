@@ -28,7 +28,7 @@ if(t.me){prog=p;set=csEff(di);qb=w.qb[di];tire=p=='set'?'M':p=='qs'?'S':p;if(p==
 const r=qCalc(t,d,{rain,tire,push,set,qb});res.push({ti,di,t:r.t*(1+rnd(0,.012)),tire:r.tire,prog});
 if(t.me){famGain(di,CF.fp);if(p=='set')w.set[di]=Math.min(100,w.set[di]+Math.round((rnd(11,16)*(2-specF(t.st.ana))+proOf(d.name)*PRO.set+(stLv(t,'re'+di)-50)*.04)*(1-w.set[di]/160)));else{w.set[di]=Math.min(100,w.set[di]+3);if(p=='qs')w.qb[di]=Math.min(3,w.qb[di]+1);else w.kn[p]=Math.min(3,(w.kn[p]||0)+1+(Math.random()<(stLv(t,'ana')-50)/100?1:0))}}}));
 res.sort((a,b)=>a.t-b.t);csFpDone(res);w.fpRes=res;w.fp++;save();fpView()}
-function fpTable(res){const b=res[0].t;return`<table><tr><th>#<th>드라이버<th>팀<th>기록<th>격차<th>타이어</tr>${res.map((x,i)=>{const{t,d}=entTag(x);return`<tr class="${t.me?'me':''}"><td>${i+1}<td>${d.name}<td><span class="dot" style="background:${t.color}"></span>${t.name}<td>${FQ(x.t)}<td>${i?'+'+(x.t-b).toFixed(3):''}<td>${tg({tire:x.tire})}</tr>`}).join('')}</table>`}
+function fpTable(res){const b=res[0].t;return`<table><tr><th>#<th>드라이버<th>팀<th>기록<th>격차<th>타이어</tr>${res.map((x,i)=>{const{t,d}=entTag(x);return`<tr class="${t.me?'me':''}"><td>${i+1}<td>${d.name}<td><span class="dot" style="background:${t.color}"></span>${tNm(t)}<td>${FQ(x.t)}<td>${i?'+'+(x.t-b).toFixed(3):''}<td>${tg({tire:x.tire})}</tr>`}).join('')}</table>`}
 function fpView(){const w=G.wk,me=ME(),n=w.fp,done=n>=3,bar=(v,c)=>`<span class="bar" style="width:80px"><i style="width:${v}%;background:${c}"></i></span>`;
 $('#app').innerHTML=`${wkHead('프랙티스')}${wkTabs('fp')}
 <div class="row"><div class="card"><h3>${done?'프랙티스 종료 (3/3)':'FP'+(n+1)+' 프로그램 선택 ('+n+'/3 완료)'}</h3>

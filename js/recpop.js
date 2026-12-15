@@ -11,9 +11,9 @@ const rpScroll=(h,mh)=>`<div class="rpw" style="max-height:${mh||240}px">${h}</d
 function rpDrv(name,nRace,nSea){const r=G.db&&G.db.drv&&G.db.drv[name];if(!r||!r.r)return'';nRace=nRace||8;
   const rs=(r.rs||[]).slice(-nRace).reverse(),sea=Object.entries(r.sea||{}).sort((a,b)=>b[0]-a[0]),shown=nSea?sea.slice(0,nSea):sea;
   const ln=`<p class="mut" style="margin:6px 0">데뷔 S${r.deb} · 거친 팀 ${(r.teams||[]).map(E).join(' → ')}</p>`;
-  const rec=rs.length?`<h3>최근 경기 <span class="mut" style="font-size:12px">· 출발 → 결과</span></h3><table class="rt rt2"><tr><th>경기<th>서킷<th>소속<th>출발<th>결과<th></tr>${rs.map(x=>`<tr><td>S${x.s} R${x.r}<td>${E(x.tn)}<td>${E(x.t)}<td>${x.g||'–'}위<td>${rpRes(x.p)}<td>${rpDelta(x.g,x.p)}</tr>`).join('')}</table>`
+  const rec=rs.length?`<h3>최근 경기 <span class="mut" style="font-size:12px">· 출발 → 결과</span></h3><table class="rt rt2"><tr><th>경기<th>서킷<th>소속<th>출발<th>결과<th></tr>${rs.map(x=>`<tr><td>S${x.s} R${x.r}<td>${E(x.tn)}<td>${tNm(x.t)}<td>${x.g||'–'}위<td>${rpRes(x.p)}<td>${rpDelta(x.g,x.p)}</tr>`).join('')}</table>`
     :'<p class="mut">경기별 결과는 이번 경기부터 쌓여요.</p>';
-  const se=shown.length?`<h3>시즌별 기록</h3>${(nSea?(h=>h):(h=>rpScroll(h,230)))(`<table class="rt rt2"><tr><th>시즌<th>팀<th>순위<th>점수<th>출전<th>승<th>포디움<th>폴<th>FL<th>DNF<th>예상 대비</tr>${shown.map(([s,x])=>`<tr><td>S${s}<td>${E(x.t)}<td>${x.pos?x.pos+'위':'<span class="mut">진행 중</span>'}<td>${x.pts}<td>${x.r}<td>${x.w}<td>${x.p}<td>${x.pl}<td>${x.fl}<td>${x.dnf}<td class="${x.x>0?'up':x.x<0?'dn':''}">${typeof sgn=='function'?sgn(x.x):x.x}</tr>`).join('')}</table>`)}`:'';
+  const se=shown.length?`<h3>시즌별 기록</h3>${(nSea?(h=>h):(h=>rpScroll(h,230)))(`<table class="rt rt2"><tr><th>시즌<th>팀<th>순위<th>점수<th>출전<th>승<th>포디움<th>폴<th>FL<th>DNF<th>예상 대비</tr>${shown.map(([s,x])=>`<tr><td>S${s}<td>${tNm(x.t)}<td>${x.pos?x.pos+'위':'<span class="mut">진행 중</span>'}<td>${x.pts}<td>${x.r}<td>${x.w}<td>${x.p}<td>${x.pl}<td>${x.fl}<td>${x.dnf}<td class="${x.x>0?'up':x.x<0?'dn':''}">${typeof sgn=='function'?sgn(x.x):x.x}</tr>`).join('')}</table>`)}`:'';
   return`<div class="rpb">${ln}${rec}${se}</div>`}
 
 /* 팀 기록 블록 */

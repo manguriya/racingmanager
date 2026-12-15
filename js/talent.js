@@ -16,7 +16,7 @@ const tlStage=a=>a<=21?'유망주':a<=25?'성장기':a<=30?'전성기':a<=33?'�
 const tlOwn=d=>!!G&&ME().drivers.includes(d);
 const tlK=d=>tlOwn(d)?100:tlCl(Math.round(d.k||0),0,100);
 const tlH=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return((h>>>0)%10007)/10007};
-const tlNl=(n,k)=>`<span class="nl" data-k="${k||'d'}" data-n="${E(n)}">${E(n)}</span>`;
+const tlNl=(n,k)=>`<span class="nl" data-k="${k||'d'}" data-n="${E(n)}"${k=='t'?` title="${E(n)}"`:''}>${E(k=='t'?tShort(n):n)}</span>`;
 
 /* ---------- 몸값 · 계약금 ---------- */
 function tlSal(d){const t=typeof dfTier=='function'?dfTier(dfGet(d)):0,pr=d.age<26?Math.max(0,(d.pot||d.pace)-d.pace)*.006:0;
