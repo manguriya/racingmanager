@@ -34,7 +34,16 @@ const NU=new Set();
 function nm(seen,cs){if(!seen){seen=new Set(NU);cs=new Set([...NU].map(code));if(G)G.teams.forEach(t=>t.drivers.forEach(d=>{seen.add(d.name);cs.add(code(d.name))}))}
 let f=NAMES.filter(n=>!seen.has(n)&&!cs.has(code(n)));if(!f.length){NU.clear();f=NAMES.filter(n=>!seen.has(n)&&!cs.has(code(n)))}
 const n=f.length?pick(f):pick(NAMES)+' 주니어';NU.add(n);return n}
-const AI=[['피아스코 오토모빌리','#d8412f'],['코너 커터스','#2fa86b'],['테일 밴드 레이싱','#2f58b8'],['오렌지 플로','#f28a1f'],['바이올렛 에이펙스','#8a5fd0'],['민트 기어스','#5fd0b5'],['마룬 모터스','#8c2f4a'],['아주르 벨로시티','#2aa7e0'],['골든 펄스','#d4a017']];
+/* AI 팀: [이름, 차 색, 국적, 리버리(패턴 번호는 meta.js PAT)]. 실제 팀 이름을 어레인지하고 나라 대표색을 리버리에 반영. 앞에서부터 쓰므로 6팀=5개, 8팀=7개, 10팀=9개 */
+const AI=[['스쿠데리아 로사 코르사','#d02a22','ITA',{pat:16,p:'#f4f4f4',a:'#1a1a1a'}],
+ ['유니언 실버 GP','#9aa3b2','GBR',{pat:14,p:'#c8102e',a:'#12285a',fin:'metal'}],
+ ['에투알 블뢰 레이싱','#1f4fc4','FRA',{pat:10,p:'#f2f2f2',a:'#e23b72'}],
+ ['알펜 불 레이싱','#1c2a5e','AUT',{pat:13,p:'#e5242b',a:'#ffcc00'}],
+ ['사쿠라 모터스포츠','#f2f2f2','JPN',{pat:15,p:'#c8102e',a:'#1a1a1a'}],
+ ['오라녀 레이싱','#f28a1f','NED',{pat:12,p:'#1b2f6e',a:'#f2f2f2'}],
+ ['스타 스트라이프 레이싱','#1c3f94','USA',{pat:2,p:'#f4f4f4',a:'#c8102e'}],
+ ['로호 이베리아 팀','#ffc400','ESP',{pat:3,p:'#c60b1e',a:'#1a1a1a'}],
+ ['브리티시 레이싱 그린','#0b6b4f','GBR',{pat:9,p:'#c9e265',a:'#f2f2f2'}]];
 const $=s=>document.querySelector(s),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
 let G=null,R=null,raf=0,ctx=null;
 /* UI-5 능력치 색상표 (0~100): 모든 능력치 표시가 같은 7단계 색을 씀. 값→색은 여기 RATE 한 곳에서만 고친다 */
