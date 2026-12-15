@@ -14,7 +14,7 @@
 ■ 실행
  - 폴더째 두고 index.html 더블클릭(내장 트랙 사본 사용), 또는 `python -m http.server` 후 접속(배포는 폴더째).
  - 주소 뒤 ?debug = 디버그 화면, ?fps = 성능 계측 (P 키로도 켬).
- - index.html 위쪽 APP_VER 를 파일을 올릴 때마다 바꾸면 브라우저가 옛 캐시 대신 새 파일을 받음 (현재 20261215e).
+ - index.html 위쪽 APP_VER 를 파일을 올릴 때마다 바꾸면 브라우저가 옛 캐시 대신 새 파일을 받음 (현재 20261215f).
  - 세이브: 브라우저 localStorage 슬롯 3개 + JSON 내보내기·불러오기. 자동 백업 키 pwm_bak<cv>_<슬롯키>.
 
 ■ 폴더 · 파일
@@ -1090,3 +1090,8 @@
  - js/core.js: RATE(7단계 색·등급·이름) · rateCol · rateTag · rateLegend. css/ui.css 맨 아래 .rv(색 칩) · .rvl(범례)
  - 적용 화면: 선수 세부 능력치(talent.js statPanel, render.js 동일 기준), 차량 개발·피트 크루·스태프(rd.js), 경쟁 팀 비교(records.js)
  - 세이브·경제 변화 없음. 확인: node --check, 단계 경계(40·50·60·70·80·90)와 소수 입력 계산. 브라우저 화면은 아직 확인 못 함
+
+── UI-5 ② 다른 선수·이적 시장 색상표 · 팀 정보창 리버리 [적용 · 2026-12-15] ──
+ - js/talent.js: tlRt(tlShow/tlCap 결과) → 색 칩. 이적 시장 3개 표 · 선수 정보창 · 팀 정보창 · 성장·계약 현황에 적용, js/meta.js(본부 드라이버 표)·render.js(출전 목록)·records.js(예상 잠재력)도 같은 기준
+ - 팀 정보창 차량 칸: tlLivHTML(팀) + tlLivDraw(), 정보창을 연 뒤 drawLiv 로 그림(tlModal 끝에서 호출). css/ui.css .tmcar .tmparts .tmliv
+ - 확인: jsdom 에서 새 게임 → 이적 시장 칩 40개, 팀 정보창 칩 16개·리버리 캔버스, 선수 정보창 칩 14개·범례, 내 선수 화면 칩 38개. 캔버스 그림 자체는 jsdom 이라 확인 못 함

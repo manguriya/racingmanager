@@ -477,3 +477,13 @@ body:not(.rc) .dh+div>h3:first-child{margin-top:0}
 .rv{display:inline-block;min-width:28px;padding:0 6px;border-radius:5px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.55;color:var(--rc);background:rgba(255,255,255,.07);background:color-mix(in srgb,var(--rc) 16%,transparent);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rc) 40%,transparent)}
 .rvl{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:2px 0 6px;font-size:11px}
 .rvl .rv{min-width:0;padding:0 5px;font-size:10.5px;font-weight:600}
+
+.mkt .rv{min-width:0;padding:0 4px}
+/* ---- 팀 정보창: 차량 부품(왼쪽) + 리버리(오른쪽 빈 공간) ---- */
+.tlb .tmcar{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:flex-start}
+.tlb .tmparts{flex:1 1 280px;min-width:0}
+.tlb .tmliv{flex:0 1 300px;margin-left:auto;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.tlb .tmliv canvas{display:block;width:100%;max-width:300px;height:auto;border-radius:6px;background:linear-gradient(135deg,#2b3446,#1d2433)}
+.tlb .lvi{margin:6px 0 4px;font-size:12.5px}
+.tlb .lvs{display:flex;flex-direction:column;gap:2px;font-size:11.5px}
+.tlb .lvs1{display:flex;align-items:center;gap:6px}.tlb .lvs1 i{width:12px;height:12px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);flex:none}
