@@ -51,7 +51,8 @@ const TEAM_SHORT={'스쿠데리아 로사 코르사':'로사 코르사','유니�
 function tShort(x){const n=typeof x=='string'?x:x&&x.name;if(!n)return'';const t=typeof x=='string'?(typeof G!='undefined'&&G&&G.teams?G.teams.find(t=>t.name==n):null):x;
  if(t&&t.short)return t.short;if(TEAM_SHORT[n])return TEAM_SHORT[n];const w=n.trim().split(/\s+/);while(w.length>1&&/^(레이싱|팀|모터스포츠|Racing|Team)$/i.test(w[w.length-1]))w.pop();return w.slice(0,3).join(' ')}
 const tFull=t=>typeof t=='string'?t:(t&&t.name)||'';
-const tNm=x=>`<span class="tn" title="${tFull(x).replace(/"/g,'&quot;')}">${tShort(x)}</span>`;
+const tEsc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const tNm=x=>`<span class="tn" title="${tEsc(tFull(x))}">${tEsc(tShort(x))}</span>`;
 const $=s=>document.querySelector(s),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
 let G=null,R=null,raf=0,ctx=null;
 /* UI-5 능력치 색상표 (0~100): 모든 능력치 표시가 같은 7단계 색을 씀. 값→색은 여기 RATE 한 곳에서만 고친다 */
