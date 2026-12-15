@@ -34,20 +34,29 @@ function sign(i){const m=ME(),k=G.sp.findIndex(c=>c.i==i);
  else{if(G.race>=RACES||spRefused(i)||G.sp.length>=slots()||m.car<SP[i][5]||repTier(m.rep||0)<SPT[i])return;
   const d=window.spD??1,b=spLoyal(i),fee=spFee(i,d,b);m.money+=fee;G.sp.push({i,miss:0,d,fee,from:G.race,b,g:spTarget(i,d,G.teams.length)})}
  save();viewSpon('ct')}
-/* UI-5 스폰서 시장 (2026-12-15): 표 → 스폰서 카드. 계약 규칙·금액·sign() 은 그대로, 화면만 바뀜 */
-function spView(){const m=ME(),k=repTier(m.rep||0),sl=REP_SL[k],nx=repNext(m.rep||0),D=window.spD??1,end=G.race>=RACES;
- const tile=(a,b,c)=>`<div class="spt"><span class="mut">${a}</span><b>${b}</b>${c?`<span class="mut">${c}</span>`:''}</div>`;
- const cards=SP.map((_,i)=>i).sort((a,b)=>SPT[a]-SPT[b]||SP[a][1]-SP[b][1]).map(i=>{const s=SP[i],c=G.sp.find(c=>c.i==i);if(c)spFill(c);
-  const v=c||{i,d:D,b:spLoyal(i),from:G.race,g:spTarget(i,D,G.teams.length)},why=c?'':end?'시즌 종료':spRefused(i)||(k<SPT[i]?REP_N[SPT[i]]+' 필요':m.car<s[5]?'차량 '+s[5]+' 필요':G.sp.length>=sl?'슬롯 부족':'');
+/* UI-5 스폰서 시장 (2026-12-15~16): 표 → 스폰서 카드. 계약 규칙·금액·sign() 은 그대로, 화면만 바뀜
+   색: 스폰서마다 카드 색(SPCOL, 번호 순환) · 난이도 색(DCOL 안전 초록·표준 파랑·도전 보라) · 금액 막대(그 난이도에서 가장 큰 스폰서 대비) · 확정(계약금·지원금) / 조건부(보너스) 구분 */
+const SPCOL=['#e8a33d','#3db5d8','#e0566b','#7bc96f','#9a7cf0','#f08a4b','#4fc3a1','#d86fb0','#5c8df0','#c9b037'],DCOL=['#3fbf8f','#4f9cf5','#b57bf0'];
+function spView(){const m=ME(),k=repTier(m.rep||0),sl=REP_SL[k],nx=repNext(m.rep||0),D=window.spD??1,end=G.race>=RACES,left=Math.max(0,RACES-G.race);
+ const val=i=>{const c=G.sp.find(c=>c.i==i);if(c)spFill(c);const v=c||{i,d:D,b:spLoyal(i),from:G.race,g:spTarget(i,D,G.teams.length)};return{c,v,fee:c?c.fee:spFee(i,D,v.b),base:spBase(v),bonus:spBonus(v),season:spSeason(v)}};
+ const all=SP.map((_,i)=>val(i)),mx=f=>Math.max(1,...all.map(x=>x[f]));const MX={fee:mx('fee'),base:mx('base'),bonus:mx('bonus'),season:mx('season')};
+ const heat=r=>r>=.85?3:r>=.6?2:r>=.35?1:0;
+ const tile=(a,b,sub,f,x,kind)=>{const r=x[f]/MX[f];return`<div class="spt ${kind} h${heat(r)}"><span class="mut">${a}<em>${kind=='g'?'확정':'조건부'}</em></span><b>${b}</b>${sub?`<span class="mut">${sub}</span>`:''}<i style="width:${Math.max(4,Math.round(r*100))}%"></i></div>`};
+ const cards=SP.map((_,i)=>i).sort((a,b)=>SPT[a]-SPT[b]||SP[a][1]-SP[b][1]).map(i=>{const s=SP[i],x=all[i],c=x.c,v=x.v,col=SPCOL[i%SPCOL.length];
+  const why=c?'':end?'시즌 종료':spRefused(i)||(k<SPT[i]?REP_N[SPT[i]]+' 필요':m.car<s[5]?'차량 '+s[5]+' 필요':G.sp.length>=sl?'슬롯 부족':'');
   const st=c?'<span class="spb on">계약 중</span>':why?'<span class="spb off">불가</span>':'<span class="spb ok">계약 가능</span>';
+  const dn=`<div class="spd" style="--dc:${DCOL[v.d]}"><span class="dot"></span>${SPC.name[v.d]} ${c?'계약':'(새 계약 시)'}</div>`;
   const need=[SPT[i]>0?'명성 '+REP_N[SPT[i]]:'',s[5]>0?'차량 '+s[5]:''].filter(Boolean).join(' · ')||'조건 없음';
   const pips=c?`<div class="spm"><span class="mut">미달 누적</span><span class="pips">${Array.from({length:SPC.cut},(_,j)=>`<i class="${j<c.miss?'x':''}"></i>`).join('')}</span><span class="mut">${c.miss}/${SPC.cut}</span></div>`:'';
-  return`<div class="card spc ${c?'on':why?'dis':''}"><div class="sph"><b>${s[0]}${v.b>1?' ⭐':''}</b>${st}</div>
-  <div class="mut sps">${SPC.name[v.d]} 난이도 · ${need}${why&&!c?' · <span class="spw">'+why+'</span>':''}</div>
-  <div class="spq">${tile('계약금',c?'지급됨 '+c.fee:spFee(i,D,v.b))}${tile('경기당 지원금',spBase(v))}${tile('경기 보너스',spBonus(v),end?'–':spGoal(i,v.d)[0])}${tile('시즌 보너스',spSeason(v),v.g+'위 이내')}</div>${pips}
+  const sure=(c?0:x.fee)+x.base*left,cond=x.bonus*left+x.season;
+  return`<div class="card spc ${c?'on':why?'dis':''}" style="--sc:${col};--dc:${DCOL[v.d]}"><div class="sph"><b>${s[0]}${v.b>1?' ⭐':''}</b>${st}</div>${dn}
+  <div class="mut sps">${need}${why&&!c?' · <span class="spw">'+why+'</span>':''}</div>
+  <div class="spq">${tile('계약금',c?'지급됨 '+c.fee:x.fee,'','fee',x,'g')}${tile('경기당 지원금',x.base,'','base',x,'g')}${tile('경기 보너스',x.bonus,end?'–':spGoal(i,v.d)[0],'bonus',x,'c')}${tile('시즌 보너스',x.season,v.g+'위 이내','season',x,'c')}</div>
+  <div class="spsum"><span class="g">확정 ${sure}</span><span class="c">조건부 최대 +${cond}</span></div>${pips}
   <button class="spbtn" ${why||(c&&end)?'disabled':''} onclick="sign(${i})">${c?'해지':why?why:'계약'}</button></div>`}).join('');
  const tot=G.sp.reduce((a,c)=>a+spBase(spFill(c)),0);
+ const lg=`<div class="splg"><span>난이도</span>${SPC.name.map((n,d)=>`<span class="spd" style="--dc:${DCOL[d]}"><span class="dot"></span>${n}</span>`).join('')}<span class="sepl">|</span><span class="g">확정 = 계약금 · 지원금</span><span class="c">조건부 = 경기·시즌 보너스</span><span class="mut">막대 = 이 난이도에서 가장 큰 스폰서 대비</span></div>`;
  return`<div class="chips">${chip('구단 명성',REP_N[k],fmtN(m.rep||0)+'점'+(nx?' · 다음 등급까지 '+fmtN(nx-m.rep):''))}${chip('스폰서 슬롯',G.sp.length+' / '+sl,'명성 등급 효과')}${chip('스폰서 수입 보너스',k>0?'+'+PREM(k)+'%':'없음','지원금에 적용')}${chip('경기당 지원금 합계',tot,G.sp.length?'계약 '+G.sp.length+'건':'계약 없음')}</div>
- <div class="card"><h3>스폰서 계약 (${G.sp.length}/${sl}, 시즌 단위)</h3><div class="cp">새 계약 난이도 ${SPC.name.map((n,d)=>`<button class="${d==D?'on':''}" onclick="window.spD=${d};viewSpon('ct')">${n}</button>`).join('')}</div>
+ <div class="card"><h3>스폰서 계약 (${G.sp.length}/${sl}, 시즌 단위)</h3><div class="cp">새 계약 난이도 ${SPC.name.map((n,d)=>`<button class="${d==D?'on':''}" style="${d==D?'':'border-bottom:2px solid '+DCOL[d]}" onclick="window.spD=${d};viewSpon('ct')">${n}</button>`).join('')}</div>${lg}
  <div class="spg">${cards}</div>
  <p class="mut" style="font-size:12px">경기 목표 ${SPC.cut}연속 미달 시 해지(그 시즌 동안만 재계약 불가). 아깝게 놓치면(근접) 보너스는 없지만 미달로 세지 않아요. 시즌 목표를 달성하면 다음 시즌 ⭐ 우대(+10%), 실패하면 다음 시즌 한 시즌 거절. 중도 해지 시 남은 기간의 계약금을 돌려줍니다.</p></div>`}
