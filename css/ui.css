@@ -487,3 +487,7 @@ body:not(.rc) .dh+div>h3:first-child{margin-top:0}
 .tlb .lvi{margin:6px 0 4px;font-size:12.5px}
 .tlb .lvs{display:flex;flex-direction:column;gap:2px;font-size:11.5px}
 .tlb .lvs1{display:flex;align-items:center;gap:6px}.tlb .lvs1 i{width:12px;height:12px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);flex:none}
+
+/* ---- 국적 표시 (js/nation.js) ---- */
+.nat{display:inline-block;margin-left:5px;padding:0 5px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.05em;line-height:1.5;vertical-align:middle;color:#cbd6ea;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.nat.kor{color:#fff;background:rgba(205,46,58,.38);box-shadow:inset 0 0 0 1px rgba(80,120,255,.55)}

@@ -421,7 +421,7 @@ PH=PS*(G.teams.length-1)/2/GS;G.cal||=newCal();G.sp||=[{i:0,miss:0},{i:1,miss:0}
 const ok=new Set(CIRC.map(t=>t.id)),u=new Set();let bad=false;
 G.cal.forEach(id=>{if(ok.has(id)&&!u.has(id))u.add(id);else bad=true});
 if(bad){u.clear();G.cal=G.cal.map(id=>{if(ok.has(id)&&!u.has(id)){u.add(id);return id}return null}).map(id=>{if(id)return id;const f=CIRC.filter(t=>!u.has(t.id));const t=f[Math.floor(Math.random()*f.length)];u.add(t.id);return t.id})}}G.teams.forEach(t=>{t.drivers.forEach(prof);const j=v=>Math.round(Math.max(20,Math.min(99,v+(t.me?0:rnd(-5,5)))));
-t.rd||={eng:j(t.car),aero:j(t.car),chs:j(t.car),bat:j(t.car)};t.pc||={gun:j(t.crew),jack:j(t.crew),rel:j(t.crew)};t.st||={mech:j(t.crew),eng:j(t.crew)};t.st.pu??=j(t.crew);t.st.ch??=j(t.crew);t.st.ana??=j(t.crew);t.st.re0??=t.st.re??j(t.crew);t.st.re1??=t.st.re??j(t.crew);delete t.st.re;t.proj||=[];sync(t)});G.mk||=market()}
+t.rd||={eng:j(t.car),aero:j(t.car),chs:j(t.car),bat:j(t.car)};t.pc||={gun:j(t.crew),jack:j(t.crew),rel:j(t.crew)};t.st||={mech:j(t.crew),eng:j(t.crew)};t.st.pu??=j(t.crew);t.st.ch??=j(t.crew);t.st.ana??=j(t.crew);t.st.re0??=t.st.re??j(t.crew);t.st.re1??=t.st.re??j(t.crew);delete t.st.re;t.proj||=[];sync(t)});G.mk||=market();natEnsure()}
 
 /* UI-4 레이스 피트월: 타이어 남은 랩 · 앞뒤 간격 */
 function tyLeft(c){const st=c.age+((Math.max(0,c.d)%TL)/TL);if(c.ps||c.dnf||c.fin||st<.6||c.wear<3)return'–';const r=c.wear/st,n=(100-c.wear)/r,rem=LAPS-(c.lap-1)-((Math.max(0,c.d)%TL)/TL);return n>=rem?'완주 가능':'약 '+Math.max(0,Math.floor(n))+'랩'}
