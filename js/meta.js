@@ -201,7 +201,7 @@ function glowSprite(r,g,b){const k=r+','+g+','+b;if(_glc[k])return _glc[k];const
 function safetyCar(x,st){const t=performance.now()/1000,ga=x.globalAlpha;
  steerWheels(x,SCFW,st);/* 앞바퀴(차체 아래) */
  const s=scSprite();x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);
- x.save();x.globalCompositeOperation='lighter';
+ x.save();x.globalCompositeOperation='lighter';litPass(x,()=>{const ga=x.globalAlpha;
  /* 헤드라이트: 흰 LED + 앞으로 퍼지는 빛 */
  for(const sd of[-1,1]){x.globalAlpha=ga*.4;x.drawImage(glowSprite(190,220,255),9.6,sd*2.6-3,7,6);x.globalAlpha=ga;x.fillStyle='rgba(235,245,255,.95)';x.beginPath();x.moveTo(9,sd*2.2);x.lineTo(10.5,sd*2.65);x.lineTo(10.5,sd*2.85);x.lineTo(9,sd*2.5);x.closePath();x.fill()}
  /* 테일라이트(상시 점등) */
@@ -209,7 +209,7 @@ function safetyCar(x,st){const t=performance.now()/1000,ga=x.globalAlpha;
  /* 지붕 라이트바: 앰버, 좌·우 4개씩 교대 점멸(약 3Hz), 사이 간격엔 둘 다 약하게 */
  const ph=(t*3)%1,L=ph<.45,R2=ph>=.5&&ph<.95;
  for(let k=0;k<8;k++){const left=k<4,on=left?L:R2,Y=-2.2+k*.57;if(!on)continue;x.globalAlpha=ga*.75;x.drawImage(glowSprite(255,170,20),-4.1,Y+.22-1.7,4.4,3.4);x.globalAlpha=ga;x.fillStyle='rgba(255,196,60,.98)';x.fillRect(-1.7,Y,.8,.45);x.fillStyle='rgba(255,245,200,.9)';x.fillRect(-1.55,Y+.1,.5,.25)}
- x.restore()}
+ });x.restore()}
 
 const autoLiv=t=>{let h=0;for(const ch of t.name)h=(h*31+ch.charCodeAt(0))%997;return{pat:1+h%17,b:t.color,p:'#f2f2f2',a:'#15181d',fin:'gloss',num:true}};
 const livOf=(c,col)=>!c?{pat:0,b:col,p:col,a:col,fin:'matte'}:(c.team.liv||(c.team.liv=autoLiv(c.team)));

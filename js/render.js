@@ -397,11 +397,11 @@ function tailShow(c,t){const s=tailState(c);let L=c.lamp;
 let _tlg=null;
 function tailGlow(){if(_tlg)return _tlg;const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,60,40,.95)');r.addColorStop(.25,'rgba(255,40,30,.5)');r.addColorStop(1,'rgba(255,20,10,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return _tlg=cv}
 function tailLight(x,c){if(!c||c.dnf)return;if(!tailShow(c,performance.now()/1000))return;
- x.save();x.globalCompositeOperation='lighter';const ga=x.globalAlpha,glow=tailGlow();
+ x.save();x.globalCompositeOperation='lighter';const glow=tailGlow();litPass(x,()=>{const ga=x.globalAlpha;
  x.globalAlpha=ga*.8;x.drawImage(glow,-17,-5.2,13,10.4);
  x.globalAlpha=ga*.65;for(const y of[-5,5])x.drawImage(glow,-14.5,y-3,8,6);/* 윙 보조등 번짐 */
  x.globalAlpha=ga;x.fillStyle='#ff3a24';x.fillRect(-10.7,-.95,.55,1.9);for(const y of[-5,5])x.fillRect(-10.7,y-.4,1.5,.8);
- x.fillStyle='rgba(255,225,210,.9)';x.fillRect(-10.6,-.45,.35,.9);for(const y of[-5,5])x.fillRect(-10.55,y-.18,1,.36);x.restore()}
+ x.fillStyle='rgba(255,225,210,.9)';x.fillRect(-10.6,-.45,.35,.9);for(const y of[-5,5])x.fillRect(-10.55,y-.18,1,.36)});x.restore()}
 /* 조향각: 코스 곡률(앞쪽을 미리 본 방향 변화)에서 구한다. 휠베이스 ≈ 15.8px(차 스케일 포함), 보기 좋게 1.6배 과장.
    스핀하면 반대로 카운터 스티어. 피트·정차 중엔 0. (+ = 시계 방향 = 오른쪽으로 꺾음) */
 const _wr=a=>(((a+Math.PI)%(Math.PI*2))+Math.PI*2)%(Math.PI*2)-Math.PI;

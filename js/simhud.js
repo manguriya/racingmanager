@@ -73,6 +73,19 @@ function sigSvg(n,go){
 <rect x="6" y="2" width="288" height="19" rx="3" fill="url(#sgBeam)" stroke="#05070f"/><rect x="8" y="3" width="284" height="1.4" fill="#6b7488" opacity=".7"/>
 <text x="150" y="16.2" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-style="italic" font-weight="900" font-size="14" fill="#ff3b4e" letter-spacing="1">RM</text>
 <g fill="#0a0b0f" stroke="#3a404d" stroke-width=".6"><circle cx="16" cy="11.5" r="2.2"/><circle cx="284" cy="11.5" r="2.2"/></g>${s}</svg>`}
+/* FIA식 LED 신호판 (옐로 · 레드 · SC). 점 격자 + 번짐, 옐로는 점멸. kind: 'yel' | 'red' | 'sc' */
+function ledSig(kind){
+ const C={yel:['#ffd21f','255,210,31'],red:['#ff2a2a','255,42,42'],sc:['#ffd21f','255,210,31']}[kind];if(!C)return'';
+ const pat=(id,c)=>`<pattern id="${id}" width="2.5" height="2.5" patternUnits="userSpaceOnUse"><rect width="2.5" height="2.5" fill="#0a0a0c"/><circle cx="1.25" cy="1.25" r=".98" fill="${c}"/></pattern>`;
+ const body=kind=='sc'
+  ?`<rect x="8" y="8" width="84" height="84" fill="url(#ldY)"/><rect x="17" y="17" width="66" height="66" fill="#050506"/><text x="50" y="66" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="44" fill="url(#ldW)">SC</text>`
+  :`<rect x="8" y="8" width="84" height="84" fill="url(#ld${kind=='red'?'R':'Y'})"/>`;
+ return `<svg viewBox="0 0 100 100" style="flex:none;width:clamp(78px,7vw,104px);height:auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))">
+<defs>${pat('ldY','#ffd21f')}${pat('ldR','#ff2a2a')}${pat('ldW','#f4f6fb')}<filter id="ldB" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+<rect x="1" y="1" width="98" height="98" rx="7" fill="#0b0c10" stroke="#2c3039" stroke-width="1.4"/>
+<g><rect x="8" y="8" width="84" height="84" fill="rgb(${C[1]})" opacity=".28" filter="url(#ldB)"/>${body}
+${kind=='yel'?'<animate attributeName="opacity" values="1;1;.2;1" keyTimes="0;.5;.75;1" dur="1s" repeatCount="indefinite"/>':''}</g>
+<rect x="8" y="8" width="84" height="84" fill="none" stroke="#000" stroke-opacity=".5"/><rect x="3" y="3" width="94" height="1.4" fill="#fff" opacity=".12"/></svg>`}
 function hudTick(){requestAnimationFrame(hudTick);let e=$('#sig');
  if(!R||R.done||R.intro||R.intro===undefined||!document.body.classList.contains('rc')||!$('#hd')){e?.remove();return}
  if(!e){e=document.createElement('div');e.id='sig';e.style.cssText='position:fixed;left:50%;transform:translateX(-50%);z-index:30;text-align:center;color:#fff;background:rgba(10,14,24,.9);border-radius:12px;padding:8px 16px;top:calc(var(--ht,60px) + 40px)';document.body.appendChild(e);HUD={}}
@@ -81,6 +94,7 @@ function hudTick(){requestAnimationFrame(hudTick);let e=$('#sig');
  if(R.cd>0){const n=Math.max(0,Math.min(5,Math.floor(R.cd0-R.cd)));k='s'+n;h=sigSvg(n,false)+'<div class="sgt">출발 대기</div>'}
  else if(R.t-(R.goAt||0)<2){k='go';h=sigSvg(5,true)+'<div class="sgt go">GO!</div>'}
  else{const x=R.red,lead=R.flag==2&&R.scPh==='lead'?order().find(c=>!c.dnf&&!c.fin&&!c.ps):null,f=x?['#e53935','레드 플래그',x.ph==='in'?'전 차량 피트로 복귀 중':'피트 대기 · 타이어를 바꾸려면 컴파운드 선택 후 「피트인」을 누르세요 (20초 뒤 자동 재출발)']:R.flag==2?['#ffb300','세이프티카 (SC)',R.scPh==='in'?'SC 이번에 복귀 · 추월 금지':lead?(lead.pl?'내 선수가 선두 · 원하는 때에 재출발 (출발선에서 자동)':lead.code+' 선두가 재출발 시점을 잽니다'):'추월 금지 · 감속']:R.flag==1?['#ffd600','옐로 플래그','사고 구간 감속']:fresh?['#9aa4b8','사고 알림','']:null;
-  if(f){const sec=i?Math.floor((((i.d%TL)+TL)%TL)/TL*3)+1:0;k=f[1]+f[2]+(i?i.at:'');h=`${dot(f[0]).repeat(3)}<div style="font-weight:700;font-size:18px">${f[1]}</div><div>${f[2]}</div>`+(x?.ph==='wait'?'<button onclick="redRestart()">▶ 지금 재출발</button>':lead?.pl?'<button onclick="scGreen()">🟢 재출발!</button>':'')+(i?`<div>${i.who} ${i.why} · 섹터 ${sec}</div><button onclick="hudGo()">📍 사고 지점으로 이동</button>`:'')}}
- if(k!==HUD.k){HUD.k=k;const st=/^s\d$|^go$/.test(k);e.style.background=st?'none':'rgba(10,14,24,.9)';e.style.padding=st?'0':'8px 16px';e.style.pointerEvents=st?'none':'';e.innerHTML=h;e.style.display=h?'':'none'}}
+  if(f){const sec=i?Math.floor((((i.d%TL)+TL)%TL)/TL*3)+1:0;k=f[1]+f[2]+(i?i.at:'');const kd=x?'red':R.flag==2?'sc':R.flag==1?'yel':'',tx=`${dot(f[0]).repeat(3)}<div style="font-weight:700;font-size:18px">${f[1]}</div><div>${f[2]}</div>`+(x?.ph==='wait'?'<button onclick="redRestart()">▶ 지금 재출발</button>':lead?.pl?'<button onclick="scGreen()">🟢 재출발!</button>':'')+(i?`<div>${i.who} ${i.why} · 섹터 ${sec}</div><button onclick="hudGo()">📍 사고 지점으로 이동</button>`:'');h=kd?`<div style="display:flex;align-items:center;gap:14px;text-align:left">${ledSig(kd)}<div>${tx}</div></div>`:dot(f[0]).repeat(3)+tx}}
+ if(k!==HUD.k){HUD.k=k;const st=/^s\d$|^go$/.test(k);e.style.background=st?'none':'rgba(10,14,24,.9)';e.style.padding=st?'0':'8px 16px';e.style.pointerEvents=st?'none':'';e.innerHTML=h;e.style.display=h?'':'none'}
+ const cr=$('#cv')?.getBoundingClientRect();if(cr&&cr.width){const lx=Math.round(cr.left+cr.width/2)+'px';if(e.style.left!==lx)e.style.left=lx;e.style.maxWidth=Math.max(240,Math.round(cr.width)-24)+'px'}}
 requestAnimationFrame(hudTick);
