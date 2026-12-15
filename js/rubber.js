@@ -66,8 +66,7 @@ function rubDraw(V){const M=R.mk||rubInit(),now=performance.now();rubMarks();rub
  x.globalAlpha=1;if(M.mi>0||M.mHas){M.mHas=true;rubBlit(x,M.mcv,B,V,cw,ch)}
  if(M.gcv)rubBlit(x,M.gcv,B,V,cw,ch);
  gravDraw(x,V,cv);wetDraw(x,V,cw,ch)}
-function rubInfo(){let e=$('#rubi');if(!e){e=document.createElement('div');e.id='rubi';$('#cv').parentNode.appendChild(e)}
- {const f=evoForecast(),en=f&&f.length>1?' → '+Math.round(f[f.length-1][1])+'%':'';const tx='트랙 고무 '+Math.round((R.rubL||0)*100)+'%'+en+' (접지 +'+evoGrip(R.rubL||0).toFixed(1)+'%) · '+R.pl.map(c=>{const o=TIRE[c.tire].opt;return c.code+' '+(!o?TIRE[c.tire].n:R.tt<o[0]?'타이어 저온':R.tt>o[1]?'타이어 과열':'적정 온도')}).join(' · ');if(e._tx!==tx){e._tx=tx;e.textContent=tx}}}
+function rubInfo(){/* 고무 정보 표시는 없앴다. #rubi 자리는 깃발 상태 · 레이스 메시지(#fl)가 쓴다 */}
 
 /* ================= 자갈 (2026-12-13) =================
    · 스핀으로 자갈 코너 바깥(자갈 구간, 오프 58 이상)까지 나간 차는 자갈에 '바퀴 홈'을 남긴다 (rubber 캔버스와 별도 M.gcv)

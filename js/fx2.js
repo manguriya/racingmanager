@@ -96,7 +96,9 @@ const fxLerp=(a,b,t)=>a+(b-a)*t;
 /* 트랙·차 캔버스 색감 (CSS filter, GPU). 구름량 R.cl · 강우 R.rain 에 따라 이어서 변한다 */
 const litBoost=()=>{const F=typeof R!=='undefined'&&R&&R.fx;return F&&F.lb>1?F.lb:1};
 /* 라이트 그리기: fn 을 알파를 키워 여러 번 겹쳐 그린다 (날씨가 어두울수록 라이트는 그대로 밝게) */
-function litPass(x,fn){const a0=x.globalAlpha;let r=litBoost();do{x.globalAlpha=a0*Math.min(1,r);fn();r-=1}while(r>.04);x.globalAlpha=a0}
+/* 라이트 색 보정: 캔버스 CSS 필터(채도↓·색조 이동)와 비 오버레이가 빛을 칙칙하게 만드는 만큼 반대로 걸어 원래 색을 유지 */
+const litFilter=()=>{const F=typeof R!=='undefined'&&R&&R.fx;return F&&F.lf?F.lf:'none'};
+function litPass(x,fn){const a0=x.globalAlpha,f0=x.filter,lf=litFilter();let r=litBoost();if(lf!=='none')x.filter=lf;do{x.globalAlpha=a0*Math.min(1,r);fn();r-=1}while(r>.04);x.globalAlpha=a0;x.filter=f0||'none'}
 function fxGrade(F){const now=performance.now()/1000;if(now-F.gt<FXC.gradeEvery)return;F.gt=now;
  const cl=clamp01(R.cl||0),i=clamp01((R.rain||0)/.9),k=clamp01(cl/.85);
  let sat=fxLerp(1.16,.78,k),bri=fxLerp(1.05,.93,k),con=fxLerp(1.07,.95,k),sep=.06*(1-k),hue=-4*k;
@@ -104,6 +106,7 @@ function fxGrade(F){const now=performance.now()/1000;if(now-F.gt<FXC.gradeEvery)
  const s=`saturate(${sat.toFixed(2)}) brightness(${bri.toFixed(2)}) contrast(${con.toFixed(2)}) sepia(${sep.toFixed(2)}) hue-rotate(${hue.toFixed(0)}deg)`;
  /* 조명 보정: 캔버스 밝기 필터 + 비 오버레이로 어두워진 만큼 라이트 알파를 키운다 (litBoost / litPass) */
  F.lb=Math.max(1,Math.min(2.6,1/(Math.min(1,bri)*(1-(i>.02?.05+.2*i:0)))));
+ {const need=Math.abs(sat-1)>.04||Math.abs(hue)>.5||i>.02,cs=Math.min(3.2,(1/Math.max(.3,sat))*(1+.35*i));F.lf=need?`hue-rotate(${(-hue).toFixed(0)}deg) saturate(${cs.toFixed(2)})`:'none'}
  if(s===F.gs)return;F.gs=s;for(const id of['cvT','cvR','cv']){const e=document.getElementById(id);if(e)e.style.filter=s}}
 function fxAtmos(x,cv){const F=R.fx||(R.fx=fxNew()),k=R.dpr||1,W=cv.width,H=cv.height,now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-(F.au||now)));F.au=now;
  const cl=clamp01(R.cl||0),r=R.rain||0,i=clamp01(r/.9);fxGrade(F);
