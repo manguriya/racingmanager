@@ -48,14 +48,39 @@ function hudMark(c,why){R.inc={p:pt(c.d,c.off),who:'#'+c.num+' '+c.code,why,d:c.
 {const r=rEv;rEv=function(type,c,...a){if(R&&c&&(type==='race:spin'||type==='race:dnf')){hudMark(c,type==='race:dnf'?'리타이어':'스핀');if(type==='race:dnf'&&!R.redUsed&&Math.random()<.15)redFlag()}return r(type,c,...a)}}
 {const st=step;step=function(dt){if(R.red&&!R.done){redRun(dt);return}st(dt)}}
 function hudGo(){const i=R?.inc;if(!i)return;setCam(false);R.cx=i.p[0];R.cy=i.p[1];R.zoom=R.zf;clampCam()}
+/* 출발 신호등: F1 출발 거더(램프 5열 × 렌즈 2개)를 SVG로 그린다. n = 켜진 열 수, go = 전부 녹색(출발).
+   상단 고무 정보(#rubi) 아래로 내려 놓고, 렌즈 광택·LED 점·차양·번짐으로 입체감을 준다 */
+function sigSvg(n,go){
+ const C=go?['#d9ffe4','#35e070','#0a5a24','53,224,112']:['#ffd9dc','#ff1f38','#7a0012','255,30,56'];let s='';
+ for(let i=0;i<5;i++){const cx=50+i*50,lit=go||i<n;
+  s+=`<rect x="${cx-12}" y="19" width="4" height="9" fill="#2a2e37"/><rect x="${cx+8}" y="19" width="4" height="9" fill="#2a2e37"/>`
+   +`<rect x="${cx-17}" y="27" width="34" height="76" rx="5" fill="url(#sgBox)" stroke="#2c3039" stroke-width="1"/><rect x="${cx-16}" y="28" width="1.6" height="74" fill="#3a3f4b" opacity=".6"/>`;
+  for(const y of[52,84]){
+   s+=`<circle cx="${cx}" cy="${y}" r="14" fill="#08090c"/>`
+    +(lit?`<circle cx="${cx}" cy="${y}" r="24" fill="rgb(${C[3]})" opacity=".45" filter="url(#sgBlur)"/>`:'')
+    +`<circle cx="${cx}" cy="${y}" r="11.5" fill="${lit?'url(#sgOn'+(go?'G':'R')+')':'url(#sgOff)'}"/>`
+    +(lit?`<circle cx="${cx}" cy="${y}" r="11.5" fill="url(#sgDots)"/><ellipse cx="${cx-3.6}" cy="${y-4}" rx="3.6" ry="2.2" fill="#fff" opacity=".7"/>`
+          :`<ellipse cx="${cx-3.6}" cy="${y-4}" rx="3.2" ry="1.8" fill="#fff" opacity=".07"/>`)
+    +`<path d="M${cx-13.5} ${y-1.5}A13.5 13.5 0 0 1 ${cx+13.5} ${y-1.5}" fill="none" stroke="#000" stroke-width="3.2"/>`}}
+ return `<svg viewBox="0 0 300 112" style="display:block;width:clamp(230px,24vw,330px);height:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6))">
+<defs><linearGradient id="sgBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5262"/><stop offset=".12" stop-color="#2d3340"/><stop offset="1" stop-color="#14171d"/></linearGradient>
+<linearGradient id="sgBox" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16181e"/><stop offset="1" stop-color="#07080b"/></linearGradient>
+<radialGradient id="sgOnR" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#ffd9dc"/><stop offset=".35" stop-color="#ff1f38"/><stop offset="1" stop-color="#7a0012"/></radialGradient>
+<radialGradient id="sgOnG" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#d9ffe4"/><stop offset=".35" stop-color="#35e070"/><stop offset="1" stop-color="#0a5a24"/></radialGradient>
+<radialGradient id="sgOff" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#2b1519"/><stop offset="1" stop-color="#0d0709"/></radialGradient>
+<pattern id="sgDots" width="2.4" height="2.4" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r=".6" fill="#000" opacity=".3"/></pattern>
+<filter id="sgBlur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter></defs>
+<rect x="6" y="2" width="288" height="19" rx="3" fill="url(#sgBeam)" stroke="#05070f"/><rect x="8" y="3" width="284" height="1.4" fill="#6b7488" opacity=".7"/>
+<text x="150" y="16.2" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-style="italic" font-weight="900" font-size="14" fill="#ff3b4e" letter-spacing="1">RM</text>
+<g fill="#0a0b0f" stroke="#3a404d" stroke-width=".6"><circle cx="16" cy="11.5" r="2.2"/><circle cx="284" cy="11.5" r="2.2"/></g>${s}</svg>`}
 function hudTick(){requestAnimationFrame(hudTick);let e=$('#sig');
  if(!R||R.done||R.intro||R.intro===undefined||!document.body.classList.contains('rc')||!$('#hd')){e?.remove();return}
- if(!e){e=document.createElement('div');e.id='sig';e.style.cssText='position:fixed;left:50%;transform:translateX(-50%);z-index:30;text-align:center;color:#fff;background:rgba(10,14,24,.9);border-radius:12px;padding:8px 16px;top:calc(var(--ht,60px) + 4px)';document.body.appendChild(e);HUD={}}
+ if(!e){e=document.createElement('div');e.id='sig';e.style.cssText='position:fixed;left:50%;transform:translateX(-50%);z-index:30;text-align:center;color:#fff;background:rgba(10,14,24,.9);border-radius:12px;padding:8px 16px;top:calc(var(--ht,60px) + 40px)';document.body.appendChild(e);HUD={}}
  const dot=c=>`<span style="display:inline-block;width:22px;height:22px;margin:0 3px;border-radius:50%;background:${c}"></span>`,i=R.inc,fresh=i&&performance.now()-i.at<8000;
  let k='',h='';
- if(R.cd>0){const n=Math.max(0,Math.min(5,Math.floor(R.cd0-R.cd)));k='s'+n;h=[0,1,2,3,4].map(j=>dot(j<n?'#ff2d2d':'#333a4a')).join('')+'<div>출발 대기</div>'}
- else if(R.t-(R.goAt||0)<2){k='go';h=dot('#2ecc71').repeat(5)+'<div>GO!</div>'}
+ if(R.cd>0){const n=Math.max(0,Math.min(5,Math.floor(R.cd0-R.cd)));k='s'+n;h=sigSvg(n,false)+'<div class="sgt">출발 대기</div>'}
+ else if(R.t-(R.goAt||0)<2){k='go';h=sigSvg(5,true)+'<div class="sgt go">GO!</div>'}
  else{const x=R.red,lead=R.flag==2&&R.scPh==='lead'?order().find(c=>!c.dnf&&!c.fin&&!c.ps):null,f=x?['#e53935','레드 플래그',x.ph==='in'?'전 차량 피트로 복귀 중':'피트 대기 · 타이어를 바꾸려면 컴파운드 선택 후 「피트인」을 누르세요 (20초 뒤 자동 재출발)']:R.flag==2?['#ffb300','세이프티카 (SC)',R.scPh==='in'?'SC 이번에 복귀 · 추월 금지':lead?(lead.pl?'내 선수가 선두 · 원하는 때에 재출발 (출발선에서 자동)':lead.code+' 선두가 재출발 시점을 잽니다'):'추월 금지 · 감속']:R.flag==1?['#ffd600','옐로 플래그','사고 구간 감속']:fresh?['#9aa4b8','사고 알림','']:null;
   if(f){const sec=i?Math.floor((((i.d%TL)+TL)%TL)/TL*3)+1:0;k=f[1]+f[2]+(i?i.at:'');h=`${dot(f[0]).repeat(3)}<div style="font-weight:700;font-size:18px">${f[1]}</div><div>${f[2]}</div>`+(x?.ph==='wait'?'<button onclick="redRestart()">▶ 지금 재출발</button>':lead?.pl?'<button onclick="scGreen()">🟢 재출발!</button>':'')+(i?`<div>${i.who} ${i.why} · 섹터 ${sec}</div><button onclick="hudGo()">📍 사고 지점으로 이동</button>`:'')}}
- if(k!==HUD.k){HUD.k=k;e.innerHTML=h;e.style.display=h?'':'none'}}
+ if(k!==HUD.k){HUD.k=k;const st=/^s\d$|^go$/.test(k);e.style.background=st?'none':'rgba(10,14,24,.9)';e.style.padding=st?'0':'8px 16px';e.style.pointerEvents=st?'none':'';e.innerHTML=h;e.style.display=h?'':'none'}}
 requestAnimationFrame(hudTick);

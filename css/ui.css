@@ -491,3 +491,9 @@ body:not(.rc) .dh+div>h3:first-child{margin-top:0}
 /* ---- 국적 표시 (js/nation.js) ---- */
 .nat{display:inline-block;margin-left:5px;padding:0 5px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.05em;line-height:1.5;vertical-align:middle;color:#cbd6ea;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
 .nat.kor{color:#fff;background:rgba(205,46,58,.38);box-shadow:inset 0 0 0 1px rgba(80,120,255,.55)}
+
+/* 하단 조작 패널: 코드 옆 풀네임(회색) */
+#ctl .cn{flex:0 0 auto}
+#ctl .cn .cfn{color:#8d95a6;font-weight:500;font-size:.92em;margin-left:1px}
+#sig .sgt{margin-top:2px;font-size:13px;font-weight:800;letter-spacing:.12em;color:#c9d2e6;text-shadow:0 1px 3px #000,0 0 8px #000}
+#sig .sgt.go{font-size:20px;color:#4cf08a}
