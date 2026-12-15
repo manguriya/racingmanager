@@ -97,8 +97,9 @@ const fxLerp=(a,b,t)=>a+(b-a)*t;
 const litBoost=()=>{const F=typeof R!=='undefined'&&R&&R.fx;return F&&F.lb>1?F.lb:1};
 /* 라이트 그리기: fn 을 알파를 키워 여러 번 겹쳐 그린다 (날씨가 어두울수록 라이트는 그대로 밝게) */
 /* 라이트 색 보정: 캔버스 CSS 필터(채도↓·색조 이동)와 비 오버레이가 빛을 칙칙하게 만드는 만큼 반대로 걸어 원래 색을 유지 */
-const litFilter=()=>{const F=typeof R!=='undefined'&&R&&R.fx;return F&&F.lf?F.lf:'none'};
-function litPass(x,fn){const a0=x.globalAlpha,f0=x.filter,lf=litFilter();let r=litBoost();if(lf!=='none')x.filter=lf;do{x.globalAlpha=a0*Math.min(1,r);fn();r-=1}while(r>.04);x.globalAlpha=a0;x.filter=f0||'none'}
+/* ctx.filter 는 호출마다 CPU 필터라 프레임이 크게 떨어지므로 쓰지 않는다. 대신 라이트 스프라이트의 RGB 를 미리 보정한다(litTone, 스프라이트는 캐시) */
+function litTone(r,g,b){const F=typeof R!=='undefined'&&R&&R.fx,m=F&&F.lm;if(!m)return[r,g,b];const c=v=>v<0?0:v>255?255:Math.round(v);return[c(m[0]*r+m[1]*g+m[2]*b),c(m[3]*r+m[4]*g+m[5]*b),c(m[6]*r+m[7]*g+m[8]*b)]}
+function litPass(x,fn){const a0=x.globalAlpha;let r=litBoost();do{x.globalAlpha=a0*Math.min(1,r);fn();r-=1}while(r>.04);x.globalAlpha=a0}
 function fxGrade(F){const now=performance.now()/1000;if(now-F.gt<FXC.gradeEvery)return;F.gt=now;
  const cl=clamp01(R.cl||0),i=clamp01((R.rain||0)/.9),k=clamp01(cl/.85);
  let sat=fxLerp(1.16,.78,k),bri=fxLerp(1.05,.93,k),con=fxLerp(1.07,.95,k),sep=.06*(1-k),hue=-4*k;
@@ -106,7 +107,9 @@ function fxGrade(F){const now=performance.now()/1000;if(now-F.gt<FXC.gradeEvery)
  const s=`saturate(${sat.toFixed(2)}) brightness(${bri.toFixed(2)}) contrast(${con.toFixed(2)}) sepia(${sep.toFixed(2)}) hue-rotate(${hue.toFixed(0)}deg)`;
  /* 조명 보정: 캔버스 밝기 필터 + 비 오버레이로 어두워진 만큼 라이트 알파를 키운다 (litBoost / litPass) */
  F.lb=Math.max(1,Math.min(2.6,1/(Math.min(1,bri)*(1-(i>.02?.05+.2*i:0)))));
- {const need=Math.abs(sat-1)>.04||Math.abs(hue)>.5||i>.02,cs=Math.min(3.2,(1/Math.max(.3,sat))*(1+.35*i));F.lf=need?`hue-rotate(${(-hue).toFixed(0)}deg) saturate(${cs.toFixed(2)})`:'none'}
+ {/* 라이트 색 보정 행렬: 색조 되돌리기 → 채도 올리기 (필터와 같은 식, 값은 양자화해 스프라이트 캐시가 늘지 않게 한다) */
+  const need=Math.abs(sat-1)>.04||Math.abs(hue)>.5||i>.02,cs=Math.round(Math.min(3.2,(1/Math.max(.3,sat))*(1+.35*i))*10)/10,th=-Math.round(hue/2)*2*Math.PI/180,key=need?cs+'|'+th.toFixed(3):'';
+  if(key!==F.lk){F.lk=key;if(!need)F.lm=null;else{const c=Math.cos(th),s2=Math.sin(th),H=[.213+c*.787-s2*.213,.715-c*.715-s2*.715,.072-c*.072+s2*.928,.213-c*.213+s2*.143,.715+c*.285+s2*.140,.072-c*.072-s2*.283,.213-c*.213-s2*.787,.715-c*.715+s2*.715,.072+c*.928+s2*.072],a=.213*(1-cs),b2=.715*(1-cs),d=.072*(1-cs),S=[a+cs,b2,d,a,b2+cs,d,a,b2,d+cs],M=[];for(let r=0;r<3;r++)for(let q=0;q<3;q++)M.push(S[r*3]*H[q]+S[r*3+1]*H[3+q]+S[r*3+2]*H[6+q]);F.lm=M}}}
  if(s===F.gs)return;F.gs=s;for(const id of['cvT','cvR','cv']){const e=document.getElementById(id);if(e)e.style.filter=s}}
 function fxAtmos(x,cv){const F=R.fx||(R.fx=fxNew()),k=R.dpr||1,W=cv.width,H=cv.height,now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-(F.au||now)));F.au=now;
  const cl=clamp01(R.cl||0),r=R.rain||0,i=clamp01(r/.9);fxGrade(F);

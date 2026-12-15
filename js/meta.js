@@ -197,7 +197,7 @@ x.save();x.translate(7.6,0);x.font='bold .8px sans-serif';x.textAlign='center';x
 let _scs=null;
 function scSprite(){if(_scs)return _scs;const S=10,cv=document.createElement('canvas');cv.width=30*S;cv.height=18*S;const g=cv.getContext('2d');g.translate(cv.width/2,cv.height/2);g.scale(S,S);paintSC(g);return _scs={cv,w:30,h:18}}
 const _glc={};
-function glowSprite(r,g,b){const k=r+','+g+','+b;if(_glc[k])return _glc[k];const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d'),q=c.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,`rgba(${r},${g},${b},.95)`);q.addColorStop(.3,`rgba(${r},${g},${b},.45)`);q.addColorStop(1,`rgba(${r},${g},${b},0)`);c.fillStyle=q;c.fillRect(0,0,64,64);return _glc[k]=cv}
+function glowSprite(r,g,b){[r,g,b]=litTone(r,g,b);const k=r+','+g+','+b;if(_glc[k])return _glc[k];const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d'),q=c.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,`rgba(${r},${g},${b},.95)`);q.addColorStop(.3,`rgba(${r},${g},${b},.45)`);q.addColorStop(1,`rgba(${r},${g},${b},0)`);c.fillStyle=q;c.fillRect(0,0,64,64);return _glc[k]=cv}
 function safetyCar(x,st){const t=performance.now()/1000,ga=x.globalAlpha;
  steerWheels(x,SCFW,st);/* 앞바퀴(차체 아래) */
  const s=scSprite();x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);
