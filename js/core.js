@@ -52,7 +52,8 @@ function tShort(x){const n=typeof x=='string'?x:x&&x.name;if(!n)return'';const t
  if(t&&t.short)return t.short;if(TEAM_SHORT[n])return TEAM_SHORT[n];const w=n.trim().split(/\s+/);while(w.length>1&&/^(레이싱|팀|모터스포츠|Racing|Team)$/i.test(w[w.length-1]))w.pop();return w.slice(0,3).join(' ')}
 const tFull=t=>typeof t=='string'?t:(t&&t.name)||'';
 const tEsc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const tNm=x=>`<span class="tn" title="${tEsc(tFull(x))}">${tEsc(tShort(x))}</span>`;
+/* 현재 리그에 있는 팀이면 풀네임을 data-n 에 담은 .nl 로 그려서 눌러 팀 정보창을 열 수 있게 한다 (js/talent.js 클릭 처리). 약칭만 보이면 글자 검색 링크가 안 걸리기 때문 */
+const tNm=x=>{const f=tFull(x),live=typeof G!='undefined'&&G&&G.teams&&G.teams.some(t=>t.name==f);return `<span class="${live?'nl ':''}tn"${live?` data-k="t" data-n="${tEsc(f)}"`:''} title="${tEsc(f)}">${tEsc(tShort(x))}</span>`};
 const $=s=>document.querySelector(s),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
 let G=null,R=null,raf=0,ctx=null;
 /* UI-5 능력치 색상표 (0~100): 모든 능력치 표시가 같은 7단계 색을 씀. 값→색은 여기 RATE 한 곳에서만 고친다 */
