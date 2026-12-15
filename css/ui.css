@@ -1,0 +1,474 @@
+/* UI 개편 (이 파일의 link 한 줄을 지우면 이전 모양) · 레이스 화면(body.rc)은 제외 */
+body:not(.rc){--bg:#0d1220;--p:#161d2e;--p2:#202a40;--line:#2c3853;background:var(--bg);font-size:13px}
+/* UI-2 패널·표·탭 */
+body:not(.rc) .card,body:not(.rc) .chip{border-radius:4px;box-shadow:none;background:var(--p)}
+body:not(.rc) .card{padding:10px 12px;margin-bottom:8px}
+body:not(.rc) .row,body:not(.rc) .grid2,body:not(.rc) .chips{gap:8px}
+body:not(.rc) h1{font-size:20px;letter-spacing:.5px}
+body:not(.rc) .card h3{margin:0 -12px 8px;padding:4px 12px;background:var(--p2);color:var(--ac)}
+body:not(.rc) .card h3:first-child{margin-top:-10px}
+body:not(.rc) button,body:not(.rc) input,body:not(.rc) select{border-radius:3px}
+body:not(.rc) tr:nth-child(even) td{background:rgba(255,255,255,.025)}
+body:not(.rc) tr:hover td{background:#24324f}
+body:not(.rc) tr.me td{background:#2d4270}
+.msub button{border-radius:3px 3px 0 0!important}
+.nx{display:flex;gap:14px;flex-wrap:wrap;align-items:center}.nx .atm{width:min(280px,100%);background:#1d3527;border-radius:4px}
+/* UI-1 왼쪽 메뉴 */
+@media(min-width:900px){
+body:not(.rc):has(.mnav) #app{max-width:1960px;margin:0;padding-left:184px}
+body:not(.rc) .mnav{position:fixed;left:0;top:0;bottom:0;width:172px;margin:0;padding:8px 6px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:space-between;border-radius:0;border-width:0 1px 0 0;overflow-y:auto}
+body:not(.rc) .mnav .mt,body:not(.rc) .mnav .ms{flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+body:not(.rc) .mnav .mt button{text-align:left;border-radius:3px;flex:none}}
+/* UI-3 본부 대시보드 (넓은 화면에서 한 화면 3열) */
+.dash>.d-full>.chips{margin-bottom:8px}
+.cstrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+@media(min-width:900px){.cstrip[style*="--cc"]{grid-template-columns:repeat(var(--cc),minmax(0,1fr))}}
+.cstrip button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 8px;text-align:left;font-size:12px;background:var(--p2);border:1px solid var(--line);border-left:3px solid var(--line);color:var(--tx);min-width:0}
+.cstrip button b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cstrip button.dn{opacity:.7;border-left-color:var(--ok,#4cc38a)}
+.cstrip button.nx{border-left-color:var(--ac);background:#2a2f3a}
+@media(min-width:1200px){
+.dash{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
+.dash>.d-full{grid-column:1/-1}.dash>.card{margin:0}.dash .d-col>.card:last-child{margin-bottom:0}
+.dash td{padding-top:3px;padding-bottom:3px}
+/* 3열 높이 맞춤 : 위 칩 3개 · 아래 카드 3개가 같은 열선에 놓이고, 카드 높이는 가장 큰 카드에 맞춰 늘어남 */
+.dash>.d-full>.chips{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dash>.d-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.dash>.d-col>.card{margin:0}.dash>.d-col>.nxc{flex:1 1 auto}
+.dash>.card:not(.d-full){display:flex;flex-direction:column;overflow:hidden}
+.dash>.card>table{flex:1 1 auto;height:100%}}
+/* 순위 표 열 정렬 : 번호·점수 폭을 고정하고 이름 칸은 남은 폭을 나눠 가짐 (팀 표와 드라이버 표의 열이 서로 맞음) */
+.dash table{table-layout:fixed;width:100%}
+.dash th:first-child,.dash td:first-child{width:34px;text-align:center;padding-left:4px;padding-right:4px}
+.dash th:last-child,.dash td:last-child{width:56px;text-align:right}
+.dash td{overflow:hidden;text-overflow:ellipsis}
+/* UI-3 일정 2단 */
+.sched .sc2{align-items:flex-start;flex-wrap:nowrap}
+.sched .sc2>.card:first-child button{margin-bottom:3px!important;padding:5px 8px;font-size:12px}
+.sched .sc-col{flex:2;min-width:0;display:flex;flex-direction:column;gap:8px}.sched .sc-col>.card{margin:0}
+@media(min-width:900px){.sched .sc2>.card:first-child{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto}}
+@media(max-width:899px){.sched .sc2{flex-wrap:wrap}.sched .sc2>.card:first-child{flex:1 1 100%!important}}
+
+/* Phase 4 ① 차량 세팅 카드 · UI-6 두 드라이버 전략 2열 */
+.csr{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:12px}
+.csn{width:92px;flex:none}
+.csl{width:34px;flex:none;text-align:center;font-size:11px}
+.csv{width:26px;text-align:right;flex:none}
+.csb{display:inline-flex;gap:2px}
+.csb i{width:15px;height:18px;border-radius:3px;background:#1e2a44;cursor:pointer;display:block}
+.csb i:hover{background:#34466e}
+.csb i.z{box-shadow:inset 0 -2px 0 #556}
+.csb i.on{background:#f5b942}
+.sp2{display:grid;grid-template-columns:repeat(auto-fit,minmax(430px,1fr));gap:10px;align-items:start}
+@media(max-width:560px){.sp2{grid-template-columns:1fr}.csn{width:70px}.csb i{width:12px}}
+
+/* UI-6 상단 상태 바 (js/statusbar.js) — 왼쪽 메뉴 맨 위 카드. 900px 미만에서는 메뉴 위 가로 띠 */
+.sbar{display:flex;flex-direction:column;gap:5px;flex:1 1 100%;padding:7px 8px;margin-bottom:6px;background:var(--p2,#202a40);border:1px solid var(--line,#2c3853);border-radius:4px;font-size:12px;line-height:1.35;text-align:left}
+.sbar .sb-r{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}
+.sbar .sb-bar{height:4px;background:#0d1220;border-radius:2px;overflow:hidden}.sbar .sb-bar i{display:block;height:100%;background:var(--ac,#f5d142)}
+.sbar .sb-nx{display:flex;flex-direction:column;gap:1px;padding:4px 6px;margin:0 -2px;border-radius:3px;cursor:pointer;background:rgba(255,255,255,.04)}.sbar .sb-nx:hover{background:#24324f}
+.sbar .sb-nx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbar .sb-ch{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.sbar .sb-d{font-size:11px;color:var(--mut,#8b97b3)}.sbar .sb-d.up{color:var(--ok,#4cc38a)}.sbar .sb-d.dn{color:#e5604d}
+.sbar .sb-bd{display:flex;gap:4px;flex-wrap:wrap}
+.sbar .sb-b{padding:1px 6px;border-radius:9px;font-size:11px;cursor:pointer;border:1px solid var(--line,#2c3853);background:#161d2e}
+.sbar .sb-b.ok{color:var(--ok,#4cc38a);cursor:default}.sbar .sb-b.warn{color:#f5d142;border-color:#7a6a24}.sbar .sb-b.bad{color:#ff8a7a;border-color:#8a3a30;background:#2b1a1a}
+@media(max-width:899px){.sbar{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 12px}.sbar .sb-bar{flex:1 1 100%;order:-1}.sbar .sb-nx{flex-direction:row;gap:8px;align-items:baseline}}
+.mnav:has(.sbar) .ms>.mut:first-child{display:none}/* 자금은 상태 바에 있으므로 아래 줄은 숨김 */
+@media(max-width:899px){.mnav .mt:has(.sbar){flex-wrap:wrap}.mnav .mt>.sbar{flex:0 0 100%;box-sizing:border-box}}
+
+/* 마우스 오버 설명 (js/tips.js) */
+#tip{position:fixed;display:none;z-index:9999;max-width:260px;padding:6px 9px;background:#0b101d;color:#e8ecf4;border:1px solid #46598a;border-radius:4px;font-size:12px;line-height:1.45;pointer-events:none;white-space:pre-line;word-break:keep-all}
+
+/* 자동 오버테이크가 사용 중인 모드 */
+#ctl .sg button.au{outline:2px dashed var(--ac,#f5d142);outline-offset:-3px;color:var(--ac,#f5d142)}
+
+/* 트랙 에디터 (js/tracked.js) */
+.ted{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:8px;align-items:start}
+.ted-side{display:flex;flex-direction:column}
+.tesv{width:100%;aspect-ratio:16/10;display:block;background:#0b1020;border:1px solid var(--line);border-radius:4px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:default}
+.tesv.t-add,.tesv.t-draw{cursor:crosshair}.tesv.t-bg{cursor:move}
+.tetb{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}.tetb button{padding:4px 10px;font-size:12px}.tetb .sep{width:1px;height:20px;background:var(--line);margin:0 2px}
+.tecb{display:inline-flex;gap:4px;align-items:center;font-size:12px;color:var(--mut)}.tecb input{margin:0}
+.tehint{font-size:12px;margin-top:6px;line-height:1.55}
+.tef{display:grid;grid-template-columns:78px minmax(0,1fr);gap:7px 8px;align-items:center}.tef>label.mut{font-size:12px}
+.tef input[type=text],.tef input[type=number]{min-width:0}.tef input[type=text]{width:100%}.tef input[type=number]{width:84px}
+.tec3{display:flex;gap:6px}.tec3 label{display:flex;flex-direction:column;flex:1;min-width:0;font-size:11px;color:var(--mut);gap:2px}.tef .tec3 input{width:100%}
+.tebr{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0;font-size:12px}.tebr button{padding:2px 8px;font-size:12px}
+.temsg{margin:0 0 0 16px}.temsg li{margin:2px 0}.temsg li.ok{color:var(--ok)}.temsg li.mut{color:var(--mut)}.ted .er{color:var(--bad)}
+@media(max-width:1000px){.ted{grid-template-columns:1fr}}
+
+/* 트랙 에디터: 시작선·피트·코너 카드, 레이스 화면 미리보기 (2026-12-12) */
+.tesp{margin:0 0 10px;font-size:12.5px}.tesp .tetb{margin:5px 0 0}.tesp p{margin:4px 0 0;font-size:12px;line-height:1.5}.tesp .wr{color:#f5b942}.tesp .ok{color:var(--ok)}
+.tervw{position:fixed;inset:0;z-index:9999;background:rgba(4,7,14,.86);display:flex;align-items:center;justify-content:center;padding:14px}
+.tervw .tervb{background:var(--card,#101828);border:1px solid #2a3a5c;border-radius:10px;padding:10px;max-width:1040px;width:100%;max-height:100%;overflow:auto}
+.tervw canvas{width:100%;height:auto;display:block;border-radius:6px;background:#1a2233;cursor:grab;touch-action:none}
+.tervw .tetb{margin:0 0 8px}.tervw .mut{font-size:12px}
+
+/* ===================================================================
+   경기 화면 HUD v2 — 가독성·가시성 개선, 배경은 기존 반투명보다 더 투명하게(트랙이 비쳐 보이게), 트랙을 가리지 않는 배치
+   (body.rc 일 때만 적용. 경기 밖 화면에는 영향 없음)
+   =================================================================== */
+body.rc{--hud:rgba(7,11,21,.42);--hudc:rgba(7,11,21,.6);--hl:rgba(255,255,255,.2)}/* 배경 농도: --hud(패널) · --hudc(트랙 위에 얹히는 칩) 값만 바꾸면 전체 농도가 바뀜 */
+body.rc .mut{color:#a8b5cd}
+body.rc .ov,body.rc .pn{background:var(--hud)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid var(--hl);border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.3);font-size:13px;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.6)}
+body.rc .ov button:not(.on),body.rc .pn button:not(.on){background:rgba(30,40,64,.5)}
+body.rc #ctl .sg{background:rgba(30,40,64,.4)}
+body.rc .ov button,body.rc .pn button{text-shadow:none}
+
+/* --- 상단 바 --- */
+body.rc #hd{padding:6px 10px;gap:8px;font-size:13px}
+body.rc #hd .ttl{font-size:15px;color:#ffd166;letter-spacing:.2px;white-space:nowrap}
+body.rc #lp{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;min-width:0}
+body.rc #lp .lapn{background:#1b2742;border:1px solid #3a4f80;border-radius:7px;padding:2px 10px;font-size:14px;font-weight:800;color:#fff;letter-spacing:.3px}
+body.rc #lp .wx{color:#c8d3e8;font-weight:500}
+body.rc #fl{display:flex;align-items:center;gap:8px;flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap}
+body.rc #fl>.mut{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+body.rc #hd>span[style*="flex"]{flex:0 0 0!important}
+body.rc #hd>*{flex-shrink:0}
+body.rc #hd>#fl,body.rc #hd>#lp{flex-shrink:1}
+body.rc #lp .wx{overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media(min-width:1180px){body.rc #hd{flex-wrap:nowrap}}
+body.rc .fg{border:1px solid;border-radius:99px;padding:2px 11px;font-size:12.5px;font-weight:800;letter-spacing:.4px;white-space:nowrap}
+body.rc .fg.g{color:#62e3a4;background:rgba(76,195,138,.14);border-color:rgba(76,195,138,.55)}
+body.rc .fg.y{color:#ffe066;background:rgba(245,209,66,.16);border-color:rgba(245,209,66,.65)}
+body.rc .fg.s{color:#ffb454;background:rgba(255,165,0,.16);border-color:rgba(255,165,0,.65)}
+body.rc #hd .hg{display:inline-flex;align-items:center;gap:4px;padding-left:10px;border-left:1px solid var(--hl)}
+body.rc #hd button{padding:5px 9px;font-size:12.5px;border-radius:8px;white-space:nowrap}
+body.rc #hd .sgm{gap:0}
+body.rc #hd .sgm button{border-radius:0;margin-left:-1px;padding:5px 9px;transform:none}
+body.rc #hd .sgm button:first-child{border-radius:8px 0 0 8px;margin-left:0}
+body.rc #hd .sgm button:last-child{border-radius:0 8px 8px 0}
+
+/* --- 순위표 + 상태 열: 한 덩어리로 붙이고, 트랙 위에 겹치지 않음(트랙 영역이 그만큼 비켜 있음) --- */
+body.rc #tw{padding:3px}
+body.rc #tw td,body.rc #st td{height:24px;line-height:22px;font-size:13px;padding:0 4px;border:0}
+body.rc #tw td:first-child{text-align:center;font-weight:800;color:#cdd7ec;padding:0}
+body.rc #tw td:nth-child(3){font-weight:800;font-size:13.5px;letter-spacing:.3px}
+body.rc #tw td:nth-child(4){text-align:right;padding-right:6px;font:600 12.5px/22px ui-monospace,Consolas,'Courier New',monospace}
+body.rc #tw tr:nth-child(even) td:not([style*="background"]){background:rgba(255,255,255,.035)}
+body.rc #tw tr.me td:not([style*="background"]){background:rgba(255,180,58,.13)}
+body.rc #tw tr.me td:nth-child(3) b{color:#ffd166}
+body.rc #tw tr.sel td:not([style*="background"]){background:rgba(255,180,58,.28)}
+body.rc #tw tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
+body.rc #tw tr:hover td:not([style*="background"]){background:rgba(255,255,255,.09)}
+body.rc #tw .tyre{width:17px;height:17px;margin-right:3px}
+body.rc #tw .sec{width:10px;height:6px}
+body.rc #tw tr.bm td{border-top:2px dashed #4aa3ff}
+/* 상태 열(PIT·STOP·페널티 등): 평소엔 비어 있어 아무것도 안 그리고, 내용이 있는 칸만 불투명 칩으로 표시 */
+body.rc #st{left:250px;width:96px;padding:3px 0;background:none!important;border:0!important;box-shadow:none!important}
+body.rc #st .stc{display:inline-block;max-width:92px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;background:var(--hudc);border:1px solid var(--hl);border-radius:6px;padding:0 7px;line-height:19px;font-size:12px;font-weight:800;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+body.rc #st td{text-shadow:none;text-align:left;overflow:visible}
+
+/* --- 텔레메트리 --- */
+body.rc #tel{padding:8px 10px}
+body.rc #tel .tl{padding:2px 0}
+body.rc #tel .tl+.tl{border-top:1px solid var(--hl);margin-top:8px;padding-top:9px}
+.t2-h{display:flex;align-items:baseline;gap:6px;font-size:13px;white-space:nowrap;overflow:hidden}
+.t2-h .dn{background:#26365c;border-radius:5px;padding:0 6px;font-size:11px}
+.t2-sp{display:flex;align-items:baseline;gap:6px;margin:3px 0 5px;line-height:1.05}
+.t2-sp b{font-size:32px;font-weight:800;letter-spacing:-.5px}
+.t2-sp small{color:#a8b5cd;font-size:12px}
+.t2-sp .gr{margin-left:auto;align-self:center;background:#1d2a48;border:1px solid #3a4f80;border-radius:7px;padding:1px 9px;font-size:16px;font-weight:800}
+.t2-r{display:flex;align-items:center;gap:7px;height:20px}
+.t2-r i{font-style:normal;width:34px;font-size:11px;font-weight:800;color:#a8b5cd;letter-spacing:.4px}
+.t2-r .bar{flex:1;width:auto;height:8px;background:#04070f;border:1px solid rgba(255,255,255,.08)}
+.t2-r b{min-width:38px;text-align:right;font-size:12.5px}
+.t2-r .tyre{width:17px;height:17px}
+.t2-c{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.t2-c:empty{display:none}
+.t2-c .cp2{border:1px solid currentColor;border-radius:99px;padding:0 8px;font-size:11.5px;font-weight:700;background:rgba(255,255,255,.04);white-space:nowrap}
+.t2-s{font-size:11.5px;line-height:1.5;margin-top:4px}
+
+/* --- 하단 조작 패널: 넓은 화면에선 2열로 눕혀 높이를 줄인다(그만큼 트랙이 커짐) --- */
+body.rc #ctl{padding:8px 10px;max-height:38vh;font-size:13px}
+body.rc #ctl .cd{background:rgba(255,255,255,.04);border:1px solid var(--hl);border-radius:10px;padding:8px 10px}
+body.rc #ctl .cn{font-size:14px}
+body.rc #ctl .cs{font-size:12.5px}
+body.rc #ctl .cs i,body.rc #ctl .cl{color:#a8b5cd}
+body.rc #ctl .cl{min-width:56px;font-size:11.5px;font-weight:700}
+body.rc #ctl .sg button{padding:5px 10px;font-size:12.5px}
+body.rc #ctl .pitb{border:1px solid #5a6fa3;background:#1b2742;font-weight:700}
+body.rc #ctl .pitb.on{background:linear-gradient(135deg,var(--ac),var(--ac2,#ff8a4a));border-color:transparent}
+body.rc #ctl .cm{height:auto;min-height:16px;font-size:12px;color:#c8d3e8}
+@media(min-width:1280px){body.rc #ctl .cg{grid-template-columns:1fr 1fr}}
+
+/* --- 미니맵·줌·기타: 비치지 않게 불투명하게, 크기는 작게 --- */
+body.rc #mmw{opacity:.88!important;background:rgba(7,11,21,.36)!important;border:1px solid var(--hl)!important;box-shadow:0 2px 8px rgba(0,0,0,.3)!important;width:min(172px,28vw);border-radius:10px}
+body.rc #mmw:hover{opacity:1!important}
+body.rc #zm button{background:var(--hudc);backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid var(--hl);color:#fff}
+body.rc #rubi{background:var(--hudc);border:1px solid var(--hl);font-size:12px;padding:3px 10px}
+body.rc #gr{background:rgba(7,11,21,.78)!important}
+
+body.rc .ip{background:rgba(7,11,21,.58)!important;backdrop-filter:none!important}
+body.rc .ic{background:rgba(7,11,21,.56)!important;backdrop-filter:none!important}
+body.rc #ctl .ch{height:auto;min-height:24px;align-items:center;padding-bottom:2px}
+body.rc #ctl .cs{row-gap:2px;line-height:1.45}
+
+/* ---------- 선수·팀 정보창 · 이름 링크 · 성장 한계 표시 (talent.js) ---------- */
+.nl{cursor:pointer;border-bottom:1px dotted var(--mut);transition:color .12s}.nl:hover{color:var(--ac);border-bottom-color:var(--ac)}
+.tlm{position:fixed;inset:0;z-index:1000;background:rgba(5,8,15,.74);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:28px 12px}
+.tlb{position:relative;background:linear-gradient(180deg,#172138,#121a2d);border:1px solid var(--line);border-radius:14px;max-width:780px;width:100%;padding:18px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.tlb h2{margin:0 36px 6px 0}.tlb h3{margin:14px 0 6px}.tlx{position:absolute;right:10px;top:10px;padding:3px 9px}
+.tlb .pr .bar{width:150px}.tlb .chips{margin-top:10px}
+.cap{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;opacity:.75;display:block}
+.pr .bar{overflow:visible}.pr .bar i{border-radius:99px}
+.tw{overflow-x:auto}
+@media(max-width:700px){.tlm{padding:10px 6px}.tlb{padding:14px 12px}.tlb .pr .bar{width:90px}}
+
+/* ================= UI-7 (js/uiplus.js) : 메뉴 · 레이스 상단 바 · 그래프 수치 ================= */
+/* 드롭다운 */
+details.dd{position:relative;display:inline-block}
+details.dd>summary{list-style:none;cursor:pointer;user-select:none;white-space:nowrap;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:#1b2742;font-size:12.5px}
+details.dd>summary::-webkit-details-marker{display:none}
+details.dd>summary:hover,details.dd[open]>summary{border-color:var(--ac);color:#fff}
+.ddm{position:absolute;right:0;top:calc(100% + 4px);z-index:60;display:flex;flex-direction:column;gap:3px;min-width:150px;padding:6px;background:rgba(10,14,24,.98);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+.ddm button{text-align:left;white-space:nowrap;width:100%}
+#pnm .ddm{left:0;right:auto}
+#pnm .ddm button:not(.on){opacity:.55}#pnm .ddm button.on::before{content:'✓ ';color:var(--ac)}
+/* 상단 메뉴: 상태 바는 한 줄 띠(스크롤하면 사라짐), 탭 줄만 고정 */
+.mn-st{margin:0 0 6px}
+.mn-st .sbar{flex-direction:row;flex-wrap:wrap;align-items:center;gap:3px 16px;margin:0;padding:6px 12px;border-radius:10px;background:rgba(255,255,255,.035)}
+.mn-st .sbar .sb-r{gap:8px}.mn-st .sbar .sb-bar{flex:0 0 96px;order:0}
+.mn-st .sbar .sb-nx{flex-direction:row;gap:8px;align-items:baseline;margin:0;padding:3px 8px}
+.mn-st .sbar .sb-ch{justify-content:flex-start}
+.mnav .mt .sep{flex:0 0 1px;align-self:stretch;margin:5px 4px;background:var(--line)}
+.mnav .ms{flex-wrap:nowrap}
+@media(max-width:700px){.mn-st .sbar .sb-bar{flex:1 1 100%;order:-1}.mnav .ms{width:100%;justify-content:flex-end}}
+/* 레이스 상단 바 */
+body.rc #hd .hg.seg{border-left:0;padding-left:0}
+body.rc #hd button.on,body.rc #hd summary:hover{border-color:var(--ac)}
+body.rc #hd #gmb{min-width:92px}
+/* 레이스 그래프 패널 */
+#gr{max-height:90vh;overflow:auto}
+#gr canvas{max-width:100%;height:auto}
+#gr .grv{display:flex;flex-wrap:wrap;gap:3px 14px;min-height:20px;margin:6px 0 2px;font-size:12px;line-height:1.5}
+#gr .grv i,#grl i{display:inline-block;width:10px;height:3px;margin-right:4px;vertical-align:middle}
+#gr .grv b{color:var(--tx)}
+#grt{max-height:230px;overflow:auto;margin-top:6px}
+#grt:empty{display:none}
+#grt .rt td,#grt .rt th{padding:3px 8px;font-size:12px;white-space:nowrap}
+#gr button.on{border-color:var(--ac)}
+
+/* 트랙 에디터 옵션 탭 (js/teui.js) */
+@media(min-width:1001px){.ted-side{position:sticky;top:8px;height:calc(100vh - 140px);min-height:440px}.teui-body{flex:1;min-height:0;overflow-y:auto}}
+.teui-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}
+.teui-tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;font-size:12px;font-weight:700;white-space:nowrap}
+.teui-tabs button i{font-style:normal;font-size:17px}
+.teui-pane>.card{margin:0 0 8px}
+.tef.wide{grid-template-columns:1fr;gap:5px}
+.teui-save{margin:6px 0 0;flex:none}.teui-save #teMsg{max-height:12vh;overflow-y:auto;font-size:12px}.teui-save h3{margin:0 0 4px}
+.teui-shape{margin:0 0 6px}.teui-shape .tetb{margin-top:6px!important}
+
+/* ---- 레이스 우측 도킹 패널 ---- */
+body.rc :is(#pwp,#stg,#cdp,#gr){position:fixed!important;left:auto!important;right:8px!important;top:var(--ht,56px)!important;bottom:var(--bot,8px)!important;transform:none!important;width:370px!important;max-width:calc(100vw - 16px);max-height:none!important;overflow:auto;box-sizing:border-box;margin:0;padding:0 12px 10px!important;background:rgba(10,15,28,.94)!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:10px;z-index:40;font-size:12.5px}
+body.rc #gr{width:min(520px,44vw)!important;padding-top:10px!important}
+body.rc .dkh{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;padding:9px 0 8px;margin-bottom:8px;background:#0a0f1c;border-bottom:1px solid rgba(255,255,255,.14);font-size:14px}
+body.rc .dkb{display:flex;gap:4px;margin-bottom:8px}body.rc .dkb button{flex:1;padding:5px 4px}
+body.rc :is(#pwp,#stg,#cdp,#gr) table.rt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+body.rc :is(#pwp,#stg) :is(td,th){padding:4px 5px;text-align:left;white-space:nowrap}
+body.rc #pwv_data :is(td,th):nth-child(n+3),body.rc #pwv_wx :is(td,th):nth-child(n+3){text-align:right}
+body.rc #stgc h3,body.rc #cdc h3{margin:6px 0;font-size:13.5px}body.rc #cdc h4{margin:8px 0 3px;color:#a8b5cd}
+#pwr{line-height:1.5}
+body.rc #grc{width:100%}
+body.rc #ctl .cs{display:grid;grid-template-columns:1fr 1.5fr 2fr .7fr;gap:4px;white-space:normal}
+body.rc #ctl .cs .st{display:flex!important;flex-direction:column;align-items:flex-start;gap:0;min-width:0;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.07)}
+body.rc #ctl .cs .warn{grid-column:1/-1;color:#f5d142}
+body.rc #ctl .cl{width:48px;min-width:48px}
+body.rc #ctl .cr .sg{flex:1;display:flex}body.rc #ctl .cr .sg button{flex:1}
+body.rc #ctl .pitb{margin-left:0}
+@media(max-width:800px){body.rc :is(#pwp,#stg,#cdp,#gr){left:8px!important;width:auto!important;top:auto!important;height:46vh}}
+
+/* ---- 2차: 반투명 창 ---- */
+body.rc :is(#pwp,#stg,#cdp,#gr){bottom:auto!important;width:340px!important;max-height:calc(100vh - var(--ht,56px) - var(--bot,8px) - 8px)!important;height:auto!important;background:rgba(8,13,26,.62)!important;font-size:12px}
+body.rc #gr{width:min(460px,42vw)!important}
+body.rc .dkh{background:rgba(8,13,26,.92);padding:6px 0;margin-bottom:6px;font-size:13px}
+body.rc :is(#pwp,#stg,#cdp,#gr) button{padding:3px 6px;font-size:11.5px}
+body.rc.dk #mmw{display:none}
+body.rc #gr>div:first-child{display:grid!important;grid-template-columns:repeat(4,1fr);gap:3px!important}body.rc #gr>div:first-child>span{display:none}
+body.rc #grl{font-size:11px;line-height:1.5}
+body.rc .box{background:rgba(255,255,255,.06);border-radius:6px;padding:6px 8px;min-width:0}
+body.rc .box.pw{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:8px;margin-bottom:4px}
+body.rc .big{font-size:17px;font-weight:800}
+body.rc #cdc{display:grid!important;grid-template-columns:1fr 1fr;gap:6px!important}body.rc #cdc>p{grid-column:1/-1;margin:0}
+body.rc .cdb{display:inline-block;width:42px;height:5px;background:#1c2740;vertical-align:middle}body.rc .cdb i{display:block;height:5px}
+body.rc .pwm{border-left:2px solid;padding:2px 8px;margin:3px 0;background:rgba(255,255,255,.05)}
+/* ---- 2차: 작은 하단 카드 ---- */
+body.rc #ctl{background:none!important;border:0!important;box-shadow:none!important;padding:0;max-height:none;overflow:visible;pointer-events:none;scrollbar-gutter:auto}
+body.rc #ctl .cg{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+body.rc #ctl .cd{pointer-events:auto;width:min(350px,calc(50% - 4px));gap:4px;padding:5px 6px;background:rgba(8,13,26,.66);border:1px solid var(--hl);border-top:3px solid;border-radius:8px}
+body.rc #ctl .ch{height:18px;min-height:0;padding:0;gap:6px;white-space:nowrap}body.rc #ctl .cn{border:0;padding:0;font-size:13px}
+body.rc #ctl .tyre{width:15px;height:15px}
+body.rc #ctl .cm{flex:1;min-width:0;height:auto;min-height:0;font-size:10.5px;text-align:right}
+body.rc #ctl .cs{grid-template-columns:1fr 1.2fr 2fr .6fr;gap:2px;font-size:11.5px}
+body.rc #ctl .cs .st{padding:1px 5px;line-height:1.35;white-space:nowrap;overflow:hidden}body.rc #ctl .cs i{font-size:9.5px}body.rc #ctl .cs u{text-decoration:none;color:#a8b5cd;font-weight:400}
+body.rc #ctl .cells{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+body.rc #ctl .cells button{padding:1px 4px;line-height:1.3;font-size:11.5px;border-radius:5px}
+body.rc #ctl .cc{display:flex;flex-direction:column;align-items:center}body.rc #ctl .cc small{font-size:9.5px;color:#a8b5cd}
+body.rc #ctl .cc.sel{border-color:var(--ac);box-shadow:inset 0 -2px 0 var(--ac)}
+body.rc #ctl .cr{height:auto;min-height:0}body.rc #ctl .cr .sg button{padding:2px 4px;font-size:11.5px}
+body.rc #ctl .tdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+@media(max-width:800px){body.rc #ctl .cg{flex-direction:column;align-items:stretch;gap:4px}body.rc #ctl .cd{width:100%}body.rc :is(#pwp,#stg,#cdp,#gr){top:var(--ht,56px)!important;width:auto!important}}
+
+/* ---- 조작판 간격 칸 컴팩트화: 라벨 왼쪽, 앞·뒤 차 두 줄(한 줄씩, 줄바꿈 없음) → 다른 칸과 같은 높이 ---- */
+#ctl .cs .st.gpc,body.rc #ctl .cs .st.gpc{display:grid!important;grid-template-columns:auto minmax(0,1fr);column-gap:8px;row-gap:0;align-items:center;line-height:1.3}
+#ctl .st.gpc>i{grid-row:1/3;grid-column:1}
+#ctl .st.gpc .gp{grid-column:2;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;min-width:0}
+#ctl .st.gpc .gp .mut{margin-right:2px}
+body.rc #ctl .cs{grid-template-columns:1fr 1.3fr 2.4fr .7fr}
+
+/* ---- 조작판: 탭 없이 주행·에너지·다음 타이어를 항상 펼쳐 두기 (한 번 클릭으로 변경) ---- */
+#ctl .cq{display:flex;flex-direction:column;gap:2px}
+#ctl .cq .cr{gap:4px;height:auto;min-height:0}
+#ctl .cq .cl{flex:none}
+body.rc #ctl .cq .cl{width:58px;min-width:58px;font-size:10.5px;font-weight:600}
+body.rc #ctl .cq .cr .sg button{padding:2px 3px;font-size:11.5px;white-space:nowrap}
+body.rc #ctl .cq .pitb{flex:none;min-width:0;width:78px;padding:2px 4px;font-size:11.5px;border-radius:7px}
+
+/* ---- 우측 패널: 가로 스크롤 방지 · 세로 수치표 · 선수 선택 ---- */
+body.rc :is(#pwp,#gr){overflow-x:hidden}
+body.rc #pwv_data :is(td,th){padding:3px 2px;font-size:11px}
+body.rc #pwv_data .dot{margin-right:2px}
+#grt{max-height:min(300px,38vh);overflow-x:hidden;overflow-y:auto}
+#grt table.rt3{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#grt .rt3 th{position:sticky;top:0;z-index:2;background:#172138;text-align:right;padding:3px 5px;font-size:11.5px;white-space:nowrap}
+#grt .rt3 td{text-align:right;padding:2px 5px;font-size:11.5px;white-space:nowrap}
+#grt .rt3 :is(th,td):first-child{text-align:left;color:var(--mut)}
+#grt .rt3.sm :is(th,td){padding:2px 2px;font-size:10.5px}
+#grt .rt3 tr.cur td{background:rgba(255,180,58,.13)}
+#grt .rt3 tr.sum td{border-bottom:1px solid var(--line);font-weight:700}
+#grt .tcd{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px}
+#gpk{margin:4px 0}
+#gpk>summary{cursor:pointer;list-style:none;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:#1b2742;font-size:11.5px}
+#gpk>summary::-webkit-details-marker{display:none}
+#gpk[open]>summary,#gpk>summary:hover{border-color:var(--ac)}
+#gpk .gph{display:flex;gap:4px;margin:6px 0 4px}
+#gpk .gpl{display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;max-height:150px;overflow-y:auto}
+#gpk .gpi{display:flex;align-items:center;gap:5px;font-size:11.5px;white-space:nowrap;overflow:hidden;cursor:pointer}
+#gpk .gpi input{margin:0}#gpk .gpi i{width:8px;height:8px;border-radius:50%;flex:none}
+#gpk .gpi .mut{overflow:hidden;text-overflow:ellipsis}
+#gpk .gpi.off{opacity:.4}
+
+/* 시즌 개요 · 다음 경기 카드 */
+.nxc{display:flex;flex-direction:column;gap:10px}
+.nxc .nxn{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.nxc .nxn b{font-size:20px;line-height:1.2}
+.nxc .nxb{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}.nxc .nxb.st{color:#ffd37a;border-color:#7a5a1d;background:rgba(122,90,29,.25)}
+.nxc .nxmap{border-radius:10px;border:1px solid var(--line);background:radial-gradient(120% 120% at 50% 0%,#18233d 0%,#0e1526 70%);padding:6px;overflow:hidden}
+.nxc .nxmap .atm{width:100%;height:auto;max-height:230px;display:block;background:none}.nxc .nxmap .atl{stroke:var(--ac,#f5a524)}
+.nxc .nxg{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px}
+.nxc .nxt{display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.nxc .nxt .mut{font-size:11px}.nxc .nxt b{font-size:18px;line-height:1.25}.nxc .nxt small{font-size:11px;font-weight:400;color:var(--mut);margin-left:2px}
+.nxc .nxcs{display:flex;flex-wrap:wrap;gap:6px}
+.nxc .nxp{position:relative;font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);white-space:nowrap;overflow:hidden}
+.nxc .nxrain i{position:absolute;left:0;bottom:0;height:2px;width:var(--w);background:#5fb4ff}
+.nxc .ab-hi{color:#ff9a8a;border-color:#7a3a33}.nxc .ab-lo{color:#8be0a4;border-color:#2f6a42}
+.nxc .nxbl{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line);font-size:13px}.nxc .nxbl b{font-size:15px}
+
+/* ---------- 정보 밀도 개선 : 선수 · 차량 · 개발실 · 공통 ---------- */
+/* 카드가 2~3장뿐이어도 빈 칸 없이 폭을 나눠 가짐 */
+.grid2{grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))}
+/* 능력치 한 줄(.pr) 과 그 안의 버튼을 작게 */
+.pr{margin:3px 0}.pr b{min-width:84px}
+.pr button{padding:3px 9px;font-size:12px;border-radius:5px}
+/* 설명 줄이 붙은 항목(.pi) : 한 줄 + 작은 설명 */
+.pi{padding:3px 0 5px;border-bottom:1px dashed rgba(255,255,255,.07)}.pi:last-child{border-bottom:0}
+.pi .pr{margin:0}
+.pi .pd{font-size:11.5px;line-height:1.4;color:var(--mut);margin:2px 0 0 92px}
+/* 카드 여러 장을 세로로 채우는 벽돌식 배치 (개발실) */
+.mas{column-width:430px;column-gap:8px}
+.mas>.card{display:inline-block;width:100%;margin:0 0 8px;break-inside:avoid;vertical-align:top;box-sizing:border-box}
+.mas .pr .bar{flex:1 1 60px;width:auto;min-width:60px;max-width:140px}
+.mas .pi .pd{margin-left:0}
+/* 내 선수 : 머리말 한 줄 + 세부 능력치 2열 */
+.dh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.dh h2{margin:0 0 2px;font-size:20px}.dh p{margin:2px 0}
+.stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));column-gap:22px}
+.stg .pr{margin:2px 0;gap:8px}.stg .pr b{min-width:68px}
+.stg .pr .bar{flex:1 1 60px;width:auto;min-width:60px}
+.stg .pr>span:nth-of-type(2){min-width:62px;text-align:right}
+.stg .pr button{min-width:82px}
+.grid2 .card .chips{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.grid2 .card .chip{padding:6px 10px}.grid2 .card .chip b{font-size:16px}
+.fmg{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:4px 24px}
+/* 차량 부품 : 부품 타일 2열 · 엔진 계약 한 줄 · 스페어 격자 */
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:0 22px}
+.pg .pr .bar{flex:1 1 50px;width:auto;min-width:50px;max-width:130px}.pg .pr button{margin-left:auto}
+.pg .pi .pd{margin-left:0}
+.spg{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}.spg .pr{flex-wrap:wrap}
+.engg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:6px 0}.engg button{height:100%}
+
+/* 개발실 : 3열 직접 배치 (열 폭을 화면에 맞춰 균등하게, 좁아지면 아래로 줄바꿈) */
+.rdg{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:8px;align-items:stretch}
+.rdg>.card{margin:0;min-width:0}
+/* 넓은 화면 : 같은 가로줄의 카드는 높이가 같고, 스태프는 두 줄을 합친 높이 */
+@media(min-width:1320px){.rdg{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"a b c" "d b e"}
+.rdg>:nth-child(1){grid-area:a}.rdg>:nth-child(2){grid-area:d}.rdg>:nth-child(3){grid-area:b}.rdg>:nth-child(4){grid-area:c}.rdg>:nth-child(5){grid-area:e}}
+.rdg .pr .bar{flex:1 1 60px;width:auto;min-width:60px;max-width:200px}
+.rdg .pi .pd{margin-left:0}
+
+/* ---------- 이적 시장 표 : 열 폭 고정 + 스카우트/금액/영입 열 분리 ---------- */
+.mkt{table-layout:fixed;width:100%}
+.mkt th,.mkt td{padding:4px 8px;overflow:hidden;text-overflow:ellipsis}
+.mkt td{height:36px}
+.mkt .acts{display:flex;gap:6px;flex-wrap:wrap}
+.mkt button{padding:2px 8px;font-size:12px;white-space:nowrap}
+.mkt-me th:nth-child(1){width:17%}.mkt-me th:nth-child(2){width:9%}.mkt-me th:nth-child(3){width:7%}.mkt-me th:nth-child(4){width:7%}.mkt-me th:nth-child(5){width:7%}.mkt-me th:nth-child(6){width:6%}.mkt-me th:nth-child(7){width:11%}.mkt-me th:nth-child(8){width:6%}.mkt-me th:nth-child(9){width:30%}
+.mkt-fa th:nth-child(1){width:17%}.mkt-fa th:nth-child(2){width:5%}.mkt-fa th:nth-child(3){width:6%}.mkt-fa th:nth-child(4){width:7%}.mkt-fa th:nth-child(5){width:7%}.mkt-fa th:nth-child(6){width:11%}.mkt-fa th:nth-child(7){width:7%}.mkt-fa th:nth-child(8){width:8%}.mkt-fa th:nth-child(9){width:7%}.mkt-fa th:nth-child(10){width:25%}
+.mkt-ot th:nth-child(1){width:14%}.mkt-ot th:nth-child(2){width:13%}.mkt-ot th:nth-child(3){width:5%}.mkt-ot th:nth-child(4){width:7%}.mkt-ot th:nth-child(5){width:7%}.mkt-ot th:nth-child(6){width:10%}.mkt-ot th:nth-child(7){width:5%}.mkt-ot th:nth-child(8){width:8%}.mkt-ot th:nth-child(9){width:9%}.mkt-ot th:nth-child(10){width:22%}
+.mkt-me :is(th,td):nth-child(n+2):nth-child(-n+8),.mkt-fa :is(th,td):nth-child(n+2):nth-child(-n+9),.mkt-ot :is(th,td):nth-child(n+3):nth-child(-n+9){text-align:center}
+
+/* 예상 성장 한계 : 정확한 선 대신 범위 띠 (하한만 알면 오른쪽으로 흐려짐) */
+.capb{position:absolute;top:-2px;bottom:-2px;border-left:2px solid #fff;border-radius:2px;background:rgba(255,255,255,.28);display:block;pointer-events:none}
+.capb.o{background:linear-gradient(90deg,rgba(255,255,255,.32),rgba(255,255,255,0))}
+
+/* ---------- 표 머리글 정렬 표시 (js/tsort.js) ---------- */
+th.tsb{cursor:pointer;user-select:none;white-space:nowrap}
+th.tsb:hover{color:var(--tx)}
+th.tsb::after{content:'↕';margin-left:4px;font-size:10px;opacity:.3}
+th.tsb[data-dir=asc]::after{content:'▲';opacity:1;color:var(--ac)}
+th.tsb[data-dir=desc]::after{content:'▼';opacity:1;color:var(--ac)}
+th.tsb[data-dir]{color:var(--ac)}
+
+/* 내 선수 : 머리말(훈련 버튼) 아래의 '세부 능력치' 제목이 음수 여백 때문에 버튼 위로 겹치던 문제 */
+.dh{margin-bottom:12px}
+body:not(.rc) .dh+div>h3:first-child{margin-top:0}
+
+/* ---------- 선수 카드 좌우 배치 고정 (브라우저 창 크기·확대율과 무관하게 '카드 영역 폭' 기준) ---------- */
+.dgw{container-type:inline-size;container-name:dgw;width:100%}
+.dg2{grid-template-columns:minmax(0,1fr)!important;gap:12px;align-items:start}
+.dg2>.card{min-width:0;margin-bottom:0}
+.dg2 .stg{grid-template-columns:minmax(0,1fr)}
+.dg2 .pg{grid-template-columns:minmax(0,1fr)}
+.dg2 .dh>div:first-child{min-width:0}
+@container dgw (min-width:900px){.dg2{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@container dgw (min-width:640px) and (max-width:899px){.dg2 .stg,.dg2 .pg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 능력치 한 줄 : 막대가 남는 폭을 쓰고 숫자·버튼은 고정 폭 → 카드 폭이 달라도 줄이 어긋나지 않음 */
+.dg2 .stg .pr{flex-wrap:nowrap;min-width:0}
+.dg2 .stg .pr .bar{flex:1 1 40px;min-width:40px;width:auto}
+.dg2 .stg .pr>:last-child{flex:0 0 82px;width:82px;min-width:82px;box-sizing:border-box;text-align:center}
+.dg2 .stg .pr>span:nth-of-type(2){flex:0 0 76px;width:76px;min-width:76px;text-align:right}
+/* 두 카드의 머리말을 항상 같은 구조(이름·설명 → 훈련 버튼)로 쌓고, 같은 줄의 카드는 높이를 맞춤 */
+.dg2{align-items:stretch!important}
+.dg2 .dh{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:8px}
+.dg2 .dh>div{min-width:0;max-width:100%}
+
+/* 추천 훈련 */
+.trrec{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.trb{background:#2a3f2f;border:1px solid #4cc38a;color:#dff7e8;font-weight:700;padding:5px 10px}
+.trb:hover{background:#34503b}
+.trb2{padding:3px 8px;font-size:12px}
+.trwhy{font-size:12px;line-height:1.35}
+.trwait{font-weight:700;color:#f5b942}
+.trstar{color:#f5d142;font-size:12px}.trstar.alt{color:#9aa4b8}
+.dg2 .stg .pr>b{flex:0 0 96px;width:96px;min-width:96px;white-space:nowrap}
+
+.trlast{font-size:13px;padding:2px 8px;border-left:3px solid #6fd3ff;background:rgba(111,211,255,.08)}
+.trbonus{color:#f5d142;font-weight:700}
+.dg2 .stg .pr>:last-child{flex:0 0 100px;width:100px;min-width:100px;white-space:nowrap}
+.dg2 .trrec{min-height:150px}
+/* 정보창 기록 */
+.rpw{overflow:auto;margin-bottom:4px}
+.rpb h3{margin-top:12px}
+.rp-p{font-weight:700}.rp1{color:#f5d142}.rp3{color:#4cc38a}.rp10{color:#dde3f0}
+.rp-dnf{color:#e5604d;font-weight:700}
+.rp-up{color:#4cc38a;font-size:12px}.rp-dn{color:#e5604d;font-size:12px}
+.tlb{max-height:92vh;overflow-y:auto}
