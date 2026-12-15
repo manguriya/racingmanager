@@ -1,0 +1,471 @@
+/* ---------- scenery ---------- */
+const head=s=>{const p=pos(s-8),q=pos(s+8);return Math.atan2(q[1]-p[1],q[0]-p[0])};
+const pt=(s,off)=>{const p=pos(s),a=head(s);return[p[0]-Math.sin(a)*off,p[1]+Math.cos(a)*off,a]};
+/* 팀별 피트 박스(바닥·갠트리·타이어 랙·차고 건물). 좌표: x = 진행 방향, y = 트랙 중심에서의 거리(차는 y=92) */
+function pitBay(x,t,s,sd=1,sc){const p=pt(s,0);if(sd<0)p[2]+=Math.PI;const W=PS-4,h=W/2,c=t.color,R_=(a,b,w,hh,col)=>{x.fillStyle=col;x.fillRect(a,b,w,hh)},
+ D=(a,b,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,7);x.fill()},
+ txt=(t,y,fs,col)=>{x.save();x.translate(0,y);if(Math.cos(p[2])<0)x.rotate(Math.PI);x.fillStyle=col;x.font='900 '+fs+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,0,0,W-8);x.restore()},
+ nm=t.name.split(' ')[0];
+ x.save();x.translate(p[0],p[1]);x.rotate(p[2]);
+ /* 바닥 · 팀 색 테두리 · 정차 표시 · 바닥 글자 */
+ R_(-h,78,W,31,'#8f8b81');R_(-h,83,W,26,c+'30');x.strokeStyle=c;x.lineWidth=1.6;x.strokeRect(-h+.8,83,W-1.6,25.5);
+ txt(nm,101,10,'rgba(255,255,255,.28)');
+ x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=.9;x.beginPath();x.moveTo(14,85);x.lineTo(14,99);x.moveTo(9,85);x.lineTo(19,85);x.moveTo(9,99);x.lineTo(19,99);x.stroke();
+ /* 레인과 작업 구역 사이의 팀 띠 */
+ R_(-h,77.5,W,5,c);R_(-h,82.5,W,.8,'#fff');txt(nm,80.2,4.8,'#fff');
+ x.restore();
+ /* 아래는 높이가 있는 것: 갠트리 · 타이어 랙 · 차고 건물 */
+ const F=s3Frame(p[0],p[1],p[2]);
+ for(const a of[-h+4,h-4]){const u=F(a,85),v=F(a,108);sc.add((u[1]+v[1])/2,x=>{x.lineCap='round';const up=14*S3.tilt;
+   for(const q of[u,v]){x.strokeStyle='#2b2f38';x.lineWidth=1.6;x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(q[0],q[1]-up);x.stroke()}
+   x.strokeStyle='#3a404c';x.lineWidth=2;x.beginPath();x.moveTo(u[0],u[1]-up);x.lineTo(v[0],v[1]-up);x.stroke();x.strokeStyle=c;x.lineWidth=.8;x.stroke();
+   x.fillStyle='#15171c';x.beginPath();x.arc(u[0],u[1]-up,2.4,0,7);x.fill();x.fillStyle='#ff4438';x.beginPath();x.arc(u[0],u[1]-up,1.2,0,7);x.fill()})}
+ for(const a of[-h+7,h-19])for(let k=0;k<3;k++){const q=F(a+k*4+1.8,105.5);sc.add(q[1],x=>{for(let j=0;j<3;j++){x.fillStyle=j%2?'#e8892f':'#1d1d20';x.beginPath();x.ellipse(q[0],q[1]-j*2,2,1.8,0,0,7);x.fill()}x.fillStyle='#55585f';x.beginPath();x.arc(q[0],q[1]-4,.7,0,7);x.fill()})}
+ const H=15,B=s3Quad(F,-h,109,h,145);sc.shadow(B,H);
+ sc.add((B[0][1]+B[2][1])/2,x=>{
+  s3Prism(x,B,0,H,'#d6d9de',null,(i,at)=>{const quad=(u0,v0,u1,v1,col)=>s3Poly(x,[at(u0,v0),at(u1,v0),at(u1,v1),at(u0,v1)],col);
+   if(i===0){/* 트랙 쪽: 열린 차고 문 */quad(.06,0,.94,.7,'#171b24');quad(.1,.5,.9,.62,'#2c3546');quad(.16,0,.34,.24,c);quad(.66,0,.84,.24,c);quad(0,.76,1,1,c)}
+   else if(i===2){/* 뒤쪽: 창문 */for(let k=0;k<4;k++)quad(.08+k*.23,.35,.25+k*.23,.68,'#53607a');quad(0,.82,1,1,c)}
+   else quad(0,.82,1,1,c)});
+  x.translate(p[0],p[1]-H);x.rotate(p[2]);
+  R_(-h,109,W,36,'#c9ccd1');R_(-h,109,W,3,c);R_(-h+1,112,W-2,21,'#2d3544');
+  for(let k=0;k<4;k++)for(let j=0;j<2;j++)R_(-h+3+k*(W-6)/4,114+j*9.5,(W-6)/4-1.4,8,(k+j)%2?'#53607a':'#46526a');
+  R_(-h+1,133,W-2,9,c);txt(nm,137.7,7.5,'#fff');R_(-h,109,1.4,36,'#eee8da');x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=.8;x.strokeRect(-h+.4,109.4,W-.8,35.2)})}
+/* ---------- 레코드라인 러버 (노면의 어두운 주행선) ----------
+   여러 폭의 옅은 선을 겹쳐 가운데가 진하고 가장자리가 번지는 그라데이션을 만들고,
+   제동 구간·코너는 단계별로 덧칠해 서서히 진해지게 한다. k 는 전체 세기, [a,b] 를 생략하면 한 바퀴 전체.
+   바닥 이미지(bake)·다리 데크·고무 층(rubber.js)이 함께 쓴다. */
+const RLC={half:33,col:'14,13,15',
+ base:[[44,.022],[37,.026],[30,.03],[24,.034],[18,.038],[12,.036],[6,.024]],/* [폭, 진하기] */
+ start:[[22,.015],[16,.02],[10,.024],[5,.018]],/* 출발 때: 레코드라인에만 좁고 옅게 */
+ heat:[.1,.18,.26,.34,.42,.5,.58,.66],hw:24};
+function raceLine(x,k=1,a,b,lite){const full=a==null,N=Math.ceil(TL*GS/5),u=TL/N,
+ r=[...Array(N)].map((_,i)=>RL(i*u,.9)),at=(arr,s)=>{const f=((s/u)%N+N)%N,i=f|0,t=f-i;return arr[i]*(1-t)+arr[(i+1)%N]*t};
+ /* heat: 지금 곡률과 앞쪽(제동 구간) 곡률을 섞은 뒤 부드럽게 만든 값 */
+ let h=r.map((_,i)=>Math.max(Math.abs(ks(i*u)),.85*Math.abs(ks(i*u+45/GS)),.65*Math.abs(ks(i*u+95/GS))));
+ for(let n=0;n<3;n++)h=h.map((_,i)=>{let v=0;for(let j=-6;j<=6;j++)v+=h[(i+j+N)%N];return v/13});
+ const path=(s0,s1,off,w,al)=>{const lim=RLC.half-w/2;x.beginPath();for(let s=s0,first=true;;s+=u){const v=Math.min(s,s1),p=pt(v,Math.max(-lim,Math.min(lim,at(r,v)+off(v))));first?x.moveTo(p[0],p[1]):x.lineTo(p[0],p[1]);first=false;if(v==s1)break}
+  x.lineWidth=w;x.strokeStyle=`rgba(${RLC.col},${al*k})`;x.stroke()};
+ /* 양 끝이 서서히 투명해지는 자국: s0~s1 을 잘게 나눠 끝에서 F 만큼은 smoothstep 으로 진하기를 줄인다 (뚝 끊기는 느낌 방지) */
+ const taper=(s0,s1,off,w,al,F,pl=14)=>{const L=s1-s0;if(L<=0)return;const n=Math.max(3,Math.ceil(L*GS/pl)),f=Math.max(1e-6,Math.min(L/2,F));
+  for(let i=0;i<n;i++){const a0=s0+L*i/n,a1=s0+L*(i+1)/n,t=Math.min(1,Math.min((a0+a1)/2-s0,s1-(a0+a1)/2)/f),g=t*t*(3-2*t);path(a0,a1,off,w,al*g)}};
+ const lo=full?0:a,hi=full?TL:b,zero=()=>0;
+ x.save();x.lineCap='butt';x.lineJoin='round';
+ for(const[w,al]of lite?RLC.start:RLC.base)path(lo,hi,zero,w,al);
+ /* 제동·코너: heat 가 문턱을 넘는 구간을 차례로 덧칠 */
+ if(!lite)RLC.heat.forEach((th,n)=>{let s0=-1;for(let i=0,m=Math.ceil((hi-lo)/u);i<=m;i++){const s=Math.min(hi,lo+i*u),on=i<m&&at(h,s)>th;if(on&&s0<0)s0=s;if(!on&&s0>=0){const w=RLC.hw-n*2,F=150/GS;taper(s0,s,zero,w,.013,F);taper(s0,s,zero,w*.55,.013,F);s0=-1}}});
+ /* 좌우 바퀴 자국 */
+ for(const o of[-5.5,5.5])for(const[w,al]of[[7,.035],[3.5,.045]])path(lo,hi,()=>o,w,al*(lite?.35:1));
+ /* 결: 길이·위치가 제각각인 가는 줄. 위치는 고정 난수라 다시 구워도 같다 */
+ const rn=seeded(9173);for(let i=0,n=Math.round((hi-lo)*GS/22);i<(lite?0:n);i++){const s0=lo+rn()*(hi-lo),L=(30+rn()*110)/GS,s1=Math.min(hi,s0+L),o=(rn()+rn()-1)*15,d=(rn()-.5)*4,w=.5+rn()*1.1,al=(.03+rn()*.07)*(.5+at(h,s0));
+  taper(s0,s1,v=>o+d*(v-s0)/L,w,al,L/2,10)}
+ x.restore()}
+/* 마블: 코너에서 주행선 밖에 쌓이는 고무 조각. 위치 목록만 만들고, 경기가 진행되며 rubber.js 가 앞에서부터 차례로 뿌린다
+   (순서를 섞어 두어서 모든 코너에 고르게 조금씩 쌓인다) */
+const MBL_SZ=.5;/* 마블 크기 배율 (1 = 예전 크기. 타이어 폭 ≈ 3 에 비해 조각은 훨씬 작다) */
+function marbleList(){const rn=seeded(5531),out=[];for(let s=0;s<TL;s+=2/GS){const c=ks(s),q=Math.abs(c);
+ /* 곡률에 따라 밀도가 부드럽게 변한다: 코너 중심은 빽빽, 가장자리(진입·탈출)로 갈수록 성기게 → 경계선 없이 사라짐 */
+ const z=Math.max(0,Math.min(1,(q-.05)/.55)),dens=z*z*(3-2*z);if(dens<.02)continue;
+ for(let n=0;n<3;n++){if(rn()>dens)continue;const dist=19+rn()*rn()*26,off=RL(s,.9)+(c>0?-1:1)*dist;if(Math.abs(off)>32)continue;
+  /* 주행선에서 멀수록, 밀도가 낮을수록 더 옅고 작게 */
+  const fall=Math.max(0,1-(dist-19)/34),al=Math.min(.95,(.45+rn()*.5)*(.4+.6*dens)*(.5+.5*fall)*1.15),p=pt(s+rn()*3,off);out.push([p[0],p[1],(.9+rn()*1.6)*(.75+.25*dens)*MBL_SZ,(.8+rn()*1.2)*(.75+.25*dens)*MBL_SZ,al])}}
+ for(let i=out.length-1;i>0;i--){const j=Math.floor(rn()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
+/* 피트 월 부스: 트랙과 피트 레인 사이 담장 위, 각 팀 차고 앞. 지붕(팀 색)·모니터·앉은 사람(감독·엔지니어) */
+function pitWallStand(x,t,s,sd=1,sc){const p=pt(s,46.5*sd);if(sd<0)p[2]+=Math.PI;const w=PS/GS-6,F=s3Frame(p[0],p[1],p[2]),B=s3Quad(F,-w/2,-6,w/2,6);
+ sc.shadow(B,7);
+ sc.add(p[1],x=>{
+  s3Prism(x,B,0,4,t.me?'#e6e9f0':'#39414f',t.me?'#f4f6fa':'#2a3140');
+  for(let i=0;i<3;i++){const u=-w/2+2.5+i*(w-5)/3,m=(w-5)/3-1.5;
+   s3Prism(x,s3Quad(F,u,-3,u+m,-1),4,8,'#20293a','#6fd3ff');
+   const q=F(u+m/2,2.5);x.fillStyle=t.color;x.fillRect(q[0]-1.8,q[1]-8*S3.tilt-2,3.6,4);x.fillStyle='#e0a878';x.beginPath();x.arc(q[0],q[1]-9.2*S3.tilt-2,1.7,0,7);x.fill()}
+  for(const u of[-w/2+.8,w/2-.8]){const q=F(u,-5);x.strokeStyle='#8a93a5';x.lineWidth=.9;x.beginPath();x.moveTo(q[0],q[1]-4*S3.tilt);x.lineTo(q[0],q[1]-14*S3.tilt);x.stroke()}
+  /* 지붕은 뒤쪽 절반만 덮어 사람·모니터가 보이게 */
+  s3Prism(x,s3Quad(F,-w/2,-7,w/2,-2),14,16,t.color,t.color)})}
+/* 관중: 피트 크루(meta.js man)와 비슷한 크기의 사람. 어깨(타원)+머리+머리카락, 트랙을 바라보는 방향. 위치별 고정 해시라 다시 구워도 같은 모습 */
+const CROWD_SHIRT=['#e5604d','#f5d142','#4a90d9','#f2f2f2','#2f3640','#f28a1f','#35b36b','#9b59d0','#e873a5','#4cc9d9'],CROWD_SKIN=['#f2c9a0','#e0a878','#c68a5c','#8d5a3a','#5e3b25','#f6d5b8'],CROWD_HAIR=['#1e1a17','#3b2a1c','#6b4423','#c9a54a','#8a8a8a','#b5412b','#101010'];
+function crowdH(v){let h=Math.floor(v*131.7)|0;h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489917);return(h^(h>>>16))>>>0}
+const CROWD_PANTS=['#2b3140','#3d4a63','#4a4038','#1f232b'];
+const crowdO=(look,a,arm)=>{const h=crowdH(look*3.17+1);return{a,arm,shirt:CROWD_SHIRT[look%CROWD_SHIRT.length],skin:CROWD_SKIN[(h>>>9)%CROWD_SKIN.length],hair:CROWD_HAIR[(h>>>12)%CROWD_HAIR.length],pants:CROWD_PANTS[(h>>>5)%CROWD_PANTS.length]}};
+function crowdMan(x,p){x.save();x.translate(p.x,p.y);x.scale(p.sz,p.sz);figPaint(x,crowdO(p.look,p.dir*Math.PI/4,0));x.restore()}
+/* ---------- 관중 움직임 ----------
+   관중은 바닥(bake)에 굽지 않고 CROWD 에 보관해 crowdDraw 가 매 프레임 그린다.
+   - 평소: 사람마다 제각각(위치 해시) 살짝 몸을 흔들고 가끔 손을 든다
+   - 차량 접근: 관중석(stands 1개 = 1그룹) 전체가 한 번에 서서히 달아오르고, 지나가면 서서히 가라앉는다 (웨이브 없음)
+   레이스가 끝나면 결승선 근처 관중석이 환호. 세이브 변경 없음.
+   그림은 모습(look)·팔 높이(k)별 스프라이트를 한 번만 만들어 재사용. */
+const CW={reach:170,hold:.9,up:.45,down:.95,/* reach: 관중석 앞뒤 반응 거리, hold: 마지막 차 뒤 유지(초), up/down: 오르내림 시간 상수(초) */
+ looks:16,lv:7,ss:3,cols:32,gx:6.4,gy:6.4/* 사람 사이 최소 간격(가로·세로) */};
+let CROWD={list:[],gr:[],roofs:[],t:0,grid:new Map()};
+const crowdNew=()=>({list:[],gr:[],roofs:[],t:0,grid:new Map()});
+let CROWD_ATLAS=null;/* 가로 = 팔 높이, 세로 = 모습. 한 장으로 묶어 그리기가 가볍다 */
+/* 이미 선 사람과 겹치는 자리면 넣지 않는다 (null) */
+function crowdAdd(p,h,g){const G_=CROWD.grid,cx=Math.floor(p[0]/CW.gx),cy=Math.floor(p[1]/CW.gy);
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const q of G_.get((cx+i)+','+(cy+j))||[])if(((q.x-p[0])/CW.gx)**2+((q.y-p[1])/CW.gy)**2<1)return null;
+ const r=(n,m)=>((h>>>n)%m)/m,o={x:p[0],y:p[1],g,look:h%CW.looks,dir:((Math.round(p[2]/(Math.PI/4))%8)+8)%8,sz:.82+(h%7)*.02,flag:h%11===0?(h>>>3):-1,
+  p1:r(2,997)*6.283,p2:r(7,991)*6.283,p3:r(13,983)*6.283,f1:.7+r(5,101)*1.1,f2:6+r(11,103)*3.5,amp:.75+r(17,89)*.25},k=cx+','+cy;
+ G_.has(k)?G_.get(k).push(o):G_.set(k,[o]);CROWD.list.push(o);return o}
+function crowdAtlas(){if(CROWD_ATLAS)return CROWD_ATLAS;const S=CW.ss,n=CW.lv+1,c=document.createElement('canvas');c.width=22*S*CW.cols;c.height=22*S*Math.ceil(CW.looks*8*n/CW.cols);const x=c.getContext('2d');
+ for(let l=0;l<CW.looks;l++)for(let d=0;d<8;d++)for(let k=0;k<n;k++){const i=(l*8+d)*n+k;x.setTransform(S,0,0,S,(i%CW.cols*22+11)*S,(Math.floor(i/CW.cols)*22+14)*S);figPaint(x,crowdO(l,d*Math.PI/4,k/CW.lv))}
+ return CROWD_ATLAS=c}
+/* 관중석별 흥분도 e(0~1): 목표 → m → e 두 번 완만하게 따라가서 시작과 끝이 모두 부드럽다 */
+function crowdMood(dt){
+ for(const g of CROWD.gr){let near=R.cars.some(c=>!c.dnf&&!gone(c)&&Math.abs(sWrap(c.d-g.at,TL))<g.half+CW.reach/GS);
+  if(R.fin&&R.fin.length&&Math.abs(sWrap(g.at,TL))<g.half+260/GS)near=true;
+  g.hold=near?CW.hold:Math.max(0,g.hold-dt);const tg=g.hold>0?1:0,k=1-Math.exp(-dt/(tg?CW.up:CW.down));
+  g.m+=(tg-g.m)*k;g.e+=(g.m-g.e)*k}}
+function crowdDraw(x,V){
+ const C=CROWD;if(!C.list.length||!R||!R.cars)return;
+ const T0=performance.now(),t=T0/1000,dt=Math.min(.06,Math.max(0,t-(C.t||t)));C.t=t;crowdMood(dt);
+ const cv=$('#cv'),z=V.z,mg=30,x0=-V.ox/z-mg,y0=-V.oy/z-mg,x1=x0+cv.width/z+mg*2,y1=y0+cv.height/z+mg*2,S=CW.ss,T=G&&G.teams;
+ const A=crowdAtlas(),W=22*S,H=22*S,N=CW.lv+1;x.save();
+ for(const p of C.list){if(p.x<x0||p.x>x1||p.y<y0||p.y>y1)continue;
+  const e=C.gr[p.g].e,slow=Math.sin(t*p.f1+p.p1),fast=Math.sin(t*p.f2+p.p2),lift=Math.max(0,Math.sin(t*p.f1*.8+p.p3));
+  let raise=(1-e)*.6*lift*lift*lift+e*p.amp*(.72+.28*fast);
+  if(p.flag>=0&&raise<.45)raise=.45;
+  const hop=e*Math.abs(Math.sin(t*p.f2*.5+p.p1))*2,px=p.x+slow*.35*(1-e)+Math.sin(t*p.f1*1.7+p.p2)*.4*e,py=p.y-hop*.6,s=p.sz*z*(1+.12*e);
+  x.setTransform(s,0,0,s,V.ox+px*z,V.oy+py*z);
+  const i=(p.look*8+p.dir)*N+Math.round(Math.min(1,raise)*CW.lv);x.drawImage(A,i%CW.cols*W,Math.floor(i/CW.cols)*H,W,H,-11,-14,22,22);
+  if(p.flag>=0&&T&&T.length){const hx=Math.cos(p.dir*Math.PI/4+1.1)*3.6,hy=Math.sin(p.dir*Math.PI/4+1.1)*3.6-3-raise*1.5,w=Math.sin(t*(4+10*e)+p.p2)*(.6+1.1*e);
+   x.strokeStyle='#3a2a1a';x.lineWidth=.6;x.beginPath();x.moveTo(hx,hy);x.lineTo(hx+.3,hy-4.5);x.stroke();
+   x.fillStyle=T[p.flag%T.length].color;x.beginPath();x.moveTo(hx+.3,hy-4.5);x.lineTo(hx+4.6+w,hy-4);x.lineTo(hx+4.2-w*.5,hy-1.8);x.lineTo(hx+.3,hy-2.1);x.closePath();x.fill()}}
+ x.restore();
+ for(const r of C.roofs)if(r.x>x0-60&&r.x<x1+60&&r.y>y0-60&&r.y<y1+60){x.save();r.fn(x);x.restore()}/* 지붕은 관중 위에 다시 */
+ PERF.rec('crowd',performance.now()-T0)}
+/* ---------- 입체 연석 ----------
+   블록 하나 = 트랙 쪽은 노면과 같은 높이, 바깥·진행 방향으로 솟는 경사면. 그래서 옆 단면과 톱니 모양 그림자가 생긴다.
+   폭 in~out 은 흰색 트랙 리밋선(35.5~38) 바깥. 급코너 안쪽에는 노랑·검정 소시지 연석. 값은 KB 만 고치면 된다 */
+const KB={in:37,mid:42,out:46.5,len:10,h:4.6,sh:2.4,tooth:.5,taper:6,sausage:.6,
+ col:{def:['#d8382b','#f1efea'],monza:['#d8382b','#f1efea','#2f9a58'],lusail:['#8e2248','#e9e7e2']}};
+function kerbs(x,runs,skip,clear){const C=KB.col[TK().id]||KB.col.def,T=S3.tilt;
+ const poly=(P,col)=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle=col;x.fill()},
+  stroke=(P,w,col)=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.lineWidth=w;x.strokeStyle=col;x.stroke()},
+  up=(p,h)=>[p[0],p[1]-h*T];
+ for(const sd of[-1,1])runs(s=>Math.abs(ks(s))>.22&&!skip(s,sd),(a,b)=>{const n=Math.max(1,Math.round((b-a)*GS/KB.len)),L=(b-a)/n;
+  for(let i=0;i<n;i++){const s0=a+i*L,s1=s0+L;if(skip(s0,sd)||skip(s1,sd)||!clear(pt(s0,sd*KB.out),43))continue;
+   /* 양 끝은 낮고 좁게 시작해 자연스럽게 솟는다 */
+   const k=Math.min(1,(i+1)/KB.taper,(n-i)/KB.taper),o=KB.in+(KB.out-KB.in)*(.6+.4*k),m=(KB.in+o)/2+.5,h0=KB.h*k*.35,h1=KB.h*k,
+    S=[0,.5,1].map(u=>s0+L*u),H=[h0,(h0+h1)/2,h1],I=S.map(s=>pt(s,sd*KB.in)),M=S.map((s,j)=>up(pt(s,sd*m),H[j]*.6)),G0=S.map((s,j)=>pt(s,sd*(o-KB.tooth*k*(1-j/2)))),O=G0.map((p,j)=>up(p,H[j])),
+    col=C[i%C.length],nx=I[1][0]-G0[1][0],ny=I[1][1]-G0[1][1],lit=-(nx*.8+ny*.6)/(Math.hypot(nx,ny)||1)*SUN.k;
+   /* 1) 그림자 (블록 끝이 높아서 톱니 모양) */
+   poly(G0.concat(G0.map((p,j)=>[p[0]+.8*KB.sh*H[j]/KB.h,p[1]+.6*KB.sh*H[j]/KB.h]).reverse()),shC(.3));
+   /* 2) 바깥 옆면 · 진행 방향 끝 단면 */
+   poly(G0.concat(O.slice().reverse()),s3Shade(col,.72));
+   poly([I[2],M[2],O[2],G0[2]],s3Shade(col,.62));
+   /* 3) 윗면: 안쪽 완만한 경사 + 바깥 마루 */
+   poly(I.concat(M.slice().reverse()),s3Shade(col,.92+.07*lit));
+   poly(M.concat(O.slice().reverse()),s3Shade(col,1.02+.08*lit));
+   /* 진행 방향 경사: 낮은 쪽은 어둡게, 솟은 끝은 밝게 */
+   {const g=x.createLinearGradient(I[0][0],I[0][1],I[2][0],I[2][1]);g.addColorStop(0,'rgba(0,0,0,.1)');g.addColorStop(.6,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(255,255,255,'+(.05+.07*SUN.k).toFixed(2)+')');
+    poly(I.concat(O.slice().reverse()),g)}
+   stroke(M,.5,'rgba(255,255,255,'+(.15+.3*SUN.k).toFixed(2)+')');
+   stroke([I[0],M[0],O[0]],.5,'rgba(0,0,0,.22)');/* 블록 이음새 */
+   /* 4) 타이어가 밟고 지나간 고무 자국 (안쪽 절반) */
+   poly(I.concat(S.map((s,j)=>up(pt(s,sd*(KB.in+2.8)),H[j]*.3)).reverse()),'rgba(20,18,18,'+(.1+.14*Math.min(1,Math.abs(ks(s0)))).toFixed(2)+')')}});
+ /* 소시지 연석: 급코너 안쪽(지름길 방지) */
+ if(TK().st)return;
+ for(const sd of[-1,1])for(let s=0,i=0;s<TL;s+=6/GS,i++){const c=ks(s),o=sd*(KB.out+3);
+  if(c*sd<KB.sausage||Math.abs(ks(s-9/GS))<.45||Math.abs(ks(s+9/GS))<.45||skip(s,sd)||roB(s,sd)<58||!clear(pt(s,o),45))continue;
+  const P=[pt(s,o),pt(s+2.5/GS,o),pt(s+5/GS,o)];x.lineCap='round';
+  stroke(P.map(p=>[p[0]+1.8,p[1]+1.3]),4,shC(.4));stroke(P,4,i%2?'#1d1e21':'#b98a10');stroke(P.map(p=>up(p,3.5)),3.4,i%2?'#34363b':'#f2bd1d');
+  stroke(P.map(p=>up(p,5)),1,'rgba(255,255,255,.35)');x.lineCap='butt'}}
+function bake(still){/* still=true: 관중을 그림에 함께 굽는다 (편집기 미리보기) */const BI=biomeOf(TK()),M=biomeMargin(BI),Z=Math.min(3,Math.sqrt(PERF.px(16e6)/((BB.w+M*2)*(BB.h+M*2)))),cv=document.createElement('canvas');cv.width=(BB.w+M*2)*Z;cv.height=(BB.h+M*2)*Z;
+const x=cv.getContext('2d');x.scale(Z,Z);x.translate(M-BB.x,M-BB.y);x.lineJoin='round';
+const BG=biomeBake(x,BI);/* 경기장 밖 땅·물·식생 (js/biome.js) */
+venueGround(x,BG);/* 울타리 안쪽 부지: 잔디·서비스 도로·주차장·광장·패독 포장 (js/venue.js) */
+function dot(a,b,r,c){x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
+const clear=(p,r)=>!TR.some(q=>(q[0]-p[0])**2+(q[1]-p[1])**2<r*r);
+const sc=s3Scene();/* 높이가 있는 것들 (js/scene3d.js) */
+function line(a,b,off,w,col){const trim=typeof off=='number'&&Math.abs(off)>30;let run=[];
+const flush=()=>{if(run.length>(trim?5:1)){x.beginPath();run.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.lineWidth=w;x.strokeStyle=col;x.stroke()}run=[]};
+for(let s=a;;s+=3/GS){const v=Math.min(s,b),o=typeof off=='function'?off(v):off,p=off.xy?off.xy(v):pt(v,o);if(trim&&!clear(p,Math.abs(o)-2))flush();else run.push(p);if(v==b)break}flush()}
+function box(s,off,w,hh,col){const p=pt(s,off);x.save();x.translate(p[0],p[1]);x.rotate(p[2]);x.fillStyle=col;x.fillRect(-w/2,-hh/2,w,hh);x.restore()}
+const PL=pitG(),PSD=PL.side,pit=s=>{const r=((s+TL/2)%TL+TL)%TL-TL/2;return r>PL.a-30/GS&&r<PL.z+30/GS};
+x.save();x.translate(3.2,2.4);line(0,TL,0,103,shC(.3,'30,38,20'));x.restore();/* 노면 턱 그림자 */
+line(0,TL,0,100,'#a9a58f');
+const runs=(test,fn)=>{const n=Math.ceil(TL/4),u=TL/n,m=[...Array(n)].map((_,i)=>test(i*u)),w=m.map((_,i)=>{for(let k=-7;k<=7;k++)if(m[(i+k+n)%n])return true;return false}),z=Math.max(0,w.indexOf(false));
+for(let i=0,a=-1;i<=n;i++){const on=i<n&&w[(z+i)%n];if(on&&a<0)a=i;if(!on&&a>=0){fn((z+a)*u,(z+i)*u);a=-1}}};
+const noRo=(s,sd)=>sd===PSD&&pit(s);
+const roW=roTaper(PL);
+roGround(x,noRo,roW);
+const used=new Set(),cell=(a,b)=>Math.floor(a/24)+','+Math.floor(b/24);
+for(const sd of[-1,1])for(let s=0;s<TL;s+=10){if(noRo(s,sd))continue;for(let o=50;o<=roB(s,sd)+28;o+=12){const p=pt(s,sd*o);used.add(cell(p[0],p[1]))}}
+/* 방호벽: 가드레일 + 캐치 펜스(런오프 끝). 위험 코너는 펜스 앞에 타이어 방호벽 */
+for(const sd of[-1,1])for(const run of roFence(sd,roW,noRo))for(let i=1;i<run.length;i++){const p=run[i-1],q=run[i];
+ sc.add((p[1]+q[1])/2-.5,x=>{if(TK().st){const h=5*S3.tilt;s3Poly(x,[p,q,[q[0],q[1]-h],[p[0],p[1]-h]],'#b9bdc3');x.strokeStyle='#eef0f3';x.lineWidth=3.2}else{x.strokeStyle='#e4e8ec';x.lineWidth=2.6}
+  const h=TK().st?5*S3.tilt:2;x.beginPath();x.moveTo(p[0],p[1]-h);x.lineTo(q[0],q[1]-h);x.stroke()});s3Fence(sc,p,q,11)}
+/* 충격 흡수재: 위험도에 따라 1~3줄. 시가지의 급제동 코너(이스케이프)는 테크프로 */
+for(const c of RO.c){const rows=c.sev>.75?3:c.sev>.6?2:c.sev>.45||c.type==='st'?1:0;
+ /* 줄마다 시작·끝이 다르다: 런오프가 깊은 곳·코너 가운데로 갈수록 1 → 2 → 3줄 */
+ let pk=0;for(let s=c.a;s<=c.z;s+=6)pk=Math.max(pk,roB(s,c.sd));
+ const base=TK().st?RO.stBase:RO.base,len=c.z-c.a,fit=(s,r)=>(roB(s,c.sd)-base)/Math.max(1,pk-base)>=[.08,.38,.66][r]&&Math.min(s-c.a,c.z-s)/len>=[0,.14,.27][r];
+ if(rows||c.kmh>=250)brWall(sc,c,roW,noRo,fit,Math.max(1,rows))}
+/* 피트월 트랙 쪽 캐치 펜스: 벽 구간만 (피트 진입·출구 합류부는 열어 둔다) */
+const[wallA,wallZ]=pitWallEnds(PL);
+for(let s=wallA,e=wallZ;s<e;s+=12/GS)s3Fence(sc,pt(s,42*PSD),pt(Math.min(e,s+12/GS),42*PSD),9);
+const lane=s=>pitLn(s,PL);lane.xy=s=>pitPt(s,pitLn(s,PL));/* 피트 길은 곡선 좌표로 그린다 */
+pitMerge(x,PL,0);
+line(PL.a,PL.z,lane,27,'#e8e8e4');
+line(0,TL,0,76,'#e8e8e4');line(0,TL,0,71,'#44474c');line(PL.a,PL.z,lane,23,'#44474c');
+line(PL.z,TL+PL.a,34.5*PSD,3,'#fff');line(PL.a+75/GS,PL.z-75/GS,34.5*PSD,3,'#fff');line(0,TL,-34.5*PSD,3,'#fff');
+pitMerge(x,PL,1);
+raceLine(x,1,null,null,true);
+kerbs(x,runs,(s,d)=>{const r=((s+TL/2)%TL+TL)%TL-TL/2;return d*PSD>0&&r>PL.a-pitLead()&&r<PL.z+pitLead()},clear);
+for(let i=0;i<G.teams.length*2;i++){const s=-(Math.floor(i/2)*34+(i%2)*12+16)+13,o=i%2?-13:13;box(s,o,2,16,'#eee');box(s-6,o-8,12,1.5,'#eee');box(s-6,o+8,12,1.5,'#eee')}
+line(PL.c-PH-46/GS,PL.c+PH+46/GS,92*PSD,28,'#8d8f8a');
+for(let s=wallA;s<wallZ;s+=14/GS){const e=Math.min(wallZ,s+14/GS),p=pt(s,47*PSD),q=pt(e,47*PSD),u=pt(e,51*PSD),v=pt(s,51*PSD);sc.add((p[1]+u[1])/2,x=>s3Prism(x,[p,q,u,v],0,4.5,'#c4c9cf','#e4e7ea'))}
+G.teams.forEach((t,i)=>pitWallStand(x,t,PL.c+(i-(G.teams.length-1)/2)*PS/GS,PSD,sc));
+G.teams.forEach((t,i)=>pitBay(x,t,PL.c+(i-(G.teams.length-1)/2)*PS/GS,PSD,sc));
+ /* 관중석 (standList: 트랙별 위치·길이·방향·종류·두께). kind 'g' = 노면 관람(잔디 위 서 있는 관중), 아니면 계단식 관중석 */
+ CROWD=crowdNew();
+ for(const q of standList()){const gi=CROWD.gr.push({at:q.at,half:q.len/2,hold:0,m:0,e:0})-1,sd=q.side,gnd=q.kind==='g',rows=standRows(q),c=STDM[gnd?'g':'s'],a=q.at-q.len/2,b=q.at+q.len/2,onPit=s=>sd===PSD&&pit(s);
+  if(!gnd){for(let s=a;s<=b;s+=12/GS){if(onPit(s))continue;for(let r=0;r<rows;r++){const o=sd*(c.r0+r*c.dr),m=pt(s,o);if(!clear(m,56))continue;
+      const z=5+r*4.6,B=s3Quad(s3Frame(m[0],m[1],m[2]),-6.25,-4,6.25,4),men=[];
+      for(let j=-1;j<=1;j++){const h=crowdH(s*GS+r*7.3+j*3.1);if(h%100<9)continue;const ss=s+j*4/GS+(r%2?1:0),oo=o+((h>>>5)%3-1)*.4,p=pt(ss,oo);p[1]-=z*S3.tilt;p[2]-=sd*Math.PI/2;/* 트랙 쪽을 바라봄 */const m_=crowdAdd(p,h,gi);if(m_)men.push(m_)}
+      sc.shadow(B,z);sc.add(m[1],x=>{s3Prism(x,B,0,z,'#7a808c',r%2?'#9097a2':'#b4bac3',r?null:(i,at)=>s3Poly(x,[at(0,.2),at(1,.2),at(1,.85),at(0,.85)],Math.floor(s*GS/48)%2?'#2f5f9e':'#c0433a'));if(still)for(const m_ of men)crowdMan(x,m_)})}}
+    /* 지붕: 뒷줄이 화면 위쪽인 관중석만 (아래쪽이면 관중을 가리므로, 대신 높은 뒷벽이 보인다) */
+    {const bo=sd*(c.r0+(rows-1)*c.dr+9),Z=5+(rows-1)*4.6+22;for(let s=a;s<b;s+=24/GS){const e=Math.min(b,s+24/GS),p=pt(s,bo),q=pt(e,bo);
+      if(onPit(s)||onPit(e)||Math.cos(p[2])*sd>-.35||!clear(p,70)||!clear(q,70))continue;const u=pt(e,bo-sd*11),v=pt(s,bo-sd*11);
+      sc.shadow([p,q,u,v],6);
+      const roof=x=>{x.strokeStyle='#59616f';x.lineWidth=1.8;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(p[0],p[1]-Z*S3.tilt);x.stroke();
+        s3Poly(x,[p,q,u,v],Math.floor(s*GS/24)%2?'#eef1f5':'#d5dae2',Z);x.strokeStyle='#5d6676';x.lineWidth=2;x.beginPath();x.moveTo(v[0],v[1]-Z*S3.tilt);x.lineTo(u[0],u[1]-Z*S3.tilt);x.stroke()};sc.add(p[1]+.5,roof);CROWD.roofs.push({x:p[0],y:p[1],fn:roof})}}
+    if(sd!==PSD)for(let s=a-10/GS;s<b+10/GS;s+=12/GS){const p=pt(s,sd*54),q=pt(Math.min(b+10/GS,s+12/GS),sd*54);sc.add((p[1]+q[1])/2,x=>s3Poly(x,[p,q,[q[0],q[1]-4*S3.tilt],[p[0],p[1]-4*S3.tilt]],'#cfd3d8'))}}
+   else{for(let s=a;s<=b;s+=5/GS){if(onPit(s))continue;for(let r=0;r<rows;r++){const h=crowdH(s*GS*1.7+r*11.3+5);if(h%100<14)continue;const ss=s+((h>>>3)%5-2)*.9/GS,oo=sd*(c.r0+r*c.dr+((h>>>6)%5-2)*.9),p=pt(ss,oo);if(!clear(p,95))continue;p[2]-=sd*Math.PI/2;const m_=crowdAdd(p,h,gi);if(m_&&still)sc.add(p[1],x=>crowdMan(x,m_))}}}}
+const mark=(s,o)=>{const p=pt(s,o);used.add(cell(p[0],p[1]))};
+for(const q of standList()){const c=STDM[q.kind==='g'?'g':'s'],far=c.r0+standRows(q)*c.dr+22;for(let s=q.at-q.len/2-20;s<=q.at+q.len/2+20;s+=10)for(let o=c.r0-10;o<=far;o+=14)mark(s,q.side*o)}
+for(let s=PL.a;s<=PL.z;s+=10)for(let o=50;o<=190;o+=14)mark(s,PSD*o);
+/* 빈 자리인지: 반지름 r, 화면 위로 솟는 높이 h 까지 도로·런오프·관중석·피트·다른 소품과 겹치지 않는가 */
+const free=(a,b,r,h=0)=>{for(let z=0;;z+=12){const y=b-Math.min(z,h);if(!clear([a,y],52+r)||[-r,0,r].some(u=>[-r,0,r].some(v=>used.has(cell(a+u,y+v)))))return false;if(z>=h)return true}},
+ take=(a,b,r)=>{for(const u of[-r,0,r])for(const v of[-r,0,r])used.add(cell(a+u,b+v))};
+{let seed=20261213;const rn=()=>(seed=seed*16807%2147483647)/2147483647,/* 다시 구워도 나무 위치가 같게 */ground=(s,o,fn)=>{const p=pt(s,o);x.save();x.translate(p[0],p[1]);x.rotate(p[2]);fn();x.restore()},T=(s,o,t,c,fs)=>ground(s,o,()=>{if(Math.cos(pt(s,o)[2])<0)x.rotate(Math.PI);x.fillStyle=c;x.font='bold '+fs+'px sans-serif';x.textAlign='center';x.fillText(t,0,fs*.35)});
+for(let i=0;i<14;i++)for(let k=0;k<2;k++)box(k*5-2.5,-35+i*5+2.5,5,5,(i+k)%2?'#15171b':'#f6f6f6');
+box(0,0,4,94,'rgba(25,30,42,.3)');
+T(PL.a+36/GS,66*PSD,'PIT IN','#f2f2f2',9);T(PL.z-16/GS,66*PSD,'PIT OUT','#f2f2f2',9);
+ground(PL.a+81/GS,66*PSD,()=>{if(Math.cos(pt(PL.a+81/GS,66*PSD)[2])<0)x.rotate(Math.PI);x.fillStyle='#d8412f';x.beginPath();x.arc(0,0,8,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(0,0,5.8,0,7);x.fill();x.fillStyle='#111';x.font='bold 7px sans-serif';x.textAlign='center';x.fillText('80',0,2.4)});
+for(let s=60;s<TL-60;s+=380/GS)for(const sd of[-1,1]){if(pit(s)&&sd===PSD)continue;const p=pt(s,sd*104);if(roB(s,sd)>90||!free(p[0],p[1],6,10))continue;take(p[0],p[1],6);sc.add(p[1],x=>{const[a,b]=p;x.fillStyle=shC(.26);x.beginPath();x.ellipse(a+2.7,b+2,5,2.6,.64,0,7);x.fill();x.fillStyle='#c75f1c';x.fillRect(a-4.5,b-1.5,9,3);s3Poly(x,[[a-3,b-1],[a+3,b-1],[a,b-11]],'#f07e2c');x.fillStyle='#fff';x.fillRect(a-1.7,b-6,3.4,1.8)})}
+for(let s=100;s<TL-100;s+=140/GS){const q=Math.floor(s/(140/GS)),sd=q%2?1:-1;if(pit(s)||Math.abs(ks(s))>.08||roB(s,sd)>100)continue;const p=pt(s,sd*118);if(!free(p[0],p[1],14,10))continue;take(p[0],p[1],14);const B=s3Quad(s3Frame(p[0],p[1],p[2]),-13,-2,13,2),col=G.teams[q%G.teams.length].color;sc.shadow(B,9);sc.add(p[1],x=>s3Prism(x,B,0,9,'#2a3044','#596177',(i,at)=>{if(i===0||i===2)s3Poly(x,[at(.05,.18),at(.95,.18),at(.95,.86),at(.05,.86)],col)}))}
+/* 런오프(자갈·아스팔트)와 펜스 안쪽에는 나무를 심지 않는다: 나무 밑동과 잎 높이 두 점을 실제 펜스 거리로 검사 */
+const RZ=[];for(let s=0;s<TL;s+=4){const c=pt(s,0),q=pt(s,1);RZ.push([c[0],c[1],q[0]-c[0],q[1]-c[1],roB(s,1),roB(s,-1)])}
+const inRo=(a,b,m)=>RZ.some(z=>{const u=a-z[0],v=b-z[1],d=(u*z[2]+v*z[3]>=0?z[4]:z[5])+m;return u*u+v*v<d*d});
+venueProps(BG,{sc});/* 울타리·출입구·팀 트럭·주차장·건물 (js/venue.js) */
+const vin=venueIn(BG);/* 바이옴 소품은 울타리 바깥에만 */
+biomeProps(BG,{sc,free:(a,b,r,h)=>free(a,b,r,h)&&!vin(a,b,r+14)&&!vin(a,b-(h||0)*S3.tilt,r+14),take,inRo})}
+CROWD.list.sort((a,b)=>a.y-b.y);CROWD.grid.clear();
+sc.flush(x);
+/* 다리 오버레이(데크 + 그림자 + 난간). 아래 도로를 지나는 차량을 먼저 그리고, 그 위에 덮은 뒤, 다리 위 차량을 그린다 */
+const brs=BR.map(B=>{const ps=[];for(let s=B.a;s<=B.b;s+=6/GS)ps.push(pt(s,0));const x0=Math.min(...ps.map(p=>p[0]))-110,y0=Math.min(...ps.map(p=>p[1]))-110,x1=Math.max(...ps.map(p=>p[0]))+110,y1=Math.max(...ps.map(p=>p[1]))+110,c=document.createElement('canvas');c.width=Math.ceil((x1-x0)*Z);c.height=Math.ceil((y1-y0)*Z);const g=c.getContext('2d');g.scale(Z,Z);g.translate(-x0,-y0);g.lineJoin='round';g.lineCap='butt';
+const seg=(a,b,off,w,col,dx,dy)=>{g.beginPath();for(let s=a;;s+=3/GS){const v=Math.min(s,b),p=pt(v,off);s==a?g.moveTo(p[0]+(dx||0),p[1]+(dy||0)):g.lineTo(p[0]+(dx||0),p[1]+(dy||0));if(v==b)break}g.lineWidth=w;g.strokeStyle=col;g.stroke()};
+seg(B.a+14/GS,B.b-14/GS,0,112,shC(.32),12,9);seg(B.a+14/GS,B.b-14/GS,0,104,shC(.26),7,5);
+seg(B.a+26/GS,B.b-26/GS,0,98,'#8d939c');seg(B.a+26/GS,B.b-26/GS,0,90,'#c9ced6');
+seg(B.a,B.b,0,76,'#e8e8e4');seg(B.a,B.b,0,71,'#44474c');raceLine(g,1,B.a,B.b,true);seg(B.a,B.b,-34.5,3,'#fff');seg(B.a,B.b,34.5,3,'#fff');
+for(const sd of[-1,1])for(let s=B.a+30/GS;s<=B.b-30/GS;s+=14/GS){const p=pt(s,sd*46);g.fillStyle='#6d737c';g.beginPath();g.arc(p[0],p[1],2.1,0,7);g.fill()}
+return{cv:c,x:x0,y:y0,w:x1-x0,h:y1-y0}});
+return{cv,x:BB.x-M,y:BB.y-M,w:cv.width/Z,h:cv.height/Z,brs,mid:BG.mid,biome:BI,sea:BG.sea?BG.sea.side:null}}
+/* ---------- draw ---------- */
+function mini(){const m=$('#mm'),x=m.getContext('2d'),n=TR.length,O=Math.round(S0/TL*n);x.clearRect(0,0,200,130);const sc=Math.min(190/BB.w,120/BB.h),ox=5+(190-BB.w*sc)/2-BB.x*sc,oy=5+(120-BB.h*sc)/2-BB.y*sc,P=p=>[p[0]*sc+ox,p[1]*sc+oy];R.mmT={sc,ox,oy};
+x.lineJoin='round';x.beginPath();TR.forEach((p,i)=>{const q=P(p);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.closePath();x.lineWidth=5;x.strokeStyle='#6b7794';x.stroke();
+marshMini(x,P);/* 옐로 구역 표시 */
+R.cars.forEach(c=>{if(c.dnf||gone(c))return;const q=P(pos(c.d)),big=c.pl||c===R.sel;x.fillStyle=c.team.color;x.beginPath();x.arc(q[0],q[1],big?4:2.6,0,7);x.fill();if(big){x.strokeStyle='#fff';x.lineWidth=1;x.stroke()}})}
+function mview(){const m=R.mmT,cv=$('#cv');if(!m||(!R.cam&&R.zoom<=1.05))return;const V=view(),x=$('#mm').getContext('2d'),X=v=>v*m.sc,a=-V.ox/V.z,b=-V.oy/V.z;x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=1;x.strokeRect(X(a)+m.ox,X(b)+m.oy,X(cv.width/V.z),X(cv.height/V.z))}
+function draw(){const t0=performance.now();drawAll();PERF.rec('draw',performance.now()-t0)}
+/* ---------- 레이어 (Phase 2 ①) ----------
+   #cvT 트랙   바닥 이미지·출발선 표식·코너 번호. 보는 위치(줌·이동·창 크기)가 바뀔 때만 다시 그림
+   #cvR 고무 자국  예약. 트랙 에볼루션에서 쓸 층이라 지금은 만들지만 크기 0 (R.rub 를 켜면 fit 이 크기를 준다)
+   #cv  차량·피트 크루  매 프레임. 마우스·터치 입력도 이 층이 받는다
+   #cvU 화면 효과  비·깃발 테두리·스타트 라이트. 효과가 있을 때만 그림 (비만 있으면 30Hz)
+   네 장 모두 같은 위치·크기이며 fit()(race.js)이 함께 맞춘다. 시간은 PERF 에 track/car/ui/draw 로 남는다. */
+let ctxT=null,ctxU=null,ctxR=null;
+function layersInit(){ctx=$('#cv').getContext('2d');ctxT=$('#cvT').getContext('2d');ctxR=$('#cvR').getContext('2d');ctxU=$('#cvU').getContext('2d')}
+/* 캔버스 뒷면 메모리를 바로 돌려준다 (GC 를 기다리면 옛 그림과 새 그림이 잠깐 함께 남아 메모리가 두 배가 된다) */
+const cvFree=c=>{if(c){c.width=c.height=0}};
+const bgFree=B=>{if(B){cvFree(B.cv);if(B.mid)cvFree(B.mid.cv);if(B.brs)B.brs.forEach(b=>cvFree(b.cv))}};
+/* 경기가 끝나면(results) 다음 경기 시작까지 R 이 남아 있으므로, 화면 밖 캔버스(배경·고무 자국·젖은 노면·관중 아틀라스)를 놓아준다 */
+function releaseRace(){if(!R)return;bgFree(R.bg);R.bg=null;R.tk=null;
+ const M=R.mk;if(M){[M.cv,M.mcv,M.gcv,M.full].forEach(cvFree);R.mk=null}
+ if(R.wetArt){[R.wetArt.a,R.wetArt.b,R.wetArt.p].forEach(cvFree);R.wetArt=null}
+ if(typeof CROWD_ATLAS!=='undefined'&&CROWD_ATLAS){cvFree(CROWD_ATLAS);CROWD_ATLAS=null}}
+function drawTrack(V){if(sunUpdate()){bgFree(R.bg);R.bg=null;R.tk=null}/* 날씨가 바뀌면 배경 그림자를 다시 굽는다 */
+const cv=$('#cvT'),k=cv.width+','+cv.height+','+V.z+','+V.ox+','+V.oy;if(R.tk===k)return;R.tk=k;
+const x=ctxT;if(!R.bg)R.bg=bake();x.setTransform(V.z,0,0,V.z,V.ox,V.oy);x.imageSmoothingQuality=R.cam?'low':'high';x.lineJoin='round';
+/* 구운 이미지는 화면에 보이는 부분만 복사한다 (확대·추적캠에서 큰 이득) */
+{const B=R.bg,Z=B.cv.width/B.w,vx=-V.ox/V.z,vy=-V.oy/V.z,ax=Math.max(vx,B.x),ay=Math.max(vy,B.y),bx=Math.min(vx+cv.width/V.z,B.x+B.w),by=Math.min(vy+cv.height/V.z,B.y+B.h);
+if(ax>vx||ay>vy||bx<vx+cv.width/V.z||by<vy+cv.height/V.z){biomeOuterFill(x,R.bg,V,cv);const M2=R.bg.mid;if(M2){const Z2=M2.cv.width/M2.w,mx=Math.max(vx,M2.x),my=Math.max(vy,M2.y),nx=Math.min(vx+cv.width/V.z,M2.x+M2.w),ny=Math.min(vy+cv.height/V.z,M2.y+M2.h);if(nx>mx&&ny>my)x.drawImage(M2.cv,(mx-M2.x)*Z2,(my-M2.y)*Z2,(nx-mx)*Z2,(ny-my)*Z2,mx,my,nx-mx,ny-my)}}
+if(bx>ax&&by>ay)x.drawImage(B.cv,(ax-B.x)*Z,(ay-B.y)*Z,(bx-ax)*Z,(by-ay)*Z,ax,ay,bx-ax,by-ay)}
+const bar=(s,col)=>{const p=pos(s),q=pos(s+4),a=Math.atan2(q[1]-p[1],q[0]-p[0]);x.save();x.translate(p[0],p[1]);x.rotate(a);x.fillStyle=col;x.fillRect(-2,-35,4,70);x.restore()};
+bar(0,'#fff');bar(TL/3,'#f5d142');bar(TL*2/3,'#f5d142');
+if(!R.lab){R.lab=[];CORN.forEach(c=>{let m=TR[0];for(const p of TR)if(Math.hypot(p[0]-c.x,p[1]-c.y)<Math.hypot(m[0]-c.x,m[1]-c.y))m=p;const d=Math.hypot(c.x-m[0],c.y-m[1])||1,X=m[0]+(c.x-m[0])/d*56,Y=m[1]+(c.y-m[1])/d*56;if(R.lab.some(q=>Math.hypot(q[0]-X,q[1]-Y)<60))return;R.lab.push([X,Y])})}
+x.fillStyle='#fff';x.font='bold 13px sans-serif';x.textAlign='center';R.lab.forEach((q,i)=>x.fillText('T'+(i+1),q[0],q[1]+4))}
+function drawUI(){const cv=$('#cvU'),x=ctxU,lights=(R.cd>0&&!R.intro)||(R.cd<=0&&R.t<1.6),rain=R.rain>.03,flag=R.flag;
+const now=performance.now();if(!lights&&!flag&&now-(R.uiT||0)<(rain?33:66))return;R.uiT=now;R.uiOn=true;
+x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);
+fxAtmos(x,cv);/* 날씨 분위기: 맑음·구름 조금·흐림·비(강수량별) — js/fx2.js */
+if(flag){x.strokeStyle=flag==2?'#ffa500':'#f5d142';x.lineWidth=6;x.strokeRect(3,3,cv.width-6,cv.height-6)}
+if(lights)startLights(x,cv)}
+/* ---------- 슬립스트림 (≋) ----------
+   앞차 뒤에 실제로 효과가 있는 범위를 그대로 그린다: 길이 slpRng(앞차 속도)(트랙을 따라), 좌우 ±17 (js/race.js 의 dw 식과 같은 값).
+   옅은 아지랑이 위에 끊김 없는 긴 물결 세 줄. 거리 감쇠(SLP.p)와 코너 감쇠(kA)를 따라 옅어지고, 뒤차가 받는 중이면(fed>0) 조금 더 또렷해진다 */
+const WAKE={half:17,len:34,amp:2,sp:42,idle:.35,live:.55,haze:.03,
+ line:[[8,.035],[4.5,.05],[1.8,.095]]};/* 가장 진할 때(빠르고 효과를 받는 중)도 부스터 빛줄기(알파 .24)보다 살짝 옅게 (live·idle·haze 로 조절) *//* [폭, 진하기] 겹쳐 그려 가장자리를 흐리게 */
+let _hz=null;/* 둥근 흐림 한 장 (한 번만 만든다) */
+function wakeHaze(){if(_hz)return _hz;const D=WAKE.half*2,c=document.createElement('canvas');c.width=c.height=D*4;const h=c.getContext('2d');h.scale(4,4);
+ const r=h.createRadialGradient(D/2,D/2,0,D/2,D/2,D/2);[[0,1],[.35,.75],[.65,.35],[1,0]].forEach(([t,al])=>r.addColorStop(t,`rgba(190,228,255,${al})`));h.fillStyle=r;h.fillRect(0,0,D,D);return _hz=c}
+function drawWake(x,c,fed){const v=Math.min(1,c.v/60);if(v<.2)return;
+ const R0=slpRng(c.v),fast=R0/SLP.rng/* 느릴수록 짧고 흐리게 */,len=R0*GS,n=Math.ceil(len/8),P=[],W=[];
+ /* u = 앞차에서 뒤로 잰 화면 길이. 거리 감쇠 × 코너 감쇠 (.55 제곱: 먼 끝도 희미하게 보이게) */
+ for(let i=0;i<=n;i++){const q=i/n*R0,s=c.d-q,kA=Math.max(Math.abs(ks(s)),Math.abs(ks(s+45)),Math.abs(ks(s+90))*.8);
+  P.push(pt(s,c.off));W.push(Math.pow(Math.pow(Math.max(0,1-q/R0),SLP.p)*Math.max(0,1-kA*2),.55)*Math.min(1,i/n*len/24))}
+ const at=(u,o)=>{const f=u/len*n,i=Math.min(n-1,Math.floor(f)),t=f-i,p=P[i],r=P[i+1];return[p[0]+(r[0]-p[0])*t-Math.sin(p[2])*o,p[1]+(r[1]-p[1])*t+Math.cos(p[2])*o]};
+ const base=x.globalAlpha,hz=wakeHaze(),A=(fed>0?WAKE.live:WAKE.idle)*v*fast;x.save();
+ for(let u=16;u<=len;u+=11){const k=W[Math.min(n,Math.round(u/len*n))]*WAKE.haze*(fed>0?1.5:1)*v*fast;if(k<.01)continue;const p=at(u,0),w=WAKE.half*2.3,h=WAKE.half*2;x.globalAlpha=base*k;x.drawImage(hz,p[0]-w/2,p[1]-h/2,w,h)}
+ x.globalAlpha=base;
+ /* 물결: 처음부터 끝까지 한 줄로 긋고, 진하기는 길이 방향 그라데이션으로 */
+ const s0=at(0,0),s1=at(len,0),g=x.createLinearGradient(s0[0],s0[1],s1[0],s1[1]);
+ for(let i=0;i<=8;i++){const t=i/8;g.addColorStop(t,`rgba(228,244,255,${i==8?0:(W[Math.round(t*n)]*A).toFixed(3)})`)}
+ const ph=performance.now()/1000*WAKE.sp;x.beginPath();
+ for(const lane of[-7,0,7])for(let u=10,first=true;u<=len;u+=3){const p=at(u,lane+Math.sin((u-ph)/WAKE.len*Math.PI*2+lane*.12)*WAKE.amp);first?x.moveTo(p[0],p[1]):x.lineTo(p[0],p[1]);first=false}
+ x.strokeStyle=g;x.lineCap=x.lineJoin='round';
+ for(const[w,al]of WAKE.line){x.lineWidth=w;x.globalAlpha=base*al*2;x.stroke()}
+ x.restore()}
+/* 지금 바람막이를 만드는 차 → 받는 쪽의 가장 센 값 */
+function wakes(list){const fed=new Map();if(R.flag==2||R.done)return()=>{};for(const c of R.cars)if(c.towBy&&!c.dnf&&!c.inPit)fed.set(c.towBy,Math.max(fed.get(c.towBy)||0,c.slip));
+ return f=>list.filter(f).forEach(c=>{if(!c.inPit&&!c.ps&&!c.fin&&R.cd<=0)drawWake(ctx,c,fed.get(c)||0)})}
+function draw(){const t0=performance.now();drawAll();PERF.rec('draw',performance.now()-t0)}
+/* ---------- 배터리 이펙트 (부스터와 같은 결: 더하기 합성 · 옅은 빛줄기 · 흐린 번짐) ----------
+   부스터(오버테이크·부스트)는 car() 안의 c.ot 블록. 여기서는 그 밖의 배터리 상태를 같은 톤으로 보여 준다 (후미등 tailState 와 같은 판정 순서).
+   chg  충전 — 제동 회생 · 충전 모드        초록 빛줄기가 뒤·옆에서 차 쪽으로 흘러 들어옴 (부스터는 뒤로 뿜고, 충전은 안으로 빨려 듦)
+   low  부족 — 풀스로틀인데 배터리 20% 미만  호박색 옅은 빛이 약하게 깜박임
+   dead 방전·고장 — 배터리 3% 이하 · 고장    붉은 불꽃이 뒤에서 튐
+   켜고 꺼질 때 툭 끊기지 않게 세기(c.bfI)를 부드럽게 따라가고, 가장 진한 줄도 부스터(.24)보다 살짝 낮다. 상수는 BFX */
+const BFX={chg:.2,low:.16,dead:.34,glow:.1,fadeIn:5,fadeOut:4};
+function batFx(x,c){
+ const now=performance.now(),dt=Math.min(.1,(now-(c.bfT||now))/1000);c.bfT=now;
+ let k=null;
+ if(!c.dnf&&!c.inPit&&!c.ps&&!c.fin&&R.cd<=0&&c.v>=15){
+  const em=c.em=='auto'?c.am:c.em;
+  if(c.fl&&c.fl.bat)k='dead';
+  else if(!c.ot&&c.brk>8&&c.bat<99.5)k='chg';
+  else if(!c.ot&&c.thr>=TLC.full){if(c.bat<=TLC.empty)k='dead';else if(em=='off'&&c.bat<99.5)k='chg';else if(c.bat<TLC.low)k='low'}}
+ if(k){if(c.bfK!==k){if((c.bfI||0)>.05)c.bfI*=.4;c.bfK=k}c.bfI=Math.min(1,(c.bfI||0)+dt*BFX.fadeIn)}else c.bfI=Math.max(0,(c.bfI||0)-dt*BFX.fadeOut);
+ const a=c.bfI||0;if(a<.02)return;
+ const t=now/1000,glow=(r,g,b,al,rad)=>{const q=x.createRadialGradient(0,0,4,0,0,rad);q.addColorStop(0,`rgba(${r},${g},${b},${al.toFixed(3)})`);q.addColorStop(1,`rgba(${r},${g},${b},0)`);x.fillStyle=q;x.beginPath();x.arc(0,0,rad,0,7);x.fill()};
+ x.save();x.globalCompositeOperation='lighter';x.lineCap='round';
+ if(c.bfK=='chg'){
+  for(const y of[-3.5,3.5]){const g=x.createLinearGradient(-36,0,-9,0);g.addColorStop(0,'rgba(60,230,150,0)');g.addColorStop(1,`rgba(110,255,185,${(BFX.chg*a).toFixed(3)})`);
+   x.strokeStyle=g;x.lineWidth=1.5;x.setLineDash([3,7]);x.lineDashOffset=-t*38;x.beginPath();x.moveTo(-36,y);x.lineTo(-9,y);x.stroke()}
+  x.setLineDash([]);glow(70,240,160,(BFX.glow+.03*Math.sin(t*14))*a,18)}
+ else if(c.bfK=='low'){
+  const f=.5+.5*Math.sin(t*10+(c.num||0));
+  for(const y of[-3.5,3.5]){const g=x.createLinearGradient(-22,0,-9,0);g.addColorStop(0,'rgba(255,170,60,0)');g.addColorStop(1,`rgba(255,196,90,${(BFX.low*a*f).toFixed(3)})`);
+   x.strokeStyle=g;x.lineWidth=1.2;x.beginPath();x.moveTo(-22,y);x.lineTo(-9,y);x.stroke()}
+  glow(255,170,60,BFX.glow*.7*a*f,16)}
+ else{
+  const sd=Math.floor(t*16)+(c.num||0)*31,h=n=>{const v=Math.sin(n*127.1+sd*311.7)*43758.5453;return v-Math.floor(v)};
+  for(let i=0;i<4;i++){if(h(i+.5)<.4)continue;const u=h(i+9.3),v=h(i+4.1);
+   x.fillStyle=`rgba(255,${130+u*90|0},60,${(BFX.dead*a).toFixed(3)})`;x.beginPath();x.arc(-9-u*13,(v-.5)*8,.3+.3*h(i+2.2),0,7);x.fill()}
+  glow(255,70,40,BFX.glow*.8*a*(.6+.4*Math.sin(t*22)),16)}
+ x.restore()}
+/* ---------- 후미등 (2026 F1 규정 참고) ----------
+   중앙 리어 LED + 리어 윙 양쪽 엔드플레이트 보조등이 항상 같은 패턴으로 켜진다. 브레이크등이 아니다.
+   위에서부터 먼저 해당하는 것을 쓴다(TL_PAT 이름).
+   warn  : 정지·스핀, 세이프티카, 앞쪽에 선 차(황색 구간), 피트 리미터
+   wet   : 비 또는 인터·웨트 타이어
+   double: MGU-K 완전 중단(배터리 고장·바닥) — 1초에 두 번
+   rapid : 제동 충전, 또는 풀 스로틀 중 충전(슈퍼 클리핑) — 빠른 연속 점멸
+   single: 최대보다 낮은 출력(직선 배분 전개, 배터리 부족) — 1초에 한 번
+   null  : 그 외(최대 전개·코너·배터리 가득 찬 제동)에는 소등
+   게임은 시간이 압축돼(1배속도 실제 레이스의 3배, 최대 8배속) 상태가 순식간에 지나가므로,
+   점멸 박자는 화면 시간 기준으로 두고 켜진 신호는 TL_HOLD초 동안 유지한다(tailShow) */
+const TLC={full:90,empty:3,low:20,near:450};
+const TL_PAT={warn:t=>(t*4)%1<.5,wet:t=>(t*4)%1<.5,rapid:t=>(t*9)%1<.5,
+ double:t=>{const u=t%1;return u<.12||(u>.24&&u<.36)},single:t=>t%1<.16};
+function tailState(c){
+ if(R.cd<=0&&!c.fin){if(c.stopT>0||c.inPit||R.flag==2)return'warn';
+  if(R.flag==1&&R.cars.some(a=>a!==c&&!a.dnf&&a.stopT>0&&((a.d-c.d)%TL+TL)%TL<TLC.near))return'warn'}
+ if(R.rain>.03||c.tire=='I'||c.tire=='W')return'wet';
+ if(R.cd>0||c.fin)return null;
+ if(c.fl&&c.fl.bat)return'double';
+ if(c.brk>8)return c.bat<99.5?'rapid':null;/* 제동 충전 */
+ if(c.thr<TLC.full)return null;
+ if(c.ot)return c.otK<1?'single':null;
+ if(c.bat<=TLC.empty)return'double';
+ if((c.em=='auto'?c.am:c.em)=='off'&&c.bat<99.5)return'rapid';
+ return c.bat<TLC.low?'single':null}
+const TL_HOLD={warn:.5,wet:.5,rapid:.45,double:1,single:1},TL_RANK={warn:3,wet:3,rapid:2,double:1,single:1};
+/* 지금 보여 줄 신호가 켜진 순간인지. 더 급한 신호는 바로 바꾸고, 나머지는 한 박자를 다 보여 준 뒤 바꾼다 */
+function tailShow(c,t){const s=tailState(c);let L=c.lamp;
+ if(!L||(s!==L.s&&((TL_RANK[s]||0)>(TL_RANK[L.s]||0)||t-L.t0>=(TL_HOLD[L.s]||0))))L=c.lamp={s,t0:t};
+ return!!L.s&&TL_PAT[L.s](t-L.t0)}
+let _tlg=null;
+function tailGlow(){if(_tlg)return _tlg;const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,60,40,.95)');r.addColorStop(.25,'rgba(255,40,30,.5)');r.addColorStop(1,'rgba(255,20,10,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return _tlg=cv}
+function tailLight(x,c){if(!c||c.dnf)return;if(!tailShow(c,performance.now()/1000))return;
+ x.save();x.globalCompositeOperation='lighter';const ga=x.globalAlpha,glow=tailGlow();
+ x.globalAlpha=ga*.8;x.drawImage(glow,-17,-5.2,13,10.4);
+ x.globalAlpha=ga*.65;for(const y of[-5,5])x.drawImage(glow,-14.5,y-3,8,6);/* 윙 보조등 번짐 */
+ x.globalAlpha=ga;x.fillStyle='#ff3a24';x.fillRect(-10.7,-.95,.55,1.9);for(const y of[-5,5])x.fillRect(-10.7,y-.4,1.5,.8);
+ x.fillStyle='rgba(255,225,210,.9)';x.fillRect(-10.6,-.45,.35,.9);for(const y of[-5,5])x.fillRect(-10.55,y-.18,1,.36);x.restore()}
+/* 조향각: 코스 곡률(앞쪽을 미리 본 방향 변화)에서 구한다. 휠베이스 ≈ 15.8px(차 스케일 포함), 보기 좋게 1.6배 과장.
+   스핀하면 반대로 카운터 스티어. 피트·정차 중엔 0. (+ = 시계 방향 = 오른쪽으로 꺾음) */
+const _wr=a=>(((a+Math.PI)%(Math.PI*2))+Math.PI*2)%(Math.PI*2)-Math.PI;
+function carSteer(d,c){if(c&&(c.inPit||c.dnf))return 0;const k=_wr(head(d+20)-head(d-4))/(24*GS),sp=c?Math.min(1,c.v/25):1;
+ let st=Math.atan(k*15.8)*1.6*sp;if(c&&c.spin)st-=Math.max(-.5,Math.min(.5,c.spin*.6));return Math.max(-.55,Math.min(.55,st))}
+/* 내 팀 차량 표시: 모서리 4곳만 얇은 노란색 ㄱ자 괄호 + 약한 빛(천천히 숨 쉬듯). 어두운 밑선으로 밝은 노면에서도 보이게 */
+function pickBox(x){const X=11.4,Y=7,L=3.6,P=[[-1,-1],[1,-1],[1,1],[-1,1]],t=performance.now()/1000;x.save();x.lineCap='butt';x.lineJoin='miter';x.beginPath();
+ for(const[sx,sy]of P){x.moveTo(sx*X,sy*(Y-L));x.lineTo(sx*X,sy*Y);x.lineTo(sx*(X-L),sy*Y)}
+ x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=1.7;x.stroke();
+ x.shadowColor=`rgba(255,212,0,${(.5+.15*Math.sin(t*2.6)).toFixed(2)})`;x.shadowBlur=5;x.strokeStyle='#ffd400';x.lineWidth=.8;x.stroke();x.restore()}
+/* 그림자 스프라이트(1회 생성): 차체·윙·타이어 윤곽 — 선명한 것과 번진 것 두 장을 햇빛 세기로 섞는다 */
+let _csh=null;
+function carShadow(x,a){if(!_csh)_csh=[.8,4].map(blur=>{const S=5,cv=document.createElement('canvas');cv.width=40*S;cv.height=28*S;const g=cv.getContext('2d');g.shadowColor='#000';g.shadowBlur=blur*S;g.shadowOffsetX=1000;g.translate(cv.width/2-1000,cv.height/2);g.scale(S*1.25,S*1.25);g.beginPath();f1Body(g);g.rect(8.3,-5.3,1.9,10.6);g.rect(-10.4,-5,2.2,10);for(const[X,Y,l,w]of F1WH)g.rect(X-l/2,Y-w/2,l,w);g.fill();return cv});
+ const k=SUN.k,ga=x.globalAlpha;
+ for(const[dx,dy,img,al]of[[1.1,.82,_csh[0],.42*k],[1.1,.82,_csh[1],.2*(1-k)],[0,0,_csh[0],.22]]){if(al<=0)continue;x.save();x.translate(dx,dy);x.rotate(a);x.globalAlpha=ga*al;x.drawImage(img,-20,-14,40,28);x.restore()}}
+function drawAll(){const cv=$('#cv'),x=ctx,V=view();let t=performance.now();
+if(t-(R.miniT||0)>66){R.miniT=t;mini();mview()}
+drawTrack(V);rubDraw(V);fxUpdate(V);PERF.rec('track',performance.now()-t);t=performance.now();
+x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(V.z,0,0,V.z,V.ox,V.oy);x.lineJoin='round';
+const car=(d,off,col,pl,c,sc)=>{let p=pos(d),a=head(d),yaw=c?(c.yaw||0)+c.spin:0;x.save();if(c&&c.inPit){const r=sWrap(d,TL),q=pitPt(d,off);x.translate(q[0],q[1]);a=q[2];p=q;yaw-=Math.atan((pitLn(r+4)-pitLn(r-4))/(8*GS))}else x.translate(p[0]-Math.sin(a)*off,p[1]+Math.cos(a)*off);
+carShadow(x,a+yaw);
+x.rotate(a+yaw);
+if(c&&c.dirty>.05&&c.dirty>c.slip){/* 더티 에어만 차 뒤에 주황빛. 슬립스트림은 drawWake */const col='255,150,70',al=.05+.3*c.dirty;x.save();x.translate(-24,0);x.scale(1,.38);const gr=x.createRadialGradient(0,0,0,0,0,26);gr.addColorStop(0,`rgba(${col},${al})`);gr.addColorStop(.5,`rgba(${col},${al*.45})`);gr.addColorStop(1,`rgba(${col},0)`);x.fillStyle=gr;x.beginPath();x.arc(0,0,26,0,7);x.fill();x.restore()}
+x.scale(1.25,1.25);const st=c?c.steer||0:carSteer(d,c);if(sc){safetyCar(x,st);x.restore();return p}/* 세이프티카: 슈퍼카 (js/meta.js) */
+if(c&&c.xm&&!c.ot){x.save();x.globalAlpha=.55*c.xg;x.strokeStyle='#7dffb0';x.lineWidth=1.2;x.lineCap='round';for(const y of[-6.5,6.5]){x.beginPath();x.moveTo(11,y);x.lineTo(-22,y);x.stroke()}x.restore()}
+if(c&&c.ot){const t=performance.now()/1000;x.save();x.globalCompositeOperation='lighter';x.lineCap='round';
+const g=x.createLinearGradient(-48,0,-8,0);g.addColorStop(0,'rgba(0,170,255,0)');g.addColorStop(1,'rgba(90,225,255,.24)');x.strokeStyle=g;
+for(const y of[-3.5,3.5]){x.lineWidth=1.6;x.beginPath();x.moveTo(-9,y);x.lineTo(-34,y);x.stroke()}
+x.strokeStyle='rgba(210,250,255,.22)';x.lineWidth=.6;x.beginPath();x.moveTo(-9,0);for(let i=1;i<=5;i++)x.lineTo(-9-i*6,Math.sin(t*45+i*2.3)*4);x.stroke();
+const a=.1+.03*Math.sin(t*18),q=x.createRadialGradient(0,0,4,0,0,18);q.addColorStop(0,`rgba(60,200,255,${a})`);q.addColorStop(1,'rgba(60,200,255,0)');x.fillStyle=q;x.beginPath();x.arc(0,0,18,0,7);x.fill();x.restore()}
+if(c)batFx(x,c);/* 배터리 이펙트 (충전·부족·방전) */
+paintFast(x,livOf(c,col),c&&c.num);drawCarWheels(x,st,c);tailLight(x,c);if(pl)pickBox(x);x.restore();return p};
+const o=order();const CL=[...R.cars].filter(c=>!gone(c)&&!c.dnf).sort((a,b)=>a.d-b.d),onB=c=>BR.some(B=>(((c.d-B.a)%TL)+TL)%TL<=B.b-B.a),dc=c=>{const p=car(c.d,c.off,c.team.color,c.pl,c);
+};/* 차를 따라다니던 타이어 종류·수명 동그라미는 삭제 — 타이밍 타워(타이어 아이콘)와 차량 데이터(남은 수명)에 같은 정보가 있음 */
+const wk=wakes(CL);wk(c=>!onB(c));CL.filter(c=>!onB(c)).forEach(dc);CL.filter(c=>!onB(c)).forEach(c=>sprayDraw(x,c));if(R.bg.brs)R.bg.brs.forEach(b=>x.drawImage(b.cv,b.x,b.y,b.w,b.h));wk(onB);CL.filter(onB).forEach(dc);CL.filter(onB).forEach(c=>sprayDraw(x,c));
+fxDraw(x);/* 고무 파편 · 휠락 연기 · 웅덩이 물보라 (js/fx2.js) */
+drawPit(x);
+if(R.flag==2&&!R.done&&R.scPh!=='lead')car(R.scPh==='in'?R.scD:o[0].d+75,R.scOff||0,'#ffd400',false,null,true);
+marshDraw(x,V);/* 마셜·신호등·옐로 구역·체커기 (js/marshal.js) */
+crowdDraw(x,V);/* 관중 (아래 '관중 움직임') */
+PERF.rec('car',performance.now()-t);t=performance.now();drawUI();PERF.rec('ui',performance.now()-t)}
+/* ---------- start lights ---------- */
+function startLights(x,cv){const k=R.dpr||1,u=Math.max(.6,Math.min(1.2,cv.width/k/1100))*k,out=R.cd<=0,n=out?0:Math.max(0,Math.min(5,Math.floor(R.cd0-R.cd))),Y=cv.height*.17;
+x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=out?Math.max(0,1-(R.t-.9)/.7):1;
+x.lineWidth=5*u;x.strokeStyle='rgba(8,10,16,.85)';x.lineJoin='round';
+x.font='bold '+(24*u)+'px sans-serif';x.textAlign='center';x.fillStyle=out?'#4cc38a':'#c9d2e6';{const m=out?'LIGHTS OUT — GO!':(n<5?'GET READY':'HOLD…'),f=x.fillStyle;x.strokeText(m,cv.width/2,Y);x.fillStyle=f;x.fillText(m,cv.width/2,Y)}x.restore()}
+/* ---------- driver stats ---------- */
+const DST=[['pace','속도'],['tm','타이어 관리'],['brk','브레이킹'],['cor','코너링'],['ovt','추월'],['def','수비'],['wet','웨트 주행'],['st','출발 반응'],['con','일관성'],['ene','에너지 관리']];
+const sub=d=>'제동 '+(d.brk??'-')+' · 코너 '+(d.cor??'-')+' · 추월 '+(d.ovt??'-')+' · 수비 '+(d.def??'-')+' · 웨트 '+(d.wet??'-')+' · 출발 '+(d.st??'-')+' · 일관 '+(d.con??'-')+' · 에너지 '+(d.ene??eneOf(d));
+function statPanel(d,i){if(d.ene==null)d.ene=eneOf(d);return`<div style="margin:4px 0 10px"><h3>세부 능력치</h3>${DST.map(([k,n])=>{const v=d[k]??50,c=25+Math.round(v/2);return`<div class="pr"><b>${n}</b><span class="bar"><i style="width:${v}%;background:${v>75?'#4cc38a':v>55?'#f5b942':'#e5604d'}"></i></span><span>${v}</span><button ${ME().money<c||v>=99?'disabled':''} onclick="trainStat(${i},'${k}')">+2 · ${c}💰</button></div>`}).join('')}</div>`}
+function trainStat(i,k){const m=ME(),d=m.drivers[i];if(d.ene==null)d.ene=eneOf(d);const c=25+Math.round((d[k]??50)/2);if(m.money<c)return;m.money-=c;d[k]=Math.min(99,(d[k]??50)+2);window.dOpen=i;save();viewDrivers()}
+/* ---------- grid intro & podium ---------- */
+function introStart(){const o=order().slice().reverse(),h=Math.ceil(o.length/2);R.intro={lo:o.slice(0,h),up:o.slice(h),half:0,t:0};introShow()}
+function introShow(){const I=R.intro,n=R.cars.length,h=Math.ceil(n/2),lo=I.half==0,rows=(lo?I.lo.map((c,i)=>[c,n-i]):I.up.map((c,i)=>[c,n-h-i])).reverse();let e=$('#intro');if(!e){e=document.createElement('div');e.id='intro';document.body.appendChild(e)}
+e.innerHTML=`<div class="ip"><div class="iph"><b>${lo?'그리드 하위 절반':'그리드 상위 절반'}</b> <span class="mut">P${rows[0][1]}–P${rows[rows.length-1][1]}${lo?'':' · 폴 포지션 '+rows[0][0].code}</span><span style="flex:1"></span><button onclick="introEnd()">건너뛰기 ⏭</button></div><table>${rows.map(([c,p],k)=>`<tr class="${c.pl?'me':''}" style="animation-delay:${k*.2}s"><td class="ipp">P${p}<td><span class="inum" style="background:${c.team.color}">${c.num}</span><td><b>${c.drv.name}</b> <span class="mut">${c.code}</span><td>${c.team.name}<td class="mut">${c.drv.tr}<td>속도 <b>${c.drv.pace}</b><td class="mut">${c.drv.age}세`).join('')}</table></div>`}
+function introStep(dt){const I=R.intro;I.t+=dt;if(I.t>=6){I.t=0;if(++I.half>1)return introEnd();introShow()}}
+function introEnd(){const I=R&&R.intro;if(!I)return;R.intro=null;const e=$('#intro');if(e)e.remove()}
+function closePod(){const e=$('#pod');if(e)e.remove();results()}
+function podium(){if(!R||!R.done||$('#pod')||!document.body.classList.contains('rc'))return;const f=R.fin.slice(0,3);if(!f.length)return;
+const T=TK(),mine=R.fin.map((c,i)=>c.pl?i+1:0).filter(Boolean),fl=R.cars.filter(c=>c.best).sort((a,b)=>a.best-b.best)[0],
+blk=(c,pl,h)=>c?`<div class="pb p${pl}" style="--h:${h}px">${pl==1?'<div style="font-size:30px">🏆</div>':''}<canvas width="96" height="54" data-t="${R.cars.indexOf(c)}"></canvas><div class="pn1"><span class="dot" style="background:${c.team.color}"></span>${c.code}${c.pl?' ★':''}</div><div class="pn2">${c.drv.name}</div><div class="pn3">${c.team.name}</div><div class="step">${pl}</div></div>`:'',
+msg=mine.length?(mine[0]<=3?'🎉 내 드라이버가 포디움에 올랐습니다!':'내 팀 최고 순위: '+mine[0]+'위'):'내 차량은 완주하지 못했습니다.';
+const el=document.createElement('div');el.id='pod';
+el.innerHTML=`<canvas id="conf"></canvas><div class="pbox"><h2>🏆 R${G.race+1} ${T.n} 시상식</h2><div class="pods">${blk(f[1],2,110)}${blk(f[0],1,150)}${blk(f[2],3,80)}</div><p>${msg}${fl?`<br><span class="mut">⏱ 패스티스트 랩 ${fl.code} ${ft(fl.best)}</span>`:''}</p><div class="cp" style="justify-content:center"><button class="big" onclick="closePod()">결과 보기</button></div></div>`;
+document.body.appendChild(el);el.querySelectorAll('canvas[data-t]').forEach(cv=>{const c=R.cars[+cv.dataset.t];drawLiv(cv,livOf(c),4.3,c.num)});
+const cf=el.querySelector('#conf'),g=cf.getContext('2d');cf.width=innerWidth;cf.height=innerHeight;const cols=f.map(c=>c.team.color).concat(['#ffd34a','#fff','#4aa3ff']),P=Array.from({length:170},()=>({x:Math.random()*cf.width,y:-Math.random()*cf.height,vx:rnd(-30,30),vy:rnd(70,200),r:rnd(3,7),c:pick(cols),a:Math.random()*6,va:rnd(-6,6)}));let last=performance.now();
+(function tick(n){if(!el.isConnected)return;const dt=Math.min(.05,(n-last)/1000);last=n;g.clearRect(0,0,cf.width,cf.height);P.forEach(p=>{p.x+=p.vx*dt+Math.sin(p.a)*20*dt;p.y+=p.vy*dt;p.a+=p.va*dt;if(p.y>cf.height+10){p.y=-10;p.x=Math.random()*cf.width}g.save();g.translate(p.x,p.y);g.rotate(p.a);g.fillStyle=p.c;g.fillRect(-p.r,-p.r/2,p.r*2,p.r);g.restore()});requestAnimationFrame(tick)})(last)}

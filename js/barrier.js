@@ -1,0 +1,43 @@
+/* ---------- 충격 흡수 방호벽: 타이어 · 테크프로 (barrier.js) ----------
+   타이어: 겹겹이 묶은 타이어 + 트랙 쪽 컨베이어 벨트(고무판). 상설 서킷의 런오프 끝.
+   테크프로: 앞줄 회색 블록 + 뒷줄 빨강·흰색 블록. 시가지와 초고속(322km/h~) 충돌 지점. */
+const BR_TYRE={default:['#d0342c','#ece9e2'],suzuka:['#ece9e2','#ece9e2'],zandvoort:['#2f7d55','#2f7d55']};
+function brWall(sc,c,wid,skip,fit,rows){
+ const tec=TK().st||c.kmh>=322;
+ if(!tec)return brTyres(sc,c,wid,skip,fit,Math.max(2,Math.min(rows+1,3)));
+ const pitch=tec?10.5:6.2,gap=tec?6.6:5.8,depth=tec?Math.max(2,Math.min(rows,2)):rows+1,
+  cols=BR_TYRE[TK().id]||BR_TYRE.default,h=3.5;
+ const edge=s=>wid(s,c.sd)-7,at=(s,o)=>pt(s,c.sd*o);
+ let q=null,d=0,n=0,prev=null;
+ for(let s=c.a;s<=c.z;s+=.6){const o=edge(s),p=at(s,o);if(q)d+=Math.hypot(p[0]-q[0],p[1]-q[1]);q=p;if(d<pitch)continue;d-=pitch;n++;
+  if(skip(s,c.sd)||o-depth*gap<44||!fit(s,0)){prev=null;continue}
+  if(tec){const s1=s+Math.max(1,pitch-1.2),o1=edge(s1),mod=n;
+   for(let r=0;r<depth;r++){const f=r*gap,P=[at(s,o-f+2.4),at(s1,o1-f+2.4),at(s1,o1-f-2.4),at(s,o-f-2.4)],front=r===depth-1,
+     red=!front&&mod%2===0,banner=front&&TK().st&&Math.floor(mod/6)%3===0;
+    sc.add(P[0][1],x=>s3Prism(x,P,0,front?3.2:5,banner?'#d9a81c':front?'#73777e':red?'#8f231c':'#b9bcc2',banner?'#f2c230':front?'#a8acb3':red?'#d8392f':'#f1f2f4'))}
+   continue}}}
+/* 타이어 방호벽: 줄마다 실제 길이를 따라 같은 간격으로 놓는다 (곡선에서 벌어지거나 눌리지 않게).
+   이웃 코너가 같은 자리를 또 지나가면 이미 놓인 타이어 위에는 놓지 않는다 */
+const _brUsed=new WeakMap();
+function brTyres(sc,c,wid,skip,fit,depth){const pitch=6.6,gap=6.8,h=3.5,cols=BR_TYRE[TK().id]||BR_TYRE.default;
+ let G=_brUsed.get(sc);if(!G)_brUsed.set(sc,G=new Map());
+ const near=(a,b)=>{const i=Math.floor(a/8),j=Math.floor(b/8);for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(const t of G.get((i+u)+','+(j+v))||[])if((t[0]-a)**2+(t[1]-b)**2<6.3*6.3)return true;return false};
+ const runs=[];let run=[];for(let s=c.a;s<=c.z;s+=4){const o=wid(s,c.sd)-7;if(skip(s,c.sd)||o-depth*gap<44||!fit(s,0)){if(run.length>5)runs.push(run);run=[]}else run.push(s)}if(run.length>5)runs.push(run);
+ for(const S of runs){const placed=[];
+  for(let r=0;r<depth;r++){const V=roLoopCut(S.map(s=>{const p=pt(s,c.sd*(wid(s,c.sd)-7-r*gap));return[p[0],p[1]]}),120),row=[];
+   let left=r%2?pitch/2:0,n=0;
+   for(let i=1;i<V.length;i++){const[x0,y0]=V[i-1],dx=V[i][0]-x0,dy=V[i][1]-y0,L=Math.hypot(dx,dy);if(L>24){left=0;continue}
+    for(;left<=L;left+=pitch){const a=x0+dx*left/(L||1),b=y0+dy*left/(L||1);n++;if(near(a,b)){row.push(null);continue}
+     row.push([a,b,cols[Math.floor(n/8)%2],dx/(L||1),dy/(L||1)])}
+    left-=L}
+   placed.push(...row.filter(Boolean));
+   /* 가장 트랙 쪽 줄에는 벨트를 덧댄다 */
+   if(r===depth-1){const W=row.map(t=>{if(!t)return null;const k=c.sd>0?1:-1;return[t[0]+t[4]*3.4*k,t[1]-t[3]*3.4*k,t[2]]});
+    for(let i=1;i<W.length;i++){const f=W[i-1],g=W[i];if(!f||!g||Math.hypot(f[0]-g[0],f[1]-g[1])>pitch*1.6)continue;
+     sc.add(Math.max(f[1],g[1])+.4,x=>{const up=h*S3.tilt;s3Poly(x,[f,g,[g[0],g[1]-up],[f[0],f[1]-up]],g[2]);x.strokeStyle='#2b2d31';x.lineWidth=1.1;x.beginPath();x.moveTo(f[0],f[1]-up);x.lineTo(g[0],g[1]-up);x.stroke()})}}}
+  for(const t of placed){const k=Math.floor(t[0]/8)+','+Math.floor(t[1]/8);(G.get(k)||G.set(k,[]).get(k)).push(t);
+   const[a,b,col]=t;sc.add(b,x=>{const up=h*S3.tilt;
+    x.fillStyle=shC(.24);x.beginPath();x.arc(a+2,b+1.5,3.2,0,7);x.fill();
+    x.fillStyle='#24262b';x.beginPath();x.arc(a,b,3.1,0,7);x.fill();
+    x.fillStyle=col;x.beginPath();x.arc(a,b-up,3.1,0,7);x.fill();
+    x.fillStyle='#17181c';x.beginPath();x.arc(a,b-up,1.45,0,7);x.fill()})}}}
