@@ -451,7 +451,7 @@ x.font='bold '+(24*u)+'px sans-serif';x.textAlign='center';x.fillStyle=out?'#4cc
 /* ---------- driver stats ---------- */
 const DST=[['pace','속도'],['tm','타이어 관리'],['brk','브레이킹'],['cor','코너링'],['ovt','추월'],['def','수비'],['wet','웨트 주행'],['st','출발 반응'],['con','일관성'],['ene','에너지 관리']];
 const sub=d=>'제동 '+(d.brk??'-')+' · 코너 '+(d.cor??'-')+' · 추월 '+(d.ovt??'-')+' · 수비 '+(d.def??'-')+' · 웨트 '+(d.wet??'-')+' · 출발 '+(d.st??'-')+' · 일관 '+(d.con??'-')+' · 에너지 '+(d.ene??eneOf(d));
-function statPanel(d,i){if(d.ene==null)d.ene=eneOf(d);return`<div style="margin:4px 0 10px"><h3>세부 능력치</h3>${DST.map(([k,n])=>{const v=d[k]??50,c=25+Math.round(v/2);return`<div class="pr"><b>${n}</b><span class="bar"><i style="width:${v}%;background:${v>75?'#4cc38a':v>55?'#f5b942':'#e5604d'}"></i></span><span>${v}</span><button ${ME().money<c||v>=99?'disabled':''} onclick="trainStat(${i},'${k}')">+2 · ${c}💰</button></div>`}).join('')}</div>`}
+function statPanel(d,i){if(d.ene==null)d.ene=eneOf(d);return`<div style="margin:4px 0 10px"><h3>세부 능력치</h3>${DST.map(([k,n])=>{const v=d[k]??50,c=25+Math.round(v/2);return`<div class="pr"><b>${n}</b><span class="bar"><i style="width:${v}%;background:${rateCol(v)}"></i></span><span>${rateTag(v)}</span><button ${ME().money<c||v>=99?'disabled':''} onclick="trainStat(${i},'${k}')">+2 · ${c}💰</button></div>`}).join('')}</div>`}
 function trainStat(i,k){const m=ME(),d=m.drivers[i];if(d.ene==null)d.ene=eneOf(d);const c=25+Math.round((d[k]??50)/2);if(m.money<c)return;m.money-=c;d[k]=Math.min(99,(d[k]??50)+2);window.dOpen=i;save();viewDrivers()}
 /* ---------- grid intro & podium ---------- */
 function introStart(){const o=order().slice().reverse(),h=Math.ceil(o.length/2);R.intro={lo:o.slice(0,h),up:o.slice(h),half:0,t:0};introShow()}

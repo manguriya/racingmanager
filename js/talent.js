@@ -52,7 +52,7 @@ function tlCap(d,key,mx,cur){const k=tlCapK(d),lo0=Math.max(0,cur||0);
   return{lo,hi,mid:(lo+hi)/2,t:lo+'–'+hi,ex:false}}
 const tlCapOf=(d,key)=>{prof(d);return tlCap(d,key,d.mx[key],tlShow(d,key,d[key]??50).lo)};
 const tlCapMark=c=>c.ex?`<span class="cap" style="left:${c.lo}%"></span>`:c.unk?'':`<span class="capb${c.hi==null?' o':''}" style="left:${c.lo}%;width:${(c.hi==null?99:c.hi)-c.lo}%"></span>`;
-const tlCol=v=>v>75?'#4cc38a':v>55?'#f5b942':'#e5604d';
+const tlCol=v=>rateCol(v);
 const tlGrow=d=>tlK(d)>=55?(d.gr>=1.2?'급성장형':d.gr<=.85?'완만형':'표준형'):'???';
 const tlRetTxt=d=>tlK(d)>=70?(d.ra-1)+'~'+(d.ra+1)+'세':'?';
 
@@ -192,8 +192,8 @@ function transfer(){tlInit();const m=ME(),open=G.race==0,prow=(d,sel)=>{const p=
   injectNav('drv','mkt')}
 
 /* ---------- 내 선수 화면: 능력치 한계 · 훈련 효율 ---------- */
-function statPanel(d,i){tlInit();prof(d);return`<div style="margin:4px 0 10px"><h3>세부 능력치 <span class="mut" style="font-size:12px">${tlStage(d.age)} · 성장 속도 ×${(tlAM(d.age)*d.gr).toFixed(2)} · 흰 띠 = 예상 성장 한계 (스카우터가 좋을수록 좁아짐)</span></h3><div class="stg">${DST.map(([k,n])=>{const v=d[k]??50,mx=d.mx[k],g=tlTrainGain(d,k),c=25+Math.round(v/2),cp=tlCap(d,k,mx,v);
-  return`<div class="pr"><b>${n}${typeof trStar=='function'?trStar(d,k):''}</b><span class="bar" style="position:relative"><i style="width:${v}%;background:${tlCol(v)}"></i>${tlCapMark(cp)}</span><span>${v} <span class="mut">/ ${cp.t}</span></span><button ${ME().money<c||g<=0?'disabled':''} ${g>0&&typeof trTip=='function'?'title="'+trTip(d,k,g)+'"':''} onclick="trainStat(${i},'${k}')">${g>0?(typeof trLabel=='function'?trLabel(d,k,g):'+'+g)+' · '+c+'💰':'한계'}</button></div>`}).join('')}</div></div>`}
+function statPanel(d,i){tlInit();prof(d);return`<div style="margin:4px 0 10px"><h3>세부 능력치 <span class="mut" style="font-size:12px">${tlStage(d.age)} · 성장 속도 ×${(tlAM(d.age)*d.gr).toFixed(2)} · 흰 띠 = 예상 성장 한계 (스카우터가 좋을수록 좁아짐)</span></h3>${rateLegend()}<div class="stg">${DST.map(([k,n])=>{const v=d[k]??50,mx=d.mx[k],g=tlTrainGain(d,k),c=25+Math.round(v/2),cp=tlCap(d,k,mx,v);
+  return`<div class="pr"><b>${n}${typeof trStar=='function'?trStar(d,k):''}</b><span class="bar" style="position:relative"><i style="width:${v}%;background:${tlCol(v)}"></i>${tlCapMark(cp)}</span><span>${rateTag(v)} <span class="mut">/ ${cp.t}</span></span><button ${ME().money<c||g<=0?'disabled':''} ${g>0&&typeof trTip=='function'?'title="'+trTip(d,k,g)+'"':''} onclick="trainStat(${i},'${k}')">${g>0?(typeof trLabel=='function'?trLabel(d,k,g):'+'+g)+' · '+c+'💰':'한계'}</button></div>`}).join('')}</div></div>`}
 function trainStat(i,k){const m=ME(),d=m.drivers[i];prof(d);const g=tlTrainGain(d,k),c=25+Math.round((d[k]??50)/2);if(g<=0||m.money<c)return;m.money-=c;tlGain(d,k,g);window.dOpen=i;save();viewDrivers()}
 {const f=buy;buy=function(k,i){if(k!='tr')return f.apply(this,arguments);const m=ME(),d=m.drivers[i];prof(d);const c=40+d.pace,g=tlTrainGain(d,'pace');if(g<=0||m.money<c)return;
   m.money-=c;tlGain(d,'pace',g);if(tlTrainGain(d,'tm')>0)tlGain(d,'tm',1);save();viewDrivers()}}

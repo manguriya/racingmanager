@@ -37,3 +37,8 @@ const n=f.length?pick(f):pick(NAMES)+' 주니어';NU.add(n);return n}
 const AI=[['피아스코 오토모빌리','#d8412f'],['코너 커터스','#2fa86b'],['테일 밴드 레이싱','#2f58b8'],['오렌지 플로','#f28a1f'],['바이올렛 에이펙스','#8a5fd0'],['민트 기어스','#5fd0b5'],['마룬 모터스','#8c2f4a'],['아주르 벨로시티','#2aa7e0'],['골든 펄스','#d4a017']];
 const $=s=>document.querySelector(s),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
 let G=null,R=null,raf=0,ctx=null;
+/* UI-5 능력치 색상표 (0~100): 모든 능력치 표시가 같은 7단계 색을 씀. 값→색은 여기 RATE 한 곳에서만 고친다 */
+const RATE=[[90,'S','#2fd6e6','최상'],[80,'A','#4cc38a','우수'],[70,'B','#9bd45a','좋음'],[60,'C','#f5d142','보통'],[50,'D','#f5a142','부족'],[40,'E','#ef7a4a','낮음'],[0,'F','#e5604d','매우 낮음']],
+ rateT=v=>RATE.find(r=>v>=r[0])||RATE[RATE.length-1],rateCol=v=>rateT(v)[2],
+ rateTag=(v,txt)=>{const t=rateT(v);return`<span class="rv" style="--rc:${t[2]}" title="${t[1]}등급 · ${t[3]}">${txt==null?v:txt}</span>`},
+ rateLegend=()=>`<div class="rvl"><span class="mut">색상표</span>${RATE.map(r=>`<span class="rv" style="--rc:${r[2]}" title="${r[3]}">${r[1]} ${r[0]?r[0]+'+':'~39'}</span>`).join('')}</div>`;
