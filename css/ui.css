@@ -562,3 +562,17 @@ body:not(.rc) .dh+div>h3:first-child{margin-top:0}
 .pdd{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
 .pdd select{padding:3px 8px;font-size:13px;font-weight:700;background:var(--p2,#202a40);color:var(--tx,#e8ecf5);border:1px solid var(--line,#2c3853);border-radius:6px}
 .famr b{min-width:150px}
+
+/* ---------- UI-5 스폰서 시장 카드 ---------- */
+.spg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-bottom:8px;align-items:stretch}
+body:not(.rc) .card.spc{display:flex;flex-direction:column;gap:6px;margin:0;background:var(--p2,#202a40);border:1px solid var(--line,#2c3853)}
+.spc.on{border-color:var(--ac,#f5d142);box-shadow:inset 3px 0 0 var(--ac,#f5d142)}.spc.dis{opacity:.72}
+.sph{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+.spb{font-size:11px;font-weight:700;padding:1px 7px;border-radius:9px;border:1px solid var(--line,#2c3853)}
+.spb.on{background:var(--ac,#f5d142);color:#161d2e;border-color:var(--ac,#f5d142)}.spb.ok{color:#6bd48a;border-color:#6bd48a}.spb.off{color:#e5604d;border-color:#e5604d}
+.sps{font-size:11.5px}.spw{color:#e5604d}
+.spq{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.spt{display:flex;flex-direction:column;gap:1px;padding:5px 7px;background:var(--p,#161d2e);border-radius:4px;font-size:11px;min-width:0}
+.spt b{font-size:15px;font-variant-numeric:tabular-nums;color:var(--tx,#e8ecf5)}
+.spm{display:flex;align-items:center;gap:8px;font-size:12px}
+.spbtn{margin-top:auto;width:100%}
