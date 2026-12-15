@@ -558,3 +558,7 @@ body:not(.rc) .dh+div>h3:first-child{margin-top:0}
 .rdg .pr>span:not(.bar):not([style*="flex:1"]){white-space:nowrap}
 .rdg .pr button{flex:0 0 auto;white-space:nowrap;margin-left:auto}
 .rdg .pi .pd{margin-left:124px}
+
+.pdd{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
+.pdd select{padding:3px 8px;font-size:13px;font-weight:700;background:var(--p2,#202a40);color:var(--tx,#e8ecf5);border:1px solid var(--line,#2c3853);border-radius:6px}
+.famr b{min-width:150px}

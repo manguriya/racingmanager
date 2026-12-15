@@ -10,4 +10,4 @@ const famPit=c=>{if(c.pl)partSwaps(c).forEach(n=>famDrop(c.di,n))};
 EV.on('race:finish',()=>{R.pl.forEach(c=>{if(!c.dnf)famGain(c.di,CF.race)});save()},0,'차량 숙련도');
 {const pn=partNew;partNew=function(i,n){famDrop(i,n);return pn(i,n)};
  /* 차량 > 부품 탭 하단 카드 (parts.js의 viewParts가 불러 씀) */
- window.famCardHTML=()=>`<div class="card"><h3>차량 숙련도</h3>${ME().drivers.map((d,i)=>`<div class="famr"><b>${E(d.name)}</b>${cdBar(famArr()[i],'#6fd3ff')}<span>${famArr()[i]}%</span></div>`).join('')}<p class="mut" style="font-size:12px">부품을 바꾸면 떨어지고, 연습주행·경기 완주로 회복합니다. 낮으면 예선·경기 속도가 조금 느려집니다.</p></div>`}
+ window.famCardHTML=()=>`<div class="card"><h3>차량 숙련도</h3>${ME().drivers.map((d,i)=>`<div class="famr"><b>차량 ${i+1} <span class="mut" style="font-weight:400">${E(d.name)}</span></b>${cdBar(famArr()[i],'#6fd3ff')}<span>${famArr()[i]}%</span></div>`).join('')}<p class="mut" style="font-size:12px">부품을 바꾸면 떨어지고, 연습주행·경기 완주로 회복합니다. 낮으면 예선·경기 속도가 조금 느려집니다.</p></div>`}

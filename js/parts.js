@@ -90,6 +90,8 @@ const PST=v=>v<PRT.fail?{n:'위험',c:'#e5604d'}:v<PRT.slow?{n:'성능 저하',c
 const PICON={eng:'⚙️',gbx:'🔩',chs:'🛞',bat:'🔋'};
 const pchip=(t,c)=>`<span class="pchip" style="--sc:${c}">${t}</span>`;
 const pdBar=(v,after)=>`<span class="pdb" title="${PRT.fail} 미만 고장 위험 · ${PRT.slow} 미만 성능 저하 · 빗금 = 한 경기 예상 마모"><i class="pdv" style="width:${v}%;background:${PST(v).c}"></i><i class="pdx" style="left:${after}%;width:${Math.max(0,v-after)}%"></i><u style="left:${PRT.fail}%"></u><u style="left:${PRT.slow}%"></u></span>`;
+/* 차량 1·2에 탈 드라이버 바꾸기: 부품·엔진 횟수·숙련도·레이스 엔지니어는 차량(칸)에 남고 드라이버만 맞바뀜 */
+function carAssign(i,k){const m=ME();if(k==i||!m.drivers[k]||(typeof R!='undefined'&&R&&R.run))return;[m.drivers[i],m.drivers[k]]=[m.drivers[k],m.drivers[i]];save();viewParts()}
 function viewParts(){ensure();const m=ME(),sp=spares(),mk=1.3-m.st.mech*.006,keys=Object.keys(PRT.list),spTot=keys.reduce((a,n)=>a+sp[n],0);
  const stat=(l,v,s)=>`<div class="pst"><span class="mut">${l}</span><b>${v}</b><span class="mut">${s||''}</span></div>`;
  const tile=(i,n)=>{const kr=PRT.list[n][0],p=parts(i),v=Math.floor(p[n]),s=PST(v),cost=partCost(i,n),est=Math.round(partRate(m,n)*mk),after=Math.max(0,v-est),sa=PST(after);
@@ -98,7 +100,7 @@ function viewParts(){ensure();const m=ME(),sp=spares(),mk=1.3-m.st.mech*.006,key
   <div class="pd">${PDESC[n]}</div><div class="pd pw">⚠ ${PEFF[n]}</div>
   <button class="pbtn" ${!cost||(m.money<cost&&!sp[n])?'disabled':''} onclick="partFix(${i},'${n}')">${cost?(sp[n]?'스페어 교체':'교체 '+cost+'💰'):'새 부품'}</button></div>`};
  const drv=(d,i)=>{const p=parts(i),mn=Math.floor(Math.min(...keys.map(n=>p[n]))),s=PST(mn),tot=keys.reduce((a,n)=>a+(sp[n]>0?0:partCost(i,n)),0),any=keys.some(n=>partCost(i,n)>0);
-  return`<div class="card pdc"><div class="pdh"><h2>${E(d.name)}</h2>${pchip('가장 낮은 부품 '+mn+'% · '+s.n,s.c)}<span style="flex:1"></span><button ${!any?'disabled':''} onclick="partFixAll(${i})">모두 교체${tot?' · '+tot+'💰':''}</button></div><div class="ptg">${keys.map(n=>tile(i,n)).join('')}</div></div>`};
+  return`<div class="card pdc"><div class="pdh"><h2>차량 ${i+1}</h2><label class="pdd">드라이버 <select onchange="carAssign(${i},+this.value)">${m.drivers.map((x,k)=>`<option value="${k}" ${k==i?'selected':''}>${E(x.name)}</option>`).join('')}</select></label>${pchip('가장 낮은 부품 '+mn+'% · '+s.n,s.c)}<span style="flex:1"></span><button ${!any?'disabled':''} onclick="partFixAll(${i})">모두 교체${tot?' · '+tot+'💰':''}</button></div><div class="ptg">${keys.map(n=>tile(i,n)).join('')}</div></div>`};
  const spRows=keys.map(n=>{const q=m.build.filter(b=>b.n==n);return`<tr><td><b>${PICON[n]} ${PRT.list[n][0]}</b><td class="spn ${sp[n]?'':'z'}">${sp[n]}<small>개</small><td><button ${m.money<spBuyCost(n)?'disabled':''} onclick="spBuy('${n}')">구매 ${spBuyCost(n)}💰 · 즉시</button><td><button ${m.money<spMkCost(n)||m.build.length>=PRT.mkMax?'disabled':''} onclick="spMake('${n}')">제작 ${spMkCost(n)}💰 · ${PRT.mkN}경기</button><td class="mut">${q.length?q.map(b=>b.left+'경기 남음').join(', '):'–'}</tr>`}).join('');
  $('#app').innerHTML=`<div class="top"><h1>차량</h1><div>💰 <b>${Math.round(m.money)}</b> · 종합 ${m.car}</div></div>
  <div class="card"><h3>부품 내구도 <span class="mut" style="font-weight:400">레이스가 끝나면 마모량만큼 줄어들고, 교체하면 100%로 돌아옵니다</span></h3>
@@ -116,7 +118,7 @@ function engCardHTML(){const m=ME(),en=engN(),cur=engSup(),left=engLeft();
  const pips=i=>{const n=en[i];return Array.from({length:Math.max(ENGLIM.n,n)},(_,k)=>`<i class="${k>=ENGLIM.n?'x':k<n?'on':''}"></i>`).join('')};
  return`<div class="card"><h3>엔진 공급 계약 · 사용 횟수 <span class="mut" style="font-weight:400">시즌당 드라이버별 ${ENGLIM.n}기까지 · 초과 1기마다 다음 경기 그리드 −${ENGLIM.pen}</span></h3>
  <div class="engw"><div class="engc">${cur=='std'?'현재 <b>표준 공급</b><span class="mut">기간 없음 · 무료</span>':`현재 <b>${ENGS[cur].n}</b><span class="mut">시즌 ${m.supT}까지 (남은 ${left}경기) · 경기당 ${engFee()}💰<br>지금 바꾸면 해지금 <b>${engBreak()}💰</b></span>`}${m.supX?`<span style="color:#f5d142;font-size:12px">지난 계약(${E(m.supX)})이 끝나 표준으로 돌아왔어요</span>`:''}</div>
- ${m.drivers.map((d,i)=>`<div class="engu"><span>${E(d.name)}</span><span class="pips">${pips(i)}</span><b style="color:${en[i]>ENGLIM.n?'#e5604d':en[i]==ENGLIM.n?'#f5d142':'inherit'}">${en[i]}/${ENGLIM.n}</b>${(m.engPen[i]||0)?`<span style="color:#e5604d;font-size:12px">그리드 −${m.engPen[i]}</span>`:''}</div>`).join('')}</div>
+ ${m.drivers.map((d,i)=>`<div class="engu"><span>차량 ${i+1} <span class="mut">${E(d.name)}</span></span><span class="pips">${pips(i)}</span><b style="color:${en[i]>ENGLIM.n?'#e5604d':en[i]==ENGLIM.n?'#f5d142':'inherit'}">${en[i]}/${ENGLIM.n}</b>${(m.engPen[i]||0)?`<span style="color:#e5604d;font-size:12px">그리드 −${m.engPen[i]}</span>`:''}</div>`).join('')}</div>
  <div class="engg">${btn('std',0)}${Object.keys(ENGS).filter(k=>k!='std').map(k=>btn(k,1)+btn(k,2)).join('')}</div>
  <p class="mut" style="font-size:12px;margin:6px 0 0">엔진을 새것으로 바꿀 때(교체·스페어)마다 1기씩 늘어요. 계약은 레이스 중에는 바꿀 수 없고, 기간 중 다른 계약으로 바꾸면 남은 경기 비용의 ${ENGC.brk*100}%를 해지금으로 내요. 기간이 끝나면 표준 공급으로 돌아가요.</p></div>`}
 /* 새 시즌: 엔진 사용 횟수·후퇴 초기화 */
