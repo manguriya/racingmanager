@@ -499,3 +499,15 @@ body:not(.rc) .dh+div>h3:first-child{margin-top:0}
 #ctl .cn .cfn{color:#8d95a6;font-weight:500;font-size:.92em;margin-left:1px}
 #sig .sgt{margin-top:2px;font-size:13px;font-weight:800;letter-spacing:.12em;color:#c9d2e6;text-shadow:0 1px 3px #000,0 0 8px #000}
 #sig .sgt.go{font-size:20px;color:#4cf08a}
+
+/* ---- UI-5 ③ R&D 진행 표시 (js/rd.js) ---- */
+.rdq{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin:6px 0 8px}
+.rdqs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:7px 10px;border-radius:8px;background:rgba(111,211,255,.07);border:1px solid rgba(111,211,255,.28);font-size:12px}
+.rdqs>b:first-child{min-width:54px;color:#6fd3ff}
+.rdqs.emp{background:rgba(255,255,255,.03);border:1px dashed var(--line)}
+.rdqs .mut{flex:1 1 100%;font-size:11.5px}
+.rdp{display:inline-block;width:70px;height:6px;border-radius:99px;background:#0a0f1c;overflow:hidden;vertical-align:middle}
+.rdp i{display:block;height:100%;background:linear-gradient(90deg,#3aa0d8,#6fd3ff);border-radius:99px}
+.rdw{color:#6fd3ff;font-size:12px;white-space:nowrap}
+.pr .bar i.rdgh{position:absolute;top:0;height:100%;border-radius:0;background:repeating-linear-gradient(135deg,rgba(111,211,255,.75) 0 3px,rgba(111,211,255,.3) 3px 6px)}
+.pr .bar i.rdgh.x{background:rgba(111,211,255,.22)}
