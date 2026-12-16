@@ -279,7 +279,7 @@ function layersInit(){ctx=$('#cv').getContext('2d');ctxT=$('#cvT').getContext('2
 const cvFree=c=>{if(c){c.width=c.height=0}};
 const bgFree=B=>{if(B){cvFree(B.cv);if(B.mid)cvFree(B.mid.cv);if(B.brs)B.brs.forEach(b=>cvFree(b.cv))}};
 /* 경기가 끝나면(results) 다음 경기 시작까지 R 이 남아 있으므로, 화면 밖 캔버스(배경·고무 자국·젖은 노면·관중 아틀라스)를 놓아준다 */
-function releaseRace(){if(!R)return;bgFree(R.bg);R.bg=null;R.tk=null;
+function releaseRace(){if(!R)return;bgFree(R.bg);R.bg=null;R.tk=null;nightFree(R);
  const M=R.mk;if(M){[M.cv,M.mcv,M.gcv,M.full].forEach(cvFree);R.mk=null}
  if(R.wetArt){[R.wetArt.a,R.wetArt.b,R.wetArt.p].forEach(cvFree);R.wetArt=null}
  if(typeof CROWD_ATLAS!=='undefined'&&CROWD_ATLAS){cvFree(CROWD_ATLAS);CROWD_ATLAS=null}}
@@ -442,6 +442,7 @@ drawPit(x);
 if(R.flag==2&&!R.done&&R.scPh!=='lead')car(R.scPh==='in'?R.scD:o[0].d+75,R.scOff||0,'#ffd400',false,null,true);
 marshDraw(x,V);/* 마셜·신호등·옐로 구역·체커기 (js/marshal.js) */
 crowdDraw(x,V);/* 관중 (아래 '관중 움직임') */
+nightDraw(x,V);/* 야간 서킷: 조명 맵을 덮는다 (js/night.js) */
 PERF.rec('car',performance.now()-t);t=performance.now();drawUI();PERF.rec('ui',performance.now()-t)}
 /* ---------- start lights ---------- */
 function startLights(x,cv){const k=R.dpr||1,u=Math.max(.6,Math.min(1.2,cv.width/k/1100))*k,out=R.cd<=0,n=out?0:Math.max(0,Math.min(5,Math.floor(R.cd0-R.cd))),Y=cv.height*.17;

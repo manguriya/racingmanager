@@ -47,7 +47,7 @@ function hmPut(v){({TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,CROWD,CROWD_ATLAS}=v);if(CRO
 /* 쓰지 않는 장면은 고무 자국·젖은 노면 캔버스를 놓아 준다 (구운 배경만 남긴다) */
 function hmSlim(S){const r=S&&S.R;if(!r)return;const M=r.mk;if(M){[M.cv,M.mcv,M.gcv,M.full].forEach(cvFree);r.mk=null}
  if(r.wetArt){[r.wetArt.a,r.wetArt.b,r.wetArt.p].forEach(cvFree);r.wetArt=null}r.tk=null}
-function hmDrop(){for(const S of HMC.sc){if(S.R){bgFree(S.R.bg);S.R.bg=null}hmSlim(S);if(S.sv&&S.sv.CROWD_ATLAS)cvFree(S.sv.CROWD_ATLAS);S.sv=null}HMC.sc=[]}
+function hmDrop(){for(const S of HMC.sc){if(S.R){bgFree(S.R.bg);S.R.bg=null;nightFree(S.R)}hmSlim(S);if(S.sv&&S.sv.CROWD_ATLAS)cvFree(S.sv.CROWD_ATLAS);S.sv=null}HMC.sc=[]}
 function hmSize(stg){const d=Math.min(1,devicePixelRatio||1),w=stg.clientWidth||innerWidth,h=stg.clientHeight||innerHeight,W=Math.round(w*d),H=Math.round(h*d),cv=$('#cv');
  if(cv.width!==W||cv.height!==H){for(const id of['cvT','cvR','cv','cvU']){const e=$('#'+id);e.width=W;e.height=H}R.tk=null}
  R.dpr=d;R.fs=Math.min(w/(innerWidth<900?1:1.24)/(BB.w+120),h/(BB.h+120))*d}
