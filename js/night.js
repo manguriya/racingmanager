@@ -34,12 +34,21 @@ function nightBuild(){
  x.globalCompositeOperation='source-over';
  /* 따뜻한 빛 번짐 */
  for(let s=0;s<TL;s+=ds*2)stamp(warm,pt(s,0),NT.pool*.85);
- /* 투광기 줄: 트랙 양옆, 피트 쪽 피트월 구간은 건너뛴다 */
- const gap=NT.poleGap/GS;let k=0;
- for(let s=0;s<TL;s+=gap,k++)for(const sd of[-1,1]){if(sd===PSD&&pitS(s))continue;
-  const p=pt(s+(sd>0?gap/2:0),sd*NT.poleOff),g=x.createRadialGradient(p[0],p[1],0,p[0],p[1],11);
+ /* 투광기 점 하나 (r: 번짐 반지름) */
+ const head=(p,r,dot)=>{const g=x.createRadialGradient(p[0],p[1],0,p[0],p[1],r);
   g.addColorStop(0,'rgba(255,250,236,.95)');g.addColorStop(.3,'rgba(255,236,196,.45)');g.addColorStop(1,'rgba(255,226,170,0)');
-  x.fillStyle=g;x.fillRect(p[0]-11,p[1]-11,22,22);x.fillStyle='#fffdf4';x.beginPath();x.arc(p[0],p[1],1.5,0,7);x.fill()}
+  x.fillStyle=g;x.fillRect(p[0]-r,p[1]-r,r*2,r*2);x.fillStyle='#fffdf4';x.beginPath();x.arc(p[0],p[1],dot,0,7);x.fill()};
+ /* 투광기 줄: 트랙 양옆. 피트월 구간과 관중석 앞은 건너뛴다 (관중석은 아래에서 지붕 끝 조명으로 비춘다) */
+ const gap=NT.poleGap/GS;
+ for(let s=0;s<TL;s+=gap)for(const sd of[-1,1]){if(sd===PSD&&pitS(s))continue;
+  const s2=s+(sd>0?gap/2:0);if(inStand(s2,sd,16))continue;head(pt(s2,sd*NT.poleOff),11,1.5)}
+ /* 관중석: 실제 경기장처럼 지붕 끝(뒤쪽 가장자리)에 달린 조명 줄이 관중석과 트랙을 비춘다 */
+ const SG=44/GS;
+ for(const q of standList()){const sd=q.side,[o0,o1]=standOff(q),a=q.at-q.len/2,e=q.at+q.len/2;
+  x.globalCompositeOperation='destination-out';
+  for(let s=a;s<=e;s+=ds){const p=pt(s,sd*(o0+o1)/2),big2=pt(s,sd*(o0+o1)/2);stamp(pit,p,100)}
+  x.globalCompositeOperation='source-over';
+  for(let s=a;s<=e;s+=SG){if(pitS(s)&&sd===PSD)continue;head(pt(s,sd*(o1+4)),16,2.2)}}
  return{cv,x:ox,y:oy,w,h,Z}}
 function nightDraw(x,V){
  if(!R||!isNight())return;
