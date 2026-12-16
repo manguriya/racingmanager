@@ -8,7 +8,7 @@
 "dir":1,
 "street":false,
 "biome":"mountain",
-"abrasion":0.98,
+"abrasion":1.0,
 "sharp":1,
 "climate":{"air":20,"sun":0.6,"rain":0.32},
 "author":"base",

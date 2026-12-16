@@ -7,7 +7,7 @@
 "corners":18,
 "dir":-1,
 "biome":"forest","street":false,
-"abrasion":1.17,
+"abrasion":1.08,
 "climate":{"air":22,"sun":0.55,"rain":0.42},
 "author":"base",
 "bridges":[{"over":[0.78,0.88],"under":[0.375,0.455]}],

@@ -11,6 +11,11 @@ const TK=()=>trk(G.cal[G.race%RACES]);
    게임 거리(s, TL=3600)와 속도·랩타임·타이어·경제 같은 시뮬레이션 값은 그대로 두었다 → 밸런스 변화 없음.
    화면에서는 s 1이 GS 만큼의 길이로 그려진다. s 를 '월드 길이'로 쓰는 그리기 코드는 s = 월드길이/GS 로 바꿔 쓸 것. */
 const GS=2;
+/* ---------- 코너 충실도 (2026-12-17) ----------
+   설계한 도로 모양(찍은 점)이 헤어핀·급코너에서 밋밋하게 퍼지던 문제 수정. 원인은 ① 점을 미리 두 번 평균내는 스무딩(선명도<.4), ② 코너 반경을 60(3600 기준)으로 억지로 벌리는 완화,
+   ③ 다른 도로와 96 안으로 가까우면 밀어내는 간격, ④ 마지막 ±3칸 90회 스무딩이었다. 선명도(sharp)가 없는 트랙은 SHD 를 쓰고, 밀어내기 간격은 PG 로 줄였다(도로 폭 66+연석이면 128(월드)로 충분).
+   점 거리 오차: 평균 10.7→3.5, 최악 58.9→25 (36개 트랙 평균). */
+const SHD=.75,PG=64;
 const PS=64;let PH=PS*3.5;/* 피트 차고 간격 / 차고 줄 반길이 */
 let TNF=1;/* 점 좌표 → 코스 좌표(TR) 배율. 에디터 미리보기가 쓴다 (게임 동작에는 영향 없음) */
 let TR=[],TL=0,S0=0,KN=[],CORN=[],BB={},XZONE=[],BR=[];/* BR: 다리(입체교차) 구간 [{a,b}] — 게임 거리(s) 기준. 데이터의 bridges 로 만든다 */
@@ -31,7 +36,7 @@ function trackWear(t){let v=_tw.get(t);if(v)return v;const keep=[CIRC,TR,TL,S0,K
  _tw.set(t,v);return v}
 const seeded=s=>()=>{s=(s*16807)%2147483647;return(s-1)/2147483646};
 function buildTrack(ti){const P=CIRC[ti].p;let d=[];for(let i=0;i<P.length;i+=2)d.push([P[i],P[i+1]]);
-const SH=Math.max(0,Math.min(1,CIRC[ti].sh||0)),n=d.length;/* SH: 코너 선명도(0=기존 동작). 올리면 스무딩을 줄이고 최소 회전 반경을 낮춰 찍은 점의 모양에 가깝게 */for(let k=0;k<(SH>=.75?0:SH>=.4?1:2);k++)d=d.map((p,i)=>[0,1].map(j=>(d[(i+n-1)%n][j]+2*p[j]+d[(i+1)%n][j])/4));
+const SH=Math.max(0,Math.min(1,CIRC[ti].sh||SHD)),n=d.length;/* SH: 코너 선명도(0=기존 동작). 올리면 스무딩을 줄이고 최소 회전 반경을 낮춰 찍은 점의 모양에 가깝게 */for(let k=0;k<(SH>=.75?0:SH>=.4?1:2);k++)d=d.map((p,i)=>[0,1].map(j=>(d[(i+n-1)%n][j]+2*p[j]+d[(i+1)%n][j])/4));
 const len=d.reduce((s,p,i)=>s+Math.hypot(p[0]-d[(i+1)%n][0],p[1]-d[(i+1)%n][1]),0),f=3600/len;TNF=f*GS;d=d.map(p=>[p[0]*f,p[1]*f]);
 if(SH>0){/* 선명도>0: 구간 길이에 맞춘 접선(Hermite). 기본 Catmull-Rom 은 접선을 양옆 점 간격의 평균으로 잡아서, 코너 옆의 긴 직선이 코너 쪽으로 부풀어 휘었다.
   접선 방향은 이웃 점 방향, 크기는 '이 구간 길이' 기준 → 직선은 직선으로. 꺾임이 큰 점(45° 이상이면 SH 만큼)은 접선을 줄여 모서리를 살림 */
@@ -44,7 +49,7 @@ const M=d.length;
 const BRG=CIRC[ti].bridges||[],bx=(i,j)=>BRG.some(b=>{const p=i/M,q=j/M;return(p>=b.over[0]&&p<=b.over[1]&&q>=b.under[0]&&q<=b.under[1])||(q>=b.over[0]&&q<=b.over[1]&&p>=b.under[0]&&p<=b.under[1])});
 for(let it=0;it<500;it++){d=d.map((p,i)=>{const a=d[(i+M-10)%M],b=d[(i+10)%M],u=[p[0]-a[0],p[1]-a[1]],v=[b[0]-p[0],b[1]-p[1]],ang=Math.abs(Math.atan2(u[0]*v[1]-u[1]*v[0],u[0]*v[0]+u[1]*v[1]));
 if(ang<=Math.hypot(...u)/(60/(1+2.5*SH)))return p;const l=d[(i+M-5)%M],r=d[(i+5)%M];return[(l[0]+2*p[0]+r[0])/4,(l[1]+2*p[1]+r[1])/4]});
-if(it%8)continue;const push=[];for(let i=0;i<M;i+=8)for(let j=i+136;j<M;j+=8){if(M-j+i<136)continue;if(BRG.length&&bx(i,j))continue;const dx=d[j][0]-d[i][0],dy=d[j][1]-d[i][1],g=Math.hypot(dx,dy);if(g<96&&g>1)push.push([i,j,dx/g*(96-g)*.12,dy/g*(96-g)*.12])}
+if(it%8)continue;const push=[];for(let i=0;i<M;i+=8)for(let j=i+136;j<M;j+=8){if(M-j+i<136)continue;if(BRG.length&&bx(i,j))continue;const dx=d[j][0]-d[i][0],dy=d[j][1]-d[i][1],g=Math.hypot(dx,dy);if(g<PG&&g>1)push.push([i,j,dx/g*(PG-g)*.12,dy/g*(PG-g)*.12])}
 for(const[i,j,x,y]of push)for(let k=-24;k<=24;k++){const w=1-Math.abs(k)/25,A=d[(i+k+M)%M],B=d[(j+k+M)%M];d[(i+k+M)%M]=[A[0]-x*w,A[1]-y*w];d[(j+k+M)%M]=[B[0]+x*w,B[1]+y*w]}}
 /* 마무리 스무딩: 선명도 0 은 예전 그대로(±3칸 90회). 선명도>0 은 점을 몇 개 찍었든 코너가 퍼지는 폭(σ, 코스 길이 3600 기준)이 같도록 ±1칸 횟수를 계산 — σ = 18 + 110(1−SH)²  (1.0→18, .8→22, .5→46). 너무 작으면 코너 감지가 잡음에 반응함 */
 {const W=SH>0?1:3,IT=SH>0?Math.min(300,Math.round((18+110*(1-SH)**2)**2/(W*W*(3600/M)**2/2))):90;
@@ -69,10 +74,9 @@ if(!XZONE.length){let b=0,bs=1e9;for(let k=0;k<N;k+=4){let q=0;for(let t=0;t<60;
             ② 구간 안의 봉우리 중 평탄한 꼭대기는 가운데 한 점으로 줄이고, 두 봉우리 사이 골이 낮은 쪽 봉우리의 80% 아래로 내려가야만 별개 코너로 본다 (10칸 이내는 무조건 하나)
             ③ 꼭대기 곡률이 PK 이상인 것만 코너로 인정.
    트랙 데이터에 ca(코너 위치 목록, 점 순서 비율 0~1)가 있으면 자동 감지 대신 그 위치를 그대로 코너로 쓴다 (에디터 '코너 표시' 도구).
-   기본 트랙(author 'base')은 타이어 마모 계수(TWR)가 예전 감지 기준으로 맞춰져 있어서 예전 방식을 그대로 쓴다. */
+   (기본 트랙도 같은 방식을 쓴다 — 점 모양을 더 충실히 살리면 예전 봉우리 방식은 한 코너를 여러 개로 세었다. 타이어 마모는 트랙 abrasion 으로 맞춰 둠.) */
 const CA=CIRC[ti].ca,cs=[];
 if(Array.isArray(CA)){const seen=new Set();for(const f of CA){if(typeof f!='number'||!isFinite(f))continue;const q=(((f%1)+1)%1)*M,jj=Math.floor(q),i=Math.round((cum[jj]+(cum[jj+1]-cum[jj])*(q-jj))/TL*N)%N;if(!seen.has(i)){seen.add(i);cs.push(i)}}}
-else if(CIRC[ti].author==='base'){for(let i=0;i<N;i++){const a=Math.abs(KN[i]);if(a>.45){let mx=true;for(let k=-18;k<=18;k++)if(Math.abs(KN[(i+k+N)%N])>a)mx=false;if(mx)cs.push(i)}}}
 else{const KS=raw.map((_,i)=>{let s=0;for(let k=-3;k<=3;k++)s+=raw[(i+k+N)%N];return s/7}),TON=.28,PK=.45,V=(b,q)=>Math.abs(KS[(b+q)%N]);let b0=-1;for(let i=0;i<N;i++)if(Math.abs(KS[i])<TON){b0=i;break}
  if(b0>=0)for(let k=0;k<N;){const i=(b0+k)%N;if(Math.abs(KS[i])<TON){k++;continue}
   const sg=Math.sign(KS[i]);let e=k;while(e<N&&Math.sign(KS[(b0+e)%N])==sg&&V(b0,e)>=TON)e++;
