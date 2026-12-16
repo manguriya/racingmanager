@@ -20,7 +20,7 @@ function pwCmd(i,k,v){const c=R&&R.pl[i];if(!c)return;const me='피트 월 → '
   if(k==='box'){if(c.ps){pwLog(dr,'이미 피트 레인이에요.');return}c.pit=true;pwLog(me,'박스, 박스! '+TIRE[c.nt].n+' 준비됐다.');
     pwLog(dr,Math.floor(Math.max(0,c.d)/TL)+1>=endL(c)?'마지막 랩이에요, 그냥 달릴게요.':pwThisLap(c)?'알겠어요, 이번 랩에 들어갈게요.':'입구를 지났어요. 다음 랩에 들어갈게요.')}
   else if(k==='stay'){if(c.ps){pwLog(dr,'이미 피트 레인이에요.');return}c.pit=false;pwLog(me,'스테이 아웃, 스테이 아웃.');pwLog(dr,life(c)<30?'알겠어요… 타이어가 많이 닳았어요.':'알겠어요, 계속 달릴게요.')}
-  else if(k==='nt'){c.nt=v;pwLog(me,'다음 타이어는 '+TIRE[v].n+'.');pwLog(dr,'확인.')}
+  else if(k==='nt'){if(c.ts&&!(c.ts[v]>0)){pwLog(me,TIRE[v].n+' 세트가 남아 있지 않아요.');pwLog(dr,'다른 타이어로 골라 주세요.');return}c.nt=v;pwLog(me,'다음 타이어는 '+TIRE[v].n+'.');pwLog(dr,'확인.')}
   else if(k==='mode'){c.mode=v;pwLog(me,{push:'푸시! 지금부터 밀어붙여.',norm:'보통 페이스로 가자.',save:'타이어 아껴서 달려.'}[v]);pwLog(dr,v==='push'?(life(c)<35?'해볼게요, 타이어는 얼마 안 남았어요.':'좋아요, 갑니다!'):v==='save'?'알겠어요, 관리할게요.':'확인.')}
   else if(k==='em'){c.em=v;pwLog(me,'에너지 모드 '+{auto:'자동',atk:'공격',str:'부스트',off:'충전'}[v]+'.');pwLog(dr,'확인, 배터리 '+Math.round(c.bat)+'%.')}
   else if(k==='gap'){/* 조작판과 같은 간격 계산(gapTx)을 그대로 읽어 준다 */
@@ -42,7 +42,7 @@ function pwWx(){const l0=Math.max(1,Math.min(LAPS,R.lead)),L=[];for(let l=l0;l<=
   <p class="mut">예보가 틀릴 확률 약 ${w.e}% · 기상 레이더 Lv ${w.lv}</p>`}
 function pwDraw(){const el=$('#pwp');if(!el)return;if(!R||!$('#pwb')){pwClose();return}
   for(const k of['cmd','data','wx']){$('#pwt_'+k).classList.toggle('on',PW.tab===k);$('#pwv_'+k).style.display=PW.tab===k?'':'none'}
-  if(PW.tab==='cmd'){const o=order();R.pl.forEach((c,i)=>{const d=$('#pwd'+i);if(d)d.innerHTML=`<span class="mut">${c.dnf?'리타이어':c.fin?'완주':c.ps?'피트 작업 중':'P'+(o.indexOf(c)+1)+' · 랩 '+c.lap}</span> · 타이어 ${lifeTx(life(c))} (${tyLeft(c)}) · 배터리 ${Math.round(c.bat)}% · 간격 ${gapTx(c)}${c.pit?' · <b style="color:#ffb43a">피트인 예약</b>':''}`;
+  if(PW.tab==='cmd'){const o=order();R.pl.forEach((c,i)=>{const d=$('#pwd'+i);if(d)d.innerHTML=`<span class="mut">${c.dnf?'리타이어':c.fin?'완주':c.ps?'피트 작업 중':'P'+(o.indexOf(c)+1)+' · 랩 '+c.lap}</span> · 타이어 ${lifeTx(life(c))} (${tyLeft(c)}) · 세트 ${tsRaceTx(c)} · 배터리 ${Math.round(c.bat)}% · 간격 ${gapTx(c)}${c.pit?' · <b style="color:#ffb43a">피트인 예약</b>':''}`;
      el.querySelectorAll(`[data-pw^="${i}."]`).forEach(b=>{const[,k,v]=b.dataset.pw.split('.');b.classList.toggle('on',k==='box'?!!c.pit:k==='nt'?c.nt===v:k==='mode'?c.mode===v:k==='em'?c.em===v:false);b.disabled=!!(c.fin||c.dnf)})})}
   else if(PW.tab==='data')$('#pwv_data').innerHTML=pwData(order());
   else $('#pwv_wx').innerHTML=pwWx()}

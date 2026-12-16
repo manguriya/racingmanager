@@ -16,6 +16,7 @@ window.APP_FILES=[
   'js/race.js',
   'js/racecraft.js',
   'js/compound.js',
+  'js/tyreset.js',
   'js/scene3d.js',
   'js/barrier.js',
   'js/runoff.js',
