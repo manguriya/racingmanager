@@ -8,11 +8,13 @@ const RULES={
  sqz:{s:5},                 /* 공간의 의무 위반(상대를 트랙 밖으로 압박) / 시케인 양보 위반 */
  dive:{s:5,s2:10},          /* 다이브봄: 기본 +5초, 상대와 거의 접촉하면 +10초 */
  brk:{s:5},                 /* 브레이킹 구간에서 방어 진로 변경 */
+ apx:{s:5,s2:10},           /* 코너 우선권을 어긴 접촉(방어 실패·무리한 진입·서로 양보 안 함): 책임 차량 +5초, 상대가 스핀하면 +10초 */
+ sbs:{s:5},                 /* 직선에서 나란히 달리는 중 진로 침범 */
  blue:{free:1,s:5,sec:1.2}  /* 블루플래그: 양보 안 하면 경고 1회, 이후 +5초 (sec=양보 허용 시간, 시뮬 초) */
 };
 /* 페널티·경고 기록. 화면 메시지는 사건(race:penalty)으로 알린다 (rEv 는 race.js) */
 function rcEv(c,why,s){if(s)c.pen+=s;R.rcl.push({l:Math.min(LAPS,c.lap),c,why,s});rEv('race:penalty',c,{why,s:s||0,lap:Math.min(LAPS,c.lap)},'#'+c.num+' '+c.code+(s?' +'+s+'초 페널티':' 경고')+' · '+why,7)}
-const rulesHTML=()=>`<h3>레이스 규정</h3><ul class="mut" style="margin:0 0 8px 18px;padding:0;font-size:12px"><li>시간 페널티는 피트스톱 때 그 초만큼 정지해 이행하면 해소 — 피트 후 받았거나 이행하지 못한 페널티는 최종 기록에 가산</li><li>방어 진로 변경은 1회까지 — 반복 시 +${RULES.def.s}초</li><li>의무 피트스톱 ${RULES.pit.min}회 — 미이행 시 +${RULES.pit.s}초</li><li>마른 타이어 ${RULES.cmp.min}종 이상 사용 (인터·웨트 사용 시 면제) — 미이행 시 +${RULES.cmp.s}초</li><li>코너 숏컷 — 경고 ${RULES.cut.free}회 후 위반마다 +${RULES.cut.s}초</li><li>코너에서 안쪽 차(오버랩)에게 차 한 대 폭의 공간 확보 — 압박 시 +${RULES.sqz.s}초, 시케인은 양쪽 모두 양보</li><li>다이브봄으로 상대를 밀어내면 +${RULES.dive.s}초 (접촉 수준이면 +${RULES.dive.s2}초)</li><li>브레이킹 구간 진입 후 방어 진로 변경 금지 — 위반 시 +${RULES.brk.s}초</li><li>1랩 뒤처지면 선두 차량에 양보(블루플래그) — 무시 시 경고 ${RULES.blue.free}회 후 +${RULES.blue.s}초</li></ul>`;
+const rulesHTML=()=>`<h3>레이스 규정</h3><ul class="mut" style="margin:0 0 8px 18px;padding:0;font-size:12px"><li>시간 페널티는 피트스톱 때 그 초만큼 정지해 이행하면 해소 — 피트 후 받았거나 이행하지 못한 페널티는 최종 기록에 가산</li><li>방어 진로 변경은 1회까지 — 반복 시 +${RULES.def.s}초</li><li>의무 피트스톱 ${RULES.pit.min}회 — 미이행 시 +${RULES.pit.s}초</li><li>마른 타이어 ${RULES.cmp.min}종 이상 사용 (인터·웨트 사용 시 면제) — 미이행 시 +${RULES.cmp.s}초</li><li>코너 숏컷 — 경고 ${RULES.cut.free}회 후 위반마다 +${RULES.cut.s}초</li><li>코너에서 안쪽 차(오버랩)에게 차 한 대 폭의 공간 확보 — 압박 시 +${RULES.sqz.s}초, 시케인은 양쪽 모두 양보</li><li>다이브봄으로 상대를 밀어내면 +${RULES.dive.s}초 (접촉 수준이면 +${RULES.dive.s2}초)</li><li>브레이킹 구간 진입 후 방어 진로 변경 금지 — 위반 시 +${RULES.brk.s}초</li><li>직선에서 나란히 달릴 때 옆 차 쪽으로 움직이면 +${RULES.sbs.s}초 (원무브 룰: 방어는 1회, 코너 준비 이동은 허용)</li><li>코너: 안쪽 후행차가 차체 절반 이상 걸치면 선행차가, 절반 미만이면 후행차가 양보 — 어기고 접촉하면 책임 차량 +${RULES.apx.s}초 (상대 스핀 시 +${RULES.apx.s2}초). 헤어핀은 선행차 라인 우선</li><li>1랩 뒤처지면 선두 차량에 양보(블루플래그) — 무시 시 경고 ${RULES.blue.free}회 후 +${RULES.blue.s}초</li></ul>`;
 const TIRE={S:{n:'소프트',c:'#e5604d',g:1.04,w:10,opt:[22,34]},M:{n:'미디움',c:'#f5d142',g:1,w:6,opt:[28,42]},H:{n:'하드',c:'#e8ecf4',g:.96,w:3.5,opt:[35,50]},I:{n:'인터',c:'#43b862',g:.95,w:4.5},W:{n:'웨트',c:'#4aa3ff',g:.93,w:4}};
 /* 비 세기(0 맑음 · .4 약한 비 · .9 폭우)별 접지 손실. 값 사이는 직선 보간 */
 const RAINX=[0,.2,.4,.65,.9],RAINP={D:[0,.09,.2,.3,.4],I:[.07,.01,0,.07,.18],W:[.17,.11,.07,.01,0]};

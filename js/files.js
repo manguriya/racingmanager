@@ -14,6 +14,7 @@ window.APP_FILES=[
   'js/weekend.js',
   'js/qlive.js',
   'js/race.js',
+  'js/racecraft.js',
   'js/compound.js',
   'js/scene3d.js',
   'js/barrier.js',
