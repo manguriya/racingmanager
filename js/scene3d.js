@@ -10,8 +10,10 @@ const shA=a=>+(a*(.25+.95*SUN.k)).toFixed(3),shC=(a,rgb='0,0,0')=>`rgba(${rgb},$
 /* 회전·반전된 좌표계 안에서도 화면 기준 (dx,dy) 쪽이 되도록 지역 좌표로 바꾼다 */
 function sunLocal(x,dx,dy){const m=x.getTransform(),det=m.a*m.d-m.b*m.c||1,k=Math.sqrt(Math.abs(det))/det;return[(m.d*dx-m.c*dy)*k,(m.a*dy-m.b*dx)*k]}
 /* 날씨(구름 R.cl · 비 R.rain) → k. 4단계이고, 경계에서 깜빡이지 않게 여유를 둔다. 바뀌면 true */
-function sunUpdate(){const raw=Math.max(0,Math.min(1,1-((R.cl||0)-.15)*1.2-(R.rain||0)*3));if(Math.abs(raw-SUN.k)<.23&&!(raw===1&&SUN.k<1))return false;
- const k=Math.round(raw*3)/3;if(k===SUN.k)return false;SUN.k=k;S3.sh=shC(.26,'8,14,8');if(CROWD_ATLAS)CROWD_ATLAS.width=CROWD_ATLAS.height=0;CROWD_ATLAS=null;return true}
+function sunUpdate(){const raw=Math.max(0,Math.min(1,1-((R.cl||0)-.15)*1.2-(R.rain||0)*3));/* 그림자를 바꾸려면 배경 전체를 다시 구워야 해서(화면이 잠깐 멈춤) 눈에 띄게 달라질 때만(2단계 이상), 그리고 직전 변경에서 40초 지난 뒤에만 바꾼다 */
+ if(Math.abs(raw-SUN.k)<.5&&!(raw===1&&SUN.k<.5))return false;
+ const nw=performance.now();if(R.sunT&&nw-R.sunT<40000)return false;
+ const k=Math.round(raw*3)/3;if(k===SUN.k)return false;SUN.k=k;R.sunT=nw;S3.sh=shC(.26,'8,14,8');if(CROWD_ATLAS)CROWD_ATLAS.width=CROWD_ATLAS.height=0;CROWD_ATLAS=null;return true}
 const s3Shade=(c,f)=>{const n=parseInt(c.slice(1,7),16),v=k=>Math.max(0,Math.min(255,Math.round(((n>>k)&255)*f)));return`rgb(${v(16)},${v(8)},${v(0)})`};
 /* 지역 좌표(lx=진행 방향, ly=오른쪽) → 월드 */
 const s3Frame=(px,py,a)=>{const c=Math.cos(a),s=Math.sin(a);return(lx,ly)=>[px+c*lx-s*ly,py+s*lx+c*ly]};

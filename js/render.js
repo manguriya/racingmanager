@@ -170,7 +170,11 @@ function kerbs(x,runs,skip,clear){const C=KB.col[TK().id]||KB.col.def,T=S3.tilt;
   stroke(P.map(p=>up(p,5)),1,'rgba(255,255,255,.35)');x.lineCap='butt'}}
 function bake(still){/* still=true: 관중을 그림에 함께 굽는다 (편집기 미리보기) */const BI=biomeOf(TK()),M=biomeMargin(BI),Z=Math.min(3,Math.sqrt(PERF.px(16e6)/((BB.w+M*2)*(BB.h+M*2)))),cv=document.createElement('canvas');cv.width=(BB.w+M*2)*Z;cv.height=(BB.h+M*2)*Z;
 const x=cv.getContext('2d');x.scale(Z,Z);x.translate(M-BB.x,M-BB.y);x.lineJoin='round';
-const BG=biomeBake(x,BI);/* 경기장 밖 땅·물·식생 (js/biome.js) */
+/* 땅·물·식생은 날씨와 무관하고 굽는 데 가장 오래 걸리므로(전체의 절반) 한 번 구운 결과를 R.tc 에 두고, 날씨가 바뀌어 다시 구울 때는 그림만 복사한다 */
+let BG;{const tk=BI+'|'+Z+'|'+TR.length,C=!still&&!PERF.hm&&R&&R.tc&&R.tc.k===tk?R.tc:null;
+if(C){x.save();x.setTransform(1,0,0,1,0,0);x.drawImage(C.cv,0,0);x.restore();BG=C.B}
+else{BG=biomeBake(x,BI);/* 경기장 밖 땅·물·식생 (js/biome.js) */
+ if(!still&&!PERF.hm&&R){if(R.tc)cvFree(R.tc.cv);const c2=document.createElement('canvas');c2.width=cv.width;c2.height=cv.height;c2.getContext('2d').drawImage(cv,0,0);BG.keep=1;R.tc={k:tk,cv:c2,B:BG}}}}
 venueGround(x,BG);/* 울타리 안쪽 부지: 잔디·서비스 도로·주차장·광장·패독 포장 (js/venue.js) */
 function dot(a,b,r,c){x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
 const clear=(p,r)=>!TR.some(q=>(q[0]-p[0])**2+(q[1]-p[1])**2<r*r);
@@ -277,9 +281,9 @@ let ctxT=null,ctxU=null,ctxR=null;
 function layersInit(){ctx=$('#cv').getContext('2d');ctxT=$('#cvT').getContext('2d');ctxR=$('#cvR').getContext('2d');ctxU=$('#cvU').getContext('2d')}
 /* 캔버스 뒷면 메모리를 바로 돌려준다 (GC 를 기다리면 옛 그림과 새 그림이 잠깐 함께 남아 메모리가 두 배가 된다) */
 const cvFree=c=>{if(c){c.width=c.height=0}};
-const bgFree=B=>{if(B){cvFree(B.cv);if(B.mid)cvFree(B.mid.cv);if(B.brs)B.brs.forEach(b=>cvFree(b.cv))}};
+const bgFree=B=>{if(B){cvFree(B.cv);if(B.mid&&!(R&&R.tc&&R.tc.B.mid===B.mid))cvFree(B.mid.cv);if(B.brs)B.brs.forEach(b=>cvFree(b.cv))}};
 /* 경기가 끝나면(results) 다음 경기 시작까지 R 이 남아 있으므로, 화면 밖 캔버스(배경·고무 자국·젖은 노면·관중 아틀라스)를 놓아준다 */
-function releaseRace(){if(!R)return;bgFree(R.bg);R.bg=null;R.tk=null;nightFree(R);
+function releaseRace(){if(!R)return;if(R.tc){cvFree(R.tc.cv);if(R.tc.B.mid)cvFree(R.tc.B.mid.cv);R.tc=null}bgFree(R.bg);R.bg=null;R.tk=null;nightFree(R);
  const M=R.mk;if(M){[M.cv,M.mcv,M.gcv,M.full].forEach(cvFree);R.mk=null}
  if(R.wetArt){[R.wetArt.a,R.wetArt.b,R.wetArt.p].forEach(cvFree);R.wetArt=null}
  if(typeof CROWD_ATLAS!=='undefined'&&CROWD_ATLAS){cvFree(CROWD_ATLAS);CROWD_ATLAS=null}}
