@@ -110,7 +110,7 @@ function fxGrade(F){const now=performance.now()/1000;if(now-F.gt<FXC.gradeEvery)
  {/* 라이트 색 보정 행렬: 색조 되돌리기 → 채도 올리기 (필터와 같은 식, 값은 양자화해 스프라이트 캐시가 늘지 않게 한다) */
   const need=Math.abs(sat-1)>.04||Math.abs(hue)>.5||i>.02,cs=Math.round(Math.min(3.2,(1/Math.max(.3,sat))*(1+.35*i))*10)/10,th=-Math.round(hue/2)*2*Math.PI/180,key=need?cs+'|'+th.toFixed(3):'';
   if(key!==F.lk){F.lk=key;if(!need)F.lm=null;else{const c=Math.cos(th),s2=Math.sin(th),H=[.213+c*.787-s2*.213,.715-c*.715-s2*.715,.072-c*.072+s2*.928,.213-c*.213+s2*.143,.715+c*.285+s2*.140,.072-c*.072-s2*.283,.213-c*.213-s2*.787,.715-c*.715+s2*.715,.072+c*.928+s2*.072],a=.213*(1-cs),b2=.715*(1-cs),d=.072*(1-cs),S=[a+cs,b2,d,a,b2+cs,d,a,b2,d+cs],M=[];for(let r=0;r<3;r++)for(let q=0;q<3;q++)M.push(S[r*3]*H[q]+S[r*3+1]*H[3+q]+S[r*3+2]*H[6+q]);F.lm=M}}}
- if(s===F.gs)return;F.gs=s;for(const id of['cvT','cvR','cv']){const e=document.getElementById(id);if(e)e.style.filter=s}}
+ if(s===F.gs&&F.gl===!!R.lite)return;F.gs=s;F.gl=!!R.lite;/* 경량 모드(R.lite): 큰 캔버스 3장에 매 프레임 거는 CSS 필터가 느린 기기에서 가장 비싸므로 트랙 바닥(#cvT)에만 건다 */for(const id of['cvT','cvR','cv']){const e=document.getElementById(id);if(e)e.style.filter=R.lite&&id!=='cvT'?'':s}}
 function fxAtmos(x,cv){const F=R.fx||(R.fx=fxNew()),k=R.dpr||1,W=cv.width,H=cv.height,now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-(F.au||now)));F.au=now;
  const cl=clamp01(R.cl||0),r=R.rain||0,i=clamp01(r/.9);fxGrade(F);
  const sunny=clamp01(1-cl*1.3)*(1-clamp01(i*4));

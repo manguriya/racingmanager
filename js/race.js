@@ -36,12 +36,13 @@ const hd=$('#hd').getBoundingClientRect(),top=hd.bottom+G6;document.documentElem
 const left=(B.contains('notw')&&B.contains('noside'))?8:$('#left').getBoundingClientRect().right+G6,dk=$('#pwp')||$('#stg')||$('#cdp')||(R.grOn?$('#gr'):null),right=8,
 ctl=$('#ctl'),bot=ctl&&ctl.innerHTML?H-ctl.getBoundingClientRect().top+G6:8;
 document.documentElement.style.setProperty('--bot',bot+'px');
-const w=Math.max(120,W-left-right),h=Math.max(120,H-top-8);
-for(const id of['cvT','cv','cvU','cvR']){const e=$('#'+id);Object.assign(e.style,{left:left+'px',top:top+'px',width:w+'px',height:h+'px'});e.width=Math.round(w*d);e.height=Math.round(h*d)}R.tk=null;R.uiOn=true;
+const w=Math.max(120,W-left-right),h=Math.max(120,H-top-8);let resized=false;
+for(const id of['cvT','cv','cvU','cvR']){const e=$('#'+id);Object.assign(e.style,{left:left+'px',top:top+'px',width:w+'px',height:h+'px'});const pw=Math.round(w*d),ph=Math.round(h*d);if(e.width!==pw||e.height!==ph){e.width=pw;e.height=ph;resized=true}}R.tk=null;R.uiOn=true;if(resized)R.uiT=0;
 const mw=$('#mmw');if(mw){mw.style.right=(right+8)+'px';mw.style.bottom=(bot+8)+'px'}
 const z=$('#zm');if(z){z.style.right=(dk&&W>=800?dk.offsetWidth+16:right+8)+'px';z.style.top=(top+8)+'px'}
 const pad=60;R.fs=Math.min(w/(BB.w+pad*2),Math.max(120,h-(W<800?bot:bot*.7))/(BB.h+pad*2))*d;R.dpr=d;
-['pb1','pb2'].forEach((id,i)=>{const e=$('#'+id);if(e)e.className=B.contains(i?'noside':'notw')?'':'on'});{const e=$('#pb3');if(e)e.className=B.contains('nost')?'':'on'}}
+['pb1','pb2'].forEach((id,i)=>{const e=$('#'+id);if(e)e.className=B.contains(i?'noside':'notw')?'':'on'});{const e=$('#pb3');if(e)e.className=B.contains('nost')?'':'on'}
+  if(resized&&R.live&&!R.loading)draw()}   /* 캔버스 크기를 바꾸면 내용이 지워지므로 화면에 나가기 전에 바로 다시 그린다 (깜빡임 방지) */
 window.onresize=()=>{if(R&&document.body.classList.contains('rc'))fit()};
 function panel(k){document.body.classList.toggle(k);if(R)R.lastMon=0;/* 숨겼던 패널을 켜면 바로 채운다 (mon 이 숨은 패널은 건너뛰므로) */fit()}
 function setCam(on){R.cam=on;if(!on){const V=view();R.cx=($('#cv').width/2-V.ox)/V.z;R.cy=($('#cv').height/2-V.oy)/V.z;R.zoom=V.z/R.fs}const b=$('#camb');if(b){b.textContent=on?'🎥 추적':'🎥 전체';b.className=on?'on':''}}
@@ -86,7 +87,7 @@ $('#mm').onclick=e=>{const r=e.target.getBoundingClientRect(),m=R.mmT;if(!m)retu
 $('#tw').ondblclick=e=>{const r=e.target.closest('tr');if(r){R.sel=R.cars[+r.dataset.i];setCam(true)}};
 $('#st').onpointerdown=$('#tw').onpointerdown;$('#st').ondblclick=$('#tw').ondblclick;if(innerWidth<800)document.body.classList.add('notw','noside');else document.body.classList.remove('notw','noside');
 layersInit();camInput();const ro=new ResizeObserver(()=>fit());['#hd','#ctl'].forEach(s=>ro.observe($(s)));R.ro=ro;fit();if(typeof uiHud=='function')uiHud();cancelAnimationFrame(raf);let last=performance.now();
-const loop=now=>{PERF.frame(now);const dt=Math.min(.1,(now-last)/1000);last=now;let left=dt*R.speed;const t0=performance.now();while(left>1e-6){const u=Math.min(1/60,left);step(u);left-=u}PERF.rec('step',performance.now()-t0);
+const loop=now=>{PERF.frame(now);R.live=true;const dt=Math.min(.1,(now-last)/1000);PERF.auto(now,(now-last)/1000);last=now;let left=dt*R.speed;const t0=performance.now();while(left>1e-6){const u=Math.min(1/60,left);step(u);left-=u}PERF.rec('step',performance.now()-t0);
 draw();if(now-R.lastMon>200){R.lastMon=now;PERF.time('mon',mon)}raf=requestAnimationFrame(loop)};rcLoad(R,()=>{last=performance.now();raf=requestAnimationFrame(loop)})}
 /* 경기 들어가기 전 로딩 화면: 배경(날씨별)을 굽는 동안 진행률을 보여 준다. 끝나면 go() 로 경기 시작 */
 function rcLoad(R0,go){

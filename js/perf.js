@@ -30,4 +30,10 @@ const PERF={
   this.el.className=f&&f<this.spec.minFps?'bad':'';
   this.el.textContent='FPS '+f.toFixed(0)+'  (프레임 p95 '+S('frame').p95.toFixed(0)+'ms)\nstep '+t('step')+'  draw '+t('draw')+'\ntrack '+t('track')+'  car '+t('car')+'  ui '+t('ui')+'\nmon '+t('mon')+'   (평균/p95 ms)'}
 };
+/* 자동 경량 모드: 레이스 중 3초마다 평균 프레임 간격을 보고, 두 번 연달아 30ms(≈33fps)보다 느리면 R.lite 를 켠다 (한 번 켜면 그 경기 동안 유지).
+   느린 기기(내장 그래픽 · 하드웨어 가속 꺼짐)에서만 켜지고, 빠른 기기는 화질이 그대로다. PERF.autoLite=false 로 끌 수 있다 */
+PERF.autoLite=true;PERF.al={t:0,n:0,s:0,bad:0};
+PERF.auto=function(now,dt){const a=this.al;if(!this.autoLite||typeof R==='undefined'||!R||R.lite||R.loading||!R.speed||document.hidden)return;
+ if(!a.t){a.t=now;return}if(dt>0&&dt<.2){a.n++;a.s+=dt}
+ if(now-a.t>3000){const avg=a.n>20?a.s/a.n*1000:0;a.bad=avg>30?a.bad+1:0;a.t=now;a.n=a.s=0;if(a.bad>=2){R.lite=true;a.bad=0;if(R.fx)R.fx.gs=null}}};
 if(/[?&]fps\b/.test(location.search))addEventListener('load',()=>PERF.toggle(true));
