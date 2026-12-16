@@ -4,7 +4,7 @@
 const BR_TYRE={default:['#d0342c','#ece9e2'],suzuka:['#ece9e2','#ece9e2'],zandvoort:['#2f7d55','#2f7d55']};
 function brWall(sc,c,wid,skip0,fit,rows){
  /* 다른 코너의 안쪽(라운딩 구간)에는 방호벽을 겹쳐 놓지 않는다 */
- const skip=(s,sd)=>skip0(s,sd)||efList().some(f=>f.sd===sd&&!efGap(f,s));
+ const skip=(s,sd)=>skip0(s,sd)||efList().some(f=>f.sd===sd&&efGap(f,s)*GS<50)||ks(s)*sd>.3;/* 코너 안쪽에는 방호벽을 두지 않는다 (실제 서킷처럼 바깥쪽만) */
  const tec=TK().st||c.kmh>=322;
  if(!tec)return brTyres(sc,c,wid,skip,fit,Math.max(2,Math.min(rows+1,3)));
  const pitch=tec?10.5:6.2,gap=tec?6.6:5.8,depth=tec?Math.max(2,Math.min(rows,2)):rows+1,
@@ -26,9 +26,9 @@ const _brUsed=new WeakMap();
 function brTyres(sc,c,wid,skip,fit,depth){const pitch=6.6,gap=6.8,h=3.5,cols=BR_TYRE[TK().id]||BR_TYRE.default;
  let G=_brUsed.get(sc);if(!G)_brUsed.set(sc,G=new Map());
  const near=(a,b)=>{const i=Math.floor(a/8),j=Math.floor(b/8);for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(const t of G.get((i+u)+','+(j+v))||[])if((t[0]-a)**2+(t[1]-b)**2<6.3*6.3)return true;return false};
- const runs=[];let run=[];for(let s=c.a;s<=c.z;s+=4){const o=wid(s,c.sd)-7;if(skip(s,c.sd)||o-depth*gap<44||!fit(s,0)){if(run.length>5)runs.push(run);run=[]}else run.push(s)}if(run.length>5)runs.push(run);
+ const runs=[];let run=[];for(let s=c.a;s<=c.z;s+=4){const o=wid(s,c.sd)-7;if(skip(s,c.sd)||o-depth*gap<44||!fit(s,0)){if(run.length>11)runs.push(run);run=[]}else run.push(s)}if(run.length>11)runs.push(run);
  for(const S of runs){const placed=[];
-  for(let r=0;r<depth;r++){const V=roLoopCut(S.map(s=>{const p=pt(s,c.sd*(wid(s,c.sd)-7-r*gap));return[p[0],p[1]]}),120),row=[];
+  for(let r=0;r<depth;r++){const V=roSoft(roEven(roLoopCut(S.map(s=>{const p=pt(s,c.sd*(wid(s,c.sd)-7-r*gap));return[p[0],p[1]]}),120),8),40,50),row=[];
    let left=r%2?pitch/2:0,n=0;
    for(let i=1;i<V.length;i++){const[x0,y0]=V[i-1],dx=V[i][0]-x0,dy=V[i][1]-y0,L=Math.hypot(dx,dy);if(L>24){left=0;continue}
     for(;left<=L;left+=pitch){const a=x0+dx*left/(L||1),b=y0+dy*left/(L||1);n++;if(near(a,b)){row.push(null);continue}
