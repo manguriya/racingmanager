@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Racing Manager (TEST)</title>
+<script>
+/* 테스트 전용 진입점: 로딩 화면·시작 배경 없이 test/test-start.js 설정으로 바로 시작합니다.
+   저장은 메모리에만 하므로 실제 세이브 슬롯은 건드리지 않고, 새로고침하면 처음 상태가 됩니다. */
+window.__lf=[];window.__errors=[];window.TEST_READY=false;
+addEventListener('error',function(e){__errors.push(String(e.message||e))});
+addEventListener('unhandledrejection',function(e){__errors.push(String(e.reason))});
+(function(){
+  var m=new Map(),s={getItem:function(k){return m.has(String(k))?m.get(String(k)):null},setItem:function(k,v){m.set(String(k),String(v))},
+    removeItem:function(k){m.delete(String(k))},clear:function(){m.clear()},key:function(i){return Array.from(m.keys())[i]??null},get length(){return m.size}};
+  Object.defineProperty(window,'localStorage',{value:s,configurable:true});
+  if(window.localStorage!==s)throw new Error('테스트 저장소를 만들지 못해 중단합니다 (실제 세이브 보호)');
+  window.__V='?v='+Date.now();/* 테스트에서는 캐시를 쓰지 않음 */
+  ['css/style.css','css/ui.css','css/home.css'].forEach(function(f){document.write('<link rel="stylesheet" href="'+f+__V+'">')});
+})();
+</script>
+</head><body><div id="app"></div>
+<script>
+['js/files.js','test/test-start.js'].forEach(function(f){document.write('<script src="'+f+__V+'"><\/script>')});
+</script>
+<script>
+/* 시작 배경(homebg.js)은 빼고, main.js 대신 test/test-boot.js 로 시작 */
+(window.APP_FILES||[]).filter(function(f){return f!=='js/homebg.js'&&f!=='js/main.js'}).concat('test/test-boot.js').forEach(function(f){
+  document.write('<script src="'+f+__V+'" onerror="__lf.push(\''+f+'\')"><\/script>');
+});
+</script>
+</body></html>
