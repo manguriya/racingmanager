@@ -37,8 +37,6 @@ function roBuild(){
    let d=40;while(d<v){const nx=Math.min(v,d+5),p=pt(i*u,z.side*nx);if(near(p[0],p[1],nx-3))break;d=nx}
    b[side][i]+=(d-b[side][i])*sm01(Math.min(r,len-r)/80)}
   corners.push({a,z:a+len,sd:z.side,sev:0,pk:0,esc:false,type:z.kind==='a'?'asphalt':'gravel'})}
- /* 뾰족하게 튀어나온 런오프 모서리를 둥글린다 (줄이기만 하므로 다른 도로·관중석 한계는 그대로 지켜진다) */
- for(const q of b)for(let k=0;k<3;k++){const o=q.slice();for(let i=0;i<n;i++){let t=0;for(let j=-6;j<=6;j++)t+=o[(i+j+n)%n];q[i]=Math.min(o[i],t/13)}}
  RO.key=TR;RO.b=b;RO.c=corners}
 /* 실제 서킷의 트랩 모양: 코너를 못 돌고 직진하는 차를 받는 쐐기꼴. 펜스를 도로와 평행하게 두지 않고
    진입 접선 · 탈출 접선 · 정점 바깥의 마감선(직선 3개)까지 넓힌다. 다른 도로·관중석 한계는 넘지 않는다. */
@@ -107,8 +105,8 @@ function roEven(V,step){const out=[V[0]];let left=step;for(let i=1;i<V.length;i+
   while(L>=left){x+=(u-x)*left/L;y+=(v-y)*left/L;out.push([x,y,V[i][2]]);L-=left;left=step}left-=L}
  const e=V[V.length-1],l=out[out.length-1];if(Math.hypot(e[0]-l[0],e[1]-l[1])>step*.3)out.push(e);return out}
 /* 꺾인 선을 부드럽게. 도로에 minD 보다 가까워지는 이동은 하지 않는다 (양 끝점은 고정) */
-function roSoft(V,iters,minD){const P=V.map(p=>p.slice()),/* 도로 가까운 점(안쪽)은 minD 만 지키면 자유롭게 펴고, 넓은 런오프 끝(바깥)은 4 넘게 안으로 당기지 않는다 (타이어 벽을 가로지르지 않게) */
-   need=P.map(p=>{let d=20;while(d<280&&!roHit(p[0],p[1],d+2))d+=2;return d<minD+16?Math.min(d,minD):d-4});
+function roSoft(V,iters,minD){const P=V.map(p=>p.slice()),/* 도로 가까운 점(안쪽)은 minD 만 지키면 자유롭게 펴고, 넓은 런오프 끝(바깥)은 안으로 당기지 않는다 (타이어 벽을 가로지르지 않게) */
+   need=P.map(p=>{let d=20;while(d<280&&!roHit(p[0],p[1],d+2))d+=2;return d<minD+16?Math.min(d,minD):d});
  for(let it=0;it<iters;it++)for(let i=1;i<P.length-1;i++){const x=(P[i-1][0]+2*P[i][0]+P[i+1][0])/4,y=(P[i-1][1]+2*P[i][1]+P[i+1][1])/4;
    if(Math.abs(x-P[i][0])+Math.abs(y-P[i][1])<.03||roHit(x,y,need[i]-.01))continue;P[i][0]=x;P[i][1]=y}
  return P}

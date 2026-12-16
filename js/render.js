@@ -146,16 +146,21 @@ function efFind(sd,D){const step=3/GS,N=Math.ceil(TL/step),u=TL/N,P=[],out=[],wi
   if(turn*sd<.2||TR.some(q=>(q[0]-C[0])**2+(q[1]-C[1])**2<(D-4)**2))continue;
   out.push({sd,D,s1,s2,C,turn,a1:head(s1)+(sd>0?Math.PI/2:-Math.PI/2)});i=j;break}
  return out}
+/* 늘어짐: 라운딩 구간의 중심선이 C 에서 D 보다 얼마나 더 먼가 (좌표 단위). 긴 헤어핀은 이 값이 커진다 */
+const EF_MAX=50,efStretch=f=>{let m=0;for(let s=f.s1;;s=Math.min(f.s2,s+2)){const p=pos(s);m=Math.max(m,Math.hypot(p[0]-f.C[0],p[1]-f.C[1]));if(s>=f.s2)return m-f.D}};
 function efList(){if(EF.key===TR)return EF.L;const L=[],mid=f=>(f.s1+f.s2)/2;
  const A=[efFind(-1,76),efFind(1,76)],B=[efFind(-1,68),efFind(1,68)];
  for(const k of[0,1])for(const f of A[k]){const tight=Math.abs(f.turn)>=2.1||A[1-k].some(g=>Math.abs(sWrap(mid(f)-mid(g),TL))<130);
-  L.push(tight&&B[k].find(g=>Math.abs(sWrap(mid(f)-mid(g),TL))<60)||f)}
+  let c=tight&&B[k].find(g=>Math.abs(sWrap(mid(f)-mid(g),TL))<60)||f;
+  /* 도로가 늘어지면 안 된다: 호가 원래 코스에서 너무 멀어지면 반경을 줄여 보고, 그래도 멀면 원래 모양 그대로 둔다 */
+  if(efStretch(c)>EF_MAX)c=[60,52].map(D=>efFind(k?1:-1,D).find(g=>efGap(f,mid(g))<=0&&efStretch(g)<=EF_MAX)).find(Boolean);
+  if(c)L.push(c)}
  EF={key:TR,L};return L}
 const efArc=(f,t,o)=>{const a=f.a1+f.turn*t,r=f.D-o;return[f.C[0]-Math.cos(a)*r,f.C[1]-Math.sin(a)*r]};
 /* s 가 f 구간에서 벗어난 거리 (안이면 0) */
 const efGap=(f,s)=>{const r=(((s-f.s1)%TL)+TL)%TL,len=f.s2-f.s1;return r<=len?0:Math.min(r-len,TL-r)};
 /* 가장자리용 pt: 라운딩 구간의 안쪽이면 호 위의 점 */
-function ptE(s,off){const o=Math.abs(off);if(o>=30)for(const f of efList()){if(off*f.sd<0||o>f.D-6||efGap(f,s))continue;
+function ptE(s,off){const o=Math.abs(off);if(o>=30)for(const f of efList()){if(off*f.sd<0||o>f.D-2||efGap(f,s))continue;
   const p=efArc(f,((((s-f.s1)%TL)+TL)%TL)/(f.s2-f.s1),o);return[p[0],p[1],head(s)]}return pt(s,off)}
 /* 안쪽 펜스는 C 를 넘지 않게 좁힌다 (구간 앞뒤로 서서히) */
 function efClamp(s,sd,d){for(const f of efList()){if(f.sd!==sd)continue;const g=efGap(f,s)*GS;if(g<120)d=Math.min(d,f.D-14+g*.6);if(!g)d=Math.max(d,f.D-14)}return d}
