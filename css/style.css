@@ -171,7 +171,7 @@ details.rr{border:1px solid var(--line);border-radius:10px;padding:6px 10px;marg
 /* 구단 명성 18등급 */
 .rb.t0{background:#46536f;color:#fff}.rb.t1{background:#3b4d6e;color:#fff}.rb.t2{background:#3f5f6e;color:#fff}.rb.t3{background:#2f6f68;color:#fff}.rb.t4{background:#2f6f55;color:#fff}.rb.t5{background:#4b7a38;color:#fff}.rb.t6{background:#6f7a2c;color:#fff}.rb.t7{background:#2b6aa8;color:#fff}.rb.t8{background:#3a55b0;color:#fff}.rb.t9{background:#5b4fc0;color:#fff}.rb.t10{background:#7a4fc0;color:#fff}.rb.t11{background:#9a45a8;color:#fff}.rb.t12{background:#b03f7a;color:#fff}.rb.t13{background:#b8443a;color:#fff}.rb.t14{background:#b8601a;color:#fff}.rb.t15{background:#b8791a;color:#fff}.rb.t16{background:#d49a1c;color:#1a1206}.rb.t17{background:#f0c030;color:#1a1206}
 
-#fpsHud{position:fixed;left:50%;top:54px;transform:translateX(-50%);z-index:40;font:11px/1.35 monospace;white-space:pre;background:rgba(8,10,16,.82);color:#bfe8cf;padding:4px 10px;border-radius:6px;pointer-events:none}#fpsHud.bad{color:#ffb4a8}
+#fpsHud{position:fixed;right:10px;top:calc(var(--ht,48px) + 6px);z-index:40;font:bold 12px/1.4 monospace;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;pointer-events:none}#fpsHud.bad{color:#ffb4a8}body.fpson #zm{margin-top:20px}
 
 /* 순위 그래프 */
 .stdbox{background:#121a2d;border:1px solid #26314d;border-radius:10px;padding:6px}

@@ -1,7 +1,7 @@
 /* ---------- 성능 계측 · fps 기준 (Phase 2 ①) ----------
    레이스 화면의 프레임 시간을 구간별로 재서 링버퍼(최근 N프레임)에 모은다. 게임 동작에는 영향이 없다.
    구간: frame(프레임 간격) · step(시뮬) · draw(그리기 전체) · track/car/ui(레이어별) · mon(순위표 DOM 갱신)
-   보는 법: 레이스 중 P 키 (또는 주소 뒤 ?fps) → 화면 아래 가운데 표시, 디버그 화면 '성능' 탭, 콘솔 PERF.report()
+   보는 법: 레이스 중 P 키 (또는 주소 뒤 ?fps) → 경기장 우상단에 FPS 표시, 디버그 화면 '성능' 탭, 콘솔 PERF.report()
    측정: python3 tools/fps-bench.py [--check]
    기준(PERF.spec)은 기준 환경(헤드리스 크로미움·소프트웨어 렌더링, 1280×720 dpr1)에서 잰 값이다. 실기기(GPU)는 보통 더 빠르다.
    헤드리스는 화면 합성 때문에 fps 가 30~40 에서 막히므로, 합격 판정은 fps 가 아니라 구간별 ms 로 한다. */
@@ -25,10 +25,10 @@ const PERF={
  report(){const o={fps:+this.fps().toFixed(1)};for(const k of Object.keys(this.k))o[k]=this.stat(k);return o},
  /* 기준 대비 점검: 어긋난 항목 문자열 목록 (비어 있으면 통과) */
  verdict(){const b=this.spec.budget,bad=[];for(const k in b){const s=this.stat(k);if(!s.n)continue;for(const m in b[k])if(s[m]>b[k][m])bad.push(k+' '+m+' '+s[m].toFixed(1)+'ms > '+b[k][m]+'ms')}return bad},
- toggle(on){this.on=on==null?!this.on:on;if(this.on){this.reset();if(!this.el){this.el=document.createElement('div');this.el.id='fpsHud';document.body.appendChild(this.el)}this.hud()}else if(this.el){this.el.remove();this.el=null}},
- hud(){if(!this.el)return;const f=this.fps(),S=k=>this.stat(k),t=k=>{const s=S(k);return s.n?s.avg.toFixed(1)+'/'+s.p95.toFixed(1):'-'};
+ toggle(on){this.on=on==null?!this.on:on;document.body.classList.toggle('fpson',this.on);if(this.on){this.reset();if(!this.el){this.el=document.createElement('div');this.el.id='fpsHud';document.body.appendChild(this.el)}this.hud()}else if(this.el){this.el.remove();this.el=null}},
+ hud(){if(!this.el)return;const f=this.fps();
   this.el.className=f&&f<this.spec.minFps?'bad':'';
-  this.el.textContent='FPS '+f.toFixed(0)+'  (프레임 p95 '+S('frame').p95.toFixed(0)+'ms)\nstep '+t('step')+'  draw '+t('draw')+'\ntrack '+t('track')+'  car '+t('car')+'  ui '+t('ui')+'\nmon '+t('mon')+'   (평균/p95 ms)'}
+  this.el.textContent=(f?f.toFixed(0):'-')+' FPS'}
 };
 /* 자동 경량 모드: 레이스 중 3초마다 평균 프레임 간격을 보고, 두 번 연달아 30ms(≈33fps)보다 느리면 R.lite 를 켠다 (한 번 켜면 그 경기 동안 유지).
    느린 기기(내장 그래픽 · 하드웨어 가속 꺼짐)에서만 켜지고, 빠른 기기는 화질이 그대로다. PERF.autoLite=false 로 끌 수 있다 */
