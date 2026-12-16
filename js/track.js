@@ -34,6 +34,15 @@ const _tw=new WeakMap();
 function trackWear(t){let v=_tw.get(t);if(v)return v;const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR];
  try{CIRC=[t];buildTrack(0);v=TW}catch(e){v={w:1,geo:1,ab:1,cn:0,hi:0}}finally{[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR]=keep}
  _tw.set(t,v);return v}
+const RMIN=48;/* 바깥 연석(46.5)까지 접히지 않는 값 */
+function roundTight(d,r){const M=d.length,h=r*.5,len=(i,j)=>Math.hypot(d[j][0]-d[i][0],d[j][1]-d[i][1]);
+ /* i 에서 dir 쪽으로 거리 h 떨어진 점과 그 사이 점 수 */
+ const walk=(i,dir)=>{let l=0,k=0,a=i;while(k<M/4){const b=(a+dir+M)%M,g=len(a,b);k++;if(l+g>=h){const f=(h-l)/(g||1);return{p:[d[a][0]+(d[b][0]-d[a][0])*f,d[a][1]+(d[b][1]-d[a][1])*f],k}}l+=g;a=b}return{p:d[a],k}};
+ for(let it=0;it<1500;it++){const mark=new Uint8Array(M);let bad=0;
+  for(let i=0;i<M;i++){const A=walk(i,-1),B=walk(i,1),p=d[i],u=[p[0]-A.p[0],p[1]-A.p[1]],v=[B.p[0]-p[0],B.p[1]-p[1]];
+   if(Math.abs(Math.atan2(u[0]*v[1]-u[1]*v[0],u[0]*v[0]+u[1]*v[1]))>h/r){bad++;for(let k=-A.k;k<=B.k;k++)mark[(i+k+M)%M]=1}}
+  if(!bad)return;
+  for(let i=0;i<M;i++)if(mark[i]){const a=d[(i+M-1)%M],p=d[i],b=d[(i+1)%M];d[i]=[(a[0]+2*p[0]+b[0])/4,(a[1]+2*p[1]+b[1])/4]}}}
 const seeded=s=>()=>{s=(s*16807)%2147483647;return(s-1)/2147483646};
 function buildTrack(ti){const P=CIRC[ti].p;let d=[];for(let i=0;i<P.length;i+=2)d.push([P[i],P[i+1]]);
 const SH=Math.max(0,Math.min(1,CIRC[ti].sh||SHD)),n=d.length;/* SH: 코너 선명도(0=기존 동작). 올리면 스무딩을 줄이고 최소 회전 반경을 낮춰 찍은 점의 모양에 가깝게 */for(let k=0;k<(SH>=.75?0:SH>=.4?1:2);k++)d=d.map((p,i)=>[0,1].map(j=>(d[(i+n-1)%n][j]+2*p[j]+d[(i+1)%n][j])/4));
@@ -54,6 +63,9 @@ for(const[i,j,x,y]of push)for(let k=-24;k<=24;k++){const w=1-Math.abs(k)/25,A=d[
 /* 마무리 스무딩: 선명도 0 은 예전 그대로(±3칸 90회). 선명도>0 은 점을 몇 개 찍었든 코너가 퍼지는 폭(σ, 코스 길이 3600 기준)이 같도록 ±1칸 횟수를 계산 — σ = 18 + 110(1−SH)²  (1.0→18, .8→22, .5→46). 너무 작으면 코너 감지가 잡음에 반응함 */
 {const W=SH>0?1:3,IT=SH>0?Math.min(300,Math.round((18+110*(1-SH)**2)**2/(W*W*(3600/M)**2/2))):90;
 for(let it=0;it<IT;it++)d=d.map((p,i)=>{const l=d[(i+M-W)%M],r=d[(i+W)%M];return[(l[0]+2*p[0]+r[0])/4,(l[1]+2*p[1]+r[1])/4]});}
+/* 최소 회전 반경: 중심선이 도로 반폭보다 급하게 꺾이면 안쪽 가장자리가 접혀서, 그려지는 코너·주행선·고무 자국이 서로 어긋난다.
+   그런 곳만 조금씩 둥글려 반경을 RMIN(월드) 이상으로 만든다 (나머지 구간은 그대로) */
+roundTight(d,RMIN/GS);
 const cum=[0];for(let i=1;i<=d.length;i++){const a=d[i-1],b=d[i%d.length];cum.push(cum[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1]))}
 TL=cum[d.length];const N=800;TR=[];const FM=[];let j=0;for(let i=0;i<N;i++){const s=i*TL/N;while(cum[j+1]<s)j++;const a=d[j],b=d[(j+1)%d.length],f=(s-cum[j])/(cum[j+1]-cum[j]);FM.push((j+f)/d.length);TR.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])}
 TR=TR.map(p=>[p[0]*GS,p[1]*GS]);/* 코스 배율 — 곡률(KN)·코너 판정은 각도 기준이라 영향 없음 */
@@ -150,28 +162,25 @@ const sWrap=(s,tl)=>((s+tl/2)%tl+tl)%tl-tl/2;
 const inStand=(s,side,pad=30)=>standList().some(q=>q.side===side&&Math.abs(sWrap(s-q.at,TL))<q.len/2+pad);
 function pos(s){s=(((s+S0)%TL)+TL)%TL;const x=s/TL*TR.length,i=Math.floor(x),f=x-i,a=TR[i%TR.length],b=TR[(i+1)%TR.length];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
 /* ---------- 레이싱 라인 (서킷마다 한 번 계산) ----------
-   중심선 위의 점들을 도로 폭(±RLN.w) 안에서 좌우로 옮겨, 가장 덜 휘는 길(아웃-인-아웃)을 찾는다.
-   넓은 간격부터 좁은 간격 순으로 다듬어 긴 코너와 연속 코너를 함께 고려한다. 값은 중심선에서의 거리(+ = 진행 방향 오른쪽) */
-const RLN={n:800,w:23,in:29,tr:null,off:null,s1:42,s2:120,a:3.2,b:2.6,late:14};/* s1·s2 = 정점/진입탈출 흐림 폭(거리), a·b = 세기, late = 정점을 뒤로 미루는 거리 */
-function buildLine(){const n=RLN.n,ds=TL/n,C=[],H=[];
- for(let i=0;i<n;i++){const s=i*ds,a=pos(s-8),b=pos(s+8);H.push(Math.atan2(b[1]-a[1],b[0]-a[0]))}
- /* 부호 있는 곡률(오른쪽 + ): 진행 방향 각도 변화 / 거리. 0.022 가 급헤어핀 수준 */
+   실제 도로 모양 위에서 '가장 덜 휘는 길'을 찾는다: 점마다 도로 폭(±RLN.w) 안에서 좌우로 옮겨 앞뒤 점과 이어지는 곡선이 가장 완만해지게 한다.
+   넓은 간격(긴 코너·연속 코너의 큰 흐름)부터 좁은 간격 순으로 다듬으면 아웃-인-아웃, 시케인 가로지르기가 코스 모양대로 나온다.
+   값은 중심선에서의 거리(+ = 진행 방향 오른쪽) */
+const RLN={n:800,w:26,tr:null,off:null,steps:[[24,300],[12,300],[6,300],[3,200],[1,60]]};
+function buildLine(){const n=RLN.n,ds=TL/n,C=[],N=[],H=[];
+ for(let i=0;i<n;i++){const s=i*ds,p=pos(s),a=head(s);C.push(p);H.push(a);N.push([-Math.sin(a),Math.cos(a)])}
+ const o=new Float64Array(n),X=C.map(p=>p[0]),Y=C.map(p=>p[1]),W=RLN.w;
+ for(const[h,its]of RLN.steps)for(let it=0;it<its;it++)for(let i=0;i<n;i++){
+  const a=(i-2*h+2*n)%n,b=(i-h+n)%n,c=(i+h)%n,e=(i+2*h)%n,
+   q=((4*(X[b]+X[c])-X[a]-X[e])/6-C[i][0])*N[i][0]+((4*(Y[b]+Y[c])-Y[a]-Y[e])/6-C[i][1])*N[i][1];
+  o[i]=Math.max(-W,Math.min(W,o[i]+1.5*(q-o[i])));X[i]=C[i][0]+N[i][0]*o[i];Y[i]=C[i][1]+N[i][1]*o[i]}
+ /* 헤어핀 표시(0~1): 같은 방향으로 크게 도는 구간. 여기서는 능력치가 낮아도 라인 폭이 크게 줄지 않는다 (RL·RLH) */
  const wr=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
  const kap=new Float64Array(n);for(let i=0;i<n;i++)kap[i]=wr(H[(i+1)%n]-H[(i-1+n)%n])/(2*ds)/.022;
- /* 가우시안으로 흐린 곡률: 좁은 것(코너 한가운데=정점) − 넓은 것(코너 앞뒤=바깥에서 진입·탈출) → 아웃-인-아웃.
-    정점은 곡률 최대 지점보다 LATE 만큼 뒤로 미뤄 탈출 가속을 일찍 한다 */
- const blur=(sg,sh)=>{const r=Math.ceil(3*sg/ds),w=[];let t=0;for(let k=-r;k<=r;k++){const v=Math.exp(-.5*(k*ds/sg)**2);w.push(v);t+=v}
-  const o=new Float64Array(n),L=Math.round(sh/ds);for(let i=0;i<n;i++){let a=0;for(let k=-r;k<=r;k++)a+=w[k+r]*kap[((i-L+k)%n+n)%n];o[i]=a/t}return o};
- const g1=blur(RLN.s1,RLN.late),g2=blur(RLN.s2,0),o=new Float64Array(n);
- for(let i=0;i<n;i++){const x=RLN.a*g1[i]-RLN.b*g2[i];o[i]=RLN.w*Math.tanh(x)}
- /* 헤어핀 보정: 위의 흐림 계산은 반경이 작고 긴 코너에서 안쪽(정점)까지 다 못 붙는다.
-    같은 방향으로 크게 도는 구간(90°부터 조금씩, 140° 이상은 완전히)을 찾아 코너 중반을 안쪽 연석 가까이(RLN.in)로 당긴다. 진입·탈출의 바깥 라인은 그대로 */
  const hp=new Float64Array(n),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},on=i=>Math.abs(kap[i%n])>.15?Math.sign(kap[i%n]):0;
  let s0=0;while(s0<n&&on(s0)&&on(s0)==on(s0+n-1))s0++;
  for(let k=0;k<n;){const sg=on(s0+k);if(!sg){k++;continue}let e=k,turn=0;while(e<n&&on(s0+e)==sg)turn+=Math.abs(kap[(s0+e++)%n])*.022*ds;
   const len=(e-k)*ds,w=sm((turn-1.57)/.87)*sm((450-len)/120);/* 450 이상으로 긴 코너는 제외 */
-  if(w>0){const pad=Math.round((e-k)*.15);for(let j=k-pad;j<e+pad;j++){const u=(j-k)/(e-k),v=w*sm((u+.15)/.45)*sm((1.15-u)/.4),i=(s0+j+n)%n;
-    if(v>hp[i]){hp[i]=v;o[i]+=(sg*RLN.in-o[i])*v}}}
+  if(w>0){const pad=Math.round((e-k)*.15);for(let j=k-pad;j<e+pad;j++){const u=(j-k)/(e-k),v=w*sm((u+.15)/.45)*sm((1.15-u)/.4),i=(s0+j+n)%n;if(v>hp[i])hp[i]=v}}
   k=e}
  o.hp=hp;RLN.tr=TR;RLN.off=o}
 const RL=(d,q)=>{if(RLN.tr!==TR)buildLine();const f=(((d/TL)%1)+1)%1*RLN.n,i=f|0,a=RLN.off[i%RLN.n];const h=RLN.off.hp?RLN.off.hp[i%RLN.n]:0;/* 헤어핀에서는 능력치가 낮아도 라인 폭이 크게 줄지 않게 */return(q+(1-q)*.75*h)*(a+(RLN.off[(i+1)%RLN.n]-a)*(f-i))};

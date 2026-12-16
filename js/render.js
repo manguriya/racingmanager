@@ -35,7 +35,7 @@ function pitBay(x,t,s,sd=1,sc){const p=pt(s,0);if(sd<0)p[2]+=Math.PI;const W=PS-
    여러 폭의 옅은 선을 겹쳐 가운데가 진하고 가장자리가 번지는 그라데이션을 만들고,
    제동 구간·코너는 단계별로 덧칠해 서서히 진해지게 한다. k 는 전체 세기, [a,b] 를 생략하면 한 바퀴 전체.
    바닥 이미지(bake)·다리 데크·고무 층(rubber.js)이 함께 쓴다. */
-const RLC={half:33,col:'14,13,15',
+const RLC={half:36,col:'14,13,15',
  base:[[44,.022],[37,.026],[30,.03],[24,.034],[18,.038],[12,.036],[6,.024]],/* [폭, 진하기] */
  start:[[22,.015],[16,.02],[10,.024],[5,.018]],/* 출발 때: 레코드라인에만 좁고 옅게 */
  heat:[.1,.18,.26,.34,.42,.5,.58,.66],hw:24};
@@ -44,7 +44,9 @@ function raceLine(x,k=1,a,b,lite){const full=a==null,N=Math.ceil(TL*GS/5),u=TL/N
  /* heat: 지금 곡률과 앞쪽(제동 구간) 곡률을 섞은 뒤 부드럽게 만든 값 */
  let h=r.map((_,i)=>Math.max(Math.abs(ks(i*u)),.85*Math.abs(ks(i*u+45/GS)),.65*Math.abs(ks(i*u+95/GS))));
  for(let n=0;n<3;n++)h=h.map((_,i)=>{let v=0;for(let j=-6;j<=6;j++)v+=h[(i+j+N)%N];return v/13});
- const path=(s0,s1,off,w,al)=>{const lim=RLC.half-w/2;x.beginPath();for(let s=s0,first=true;;s+=u){const v=Math.min(s,s1),p=pt(v,Math.max(-lim,Math.min(lim,at(r,v)+off(v))));first?x.moveTo(p[0],p[1]):x.lineTo(p[0],p[1]);first=false;if(v==s1)break}
+ /* 도로 밖으로 나가지 않게 부드럽게 누른다 (딱 자르면 급코너에서 꺾인 선이 생긴다) */
+ const soft=(v,l)=>{const k=l*.6,q=Math.abs(v);return q<=k?v:Math.sign(v)*(k+(l-k)*Math.tanh((q-k)/(l-k)))};
+ const path=(s0,s1,off,w,al)=>{const lim=RLC.half-w/2;x.beginPath();for(let s=s0,first=true;;s+=u){const v=Math.min(s,s1),p=pt(v,soft(at(r,v)+off(v),lim));first?x.moveTo(p[0],p[1]):x.lineTo(p[0],p[1]);first=false;if(v==s1)break}
   x.lineWidth=w;x.strokeStyle=`rgba(${RLC.col},${al*k})`;x.stroke()};
  /* 양 끝이 서서히 투명해지는 자국: s0~s1 을 잘게 나눠 끝에서 F 만큼은 smoothstep 으로 진하기를 줄인다 (뚝 끊기는 느낌 방지) */
  const taper=(s0,s1,off,w,al,F,pl=14)=>{const L=s1-s0;if(L<=0)return;const n=Math.max(3,Math.ceil(L*GS/pl)),f=Math.max(1e-6,Math.min(L/2,F));
@@ -147,13 +149,13 @@ function efFind(sd,D){const step=3/GS,N=Math.ceil(TL/step),u=TL/N,P=[],out=[],wi
   out.push({sd,D,s1,s2,C,turn,a1:head(s1)+(sd>0?Math.PI/2:-Math.PI/2)});i=j;break}
  return out}
 /* 늘어짐: 라운딩 구간의 중심선이 C 에서 D 보다 얼마나 더 먼가 (좌표 단위). 긴 헤어핀은 이 값이 커진다 */
-const EF_MAX=50,efStretch=f=>{let m=0;for(let s=f.s1;;s=Math.min(f.s2,s+2)){const p=pos(s);m=Math.max(m,Math.hypot(p[0]-f.C[0],p[1]-f.C[1]));if(s>=f.s2)return m-f.D}};
+const EF_MAX=8,/* 도로가 눈에 띄게 뚱뚱해지면 실제 주행선과 어긋난다 */efStretch=f=>{let m=0;for(let s=f.s1;;s=Math.min(f.s2,s+2)){const p=pos(s);m=Math.max(m,Math.hypot(p[0]-f.C[0],p[1]-f.C[1]));if(s>=f.s2)return m-f.D}};
 function efList(){if(EF.key===TR)return EF.L;const L=[],mid=f=>(f.s1+f.s2)/2;
  const A=[efFind(-1,76),efFind(1,76)],B=[efFind(-1,68),efFind(1,68)];
  for(const k of[0,1])for(const f of A[k]){const tight=Math.abs(f.turn)>=2.1||A[1-k].some(g=>Math.abs(sWrap(mid(f)-mid(g),TL))<130);
   let c=tight&&B[k].find(g=>Math.abs(sWrap(mid(f)-mid(g),TL))<60)||f;
   /* 도로가 늘어지면 안 된다: 호가 원래 코스에서 너무 멀어지면 반경을 줄여 보고, 그래도 멀면 원래 모양 그대로 둔다 */
-  if(efStretch(c)>EF_MAX)c=[60,52].map(D=>efFind(k?1:-1,D).find(g=>efGap(f,mid(g))<=0&&efStretch(g)<=EF_MAX)).find(Boolean);
+  if(efStretch(c)>EF_MAX)c=[60,54,50].map(D=>efFind(k?1:-1,D).find(g=>efGap(f,mid(g))<=0&&efStretch(g)<=EF_MAX)).find(Boolean);
   if(c)L.push(c)}
  EF={key:TR,L};return L}
 const efArc=(f,t,o)=>{const a=f.a1+f.turn*t,r=f.D-o;return[f.C[0]-Math.cos(a)*r,f.C[1]-Math.sin(a)*r]};
