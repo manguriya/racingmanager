@@ -152,7 +152,7 @@ function pos(s){s=(((s+S0)%TL)+TL)%TL;const x=s/TL*TR.length,i=Math.floor(x),f=x
 /* ---------- 레이싱 라인 (서킷마다 한 번 계산) ----------
    중심선 위의 점들을 도로 폭(±RLN.w) 안에서 좌우로 옮겨, 가장 덜 휘는 길(아웃-인-아웃)을 찾는다.
    넓은 간격부터 좁은 간격 순으로 다듬어 긴 코너와 연속 코너를 함께 고려한다. 값은 중심선에서의 거리(+ = 진행 방향 오른쪽) */
-const RLN={n:800,w:23,tr:null,off:null,s1:42,s2:120,a:3.2,b:2.6,late:14};/* s1·s2 = 정점/진입탈출 흐림 폭(거리), a·b = 세기, late = 정점을 뒤로 미루는 거리 */
+const RLN={n:800,w:23,in:29,tr:null,off:null,s1:42,s2:120,a:3.2,b:2.6,late:14};/* s1·s2 = 정점/진입탈출 흐림 폭(거리), a·b = 세기, late = 정점을 뒤로 미루는 거리 */
 function buildLine(){const n=RLN.n,ds=TL/n,C=[],H=[];
  for(let i=0;i<n;i++){const s=i*ds,a=pos(s-8),b=pos(s+8);H.push(Math.atan2(b[1]-a[1],b[0]-a[0]))}
  /* 부호 있는 곡률(오른쪽 + ): 진행 방향 각도 변화 / 거리. 0.022 가 급헤어핀 수준 */
@@ -164,6 +164,16 @@ function buildLine(){const n=RLN.n,ds=TL/n,C=[],H=[];
   const o=new Float64Array(n),L=Math.round(sh/ds);for(let i=0;i<n;i++){let a=0;for(let k=-r;k<=r;k++)a+=w[k+r]*kap[((i-L+k)%n+n)%n];o[i]=a/t}return o};
  const g1=blur(RLN.s1,RLN.late),g2=blur(RLN.s2,0),o=new Float64Array(n);
  for(let i=0;i<n;i++){const x=RLN.a*g1[i]-RLN.b*g2[i];o[i]=RLN.w*Math.tanh(x)}
- RLN.tr=TR;RLN.off=o}
-const RL=(d,q)=>{if(RLN.tr!==TR)buildLine();const f=(((d/TL)%1)+1)%1*RLN.n,i=f|0,a=RLN.off[i%RLN.n];return q*(a+(RLN.off[(i+1)%RLN.n]-a)*(f-i))};
+ /* 헤어핀 보정: 위의 흐림 계산은 반경이 작고 긴 코너에서 안쪽(정점)까지 다 못 붙는다.
+    같은 방향으로 크게 도는 구간(90°부터 조금씩, 140° 이상은 완전히)을 찾아 코너 중반을 안쪽 연석 가까이(RLN.in)로 당긴다. 진입·탈출의 바깥 라인은 그대로 */
+ const hp=new Float64Array(n),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},on=i=>Math.abs(kap[i%n])>.15?Math.sign(kap[i%n]):0;
+ let s0=0;while(s0<n&&on(s0)&&on(s0)==on(s0+n-1))s0++;
+ for(let k=0;k<n;){const sg=on(s0+k);if(!sg){k++;continue}let e=k,turn=0;while(e<n&&on(s0+e)==sg)turn+=Math.abs(kap[(s0+e++)%n])*.022*ds;
+  const len=(e-k)*ds,w=sm((turn-1.57)/.87)*sm((450-len)/120);/* 450 이상으로 긴 코너는 제외 */
+  if(w>0){const pad=Math.round((e-k)*.15);for(let j=k-pad;j<e+pad;j++){const u=(j-k)/(e-k),v=w*sm((u+.15)/.45)*sm((1.15-u)/.4),i=(s0+j+n)%n;
+    if(v>hp[i]){hp[i]=v;o[i]+=(sg*RLN.in-o[i])*v}}}
+  k=e}
+ o.hp=hp;RLN.tr=TR;RLN.off=o}
+const RL=(d,q)=>{if(RLN.tr!==TR)buildLine();const f=(((d/TL)%1)+1)%1*RLN.n,i=f|0,a=RLN.off[i%RLN.n];const h=RLN.off.hp?RLN.off.hp[i%RLN.n]:0;/* 헤어핀에서는 능력치가 낮아도 라인 폭이 크게 줄지 않게 */return(q+(1-q)*.75*h)*(a+(RLN.off[(i+1)%RLN.n]-a)*(f-i))};
+const RLH=d=>{RL(d,1);return RLN.off.hp?RLN.off.hp[((((d/TL)%1)+1)%1*RLN.n|0)%RLN.n]:0};
 const ks=s=>{const x=(((s+S0)%TL)+TL)%TL/TL*KN.length,i=Math.floor(x),a=KN[i%KN.length];return a+(KN[(i+1)%KN.length]-a)*(x-i)};

@@ -154,7 +154,7 @@ const g0=near?near.d-c.d:999,lt0=near?Math.abs(c.off-near.off):99,dwD=near&&lt0<
 c.slip=dw*(1-Math.min(1,kA*2));c.towBy=c.slip>.01?near:null;/* 화면 표시용: 누구의 바람막이를 받는 중인지 */c.dirty=dwD*Math.min(1,kA*2.5);c.tow=Math.max(c.slip,(c.tow||0)-dt/1.2);vd*=1+.085*c.tow-.07*c.dirty;
 if(c.passT>0){c.passT-=dt;if(!c.pa||c.d>c.pa.d+24||c.passT<=0)c.passT=0}
 else if(blk&&!sc&&vd>blk.v*1.008&&Math.random()<(1-RFX.pass*c.vis)*1.6*dt*(c.drv.tr=='공격형'?1.5:c.drv.tr=='안정형'?.7:1)*(.6+.8*(c.drv.ovt??50)/100)*(1.35-.7*(blk.drv.def??50)/100)*(1+2.5*(c.tow||0)*(kA<.25?1:.3))*(c.tuck>R.t?0:vd<blk.v*1.025&&LAPS-c.lap>1&&c.drv.tr!='공격형'?1-.7*awOf(c):1)){c.passT=2.5;c.pa=blk;c.psgn=blk.off>8?-1:blk.off<-8?1:(Math.random()<.5?1:-1);{const aw=awOf(c),f=x=>laneScore(c,Math.max(-30,Math.min(30,x)),vd,90);if(Math.random()<.25+.75*aw){const A=f(blk.off+18),B=f(blk.off-18);if(A!=B)c.psgn=A>B?1:-1}}}
-const rl=RL(c.d+c.v*.3,.45+.55*(c.drv.cor??c.drv.pace)/100);/* 조금 앞을 보고 라인을 잡는다 */c.tlT-=dt;c.lt-=dt;if(c.passT<=0&&c.lt<=0)laneFind(c,vd,kA,rl,blk,sc);
+const rl=RL(c.d+c.v*.3*(1-.7*RLH(c.d)),.45+.55*(c.drv.cor??c.drv.pace)/100);/* 조금 앞을 보고 라인을 잡는다 */c.tlT-=dt;c.lt-=dt;if(c.passT<=0&&c.lt<=0)laneFind(c,vd,kA,rl,blk,sc);
 let to=rl+(near&&near.d-c.d<30?c.lane*7*(1-Math.min(1,Math.abs(kC)*1.5)):0)+Math.sin(c.d*.011+c.num)*4*(1-(c.drv.con??50)/100);if(c.tl!=null&&c.tlT>0&&c.passT<=0)to=c.tl;
 /* 슬립스트림 활용: 직선에서 앞차 뒤로 정렬해 바람막이를 받고, 가까워지면 옆으로 빠지며 추월 (판단력 높을수록 정확하게 붙음) */
 if(c.passT<=0&&near&&!sc&&kA<.22&&!(near.stopT>0)&&near.d-c.d>24&&near.d-c.d<SLP.see+15&&Math.abs(near.off-c.off)<26&&!(c.tl!=null&&c.tlT>0)){const aw=awOf(c);to=near.off+(1-aw)*rnd(-1,1)*8}
@@ -237,6 +237,8 @@ let th=null,tg=1e9;
 if(blk&&(blk.v<vd-1||blk.stopT>0)){th=blk;tg=blk.d-c.d}
 for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;const g=a.d-c.d;if(g>0&&g<L&&g<tg&&Math.abs(a.off-c.off)<13&&(a.v<vd-3||a.stopT>0)){th=a;tg=g}}
 if(!th||(sc&&!(th.stopT>0))){if(c.tlT<=0)c.tl=null;return}
+/* 헤어핀 안에서는 '내 직선 최고속(vd)보다 느림'만으로 비켜 가지 않는다(앞차도 코너라 느린 것). 정말 느리거나 바로 앞일 때만 회피 */
+if(RLH(c.d+c.v*.3)>.35&&!(th.stopT>0)&&th.v>c.v*.85&&tg>28){c.tl=null;return}
 const lc=x=>14*Math.min(1,kA*2.5)*Math.abs(x-rl)/30;
 const xs=aw>.72?[-27,-18,-9,0,9,18,27]:aw>.45?[-26,-13,0,13,26]:[-24,0,24];xs.push(Math.max(-27,Math.min(27,rl)));
 let bx=null,bs=-1e9;
@@ -274,9 +276,9 @@ function slideTarget(c){const k=ks(c.d),g=c.gLat||0,sg=Math.sign(k);if(!sg||c.v<
  return sg*lim(os*SLD.os-us*SLD.us,SLD.max)}
 const MOV={slip:.17,acc:110,yawMax:.35,yawRate:2.2,wb:15.8,steerMax:.45,steerRate:3};
 const lim=(v,m)=>Math.max(-m,Math.min(m,v));
-function steerTo(c,t,dt){const e=t-c.off,top=Math.min(c.yld?40:30,c.v*GS*MOV.slip),
- want=Math.sign(e)*Math.min(top,Math.abs(e)*2.5,Math.sqrt(1.4*MOV.acc*Math.abs(e)));
- c.ov+=lim(want-c.ov,MOV.acc*dt);let n=c.off+c.ov*dt;
+function steerTo(c,t,dt){const h=RLH(c.d+c.v*.2),/* 헤어핀: 라인을 늦게 따라가지 않도록 조향 반응을 높인다 */e=t-c.off,top=Math.min(c.yld?40:30,c.v*GS*MOV.slip),
+ want=Math.sign(e)*Math.min(top,Math.abs(e)*(2.5+2.5*h),Math.sqrt(1.4*MOV.acc*(1+h)*Math.abs(e)));
+ c.ov+=lim(want-c.ov,MOV.acc*(1+h)*dt);let n=c.off+c.ov*dt;
  for(const a of R.cars){if(a===c||a.dnf||a.ps)continue;
   if(Math.abs(a.d-c.d)<20&&Math.abs(n-a.off)<10&&Math.abs(n-a.off)<Math.abs(c.off-a.off)){c.ov*=Math.max(0,1-10*dt);n=c.off;break}}
  c.off=n}
