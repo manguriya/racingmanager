@@ -2,7 +2,9 @@
    타이어: 겹겹이 묶은 타이어 + 트랙 쪽 컨베이어 벨트(고무판). 상설 서킷의 런오프 끝.
    테크프로: 앞줄 회색 블록 + 뒷줄 빨강·흰색 블록. 시가지와 초고속(322km/h~) 충돌 지점. */
 const BR_TYRE={default:['#d0342c','#ece9e2'],suzuka:['#ece9e2','#ece9e2'],zandvoort:['#2f7d55','#2f7d55']};
-function brWall(sc,c,wid,skip,fit,rows){
+function brWall(sc,c,wid,skip0,fit,rows){
+ /* 다른 코너의 안쪽(라운딩 구간)에는 방호벽을 겹쳐 놓지 않는다 */
+ const skip=(s,sd)=>skip0(s,sd)||efList().some(f=>f.sd===sd&&!efGap(f,s));
  const tec=TK().st||c.kmh>=322;
  if(!tec)return brTyres(sc,c,wid,skip,fit,Math.max(2,Math.min(rows+1,3)));
  const pitch=tec?10.5:6.2,gap=tec?6.6:5.8,depth=tec?Math.max(2,Math.min(rows,2)):rows+1,

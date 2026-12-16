@@ -100,5 +100,5 @@ function roLoopCut(V,win){const cross=(p,q,r,s)=>{const d=(q[0]-p[0])*(s[1]-r[1]
 function roFence(sd,wid,skip){const step=12/GS,win=Math.round(Math.min(1200,TL*.3)/step),runs=[];let run=[];
  const flush=()=>{if(run.length>1){let part=[];const end=()=>{if(part.length>1)runs.push(part);part=[]};
    for(const p of roLoopCut(run,win))TR.some(q=>(q[0]-p[0])**2+(q[1]-p[1])**2<42*42)?end():part.push(p);end()}run=[]};
- for(let s=0;s<=TL;s+=step){const d=wid(s,sd);if(skip(s,sd)||d<48){flush();continue}const p=pt(s,sd*d);run.push([p[0],p[1],p[2]])}
+ for(let s=0;s<=TL;s+=step){const d=efClamp(s,sd,wid(s,sd));if(skip(s,sd)||d<48){flush();continue}const p=ptE(s,sd*d);run.push([p[0],p[1],p[2]])}
  flush();return runs}

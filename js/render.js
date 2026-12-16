@@ -131,6 +131,38 @@ function crowdDraw(x,V){
  x.restore();
  for(const r of C.roofs)if(r.x>x0-60&&r.x<x1+60&&r.y>y0-60&&r.y<y1+60){x.save();r.fn(x);x.restore()}/* 지붕은 관중 위에 다시 */
  PERF.rec('crowd',performance.now()-T0)}
+/* ---------- 코너 안쪽 라운딩 ----------
+   코너 반경이 도로 반폭보다 작으면 안쪽 흰 선·연석·펜스가 한 점으로 접힌다.
+   중심선(주행)은 그대로 두고, 접히는 구간의 안쪽 가장자리만 한 중심점 C 를 둔 동심원 호로 바꿔 그린다.
+   D = 중심선에서 C 까지의 거리 (직각·일반 76, 헤어핀·시케인 68) */
+let EF={key:null,L:[]};
+function efFind(sd,D){const step=3/GS,N=Math.ceil(TL/step),u=TL/N,P=[],out=[],win=Math.round(Math.min(900/GS,TL*.25)/u);
+ for(let i=0;i<N;i++)P.push(pt(i*u,sd*D));
+ const at=i=>P[i%N],cross=(p,q,r,s)=>{const d=(q[0]-p[0])*(s[1]-r[1])-(q[1]-p[1])*(s[0]-r[0]);if(Math.abs(d)<1e-9)return null;const t=((r[0]-p[0])*(s[1]-r[1])-(r[1]-p[1])*(s[0]-r[0]))/d,v=((r[0]-p[0])*(q[1]-p[1])-(r[1]-p[1])*(q[0]-p[0]))/d;return t>=0&&t<=1&&v>=0&&v<=1?[t,v]:null};
+ for(let i=0;i<N;i++)for(let j=i+win;j>i+1;j--){const h=cross(at(i),at(i+1),at(j),at(j+1));if(!h)continue;
+  const s1=(i+h[0])*u,s2=(j+h[1])*u,C=[at(i)[0]+(at(i+1)[0]-at(i)[0])*h[0],at(i)[1]+(at(i+1)[1]-at(i)[1])*h[0]];
+  let turn=0;for(let s=s1,a=head(s1);s<s2;){s=Math.min(s2,s+u);const b=head(s);let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;turn+=d;a=b}
+  /* 진짜 코너만: 안쪽(sd)으로 0.2rad 이상 꺾이고, C 가 다른 도로에 걸치지 않을 것 */
+  if(turn*sd<.2||TR.some(q=>(q[0]-C[0])**2+(q[1]-C[1])**2<(D-4)**2))continue;
+  out.push({sd,D,s1,s2,C,turn,a1:head(s1)+(sd>0?Math.PI/2:-Math.PI/2)});i=j;break}
+ return out}
+function efList(){if(EF.key===TR)return EF.L;const L=[],mid=f=>(f.s1+f.s2)/2;
+ const A=[efFind(-1,76),efFind(1,76)],B=[efFind(-1,68),efFind(1,68)];
+ for(const k of[0,1])for(const f of A[k]){const tight=Math.abs(f.turn)>=2.1||A[1-k].some(g=>Math.abs(sWrap(mid(f)-mid(g),TL))<130);
+  L.push(tight&&B[k].find(g=>Math.abs(sWrap(mid(f)-mid(g),TL))<60)||f)}
+ EF={key:TR,L};return L}
+const efArc=(f,t,o)=>{const a=f.a1+f.turn*t,r=f.D-o;return[f.C[0]-Math.cos(a)*r,f.C[1]-Math.sin(a)*r]};
+/* s 가 f 구간에서 벗어난 거리 (안이면 0) */
+const efGap=(f,s)=>{const r=(((s-f.s1)%TL)+TL)%TL,len=f.s2-f.s1;return r<=len?0:Math.min(r-len,TL-r)};
+/* 가장자리용 pt: 라운딩 구간의 안쪽이면 호 위의 점 */
+function ptE(s,off){const o=Math.abs(off);if(o>=30)for(const f of efList()){if(off*f.sd<0||o>f.D-6||efGap(f,s))continue;
+  const p=efArc(f,((((s-f.s1)%TL)+TL)%TL)/(f.s2-f.s1),o);return[p[0],p[1],head(s)]}return pt(s,off)}
+/* 안쪽 펜스는 C 를 넘지 않게 좁힌다 (구간 앞뒤로 서서히) */
+function efClamp(s,sd,d){for(const f of efList()){if(f.sd!==sd)continue;const g=efGap(f,s)*GS;if(g<120)d=Math.min(d,f.D-14+g*.6);if(!g)d=Math.max(d,f.D-14)}return d}
+/* 접힌 자리를 노면으로 메운다 (half = 그 층의 반폭) */
+function efPatch(x,half,col){for(const f of efList()){const n=Math.max(8,Math.ceil((f.s2-f.s1)*GS/4));x.beginPath();
+  for(let i=0;i<=n;i++){const p=efArc(f,i/n,half);i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])}
+  for(let i=n;i>=0;i--){const p=pos(f.s1+(f.s2-f.s1)*i/n);x.lineTo(p[0],p[1])}x.closePath();x.fillStyle=col;x.fill()}}
 /* ---------- 입체 연석 ----------
    블록 하나 = 트랙 쪽은 노면과 같은 높이, 바깥·진행 방향으로 솟는 경사면. 그래서 옆 단면과 톱니 모양 그림자가 생긴다.
    폭 in~out 은 흰색 트랙 리밋선(35.5~38) 바깥. 급코너 안쪽에는 노랑·검정 소시지 연석. 값은 KB 만 고치면 된다 */
@@ -140,11 +172,13 @@ function kerbs(x,runs,skip,clear){const C=KB.col[TK().id]||KB.col.def,T=S3.tilt;
  const poly=(P,col)=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle=col;x.fill()},
   stroke=(P,w,col)=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.lineWidth=w;x.strokeStyle=col;x.stroke()},
   up=(p,h)=>[p[0],p[1]-h*T];
- for(const sd of[-1,1])runs(s=>Math.abs(ks(s))>.22&&!skip(s,sd),(a,b)=>{const n=Math.max(1,Math.round((b-a)*GS/KB.len)),L=(b-a)/n;
-  for(let i=0;i<n;i++){const s0=a+i*L,s1=s0+L;if(skip(s0,sd)||skip(s1,sd)||!clear(pt(s0,sd*KB.out),43))continue;
+ for(const sd of[-1,1])runs(s=>Math.abs(ks(s))>.22&&!skip(s,sd),(a,b)=>{/* 블록 수·경계는 실제 가장자리 길이 기준 (라운딩 구간에서 블록이 눌리지 않게) */
+  const NS=Math.max(2,Math.ceil(b-a)),ss=[a],cl=[0];let q=ptE(a,sd*KB.mid);for(let k=1;k<=NS;k++){const s=a+(b-a)*k/NS,p=ptE(s,sd*KB.mid);cl.push(cl[k-1]+Math.hypot(p[0]-q[0],p[1]-q[1]));ss.push(s);q=p}
+  const n=Math.max(1,Math.round(cl[NS]/KB.len)),sAt=d=>{let k=1;while(k<NS&&cl[k]<d)k++;return ss[k-1]+(ss[k]-ss[k-1])*Math.max(0,Math.min(1,(d-cl[k-1])/(cl[k]-cl[k-1]||1)))};
+  for(let i=0;i<n;i++){const s0=sAt(i*cl[NS]/n),s1=sAt((i+1)*cl[NS]/n),L=s1-s0;if(skip(s0,sd)||skip(s1,sd)||!clear(ptE(s0,sd*KB.out),43))continue;
    /* 양 끝은 낮고 좁게 시작해 자연스럽게 솟는다 */
    const k=Math.min(1,(i+1)/KB.taper,(n-i)/KB.taper),o=KB.in+(KB.out-KB.in)*(.6+.4*k),m=(KB.in+o)/2+.5,h0=KB.h*k*.35,h1=KB.h*k,
-    S=[0,.5,1].map(u=>s0+L*u),H=[h0,(h0+h1)/2,h1],I=S.map(s=>pt(s,sd*KB.in)),M=S.map((s,j)=>up(pt(s,sd*m),H[j]*.6)),G0=S.map((s,j)=>pt(s,sd*(o-KB.tooth*k*(1-j/2)))),O=G0.map((p,j)=>up(p,H[j])),
+    S=[0,.5,1].map(u=>s0+L*u),H=[h0,(h0+h1)/2,h1],I=S.map(s=>ptE(s,sd*KB.in)),M=S.map((s,j)=>up(ptE(s,sd*m),H[j]*.6)),G0=S.map((s,j)=>ptE(s,sd*(o-KB.tooth*k*(1-j/2)))),O=G0.map((p,j)=>up(p,H[j])),
     col=C[i%C.length],nx=I[1][0]-G0[1][0],ny=I[1][1]-G0[1][1],lit=-(nx*.8+ny*.6)/(Math.hypot(nx,ny)||1)*SUN.k;
    /* 1) 그림자 (블록 끝이 높아서 톱니 모양) */
    poly(G0.concat(G0.map((p,j)=>[p[0]+.8*KB.sh*H[j]/KB.h,p[1]+.6*KB.sh*H[j]/KB.h]).reverse()),shC(.3));
@@ -160,12 +194,12 @@ function kerbs(x,runs,skip,clear){const C=KB.col[TK().id]||KB.col.def,T=S3.tilt;
    stroke(M,.5,'rgba(255,255,255,'+(.15+.3*SUN.k).toFixed(2)+')');
    stroke([I[0],M[0],O[0]],.5,'rgba(0,0,0,.22)');/* 블록 이음새 */
    /* 4) 타이어가 밟고 지나간 고무 자국 (안쪽 절반) */
-   poly(I.concat(S.map((s,j)=>up(pt(s,sd*(KB.in+2.8)),H[j]*.3)).reverse()),'rgba(20,18,18,'+(.1+.14*Math.min(1,Math.abs(ks(s0)))).toFixed(2)+')')}});
+   poly(I.concat(S.map((s,j)=>up(ptE(s,sd*(KB.in+2.8)),H[j]*.3)).reverse()),'rgba(20,18,18,'+(.1+.14*Math.min(1,Math.abs(ks(s0)))).toFixed(2)+')')}});
  /* 소시지 연석: 급코너 안쪽(지름길 방지) */
  if(TK().st)return;
  for(const sd of[-1,1])for(let s=0,i=0;s<TL;s+=6/GS,i++){const c=ks(s),o=sd*(KB.out+3);
-  if(c*sd<KB.sausage||Math.abs(ks(s-9/GS))<.45||Math.abs(ks(s+9/GS))<.45||skip(s,sd)||roB(s,sd)<58||!clear(pt(s,o),45))continue;
-  const P=[pt(s,o),pt(s+2.5/GS,o),pt(s+5/GS,o)];x.lineCap='round';
+  if(c*sd<KB.sausage||Math.abs(ks(s-9/GS))<.45||Math.abs(ks(s+9/GS))<.45||skip(s,sd)||roB(s,sd)<58||!clear(ptE(s,o),45))continue;
+  const P=[ptE(s,o),ptE(s+2.5/GS,o),ptE(s+5/GS,o)];x.lineCap='round';
   stroke(P.map(p=>[p[0]+1.8,p[1]+1.3]),4,shC(.4));stroke(P,4,i%2?'#1d1e21':'#b98a10');stroke(P.map(p=>up(p,3.5)),3.4,i%2?'#34363b':'#f2bd1d');
   stroke(P.map(p=>up(p,5)),1,'rgba(255,255,255,.35)');x.lineCap='butt'}}
 function* bakeG(still){/* still=true: 관중을 그림에 함께 굽는다 (편집기 미리보기) */const BI=biomeOf(TK()),M=biomeMargin(BI),Z=Math.min(3,Math.sqrt(PERF.px(16e6)/((BB.w+M*2)*(BB.h+M*2)))),cv=document.createElement('canvas');cv.width=(BB.w+M*2)*Z;cv.height=(BB.h+M*2)*Z;
@@ -181,11 +215,11 @@ const clear=(p,r)=>!TR.some(q=>(q[0]-p[0])**2+(q[1]-p[1])**2<r*r);
 const sc=s3Scene();/* 높이가 있는 것들 (js/scene3d.js) */
 function line(a,b,off,w,col){const trim=typeof off=='number'&&Math.abs(off)>30;let run=[];
 const flush=()=>{if(run.length>(trim?5:1)){x.beginPath();run.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.lineWidth=w;x.strokeStyle=col;x.stroke()}run=[]};
-for(let s=a;;s+=3/GS){const v=Math.min(s,b),o=typeof off=='function'?off(v):off,p=off.xy?off.xy(v):pt(v,o);if(trim&&!clear(p,Math.abs(o)-2))flush();else run.push(p);if(v==b)break}flush()}
+for(let s=a;;s+=3/GS){const v=Math.min(s,b),o=typeof off=='function'?off(v):off,p=off.xy?off.xy(v):ptE(v,o);if(trim&&!clear(p,Math.abs(o)-2))flush();else run.push(p);if(v==b)break}flush()}
 function box(s,off,w,hh,col){const p=pt(s,off);x.save();x.translate(p[0],p[1]);x.rotate(p[2]);x.fillStyle=col;x.fillRect(-w/2,-hh/2,w,hh);x.restore()}
 const PL=pitG(),PSD=PL.side,pit=s=>{const r=((s+TL/2)%TL+TL)%TL-TL/2;return r>PL.a-30/GS&&r<PL.z+30/GS};
 x.save();x.translate(3.2,2.4);line(0,TL,0,103,shC(.3,'30,38,20'));x.restore();/* 노면 턱 그림자 */
-line(0,TL,0,100,'#a9a58f');
+line(0,TL,0,100,'#a9a58f');efPatch(x,50,'#a9a58f');
 const runs=(test,fn)=>{const n=Math.ceil(TL/4),u=TL/n,m=[...Array(n)].map((_,i)=>test(i*u)),w=m.map((_,i)=>{for(let k=-7;k<=7;k++)if(m[(i+k+n)%n])return true;return false}),z=Math.max(0,w.indexOf(false));
 for(let i=0,a=-1;i<=n;i++){const on=i<n&&w[(z+i)%n];if(on&&a<0)a=i;if(!on&&a>=0){fn((z+a)*u,(z+i)*u);a=-1}}};
 const noRo=(s,sd)=>sd===PSD&&pit(s);
@@ -209,7 +243,7 @@ for(let s=wallA,e=wallZ;s<e;s+=12/GS)s3Fence(sc,pt(s,42*PSD),pt(Math.min(e,s+12/
 const lane=s=>pitLn(s,PL);lane.xy=s=>pitPt(s,pitLn(s,PL));/* 피트 길은 곡선 좌표로 그린다 */
 pitMerge(x,PL,0);
 line(PL.a,PL.z,lane,27,'#e8e8e4');
-line(0,TL,0,76,'#e8e8e4');line(0,TL,0,71,'#44474c');line(PL.a,PL.z,lane,23,'#44474c');
+line(0,TL,0,76,'#e8e8e4');efPatch(x,38,'#e8e8e4');line(0,TL,0,71,'#44474c');efPatch(x,35.5,'#44474c');line(PL.a,PL.z,lane,23,'#44474c');
 line(PL.z,TL+PL.a,34.5*PSD,3,'#fff');line(PL.a+75/GS,PL.z-75/GS,34.5*PSD,3,'#fff');line(0,TL,-34.5*PSD,3,'#fff');
 pitMerge(x,PL,1);
 raceLine(x,1,null,null,true);
