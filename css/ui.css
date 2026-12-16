@@ -502,3 +502,8 @@ body:not(.rc) .dh+div>h3:first-child{margin-top:0}
 
 /* 야간 경기 배지 */
 .nxc .nxb.nt{color:#b9c8ff;border-color:#33447f;background:rgba(40,56,120,.3)}
+
+/* 능력치 묶음 머리글 (주행 · 레이스 운영 · 멘탈 · 관리·적응) — js/render.js STAT_GROUPS */
+.sgh{grid-column:1/-1;margin:10px 0 2px;padding:2px 0 3px;border-bottom:1px solid #2c3a5c;font-size:12px;font-weight:700;color:#8fb0e8;letter-spacing:.02em;cursor:help}
+.sgh:first-child{margin-top:2px}
+.pr[title]{cursor:help}
