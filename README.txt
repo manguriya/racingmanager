@@ -1109,3 +1109,8 @@
  - render.js drawAll() 이 관중 다음에 nightDraw(x,V) 호출. 경기 상단 제목에 🌙, 다음 경기 카드에 '🌙 야간' 배지 (race.js · records.js · css/ui.css)
  - 수정: js/venue.js vnLamp 의 미정의 함수 litFilter() 호출 제거 (흐림·비 날씨에서 매 프레임 오류가 나던 것)
  - 확인: node --check 전 파일, 헤드리스 싱가포르 경기(전체뷰·추적캠) 오류 없음, 화면 확인. APP_VER 20261215n
+
+── 트랙 편집기 주간·야간 설정 [적용 · 2026-12-16] ──
+ - 편집기 '구분' 줄에 '🌙 야간 경기' 체크박스 (js/tracked.js). 처음 열면 기본 야간 서킷(싱가포르 등)은 체크된 상태. 시뮬레이션 미리보기(simhud)도 야간으로 그려진다
+ - 트랙 데이터 night:true/false (legacy 는 nt:1/0): js/trackio.js(검사·직렬화·비교·변환) · js/tracks.js. night 가 없으면 NIGHT_IDS 기본값, 있으면 그 값이 우선 (night.js nightOf). 기본 야간 서킷을 주간으로 바꾸면 night:false 로 저장
+ - 세이브·밸런스 변경 없음. APP_VER 20261216a

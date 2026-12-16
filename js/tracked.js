@@ -19,8 +19,8 @@ function teUniqName(b){b=String(b||'내 서킷').replace(/[<>&"'`]/g,'').trim().
 /* ---------- 열기 ---------- */
 const teClone2=a=>a.map(q=>({...q}));
 function teInit(t,mode){/* t: 파일 형식 트랙(없으면 빈 캔버스) */
- const pts=t?teClone(t.points):[],n=pts.length,m=t?{id:t.id,name:t.name,km:t.km,laps:t.laps,corners:t.corners,street:!!t.street,biome:t.biome||'',roStyle:t.roStyle||'',paint:t.paint||[],ab:t.abrasion??1,sh:t.sharp||0,air:t.climate?t.climate.air:22,sun:t.climate?t.climate.sun:.5,rain:t.climate?t.climate.rain:.2,author:t.author==='base'?'me':(t.author||'me')}
-  :{id:'',name:'',km:4.5,laps:10,corners:10,street:false,biome:'',roStyle:'',paint:[],ab:1,sh:TEC.sharp,air:22,sun:.5,rain:.2,author:'me'};
+ const pts=t?teClone(t.points):[],n=pts.length,m=t?{id:t.id,name:t.name,km:t.km,laps:t.laps,corners:t.corners,street:!!t.street,night:t.night!=null?!!t.night:nightId(t.id),biome:t.biome||'',roStyle:t.roStyle||'',paint:t.paint||[],ab:t.abrasion??1,sh:t.sharp||0,air:t.climate?t.climate.air:22,sun:t.climate?t.climate.sun:.5,rain:t.climate?t.climate.rain:.2,author:t.author==='base'?'me':(t.author||'me')}
+  :{id:'',name:'',km:4.5,laps:10,corners:10,street:false,night:false,biome:'',roStyle:'',paint:[],ab:1,sh:TEC.sharp,air:22,sun:.5,rain:.2,author:'me'};
  if(mode==='new'){m.name=teUniqName(t?t.name+' (편집)':'내 서킷');m.id=teUniqId(t?t.id+'-edit':'')}
  TE={open:true,mode,id:mode==='edit'?t.id:'',orig:t&&mode==='edit'?JSON.parse(JSON.stringify(t)):null,pts,m,ver:0,
   pit:t&&t.pit?{...t.pit}:null,stands:t&&t.stands?teClone2(t.stands):null,runoff:t&&t.runoff?teClone2(t.runoff):null,stSel:0,venue:t&&t.venue?JSON.parse(JSON.stringify(t.venue)):null,vsel:-1,vlay:null,
@@ -64,7 +64,7 @@ function teMount(fit){ensure();const m=TE.m,ed=TE.mode==='edit';
    ${fld('코스 길이',`<input id="teKm" type="number" step="0.01" min="${TRK_LIM.km[0]}" max="${TRK_LIM.km[1]}" value="${m.km}" oninput="teIn('km',this.value)"> km`)}
    ${fld('랩 수',`<input id="teLaps" type="number" step="1" min="${TRK_LIM.laps[0]}" max="${TRK_LIM.laps[1]}" value="${m.laps}" oninput="teIn('laps',this.value)"> <button onclick="teAutoLaps()" title="기본 트랙 규칙: 44÷길이, ${TEC.laps[0]}~${TEC.laps[1]}랩">추천</button> <span id="teDist" class="mut"></span>`)}
    ${fld('코너 수',`<input id="teCor" type="number" step="1" min="${TRK_LIM.corners[0]}" max="${TRK_LIM.corners[1]}" value="${m.corners}" oninput="teIn('corners',this.value)"> <button onclick="teAutoCor()" title="게임이 코스에서 찾은 코너 수를 입력 (표시용 숫자)">자동</button>`)}
-   ${fld('구분',`<label class="tecb"><input id="teSt" type="checkbox" ${m.street?'checked':''} onchange="teIn('street',this.checked)"> 시가지 서킷</label> <span id="teDir" class="mut"></span>`)}
+   ${fld('구분',`<label class="tecb"><input id="teSt" type="checkbox" ${m.street?'checked':''} onchange="teIn('street',this.checked)"> 시가지 서킷</label> <label class="tecb"><input id="teNt" type="checkbox" ${m.night?'checked':''} onchange="teIn('night',this.checked)"> 🌙 야간 경기</label> <span id="teDir" class="mut"></span>`)}
    ${fld('노면 거칠기',`<input id="teAbR" type="range" min="${TRK_LIM.abrasion[0]}" max="${TRK_LIM.abrasion[1]}" step="0.01" value="${m.ab}" oninput="teIn('ab',this.value,'teAb')" style="width:96px;vertical-align:middle"> <input id="teAb" type="number" step="0.01" min="${TRK_LIM.abrasion[0]}" max="${TRK_LIM.abrasion[1]}" value="${m.ab}" oninput="teIn('ab',this.value,'teAbR')" style="width:70px">`,'클수록 타이어가 빨리 닳아요 (1=보통, 기본 트랙 0.7~1.3)')}
    ${fld('코너 선명도',`<input id="teShR" type="range" min="0" max="1" step="0.05" value="${m.sh}" oninput="teIn('sh',this.value,'teSh')" style="width:96px;vertical-align:middle"> <input id="teSh" type="number" step="0.05" min="0" max="1" value="${m.sh}" oninput="teIn('sh',this.value,'teShR')" style="width:70px">`,'0 = 기존 방식(코스를 많이 둥글게 다듬음). 올릴수록 찍은 점의 모양에 가깝고 코너가 날카로워져요. 기본 트랙은 0')}
    ${fld('배경 바이옴',teBiomePick(m.biome))}
@@ -310,7 +310,7 @@ function teBrDel(k){tePush();TE.br.splice(k,1);teAfter(true)}
 
 /* ---------- 검사 ---------- */
 function teRaw(){const m=TE.m,N=v=>(v===''||v==null)?NaN:Number(v),A=TE.pts;let a=0;for(let i=0;i<A.length;i++){const p=A[i],q=A[(i+1)%A.length];a+=p[0]*q[1]-q[0]*p[1]}
- const r={id:String(m.id).trim(),name:m.name,km:N(m.km),laps:N(m.laps),corners:N(m.corners),dir:a>=0?1:-1,street:!!m.street,...(m.biome?{biome:m.biome}:{}),...(m.roStyle?{roStyle:m.roStyle}:{}),...(m.paint.length?{paint:m.paint}:{}),abrasion:N(m.ab),sharp:N(m.sh),climate:{air:N(m.air),sun:N(m.sun),rain:N(m.rain)},points:teClone(A)};
+ const r={id:String(m.id).trim(),name:m.name,km:N(m.km),laps:N(m.laps),corners:N(m.corners),dir:a>=0?1:-1,street:!!m.street,...((m.night||nightId(String(m.id).trim()))?{night:!!m.night}:{}),...(m.biome?{biome:m.biome}:{}),...(m.roStyle?{roStyle:m.roStyle}:{}),...(m.paint.length?{paint:m.paint}:{}),abrasion:N(m.ab),sharp:N(m.sh),climate:{air:N(m.air),sun:N(m.sun),rain:N(m.rain)},points:teClone(A)};
  const au=String(m.author||'').trim();if(au)r.author=au;if(TE.br.length)r.bridges=teBrR();{const n=A.length||1,fr=v=>Math.round((((v%n)+n)%n)/n*1e4)/1e4%1;if(TE.st!=null)r.start=fr(TE.st);if(TE.cr)r.cornerAt=[...new Set(TE.cr.map(fr))].sort((a,b)=>a-b)}if(TE.pit)r.pit={...TE.pit};if(TE.stands)r.stands=teClone2(TE.stands);if(TE.runoff?.length)r.runoff=teClone2(TE.runoff);if(TE.venue)r.venue=JSON.parse(JSON.stringify(TE.venue));return r}
 function teLock(){if(TE.mode!=='edit'||!G)return'';if(G.race<RACES&&G.cal[G.race%RACES]===TE.id&&G.wk&&G.wk.race===G.race)return`이번 경기(R${G.race+1}) 주말 준비가 이미 시작돼서 이 트랙은 지금 저장할 수 없어요 — 날씨·랩 수가 이미 정해졌어요. 경기가 끝난 뒤에 고쳐 주세요`;return''}
 function teCheck(){const raw=teRaw(),x=trkNorm(raw),er=x.errors.slice(),wr=x.warns.slice(),nm=String(raw.name||'').trim().replace(/\s+/g,' ').toLowerCase();
@@ -339,7 +339,7 @@ function teKey(){return TE.ver+'|'+TE.m.ab+'|'+TE.m.sh}
 function teBuildNow(){if(!TE)return;const key=teKey(),c=teCheck();
  if(!c.x.pv){TE.build={key,ok:false,err:`코스 점이 아직 부족해요 (${TRK_LIM.pts[0]}개 이상 필요)`};return}
  let ab=Number(TE.m.ab);ab=isFinite(ab)?Math.max(TRK_LIM.abrasion[0],Math.min(TRK_LIM.abrasion[1],ab)):1;let sh=Number(TE.m.sh);sh=isFinite(sh)?Math.max(0,Math.min(1,sh)):0;const br=teBrR();
- const bt={id:'te-preview',name:'preview',km:1,laps:1,corners:0,dir:1,street:false,abrasion:ab,sharp:sh,climate:null,author:TE.orig&&TE.orig.author==='base'?'base':'custom',bridges:teBrOk(br)?br:[],points:c.x.pv,...(c.raw.start!=null?{start:c.raw.start}:{}),...(c.raw.cornerAt?{cornerAt:c.raw.cornerAt}:{}),...(c.raw.pit?{pit:c.raw.pit}:{})};
+ const bt={id:'te-preview',name:'preview',km:1,laps:1,corners:0,dir:1,street:false,night:!!TE.m.night,abrasion:ab,sharp:sh,climate:null,author:TE.orig&&TE.orig.author==='base'?'base':'custom',bridges:teBrOk(br)?br:[],points:c.x.pv,...(c.raw.start!=null?{start:c.raw.start}:{}),...(c.raw.cornerAt?{cornerAt:c.raw.cornerAt}:{}),...(c.raw.pit?{pit:c.raw.pit}:{})};
  TE.build=Object.assign({key},teBuild(bt,c.x.pv))}
 function teRefresh(){clearTimeout(_teT1);clearTimeout(_teT2);_teT1=setTimeout(teMsgRender,TEC.val);
  _teT2=setTimeout(()=>{if(!teAlive())return;teBuildNow();teDraw();teBrRender();teMsgRender()},TEC.build)}
@@ -471,7 +471,7 @@ function teRacePreview(){if(!teAlive())return;if(!G||!G.teams||!G.teams.length){
   TE.rv=o;teRvShow()},40)}
 function teBtTrack(c){let ab=Number(TE.m.ab);ab=isFinite(ab)?Math.max(TRK_LIM.abrasion[0],Math.min(TRK_LIM.abrasion[1],ab)):1;
  let sh=Number(TE.m.sh);sh=isFinite(sh)?Math.max(0,Math.min(1,sh)):0;const br=teBrR(),r=c.raw;
- return {id:'te-preview',name:'preview',km:1,laps:1,corners:0,dir:1,street:!!TE.m.street,biome:TE.m.biome,roStyle:TE.m.roStyle,paint:TE.m.paint,abrasion:ab,sharp:sh,climate:null,author:'custom',bridges:teBrOk(br)?br:[],points:c.x.pv,...(r.start!=null?{start:r.start}:{}),...(r.cornerAt?{cornerAt:r.cornerAt}:{}),...(r.pit?{pit:r.pit}:{}),...(r.stands?{stands:r.stands}:{}),...(r.runoff?{runoff:r.runoff}:{}),...(r.venue?{venue:r.venue}:{})}}
+ return {id:'te-preview',name:'preview',km:1,laps:1,corners:0,dir:1,street:!!TE.m.street,night:!!TE.m.night,biome:TE.m.biome,roStyle:TE.m.roStyle,paint:TE.m.paint,abrasion:ab,sharp:sh,climate:null,author:'custom',bridges:teBrOk(br)?br:[],points:c.x.pv,...(r.start!=null?{start:r.start}:{}),...(r.cornerAt?{cornerAt:r.cornerAt}:{}),...(r.pit?{pit:r.pit}:{}),...(r.stands?{stands:r.stands}:{}),...(r.runoff?{runoff:r.runoff}:{}),...(r.venue?{venue:r.venue}:{})}}
 function teRvBuild(c){/* 게임 코스 상태(TR·TL·R·일정 …)를 미리보기용으로 잠시 바꿔 bake() 를 돌리고 되돌린다 */
  const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,R,G.cal];let ab=Number(TE.m.ab);ab=isFinite(ab)?Math.max(TRK_LIM.abrasion[0],Math.min(TRK_LIM.abrasion[1],ab)):1;
  let sh=Number(TE.m.sh);sh=isFinite(sh)?Math.max(0,Math.min(1,sh)):0;const br=teBrR(),r=c.raw;

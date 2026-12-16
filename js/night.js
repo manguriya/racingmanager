@@ -8,9 +8,11 @@
 const NIGHT_IDS=new Set(['singapore','las-vegas','bahrain','lusail','yas-marina']);
 const NT={dark:'rgba(5,9,28,.76)',pool:150,core:62,step:36,poleOff:70,poleGap:72,maxPx:2.4e6,glow:'255,238,205'};
 const nightId=id=>NIGHT_IDS.has(id);
-const isNight=()=>{try{const T=TK();return !!(T&&(T.night||NIGHT_IDS.has(T.id)))}catch(e){return false}};
+/* 트랙에 night(전달 후 legacy 의 nt)가 true/false 로 있으면 그 값, 없으면 NIGHT_IDS 기본값 */
+const nightOf=T=>!!T&&(T.nt!=null?!!T.nt:T.night!=null?!!T.night:nightId(T.id));
+const isNight=()=>{try{return nightOf(TK())}catch(e){return false}};
 /* 코스 이름 옆에 붙일 표시 (T: 서킷 정보 CIRC[i] 또는 trk()) */
-const nightTag=T=>T&&(T.night||nightId(T.id))?'🌙':'';
+const nightTag=T=>nightOf(T)?'🌙':'';
 function nightBuild(){
  const M=330,Z=Math.min(.7,Math.sqrt(NT.maxPx/((BB.w+M*2)*(BB.h+M*2)))),w=BB.w+M*2,h=BB.h+M*2,ox=BB.x-M,oy=BB.y-M,
   cv=document.createElement('canvas');cv.width=Math.ceil(w*Z);cv.height=Math.ceil(h*Z);
