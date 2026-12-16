@@ -161,9 +161,9 @@ if(c.passT<=0&&near&&!sc&&kA<.22&&!(near.stopT>0)&&near.d-c.d>24&&near.d-c.d<SLP
 if(c.passT>0){to=c.pa.off+c.psgn*18;if(Math.abs(to)>30){c.psgn*=-1;to=c.pa.off+c.psgn*18}}
 {const RU=RULES,act=c.d>0&&!c.fin&&!sc;c.sm=1;const ak=Math.abs(kC),kU=ks(c.d+75),bz=Math.abs(kU)>.45&&ak<.35;
 /* 1) 방어: 뒤차가 붙었을 때 진로 변경 횟수 제한 */
-let ch=null;if(act)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;const g=c.d-a.d;if(g>0&&g<30&&Math.abs(a.off-c.off)<16&&(!ch||g<c.d-ch.d))ch=a}
+let ch=null;if(act)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;const g=c.d-a.d;if(g>0&&g<30&&Math.abs(a.off-c.off)<16&&(!ch||g<c.d-ch.d))ch=a}c.cp=ch?1:0;/* 뒤차가 바짝 붙음 → 침착함 압박(prsOf) */
 c.dfCd-=dt;
-if(ch&&(kA<.25||bz)){c.dfT=3;if(c.dfAct<=0&&c.dfCd<=0&&Math.random()<dt*.6*(.4+(c.drv.def??50)/100)*(c.drv.tr=='공격형'?1.3:c.drv.tr=='안정형'?.7:1)){c.dfCd=.6;const pb=(c.drv.tr=='공격형'?.06:c.drv.tr=='안정형'?.008:.02)*(1.5-(c.drv.con??50)/100);
+if(ch&&(kA<.25||bz)){c.dfT=3;if(c.dfAct<=0&&c.dfCd<=0&&Math.random()<dt*.6*(.4+(c.drv.def??50)/100)*(c.drv.tr=='공격형'?1.3:c.drv.tr=='안정형'?.7:1)){c.dfCd=.6;const pb=(c.drv.tr=='공격형'?.06:c.drv.tr=='안정형'?.008:.02)*cmpX(c,1.5,1);
 if(bz){if(Math.random()<pb*.7){c.dfAct=.5;c.dfTo=Math.max(-26,Math.min(26,ch.off+rnd(-3,3)));rcEv(c,'브레이킹 중 진로 변경',RU.brk.s);rcBrkHit(c,ch)}}else if(c.df<RU.def.free||Math.random()<pb){c.df++;c.dfAct=.7;c.dfTo=Math.max(-26,Math.min(26,ch.off+rnd(-3,3)));if(c.df>RU.def.free)rcEv(c,'방어 진로 변경 반복',RU.def.s)}}}
 else if((c.dfT-=dt)<=0)c.df=0;
 if(c.dfAct>0){c.dfAct-=dt;to=c.dfTo}
@@ -183,7 +183,7 @@ if(rv){const gap=Math.abs(c.off-rv.off),inside=c.off*cin>rv.off*cin,away=c.off>=
 if(bz&&inside&&c.d>rv.d-8&&!(c.ent===rv&&c.entU>R.t)){c.ent=rv;c.entU=R.t+1.8;c.entC=cin;if(c.pl||rv.pl){rEv('race:msg',c,{kind:'battle',vs:rv.code},'#'+c.num+' '+c.code+' vs #'+rv.num+' '+rv.code+' 휠 투 휠',4)}}
 const rEnt=rv.ent===c&&rv.entU>R.t,cEnt=c.ent===rv&&c.entU>R.t,chain=(cEnt&&c.entC!==cin)||(rEnt&&rv.entC!==cin);
 if(rEnt||cEnt){
-if(!inside||chain){if(c.sq>0){c.sq-=dt;to=rv.off+away*10}else if(gap>=12&&Math.random()<dt*.35*(c.drv.tr=='공격형'?1.6:c.drv.tr=='안정형'?.4:1)*(1.5-(c.drv.con??50)/100))c.sq=.7;else if(gap<15)to=Math.max(-28,Math.min(28,rv.off+away*15))}
+if(!inside||chain){if(c.sq>0){c.sq-=dt;to=rv.off+away*10}else if(gap>=12&&Math.random()<dt*.35*(c.drv.tr=='공격형'?1.6:c.drv.tr=='안정형'?.4:1)*cmpX(c,1.5,1))c.sq=.7;else if(gap<15)to=Math.max(-28,Math.min(28,rv.off+away*15))}
 if(gap<12&&c.pcd<R.t&&(!inside||chain)&&Math.sign(rv.off-c.off)*c.ov>2){if(Math.random()<.15)rcEv(c,chain?'시케인 공간 양보 위반':'코너 공간 미확보 (트랙 밖으로 압박)',RU.sqz.s);c.pcd=R.t+4;rv.sqT=.9}
 }}
 else if(c.sq>0)c.sq=0;
@@ -206,7 +206,7 @@ if(c.pit&&!c.fin&&c.d>0&&!(c.cutT>0)){const P=pitG(),ah=(((P.a-c.d)%TL)+TL)%TL,k
  if(ah<PITX.lean&&kk>0&&kk<endL(c))to+=(P.side*28-to)*sm01(1.6*(1-ah/PITX.lean))}
 mvs(c,c.cutT>0?to:Math.max(-30,Math.min(30,to)));
 if(blk)vd=Math.min(vd,blk.v);
-if(!sc&&c.d>0&&Math.abs(kC)>.55&&Math.random()<dt*.0009*(1+RFX.spin*c.vis)*(1+SLD.spin*Math.abs(c.sl||0))*(1-PRO.spin*proEff(c.team,c.drv)/100)*(1+R.rain*(c.tire=='W'?.5:c.tire=='I'?(R.rain>.65?2:.6):8))*(1.4-c.drv.tm/100)*(1.45-.8*(c.drv.con??50)/100)*(c.wear>80?3:1)*(c.mode=='push'?1.6:1)*(c.drv.tr=='공격형'?1.4:c.drv.tr=='안정형'?.6:1)){c.stopT=5+rnd(0,3);partDmg(c,'스핀');{const sc=Math.random()<.55;rEv('race:spin',c,{sc,lap:c.lap},'#'+c.num+' '+c.code+' 스핀',6);if(sc){R.flag=2;R.scT=30;rEv('race:sc',null,{on:true,why:'spin',by:c.code,t:30})}}return}
+if(!sc&&c.d>0&&Math.abs(kC)>.55&&Math.random()<dt*.0009*(1+RFX.spin*c.vis)*(1+SLD.spin*Math.abs(c.sl||0))*(1-PRO.spin*proEff(c.team,c.drv)/100)*(1+R.rain*(c.tire=='W'?.5:c.tire=='I'?(R.rain>.65?2:.6):8))*(1.4-c.drv.tm/100)*cmpX(c,1.45,.8)*(c.wear>80?3:1)*(c.mode=='push'?1.6:1)*(c.drv.tr=='공격형'?1.4:c.drv.tr=='안정형'?.6:1)){c.stopT=5+rnd(0,3);partDmg(c,'스핀');{const sc=Math.random()<.55;rEv('race:spin',c,{sc,lap:c.lap},'#'+c.num+' '+c.code+' 스핀',6);if(sc){R.flag=2;R.scT=30;rEv('race:sc',null,{on:true,why:'spin',by:c.code,t:30})}}return}
 if(!c.fin&&c.d>0&&Math.random()<dt*.00012*(1.4-t.car/100)*(1.3-t.st.mech*.006)){c.dnf=true;c.v=0;R.dnf.push(c);rEv('race:dnf',c,{why:'mech',lap:c.lap},'#'+c.num+' '+c.code+' 리타이어',6);return}
 if(!c.ot&&!(c.fl&&c.fl.bat))c.bat=Math.min(100,c.bat+dt*(c.brk>0?7+c.brk*.1:.8)*(.8+bB*.004)*puRegen(c)*batRegen(c)*((c.em=='auto'?c.am:c.em)=='off'?1.35:1));
 const dq=(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise,perf=pE*dq,pa=pA*dq;
@@ -227,6 +227,9 @@ const curAt=s=>R.cur[Math.floor(((s%TL)+TL)%TL/TL*800)%800];
    → 자동 모드의 예비량·소진 시점·마지막 랩 올인 판단, 그리고 같은 에너지로 얻는 가속 효율(ene 0 → ×.94, 50 → ×1.00, 100 → ×1.06) */
 const batHp=c=>c.pv&&c.pv.bat!=null?Math.max(0,PRT.slow-c.pv.bat):0,batDrain=c=>1+batHp(c)*.004,batRegen=c=>1-batHp(c)*.004;
 const eneEff=c=>eneOf(c.drv)*(c.pl?.7+.3*famArr()[c.di]/100:1);
+/* 침착함(cmp) — 압박 속 실수 확률 배율. 예전 일관성(con) 식 (a - b×능력/100) 그대로이고, 압박(뒤차 접근 · 막판 · SC 재출발 직후)이 클수록 침착함이 낮은 선수만 더 흔들린다. 압박 0 이면 예전과 같은 값 */
+const prsOf=c=>Math.min(1,(c.cp?.35:0)+(c.lap>=LAPS-Math.max(2,Math.round(LAPS*.15))?.25:0)+(R.greenAt!=null&&R.t-R.greenAt<10?.25:0));
+const cmpX=(c,a,b)=>{const v=cmpOf(c.drv)/100;return(a-b*v)*(1+prsOf(c)*.9*(1-v))};
 const awOf=c=>(.55*(c.drv.ovt??50)+.2*(c.drv.con??50)+.25*c.drv.pace)/100;
 function laneScore(c,x,vd,L){let v=vd;const lo=Math.min(c.off,x)-11,hi=Math.max(c.off,x)+11;
 for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;const g=a.d-c.d;

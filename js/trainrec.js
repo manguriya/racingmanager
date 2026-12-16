@@ -20,7 +20,7 @@ function trFin(){const m=ME();let fix=0;try{fix=-costs().reduce((a,v)=>a+(v[1]||
 /* 다음 경기 트랙이 요구하는 능력치 가산 {키:[값,이유]} */
 function trTrack(){const w={},add=(k,v,t)=>{if(v<=0)return;(w[k]||=[]).push([v,t])};
   try{if(G.race>=RACES)return w;const T=TK(),B=TRC.bonus,r=(T.cl&&T.cl.r)||0,sh=T.sh||0,ab=T.ab||1;
-    if(T.st)['brk','cor','def','con'].forEach(k=>add(k,B.road,'다음 경기가 시가지 코스('+T.n.replace(/\s*\(.*\)/,'')+')라 실수가 치명적이에요'));
+    if(T.st)['brk','cor','def','cmp','con'].forEach(k=>add(k,B.road,'다음 경기가 시가지 코스('+T.n.replace(/\s*\(.*\)/,'')+')라 실수가 치명적이에요'));
     if(r>=.2)add('wet',Math.min(.4,r*B.rain),'다음 경기 코스는 비가 올 가능성이 높아요');
     if(sh>=.6){add('cor',sh*B.sharp,'다음 경기는 급코너가 많은 코스예요');add('brk',sh*B.sharp,'다음 경기는 급코너가 많은 코스예요')}
     if(sh<=.35){add('pace',B.fast,'다음 경기는 고속 코스라 속도가 중요해요');add('ovt',B.fast,'다음 경기는 고속 코스라 추월 기회가 많아요')}
@@ -40,7 +40,7 @@ function trRec(d,i){prof(d);const F=trFin(),tk=trTrack(),car=trCar(),B=TRC.bonus
     const weak=trCl((avg-v)/B.weak,-.15,.2);bo+=weak;if(weak>=.08)why.push([weak,'평균보다 낮은 약점이에요']);
     if(k=='pace'){bo+=B.paceB;why.push([B.paceB,'속도는 기록과 직결돼요'])}
     (tk[k]||[]).forEach(([a,t])=>{bo+=a;why.push([a,t])});
-    if(car>.25&&['con','tm','ene'].includes(k)){const a=B.car*car;bo+=a;why.push([a,'차량이 상위권이라 실수를 줄이는 게 중요해요'])}
+    if(car>.25&&['cmp','con','tm','ene'].includes(k)){const a=B.car*car;bo+=a;why.push([a,'차량이 상위권이라 실수를 줄이는 게 중요해요'])}
     if(car<-.25&&['ovt','st','def'].includes(k)){const a=B.carW*-car;bo+=a;why.push([a,'차량이 약해 추월·출발·수비로 만회해야 해요'])}
     const rf=.85+Math.min(room,12)/40;if(room>=10)why.push([.02,'성장 한계까지 여유가 커요']);
     let sc=eff*(1+bo)*rf;

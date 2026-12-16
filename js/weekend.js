@@ -8,9 +8,9 @@ const FQ=s=>Math.floor(s/60)+':'+(s%60).toFixed(3).padStart(6,'0');
 const wx0=()=>G.plan[0]||0,qRef=()=>TK().km*25.5;
 const PUSH={safe:['안전',-1.5,.015,2.2],norm:['보통',0,.05,3.2],att:['공격',2.2,.13,4.6]};
 const entTag=x=>{const t=G.teams[x.ti];return{t,d:t.drivers[x.di],num:x.ti*2+x.di+1}};
-function qCalc(t,d,o){const wt=wetTyre(o.rain),wet=!!wt,tire=wt||o.tire,con=(d.con??50)/100,P=PUSH[o.push];
+function qCalc(t,d,o){const wt=wetTyre(o.rain),wet=!!wt,tire=wt||o.tire,con=(d.con??50)/100,cm=cmpOf(d)/100,P=PUSH[o.push];
 const sc=t.car*.6+d.pace+(d.cor??d.pace)*.08+(d.brk??d.pace)*.04+(o.set||0)*.1+(o.qb||0)*.8-famQ(t,d)+P[1]+({S:2.5,M:0,H:-2.5,I:0,W:0}[tire])+(wet?((d.wet??50)-50)*.12:0)+proEff(t,d)*PRO.quali+rnd(-1,1)*(1.5-con)*P[3];
-const err=Math.random()<P[2]*(1-PRO.err*proEff(t,d)/100)*(1.5-con)*(1-(o.qb||0)*.12),e=err?rnd(5,12):0;
+const err=Math.random()<P[2]*(1-PRO.err*proEff(t,d)/100)*(1.5-cm)*(1-(o.qb||0)*.12),e=err?rnd(5,12):0;
 return{t:qRef()*(1+(118-(sc-e))*.0011)*(1+o.rain*.1)/Math.pow((1-tyrePen(tire,o.rain,d.wet))*(tire=='I'||tire=='W'?TIRE[tire].g:1),LEXP)/Math.pow(1-tempPen(tire,wxFore(1)),LEXP),err,tire}}
 function newWk(){const n=TK().l;wxNew(TK(),n);
 const q={seg:0,ps:[['S','norm'],['S','norm']],e:[]};G.teams.forEach((t,ti)=>t.drivers.forEach((d,di)=>q.e.push({ti,di,t:[null,null,null],er:[false,false,false],tr:['','','']})));
@@ -60,7 +60,7 @@ if(s>0){const l=q.e.filter(x=>x.t[last]!=null).sort((a,b)=>a.t[last]-b.t[last]),
 tbl=`<table><tr><th>#<th>드라이버<th>팀<th>기록<th>격차<th>타이어<th></tr>${l.map((x,i)=>{const{t,d}=entTag(x),el=x.out===last;return`<tr class="${t.me?'me':''}" style="${el?'color:#e5604d;':''}${ct&&i==l.length-ct?'border-top:2px dashed #e5604d;':''}"><td>${i+1}<td>${d.name}<td><span class="dot" style="background:${t.color}"></span>${tNm(t)}<td>${FQ(x.t[last])}<td>${i?'+'+(x.t[last]-b).toFixed(3):''}<td>${tg({tire:x.tr[last]})}<td>${x.er[last]?'⚠ 실수 ':''}${el?'탈락':''}</tr>`}).join('')}</table>`}
 let ctl;
 if(s<3){ctl=`<h3>${SN[s]} 설정</h3><p class="mut" style="font-size:12px">Q1 ${N}대 → ${cut[0]}대 탈락 · Q2 ${N-cut[0]}대 → ${cut[1]}대 탈락 · Q3 ${N-cut[0]-cut[1]}대 폴 결정</p>`+me.drivers.map((d,i)=>{const x=q.e.find(e=>e.ti==0&&e.di==i);if(!(x.out==null||x.out>=s))return`<p><b>#${i+1} ${d.name}</b> <span class="mut">${SN[x.out]} 탈락 · 그리드 확정</span></p>`;
-const ps=q.ps[i],P=PUSH[ps[1]],risk=Math.round(P[2]*(1.5-(d.con??50)/100)*(1-w.qb[i]*.12)*100);
+const ps=q.ps[i],P=PUSH[ps[1]],risk=Math.round(P[2]*(1.5-cmpOf(d)/100)*(1-w.qb[i]*.12)*100);
 return`<p style="margin:6px 0 4px"><b>#${i+1} ${d.name}</b></p><div class="cp"><span class="mut">타이어</span>${wet?`<span>🌧 우천 — ${TIRE[wetTyre(wx0())].n} 자동 장착</span>`:['S','M'].map(k=>`<button class="${ps[0]==k?'on':''}" onclick="qSet(${i},0,'${k}')">${TIRE[k].n}</button>`).join('')}</div><div class="cp"><span class="mut">주행</span>${Object.keys(PUSH).map(k=>`<button class="${ps[1]==k?'on':''}" onclick="qSet(${i},1,'${k}')">${PUSH[k][0]}</button>`).join('')} <span class="mut">실수 위험 약 ${risk}%</span></div>`}).join('')+`<p><button class="big" onclick="qlWatch()">📺 ${SN[s]} 관전</button> <button onclick="qGo()">▶ 바로 결과</button> <button onclick="qAuto()">나머지 자동 진행</button></p>`}
 else{const g=qGrid().map(entTag);ctl=`<h3>예선 종료</h3><p>🏁 폴 포지션: <b>${g[0].d.name}</b> (${g[0].t.name})</p><p class="mut">내 드라이버: ${me.drivers.map((d,i)=>'P'+(qGrid().findIndex(x=>x.ti==0&&x.di==i)+1)).join(' · ')}</p><button class="big" onclick="wkGo('st')">③ 전략 설정 →</button>`}
 $('#app').innerHTML=`${wkHead('예선')}${wkTabs('q')}<div class="row"><div class="card"><h3>${s>0?SN[last]+' 결과':'예선 결과'}</h3>${tbl}</div><div class="card">${ctl}</div></div>`}
@@ -154,4 +154,4 @@ function aiSeasonGrow(t){const q=AIQ(),P=Object.keys(PART),C=Object.keys(CREW);
  low(t.rd,P).slice(0,2).forEach(p=>{t.rd[p]=Math.min(99,t.rd[p]+Math.round(rnd(1,4)))});
  {const c=low(t.pc,C)[0];t.pc[c]=Math.min(99,t.pc[c]+3)}
  if(t.st){const ks=['eng','mech','pu','ch','ana'].filter(k=>typeof t.st[k]=='number');if(ks.length){const k=low(t.st,ks)[0];t.st[k]=Math.min(99,t.st[k]+3)}}
- (t.drivers||[]).forEach(d=>{if(!d)return;const ks=['brk','cor','ovt','def','wet','st','con','ene'].filter(k=>typeof d[k]=='number');low(d,ks).slice(0,2).forEach(k=>{d[k]=Math.min(95,d[k]+1)})})}
+ (t.drivers||[]).forEach(d=>{if(!d)return;const ks=['brk','cor','ovt','def','wet','st','con','cmp','ene'].filter(k=>typeof d[k]=='number');low(d,ks).slice(0,2).forEach(k=>{d[k]=Math.min(95,d[k]+1)})})}

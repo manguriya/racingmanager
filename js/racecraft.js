@@ -10,7 +10,7 @@
         딱 절반      → 애매: 잃을 게 많은 쪽이 양보, 둘 다 욕심이 크면 서로 안 비켜 충돌 (세나식)
         바깥쪽 후행차 → 나란히(f>outer)가 아니면 후행차 양보. 나란히면 기존 공간의 의무(race.js)가 처리
         헤어핀      → 선행차 라인 보호(후행차는 f>hair 이어야 우선권), 충돌하면 스핀 위험↑, 안쪽을 판 차는 탈출이 늦어 스위치백 가능
-   능력치: def(방어 라인 선택) · con(규정 준수/실수) · wet(우천 실수) · tr(공격형/안정형) · ovt·def(애매할 때 양보 안 하는 의지) · 챔피언십 순위(잃을 것)
+   능력치: def(방어 라인 선택) · cmp(침착함: 실수·규정 준수, 압박일수록 흔들림) · wet(우천 실수) · tr(공격형/안정형) · ovt·def(애매할 때 양보 안 하는 의지) · 챔피언십 순위(잃을 것)
            brk(브레이킹 존에서 놀란 뒤차의 대응)
    값은 RCF 에서 조정 */
 const RCF={L:22,band:.08,hair:.62,outer:.85,base:.02};
@@ -20,13 +20,13 @@ function rcStake(c){if(!R.stk){const a=R.cars.slice().sort((p,q)=>(q.drv.pts||0)
 /* 양보하지 않을 의지 */
 const rcWill=c=>.45*rcAg(c)+.3*((c.drv.def??50)+(c.drv.ovt??50))/200+.25*(1-rcStake(c));
 /* 양보해야 하는 차가 제대로 양보하지 못할 확률 */
-const rcFail=(y,hair)=>Math.min(.5,RCF.base*(1.6-(y.drv.con??50)/100)*(.4+1.8*rcAg(y))*(1+R.rain*(1.2-(y.drv.wet??50)/100))*(1.25-.5*rcStake(y))*(hair?1.6:1));
+const rcFail=(y,hair)=>Math.min(.5,RCF.base*cmpX(y,1.6,1)*(.4+1.8*rcAg(y))*(1+R.rain*(1.2-(y.drv.wet??50)/100))*(1.25-.5*rcStake(y))*(hair?1.6:1));
 const rcCnt=()=>R.rcn||(R.rcn={res:0,yld:0,hit:0,sbs:0,dfd:0});
 function rcSpin(c,why){c.stopT=3+rnd(0,3);partDmg(c,'스핀');const sc=Math.random()<.4;rEv('race:spin',c,{sc,lap:c.lap},'#'+c.num+' '+c.code+' 스핀 ('+why+')',6);if(sc&&R.flag!=2){R.flag=2;R.scT=30;rEv('race:sc',null,{on:true,why:'spin',by:c.code,t:30})}}
 /* 접촉: 책임 차량(f)에 페널티, 두 차 모두 속도·타이어·(내 차) 부품 손해, 피해 차(v)는 스핀할 수 있다. pen===false 면 페널티 없이 물리 결과만 */
 function rcContact(f,v,why,hair,pen){
  let spun=false;
- if(Math.random()<(hair?.5:.25)*(1.35-(v.drv.con??50)/100)){spun=true;rcSpin(v,'접촉')}
+ if(Math.random()<(hair?.5:.25)*cmpX(v,1.35,1)){spun=true;rcSpin(v,'접촉')}
  else if(Math.random()<.08){rcSpin(f,'접촉')}
  for(const x of[f,v]){x.v*=.88;x.wear=Math.min(100,x.wear+2);partDmg(x,'접촉',3,8)}
  if(pen!==false)rcEv(f,why,spun?RULES.apx.s2:RULES.apx.s);
@@ -62,7 +62,7 @@ function rcResolve(a,b,cin){
 function rcBrkHit(c,ch){
  if(!ch||ch.dnf||ch.ps)return;
  ch.rcSlow=R.t+1.1;
- if(Math.random()<.1*(1.5-(ch.drv.con??50)/100)*(1.4-(ch.drv.brk??50)/100))rcContact(c,ch,'브레이킹 중 진로 변경으로 접촉',false,false)}
+ if(Math.random()<.1*cmpX(ch,1.5,1)*(1.4-(ch.drv.brk??50)/100))rcContact(c,ch,'브레이킹 중 진로 변경으로 접촉',false,false)}
 /* 매 프레임, 차량마다 호출 — 목표 옆위치(to)를 돌려준다 */
 function rcRule(c,to,x){
  const t=R.t,act=x.act,dt=x.dt,kA=x.kA,ak=x.ak,bz=x.bz,cin=x.cin,ch=x.ch;
@@ -91,7 +91,7 @@ function rcRule(c,to,x){
    if(Math.abs(a.d-c.d)<16&&Math.abs(a.off-c.off)<22&&(!nb||Math.abs(a.off-c.off)<Math.abs(nb.off-c.off)))nb=a}
   if(nb){const dir=Math.sign(nb.off-c.off)||1,gap=Math.abs(nb.off-c.off);
    /* 실수: 침착함이 낮고 공격적일수록 옆 차를 보지 못하고 움직인다 */
-   if(!(c.rcMis>t)&&!(c.rcMc>t)&&Math.random()<dt*.5*(1.5-(c.drv.con??50)/100)*(.5+rcAg(c))){c.rcMis=t+.7;c.rcMc=t+6}
+   if(!(c.rcMis>t)&&!(c.rcMc>t)&&Math.random()<dt*.5*cmpX(c,1.5,1)*(.5+rcAg(c))){c.rcMis=t+.7;c.rcMc=t+6}
    if(c.rcMis>t){
     if(gap<13&&c.ov*dir>3&&!(c.sbT>t)){rcEv(c,'나란히 달리는 중 진로 침범',RULES.sbs.s);c.sbT=t+5;nb.sqT=.6;rcCnt().sbs++}}
    else if(gap<16&&(to-c.off)*dir>0)to=c.off}}

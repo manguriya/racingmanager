@@ -27,7 +27,7 @@ const _newGame0=newGame;
 {const _ng=newGame;newGame=function(name,color,o={}){_ng.call(this,name,color,o);
  const r={...RDEF,...(o.rules||{})};r.circ=o.circ||'any';r.fixed=!!o.fixed;G.rules=r;
  const m=ME(),off=o.dOff||0,co=o.carOff||0;
- if(off)m.drivers.forEach(d=>['pace','tm','brk','cor','ovt','def','wet','st','con','ene'].forEach(k=>{if(typeof d[k]=='number')d[k]=clampN(d[k]+off,25,95)}));
+ if(off)m.drivers.forEach(d=>['pace','tm','brk','cor','ovt','def','wet','st','con','cmp','ene'].forEach(k=>{if(typeof d[k]=='number')d[k]=clampN(d[k]+off,25,95)}));
  if(co){m.car=clampN(m.car+co,20,95);m.crew=clampN(m.crew+co,20,95)}
  if(r.circ!='any')G.cal=ruleCal(r.circ);
  rulesApply();save();hub()}}

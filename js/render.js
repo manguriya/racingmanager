@@ -510,9 +510,32 @@ x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=out?Math.max(0,1-(R.t-.9)/.7)
 x.lineWidth=5*u;x.strokeStyle='rgba(8,10,16,.85)';x.lineJoin='round';
 x.font='bold '+(24*u)+'px sans-serif';x.textAlign='center';x.fillStyle=out?'#4cc38a':'#c9d2e6';{const m=out?'LIGHTS OUT — GO!':(n<5?'GET READY':'HOLD…'),f=x.fillStyle;x.strokeText(m,cv.width/2,Y);x.fillStyle=f;x.fillText(m,cv.width/2,Y)}x.restore()}
 /* ---------- driver stats ---------- */
-const DST=[['pace','속도'],['tm','타이어 관리'],['brk','브레이킹'],['cor','코너링'],['ovt','추월'],['def','수비'],['wet','웨트 주행'],['st','출발 반응'],['con','일관성'],['ene','에너지 관리']];
-const sub=d=>'제동 '+(d.brk??'-')+' · 코너 '+(d.cor??'-')+' · 추월 '+(d.ovt??'-')+' · 수비 '+(d.def??'-')+' · 웨트 '+(d.wet??'-')+' · 출발 '+(d.st??'-')+' · 일관 '+(d.con??'-')+' · 에너지 '+(d.ene??eneOf(d));
-function statPanel(d,i){if(d.ene==null)d.ene=eneOf(d);return`<div style="margin:4px 0 10px"><h3>세부 능력치</h3>${DST.map(([k,n])=>{const v=d[k]??50,c=25+Math.round(v/2);return`<div class="pr"><b>${n}</b><span class="bar"><i style="width:${v}%;background:${rateCol(v)}"></i></span><span>${rateTag(v)}</span><button ${ME().money<c||v>=99?'disabled':''} onclick="trainStat(${i},'${k}')">+2 · ${c}💰</button></div>`}).join('')}</div>`}
+/* ---------- 능력치 정의 (여기 한 곳) ----------
+   STATS 한 줄 = [키, 이름, 묶음, 설명, 영향을 주는 곳]. 마우스를 올리면 설명이 뜬다 (title → js/tips.js 가 말풍선으로 보여 줌).
+   DST = [[키,이름],…] 은 예전 코드 호환용(묶음 순서). 능력치를 늘리거나 설명을 고칠 때는 이 표와 js/talent.js 의 TLT.ST 만 맞추면 된다.
+   침착함(cmp)은 2026-12-17 에 추가: 예전에는 일관성(con)이 '랩타임 편차'와 '압박 속 실수'를 둘 다 맡았고, 이제 실수는 cmp, 편차는 con 이 맡는다. */
+const STAT_GROUPS=['주행','레이스 운영','멘탈','관리·적응'];
+const STAT_GTIP={'주행':'차의 한계를 끌어내는 기본 주행 실력','레이스 운영':'다른 차와 겨루는 레이스 기술','멘탈':'압박과 반복 속에서 흔들리지 않는 정신력','관리·적응':'타이어·배터리·날씨 같은 자원과 환경을 다루는 능력'};
+const STATS=[
+ ['pace','속도','주행','한 랩을 얼마나 빠르게 달리는지. 기록 전반을 좌우하는 가장 중요한 능력입니다.','랩타임 · 예선 · 그리드 · 몸값'],
+ ['cor','코너링','주행','코너를 빠르고 정확하게 도는 능력. 높을수록 코너 속도가 오르고 레이싱 라인을 정확히 따라가며 가속 페달을 빨리 밟습니다.','코너 속도 · 레이싱 라인 · 가속 반응 · 코너 접촉 · 예선'],
+ ['brk','브레이킹','주행','늦게, 안정적으로 제동하는 능력. 높을수록 제동 지점이 늦어지고 휠락과 무리한 다이브 접촉이 줄어듭니다.','제동 거리 · 휠락 · 브레이킹 존 사고 · 예선'],
+ ['ovt','추월','레이스 운영','앞차를 따라잡아 안전하게 추월하는 능력. 추월 시도와 성공률, 자동 모드의 오버테이크 판단에 영향을 줍니다.','추월 성공률 · 코너 우선권 다툼 · 오버테이크 판단'],
+ ['def','수비','레이스 운영','뒤차를 막는 능력. 높을수록 방어 라인을 잘 고르고 추월을 쉽게 허용하지 않습니다.','추월 허용률 · 코너 방어 라인 · 우선권 다툼'],
+ ['st','출발 반응','레이스 운영','출발 신호에 맞춰 튀어나가는 반응 속도. 출발 직후의 가속 차이를 만듭니다.','스타트'],
+ ['cmp','침착함','멘탈','압박 속에서도 실수하지 않는 능력. 뒤차가 바짝 붙거나 막판이거나 SC 재출발 직후일수록 실수가 늘어나는데, 침착함이 높으면 덜 흔들립니다.','스핀 · 방어·진로 실수 · 접촉 · 예선 실수 위험'],
+ ['con','일관성','멘탈','랩마다 같은 속도로 달리는 능력. 랩타임 편차와 주행 라인의 흔들림이 줄어듭니다 (실수 방지는 침착함 몫).','랩타임 편차 · 라인 안정 · 예선 기록 편차 · 에너지 판단'],
+ ['tm','타이어 관리','관리·적응','타이어를 아껴 쓰는 능력. 높을수록 마모가 느려 스틴트를 길게 가져갈 수 있고 스핀 위험도 줄어듭니다.','타이어 마모 · 피트 타이밍 · 스핀 위험'],
+ ['ene','에너지 관리','관리·적응','배터리 전개·회수를 판단하는 능력. 자동 모드의 부스트·충전·마지막 랩 올인 타이밍과, 같은 에너지로 얻는 가속 효율에 영향을 줍니다.','배터리 판단 · 오버테이크 · 가속 효율'],
+ ['wet','웨트 주행','관리·적응','젖은 노면에서 그립을 끌어내는 능력. 비 오는 날 타이어 그립 손실과 우천 실수, 우천 예선 기록에 영향을 줍니다.','우천 그립 · 우천 실수 · 우천 예선']
+];
+const DST=STATS.map(x=>[x[0],x[1]]);
+const statTip=k=>{const x=STATS.find(y=>y[0]==k);return x?x[1]+' — '+x[3]+'\n▸ 영향: '+x[4]:''};
+const statAttr=k=>{const t=statTip(k);return t?' title="'+t.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'"':''};
+/* 묶음별 머리글 + 줄. fn([키,이름]) 이 한 줄의 HTML 을 돌려준다 */
+const statGrouped=fn=>STAT_GROUPS.map(g=>`<div class="sgh" title="${g} — ${STAT_GTIP[g]}">${g}</div>`+STATS.filter(x=>x[2]==g).map(x=>fn([x[0],x[1]])).join('')).join('');
+const sub=d=>'제동 '+(d.brk??'-')+' · 코너 '+(d.cor??'-')+' · 추월 '+(d.ovt??'-')+' · 수비 '+(d.def??'-')+' · 웨트 '+(d.wet??'-')+' · 출발 '+(d.st??'-')+' · 침착 '+(d.cmp??cmpOf(d))+' · 일관 '+(d.con??'-')+' · 에너지 '+(d.ene??eneOf(d));
+function statPanel(d,i){if(d.ene==null)d.ene=eneOf(d);return`<div style="margin:4px 0 10px"><h3>세부 능력치</h3>${statGrouped(([k,n])=>{const v=d[k]??50,c=25+Math.round(v/2);return`<div class="pr"${statAttr(k)}><b>${n}</b><span class="bar"><i style="width:${v}%;background:${rateCol(v)}"></i></span><span>${rateTag(v)}</span><button ${ME().money<c||v>=99?'disabled':''} onclick="trainStat(${i},'${k}')">+2 · ${c}💰</button></div>`})}</div>`}
 function trainStat(i,k){const m=ME(),d=m.drivers[i];if(d.ene==null)d.ene=eneOf(d);const c=25+Math.round((d[k]??50)/2);if(m.money<c)return;m.money-=c;d[k]=Math.min(99,(d[k]??50)+2);window.dOpen=i;save();viewDrivers()}
 /* ---------- grid intro & podium ---------- */
 function introStart(){const o=order().slice().reverse(),h=Math.ceil(o.length/2);R.intro={lo:o.slice(0,h),up:o.slice(h),half:0,t:0};introShow()}
