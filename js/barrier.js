@@ -10,9 +10,11 @@ function brWall(sc,c,wid,skip,fit,rows){
  const edge=s=>wid(s,c.sd)-7,at=(s,o)=>pt(s,c.sd*o);
  let q=null,d=0,n=0,prev=null;
  for(let s=c.a;s<=c.z;s+=.6){const o=edge(s),p=at(s,o);if(q)d+=Math.hypot(p[0]-q[0],p[1]-q[1]);q=p;if(d<pitch)continue;d-=pitch;n++;
-  if(skip(s,c.sd)||o-depth*gap<44||!fit(s,0)){prev=null;continue}
+  /* 시가지는 벽이 도로에 바짝 붙어 있다: 폭에 들어가는 줄 수만 벽에 붙여 놓는다 (런오프가 넓어야만 놓던 조건은 시가지에 적용하지 않는다) */
+  const st=!!TK().st,dp=st?Math.min(depth,Math.floor((o-43.5)/gap)+1):depth;
+  if(skip(s,c.sd)||(st?dp<1:o-depth*gap<44||!fit(s,0))){prev=null;continue}
   if(tec){const s1=s+Math.max(1,pitch-1.2),o1=edge(s1),mod=n;
-   for(let r=0;r<depth;r++){const f=r*gap,P=[at(s,o-f+2.4),at(s1,o1-f+2.4),at(s1,o1-f-2.4),at(s,o-f-2.4)],front=r===depth-1,
+   for(let r=0;r<dp;r++){const f=r*gap,P=[at(s,o-f+2.4),at(s1,o1-f+2.4),at(s1,o1-f-2.4),at(s,o-f-2.4)],front=r===dp-1&&(!st||dp>1),
      red=!front&&mod%2===0,banner=front&&TK().st&&Math.floor(mod/6)%3===0;
     sc.add(P[0][1],x=>s3Prism(x,P,0,front?3.2:5,banner?'#d9a81c':front?'#73777e':red?'#8f231c':'#b9bcc2',banner?'#f2c230':front?'#a8acb3':red?'#d8392f':'#f1f2f4'))}
    continue}}}
