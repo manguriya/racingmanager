@@ -87,7 +87,21 @@ $('#tw').ondblclick=e=>{const r=e.target.closest('tr');if(r){R.sel=R.cars[+r.dat
 $('#st').onpointerdown=$('#tw').onpointerdown;$('#st').ondblclick=$('#tw').ondblclick;if(innerWidth<800)document.body.classList.add('notw','noside');else document.body.classList.remove('notw','noside');
 layersInit();camInput();const ro=new ResizeObserver(()=>fit());['#hd','#ctl'].forEach(s=>ro.observe($(s)));R.ro=ro;fit();if(typeof uiHud=='function')uiHud();cancelAnimationFrame(raf);let last=performance.now();
 const loop=now=>{PERF.frame(now);const dt=Math.min(.1,(now-last)/1000);last=now;let left=dt*R.speed;const t0=performance.now();while(left>1e-6){const u=Math.min(1/60,left);step(u);left-=u}PERF.rec('step',performance.now()-t0);
-draw();if(now-R.lastMon>200){R.lastMon=now;PERF.time('mon',mon)}raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop)}
+draw();if(now-R.lastMon>200){R.lastMon=now;PERF.time('mon',mon)}raf=requestAnimationFrame(loop)};rcLoad(R,()=>{last=performance.now();raf=requestAnimationFrame(loop)})}
+/* 경기 들어가기 전 로딩 화면: 배경(날씨별)을 굽는 동안 진행률을 보여 준다. 끝나면 go() 로 경기 시작 */
+function rcLoad(R0,go){
+ const T=TK(),wl=WXL[(R0.lv||[0])[0]],ov=document.createElement('div');ov.id='rcLoad';
+ ov.innerHTML='<div class="hl-in"><small>RACING MANAGER</small><h1>경기 준비 중…</h1><div class="hl-bar"><i></i></div><p class="hl-msg">0%</p><div class="hl-tip on"><b>R'+(G.race+1)+' · '+T.n+'</b><span>'+(wl?wl.ic+' '+wl.n:'')+(nightTag(T)?' · 🌙 야간 경기':'')+'<br><small style="letter-spacing:0;font-size:12px;color:#8a94ab;font-weight:400">경기 중 날씨가 바뀌어도 끊기지 않도록 배경을 미리 준비하고 있어요</small></span></div></div>';
+ document.body.appendChild(ov);
+ const bar=ov.querySelector('.hl-bar i'),msg=ov.querySelector('.hl-msg');let ended=false;R0.loading=true;
+ const fin=()=>{if(ended)return;ended=true;R0.loading=false;bar.style.width='100%';msg.textContent='100%';ov.classList.add('out');setTimeout(()=>ov.remove(),450);if(R===R0)go()};
+ const g=raceBakeG();
+ const tick=()=>{if(ended)return;if(R!==R0){ended=true;ov.remove();return}
+  try{const t0=performance.now();for(;;){const r=g.next();if(r.done){fin();return}const v=r.value,pc=Math.min(99,Math.round(v.p*100));bar.style.width=pc+'%';msg.textContent=pc+'% · '+v.t;if(performance.now()-t0>10)break}}
+  catch(e){console.warn('배경 준비 실패 (경기 중에 굽습니다):',e);R0.bgv=null;R0.bg=null;fin();return}
+  requestAnimationFrame(tick)};
+ setTimeout(tick,80)}
+
 function setSp(s){if(!s&&R.speed)R.sp0=R.speed;R.speed=s;const p=$('#sp0');p.textContent=s?'⏸':'▶';p.className=s?'':'on';[1,2,4,8].forEach(x=>$('#sp'+x).className=x==s?'on':'')}
 const LOCK={brk:75,p:.02,t0:.45,t1:.7,wear:1,grip:.5,push:30};/* 휠락: 제동 페달 문턱(%) · 제동 구간당 확률 · 지속(초) · 마모 증가 · 남는 제동력 · 바깥으로 밀리는 속도 */
 const grip=c=>{const w=c.wear,u=w/100,r=R.rain||0,pen=tyrePen(c.tire,r,c.drv.wet);return TIRE[c.tire].g*(1-tempPen(c.tire,R.tt))*rubGrip(c.tire)*(c.gvK||1)*partPerf(c)*famK(c)*(1+(c.sup||0)*.00012)*(1-pen)*(1-Math.min(.45,.06*u+.22*u*u*u+(w>75?(w-75)*.006:0)))};

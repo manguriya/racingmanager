@@ -168,14 +168,14 @@ function kerbs(x,runs,skip,clear){const C=KB.col[TK().id]||KB.col.def,T=S3.tilt;
   const P=[pt(s,o),pt(s+2.5/GS,o),pt(s+5/GS,o)];x.lineCap='round';
   stroke(P.map(p=>[p[0]+1.8,p[1]+1.3]),4,shC(.4));stroke(P,4,i%2?'#1d1e21':'#b98a10');stroke(P.map(p=>up(p,3.5)),3.4,i%2?'#34363b':'#f2bd1d');
   stroke(P.map(p=>up(p,5)),1,'rgba(255,255,255,.35)');x.lineCap='butt'}}
-function bake(still){/* still=true: 관중을 그림에 함께 굽는다 (편집기 미리보기) */const BI=biomeOf(TK()),M=biomeMargin(BI),Z=Math.min(3,Math.sqrt(PERF.px(16e6)/((BB.w+M*2)*(BB.h+M*2)))),cv=document.createElement('canvas');cv.width=(BB.w+M*2)*Z;cv.height=(BB.h+M*2)*Z;
+function* bakeG(still){/* still=true: 관중을 그림에 함께 굽는다 (편집기 미리보기) */const BI=biomeOf(TK()),M=biomeMargin(BI),Z=Math.min(3,Math.sqrt(PERF.px(16e6)/((BB.w+M*2)*(BB.h+M*2)))),cv=document.createElement('canvas');cv.width=(BB.w+M*2)*Z;cv.height=(BB.h+M*2)*Z;
 const x=cv.getContext('2d');x.scale(Z,Z);x.translate(M-BB.x,M-BB.y);x.lineJoin='round';
 /* 땅·물·식생은 날씨와 무관하고 굽는 데 가장 오래 걸리므로(전체의 절반) 한 번 구운 결과를 R.tc 에 두고, 날씨가 바뀌어 다시 구울 때는 그림만 복사한다 */
 let BG;{const tk=BI+'|'+Z+'|'+TR.length,C=!still&&!PERF.hm&&R&&R.tc&&R.tc.k===tk?R.tc:null;
 if(C){x.save();x.setTransform(1,0,0,1,0,0);x.drawImage(C.cv,0,0);x.restore();BG=C.B}
 else{BG=biomeBake(x,BI);/* 경기장 밖 땅·물·식생 (js/biome.js) */
  if(!still&&!PERF.hm&&R){if(R.tc)cvFree(R.tc.cv);const c2=document.createElement('canvas');c2.width=cv.width;c2.height=cv.height;c2.getContext('2d').drawImage(cv,0,0);BG.keep=1;R.tc={k:tk,cv:c2,B:BG}}}}
-venueGround(x,BG);/* 울타리 안쪽 부지: 잔디·서비스 도로·주차장·광장·패독 포장 (js/venue.js) */
+yield .5;venueGround(x,BG);/* 울타리 안쪽 부지: 잔디·서비스 도로·주차장·광장·패독 포장 (js/venue.js) */
 function dot(a,b,r,c){x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
 const clear=(p,r)=>!TR.some(q=>(q[0]-p[0])**2+(q[1]-p[1])**2<r*r);
 const sc=s3Scene();/* 높이가 있는 것들 (js/scene3d.js) */
@@ -190,7 +190,7 @@ const runs=(test,fn)=>{const n=Math.ceil(TL/4),u=TL/n,m=[...Array(n)].map((_,i)=
 for(let i=0,a=-1;i<=n;i++){const on=i<n&&w[(z+i)%n];if(on&&a<0)a=i;if(!on&&a>=0){fn((z+a)*u,(z+i)*u);a=-1}}};
 const noRo=(s,sd)=>sd===PSD&&pit(s);
 const roW=roTaper(PL);
-roGround(x,noRo,roW);
+yield .55;roGround(x,noRo,roW);
 const used=new Set(),cell=(a,b)=>Math.floor(a/24)+','+Math.floor(b/24);
 for(const sd of[-1,1])for(let s=0;s<TL;s+=10){if(noRo(s,sd))continue;for(let o=50;o<=roB(s,sd)+28;o+=12){const p=pt(s,sd*o);used.add(cell(p[0],p[1]))}}
 /* 방호벽: 가드레일 + 캐치 펜스(런오프 끝). 위험 코너는 펜스 앞에 타이어 방호벽 */
@@ -250,11 +250,11 @@ for(let s=100;s<TL-100;s+=140/GS){const q=Math.floor(s/(140/GS)),sd=q%2?1:-1;if(
 /* 런오프(자갈·아스팔트)와 펜스 안쪽에는 나무를 심지 않는다: 나무 밑동과 잎 높이 두 점을 실제 펜스 거리로 검사 */
 const RZ=[];for(let s=0;s<TL;s+=4){const c=pt(s,0),q=pt(s,1);RZ.push([c[0],c[1],q[0]-c[0],q[1]-c[1],roB(s,1),roB(s,-1)])}
 const inRo=(a,b,m)=>RZ.some(z=>{const u=a-z[0],v=b-z[1],d=(u*z[2]+v*z[3]>=0?z[4]:z[5])+m;return u*u+v*v<d*d});
-venueProps(BG,{sc});/* 울타리·출입구·팀 트럭·주차장·건물 (js/venue.js) */
-const vin=venueIn(BG);/* 바이옴 소품은 울타리 바깥에만 */
+yield .62;venueProps(BG,{sc});yield .72;/* 울타리·출입구·팀 트럭·주차장·건물 (js/venue.js) */
+yield .78;const vin=venueIn(BG);/* 바이옴 소품은 울타리 바깥에만 */
 biomeProps(BG,{sc,free:(a,b,r,h)=>free(a,b,r,h)&&!vin(a,b,r+14)&&!vin(a,b-(h||0)*S3.tilt,r+14),take,inRo})}
 CROWD.list.sort((a,b)=>a.y-b.y);CROWD.grid.clear();
-sc.flush(x);
+yield .84;{const fg=sc.flushG(x);let fr;while(!(fr=fg.next()).done)yield .84+.12*fr.value}
 /* 다리 오버레이(데크 + 그림자 + 난간). 아래 도로를 지나는 차량을 먼저 그리고, 그 위에 덮은 뒤, 다리 위 차량을 그린다 */
 const brs=BR.map(B=>{const ps=[];for(let s=B.a;s<=B.b;s+=6/GS)ps.push(pt(s,0));const x0=Math.min(...ps.map(p=>p[0]))-110,y0=Math.min(...ps.map(p=>p[1]))-110,x1=Math.max(...ps.map(p=>p[0]))+110,y1=Math.max(...ps.map(p=>p[1]))+110,c=document.createElement('canvas');c.width=Math.ceil((x1-x0)*Z);c.height=Math.ceil((y1-y0)*Z);const g=c.getContext('2d');g.scale(Z,Z);g.translate(-x0,-y0);g.lineJoin='round';g.lineCap='butt';
 const seg=(a,b,off,w,col,dx,dy)=>{g.beginPath();for(let s=a;;s+=3/GS){const v=Math.min(s,b),p=pt(v,off);s==a?g.moveTo(p[0]+(dx||0),p[1]+(dy||0)):g.lineTo(p[0]+(dx||0),p[1]+(dy||0));if(v==b)break}g.lineWidth=w;g.strokeStyle=col;g.stroke()};
@@ -264,13 +264,28 @@ seg(B.a,B.b,0,76,'#e8e8e4');seg(B.a,B.b,0,71,'#44474c');raceLine(g,1,B.a,B.b,tru
 for(const sd of[-1,1])for(let s=B.a+30/GS;s<=B.b-30/GS;s+=14/GS){const p=pt(s,sd*46);g.fillStyle='#6d737c';g.beginPath();g.arc(p[0],p[1],2.1,0,7);g.fill()}
 return{cv:c,x:x0,y:y0,w:x1-x0,h:y1-y0}});
 return{cv,x:BB.x-M,y:BB.y-M,w:cv.width/Z,h:cv.height/Z,brs,mid:BG.mid,biome:BI,sea:BG.sea?BG.sea.side:null}}
+/* 경기 시작 전 준비(로딩 화면이 진행률로 보여 준다): 이 경기 날씨 예보에 나오는 그림자 단계(맑음 · 흐림/비)의 배경을 미리 모두 굽는다.
+   → 경기 중 날씨가 바뀌어도 미리 구운 그림으로 바꾸기만 하면 돼서 화면이 멈추지 않는다.
+   저사양(PERF.low)은 메모리를 아끼려고 지금 날씨 하나만 굽고 나머지는 예전처럼 필요할 때 굽는다. yield {p:0~1, t:문구} */
+function* raceBakeG(){
+ const c0=sunCls(sunRaw(R.cl,R.rain),1),set=new Set([c0]);
+ if(!PERF.low)for(let i=0;i<R.plan.length;i++){const raw=sunRaw(WXL[R.lv[i]||0].c,R.plan[i]);if(raw>=.3)set.add(1);if(raw<=.7)set.add(0)}
+ const list=[c0,...[...set].filter(c=>c!==c0)],n=list.length+(isNight()?.3:0);R.bgv={};
+ const lbl=(i,f)=>i>0?'날씨 변화에 대비해 '+(list[i]?'맑은 날':'흐린·비 오는 날')+' 배경을 굽는 중':f<.5?'지형 · 식생':f<.6?'트랙 · 도로':f<.8?'경기장 시설 · 소품':'그림자 · 마무리';
+ for(let i=0;i<list.length;i++){sunSet(list[i]);const g=bakeG();let r;while(!(r=g.next()).done)yield{p:(i+r.value)/n,t:lbl(i,r.value)};R.bgv[list[i]]=r.value}
+ sunSet(c0);R.bg=R.bgv[c0];R.tk=null;R.sunT=performance.now();
+ if(list.length>1&&R.tc){cvFree(R.tc.cv);R.tc=null}/* 단계별 배경이 다 있으면 지형 복사본은 필요 없다 (메모리는 그대로) */
+ if(isNight()&&!R.nm){yield{p:(list.length)/n,t:'야간 조명'};R.nm=nightBuild()}
+ yield{p:1,t:'준비 완료'}}
+/* 한 번에 끝까지 굽는다 (편집기 미리보기 · 시작 화면 · 날씨 바뀜 대비) */
+function bake(still){const g=bakeG(still);let r;while(!(r=g.next()).done);return r.value}
 /* ---------- draw ---------- */
 function mini(){const m=$('#mm'),x=m.getContext('2d'),n=TR.length,O=Math.round(S0/TL*n);x.clearRect(0,0,200,130);const sc=Math.min(190/BB.w,120/BB.h),ox=5+(190-BB.w*sc)/2-BB.x*sc,oy=5+(120-BB.h*sc)/2-BB.y*sc,P=p=>[p[0]*sc+ox,p[1]*sc+oy];R.mmT={sc,ox,oy};
 x.lineJoin='round';x.beginPath();TR.forEach((p,i)=>{const q=P(p);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.closePath();x.lineWidth=5;x.strokeStyle='#6b7794';x.stroke();
 marshMini(x,P);/* 옐로 구역 표시 */
 R.cars.forEach(c=>{if(c.dnf||gone(c))return;const q=P(pos(c.d)),big=c.pl||c===R.sel;x.fillStyle=c.team.color;x.beginPath();x.arc(q[0],q[1],big?4:2.6,0,7);x.fill();if(big){x.strokeStyle='#fff';x.lineWidth=1;x.stroke()}})}
 function mview(){const m=R.mmT,cv=$('#cv');if(!m||(!R.cam&&R.zoom<=1.05))return;const V=view(),x=$('#mm').getContext('2d'),X=v=>v*m.sc,a=-V.ox/V.z,b=-V.oy/V.z;x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=1;x.strokeRect(X(a)+m.ox,X(b)+m.oy,X(cv.width/V.z),X(cv.height/V.z))}
-function draw(){const t0=performance.now();drawAll();PERF.rec('draw',performance.now()-t0)}
+function draw(){if(R&&R.loading)return;const t0=performance.now();drawAll();PERF.rec('draw',performance.now()-t0)}
 /* ---------- 레이어 (Phase 2 ①) ----------
    #cvT 트랙   바닥 이미지·출발선 표식·코너 번호. 보는 위치(줌·이동·창 크기)가 바뀔 때만 다시 그림
    #cvR 고무 자국  예약. 트랙 에볼루션에서 쓸 층이라 지금은 만들지만 크기 0 (R.rub 를 켜면 fit 이 크기를 준다)
@@ -283,13 +298,13 @@ function layersInit(){ctx=$('#cv').getContext('2d');ctxT=$('#cvT').getContext('2
 const cvFree=c=>{if(c){c.width=c.height=0}};
 const bgFree=B=>{if(B){cvFree(B.cv);if(B.mid&&!(R&&R.tc&&R.tc.B.mid===B.mid))cvFree(B.mid.cv);if(B.brs)B.brs.forEach(b=>cvFree(b.cv))}};
 /* 경기가 끝나면(results) 다음 경기 시작까지 R 이 남아 있으므로, 화면 밖 캔버스(배경·고무 자국·젖은 노면·관중 아틀라스)를 놓아준다 */
-function releaseRace(){if(!R)return;if(R.tc){cvFree(R.tc.cv);if(R.tc.B.mid)cvFree(R.tc.B.mid.cv);R.tc=null}bgFree(R.bg);R.bg=null;R.tk=null;nightFree(R);
+function releaseRace(){if(!R)return;if(R.tc){cvFree(R.tc.cv);if(R.tc.B.mid)cvFree(R.tc.B.mid.cv);R.tc=null}if(R.bgv){for(const k in R.bgv)bgFree(R.bgv[k]);R.bgv=null}bgFree(R.bg);R.bg=null;R.tk=null;nightFree(R);
  const M=R.mk;if(M){[M.cv,M.mcv,M.gcv,M.full].forEach(cvFree);R.mk=null}
  if(R.wetArt){[R.wetArt.a,R.wetArt.b,R.wetArt.p].forEach(cvFree);R.wetArt=null}
  if(typeof CROWD_ATLAS!=='undefined'&&CROWD_ATLAS){cvFree(CROWD_ATLAS);CROWD_ATLAS=null}}
-function drawTrack(V){if(sunUpdate()){bgFree(R.bg);R.bg=null;R.tk=null}/* 날씨가 바뀌면 배경 그림자를 다시 굽는다 */
+function drawTrack(V){if(sunUpdate()){const v=R.bgv&&R.bgv[SUN.k>=.5?1:0];if(v){R.bg=v;R.tk=null}else{if(!R.bgv)bgFree(R.bg);R.bg=null;R.tk=null}}/* 날씨가 바뀌면 미리 구운 그림으로 바꾸고, 없으면 다시 굽는다 */
 const cv=$('#cvT'),k=cv.width+','+cv.height+','+V.z+','+V.ox+','+V.oy;if(R.tk===k)return;R.tk=k;
-const x=ctxT;if(!R.bg)R.bg=bake();x.setTransform(V.z,0,0,V.z,V.ox,V.oy);x.imageSmoothingQuality=R.cam?'low':'high';x.lineJoin='round';
+const x=ctxT;if(!R.bg){R.bg=bake();if(R.bgv)R.bgv[SUN.k>=.5?1:0]=R.bg}x.setTransform(V.z,0,0,V.z,V.ox,V.oy);x.imageSmoothingQuality=R.cam?'low':'high';x.lineJoin='round';
 /* 구운 이미지는 화면에 보이는 부분만 복사한다 (확대·추적캠에서 큰 이득) */
 {const B=R.bg,Z=B.cv.width/B.w,vx=-V.ox/V.z,vy=-V.oy/V.z,ax=Math.max(vx,B.x),ay=Math.max(vy,B.y),bx=Math.min(vx+cv.width/V.z,B.x+B.w),by=Math.min(vy+cv.height/V.z,B.y+B.h);
 if(ax>vx||ay>vy||bx<vx+cv.width/V.z||by<vy+cv.height/V.z){biomeOuterFill(x,R.bg,V,cv);const M2=R.bg.mid;if(M2){const Z2=M2.cv.width/M2.w,mx=Math.max(vx,M2.x),my=Math.max(vy,M2.y),nx=Math.min(vx+cv.width/V.z,M2.x+M2.w),ny=Math.min(vy+cv.height/V.z,M2.y+M2.h);if(nx>mx&&ny>my)x.drawImage(M2.cv,(mx-M2.x)*Z2,(my-M2.y)*Z2,(nx-mx)*Z2,(ny-my)*Z2,mx,my,nx-mx,ny-my)}}
@@ -332,7 +347,7 @@ function drawWake(x,c,fed){const v=Math.min(1,c.v/60);if(v<.2)return;
 /* 지금 바람막이를 만드는 차 → 받는 쪽의 가장 센 값 */
 function wakes(list){const fed=new Map();if(R.flag==2||R.done)return()=>{};for(const c of R.cars)if(c.towBy&&!c.dnf&&!c.inPit)fed.set(c.towBy,Math.max(fed.get(c.towBy)||0,c.slip));
  return f=>list.filter(f).forEach(c=>{if(!c.inPit&&!c.ps&&!c.fin&&R.cd<=0)drawWake(ctx,c,fed.get(c)||0)})}
-function draw(){const t0=performance.now();drawAll();PERF.rec('draw',performance.now()-t0)}
+function draw(){if(R&&R.loading)return;const t0=performance.now();drawAll();PERF.rec('draw',performance.now()-t0)}
 /* ---------- 배터리 이펙트 (부스터와 같은 결: 더하기 합성 · 옅은 빛줄기 · 흐린 번짐) ----------
    부스터(오버테이크·부스트)는 car() 안의 c.ot 블록. 여기서는 그 밖의 배터리 상태를 같은 톤으로 보여 준다 (후미등 tailState 와 같은 판정 순서).
    chg  충전 — 제동 회생 · 충전 모드        초록 빛줄기가 뒤·옆에서 차 쪽으로 흘러 들어옴 (부스터는 뒤로 뿜고, 충전은 안으로 빨려 듦)

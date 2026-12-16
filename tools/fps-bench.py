@@ -57,6 +57,7 @@ with sync_playwright() as p:
         pg.goto('file://' + ROOT + '/index.html'); pg.wait_for_function("typeof setup==='function' && typeof CIRC!=='undefined'")
         pg.wait_for_timeout(300)
         pg.evaluate(SETUP)
+        pg.wait_for_function("R && !R.loading", timeout=300000)  # 경기 로딩 화면(배경 굽기)이 끝날 때까지
         r = pg.evaluate(HOOK, dict(speed=sp, cam=cam, rain=rain, ms=a.secs*1000))
         out.append(dict(name=name, rep=r['rep'], bad=r['bad'], errors=errs))
         pg.close()

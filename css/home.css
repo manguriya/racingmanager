@@ -96,19 +96,19 @@ body:not(.rc) #app:has(.res){max-width:none;margin:0;padding:10px 18px}
 @keyframes hmRun{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 
 /* ===== 첫 로딩 화면 (js/homebg.js hmPreload) ===== */
-#hmLoad{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 30% 40%,#1a2744 0,#0b1122 60%,#070b14 100%);color:#fff;transition:opacity .45s}
-#hmLoad.out{opacity:0;pointer-events:none}
-#hmLoad::before{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:linear-gradient(#ffb43a,#ff7a3a)}
-#hmLoad .hl-in{text-align:center;width:min(420px,80vw)}
-#hmLoad small{display:block;letter-spacing:7px;color:#ffb43a;font-weight:700;font-size:13px}
-#hmLoad h1{margin:10px 0 22px;font-size:30px;letter-spacing:1px;animation:hlPulse 1.6s ease-in-out infinite}
-#hmLoad .hl-bar{height:5px;background:rgba(255,255,255,.14);overflow:hidden}
-#hmLoad .hl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb43a,#ff7a3a);transition:width .35s}
-#hmLoad .hl-msg{margin:12px 0 0;color:#8a94ab;font-size:12px;letter-spacing:1px}
-#hmLoad .hl-tip{margin:34px auto 0;min-height:76px;padding:12px 16px;text-align:left;background:rgba(255,255,255,.06);border-left:4px solid #ffb43a;opacity:0;transition:opacity .28s}
-#hmLoad .hl-tip.on{opacity:1}
-#hmLoad .hl-tip b{display:block;color:#ffb43a;letter-spacing:4px;font-size:11px;margin-bottom:6px}
-#hmLoad .hl-tip span{display:block;color:#e4e9f5;font-size:14px;line-height:1.6;word-break:keep-all}
+#hmLoad,#rcLoad{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 30% 40%,#1a2744 0,#0b1122 60%,#070b14 100%);color:#fff;transition:opacity .45s}
+#hmLoad.out,#rcLoad.out{opacity:0;pointer-events:none}
+#hmLoad::before,#rcLoad::before{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:linear-gradient(#ffb43a,#ff7a3a)}
+#hmLoad .hl-in,#rcLoad .hl-in{text-align:center;width:min(420px,80vw)}
+#hmLoad small,#rcLoad small{display:block;letter-spacing:7px;color:#ffb43a;font-weight:700;font-size:13px}
+#hmLoad h1,#rcLoad h1{margin:10px 0 22px;font-size:30px;letter-spacing:1px;animation:hlPulse 1.6s ease-in-out infinite}
+#hmLoad .hl-bar,#rcLoad .hl-bar{height:5px;background:rgba(255,255,255,.14);overflow:hidden}
+#hmLoad .hl-bar i,#rcLoad .hl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb43a,#ff7a3a);transition:width .35s}
+#hmLoad .hl-msg,#rcLoad .hl-msg{margin:12px 0 0;color:#8a94ab;font-size:12px;letter-spacing:1px}
+#hmLoad .hl-tip,#rcLoad .hl-tip{margin:34px auto 0;min-height:76px;padding:12px 16px;text-align:left;background:rgba(255,255,255,.06);border-left:4px solid #ffb43a;opacity:0;transition:opacity .28s}
+#hmLoad .hl-tip.on,#rcLoad .hl-tip.on{opacity:1}
+#hmLoad .hl-tip b,#rcLoad .hl-tip b{display:block;color:#ffb43a;letter-spacing:4px;font-size:11px;margin-bottom:6px}
+#hmLoad .hl-tip span,#rcLoad .hl-tip span{display:block;color:#e4e9f5;font-size:14px;line-height:1.6;word-break:keep-all}
 @keyframes hlPulse{50%{opacity:.6}}
 #hmPre{position:fixed;left:0;top:0;width:100vw;height:100vh;visibility:hidden;pointer-events:none;z-index:-1}
 #hmPre canvas{position:absolute;left:0;top:0}

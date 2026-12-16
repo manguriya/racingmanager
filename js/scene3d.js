@@ -9,11 +9,13 @@ const SUN={k:1};
 const shA=a=>+(a*(.25+.95*SUN.k)).toFixed(3),shC=(a,rgb='0,0,0')=>`rgba(${rgb},${shA(a)})`;
 /* 회전·반전된 좌표계 안에서도 화면 기준 (dx,dy) 쪽이 되도록 지역 좌표로 바꾼다 */
 function sunLocal(x,dx,dy){const m=x.getTransform(),det=m.a*m.d-m.b*m.c||1,k=Math.sqrt(Math.abs(det))/det;return[(m.d*dx-m.c*dy)*k,(m.a*dy-m.b*dx)*k]}
-/* 날씨(구름 R.cl · 비 R.rain) → k. 4단계이고, 경계에서 깜빡이지 않게 여유를 둔다. 바뀌면 true */
-function sunUpdate(){const raw=Math.max(0,Math.min(1,1-((R.cl||0)-.15)*1.2-(R.rain||0)*3));/* 그림자를 바꾸려면 배경 전체를 다시 구워야 해서(화면이 잠깐 멈춤) 눈에 띄게 달라질 때만(2단계 이상), 그리고 직전 변경에서 40초 지난 뒤에만 바꾼다 */
- if(Math.abs(raw-SUN.k)<.5&&!(raw===1&&SUN.k<.5))return false;
- const nw=performance.now();if(R.sunT&&nw-R.sunT<40000)return false;
- const k=Math.round(raw*3)/3;if(k===SUN.k)return false;SUN.k=k;R.sunT=nw;S3.sh=shC(.26,'8,14,8');if(CROWD_ATLAS)CROWD_ATLAS.width=CROWD_ATLAS.height=0;CROWD_ATLAS=null;return true}
+/* 날씨(구름 R.cl · 비 R.rain) → 그림자 2단계: 1 = 맑음(선명), 0 = 흐림·비(옅음). 경계에서 깜빡이지 않게 .38~.62 는 지금 단계 유지 */
+const SUNK=[.2,1],sunRaw=(cl,rain)=>Math.max(0,Math.min(1,1-((cl||0)-.15)*1.2-(rain||0)*3)),sunCls=(raw,cur)=>raw>=.62?1:raw<=.38?0:cur;
+function sunSet(c){SUN.k=SUNK[c];S3.sh=shC(.26,'8,14,8');if(CROWD_ATLAS)CROWD_ATLAS.width=CROWD_ATLAS.height=0;CROWD_ATLAS=null}
+/* 바뀌면 true. 단계별 배경이 시작 때 미리 구워져 있으면(R.bgv) 바로 바꾸고, 없으면 다시 굽는다 — 화면이 멈추므로 직전 변경에서 40초 지난 뒤에만 */
+function sunUpdate(){const cur=SUN.k>=.5?1:0,c=sunCls(sunRaw(R.cl,R.rain),cur);if(c===cur&&SUN.k===SUNK[c])return false;
+ if(!(R.bgv&&R.bgv[c])){const nw=performance.now();if(R.sunT&&nw-R.sunT<40000)return false;R.sunT=nw}
+ sunSet(c);return true}
 const s3Shade=(c,f)=>{const n=parseInt(c.slice(1,7),16),v=k=>Math.max(0,Math.min(255,Math.round(((n>>k)&255)*f)));return`rgb(${v(16)},${v(8)},${v(0)})`};
 /* 지역 좌표(lx=진행 방향, ly=오른쪽) → 월드 */
 const s3Frame=(px,py,a)=>{const c=Math.cos(a),s=Math.sin(a);return(lx,ly)=>[px+c*lx-s*ly,py+s*lx+c*ly]};
@@ -31,15 +33,17 @@ function s3Prism(x,P,z0,z1,wall,top,face){
   x.beginPath();x.moveTo(a[0],a[1]-z0);x.lineTo(b[0],b[1]-z0);x.lineTo(b[0],b[1]-z1);x.lineTo(a[0],a[1]-z1);x.closePath();x.fillStyle=col;x.fill();x.strokeStyle=col;x.lineWidth=.5;x.stroke();
   if(face)face(w.i,(u,v)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u-z0-(z1-z0)*v])}
  if(top)s3Poly(x,P,top,Z1)}
-function s3Scene(){const D=[],Sh=[];return{
+function s3Scene(){const D=[],Sh=[];const o={
  add(y,fn){D.push([y,D.length,fn])},
  /* 바닥 다각형이 높이 h 만큼 만드는 그림자 */
  shadow(P,h){Sh.push([P,h])},
- flush(x){x.save();x.fillStyle=S3.sh;
+ /* 그림자 → 먼 것부터 그리기. 제너레이터: 일정 개수마다 진행률(0~1)을 내보내 로딩 화면이 멈춰 보이지 않게 한다 */
+ *flushG(x){x.save();x.fillStyle=S3.sh;const tot=Sh.length+D.length||1;let n=0;
   for(const[P,h]of Sh){const dx=h*S3.sx,dy=h*S3.sy,pts=P.concat(P.map(p=>[p[0]+dx,p[1]+dy])).sort((a,b)=>a[0]-b[0]||a[1]-b[1]),
     cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),half=L=>{const H=[];for(const p of L){while(H.length>1&&cr(H[H.length-2],H[H.length-1],p)<=0)H.pop();H.push(p)}H.pop();return H};
-   s3Poly(x,half(pts).concat(half(pts.slice().reverse())),S3.sh)}
-  x.restore();D.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);for(const d of D){x.save();d[2](x);x.restore()}D.length=Sh.length=0}}}
+   s3Poly(x,half(pts).concat(half(pts.slice().reverse())),S3.sh);if(++n%150==0)yield n/tot}
+  x.restore();D.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);for(const d of D){x.save();d[2](x);x.restore();if(++n%150==0)yield n/tot}D.length=Sh.length=0},
+ flush(x){const g=o.flushG(x);while(!g.next().done);}};return o}
 /* 나무: 줄기 + 둥근 잎 덩어리(빛 받는 쪽이 밝게) */
 function s3Tree(sc,a,b,r,dark){const h=r*1.15*S3.tilt;
  sc.add(b,x=>{x.fillStyle=shC(.3,'8,20,8');x.beginPath();x.ellipse(a+r*.66,b+r*.5,r*1.05,r*.6,.64,0,7);x.fill();
