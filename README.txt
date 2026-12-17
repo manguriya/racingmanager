@@ -1202,3 +1202,8 @@
  - 요약 수치를 큰 상자에서 한 줄 띠로, 팀 차량 4항목은 등급 배지 2×2, 선수 능력치는 4묶음을 2열로 배치
  - 수정 파일: js/talent.js, css/ui.css, index.html(APP_VER 20261217u), README.txt
 
+
+[2026-12-17] 팀 정보창에 피트 크루·스태프·시설 수준 추가
+ - 상대 팀 포함 등급 배지 목록으로 표시(마우스를 올리면 설명). 기상 레이더는 내 팀만 표시
+ - 수정 파일: js/talent.js, css/ui.css, index.html(APP_VER 20261217v), README.txt
+
