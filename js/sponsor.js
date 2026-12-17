@@ -36,7 +36,8 @@ function sign(i){const m=ME(),k=G.sp.findIndex(c=>c.i==i);
  save();viewSpon('ct')}
 /* UI-5 스폰서 시장 (2026-12-15~16): 표 → 스폰서 카드. 계약 규칙·금액·sign() 은 그대로, 화면만 바뀜
    색: 스폰서마다 카드 색(SPCOL, 번호 순환) · 난이도 색(DCOL 안전 초록·표준 파랑·도전 보라) · 금액 막대(그 난이도에서 가장 큰 스폰서 대비) · 확정(계약금·지원금) / 조건부(보너스) 구분 */
-const SPCOL=['#e8a33d','#3db5d8','#e0566b','#7bc96f','#9a7cf0','#f08a4b','#4fc3a1','#d86fb0','#5c8df0','#c9b037'],DCOL=['#3fbf8f','#4f9cf5','#b57bf0'];
+const SPCOL=['#e8a33d','#3db5d8','#e0566b','#7bc96f','#9a7cf0','#f08a4b','#4fc3a1','#d86fb0','#5c8df0','#c9b037',
+ '#c98a5e','#e8d25a','#ff6f91','#3fa7a0','#c36bf0','#9bd13c','#6fd3f5','#f2a1c0','#7f8cff','#d9d9e3','#ff9f68','#b388ff'],DCOL=['#3fbf8f','#4f9cf5','#b57bf0'];
 function spView(){const m=ME(),k=repTier(m.rep||0),sl=REP_SL[k],nx=repNext(m.rep||0),D=window.spD??1,end=G.race>=RACES,left=Math.max(0,RACES-G.race);
  const val=i=>{const c=G.sp.find(c=>c.i==i);if(c)spFill(c);const v=c||{i,d:D,b:spLoyal(i),from:G.race,g:spTarget(i,D,G.teams.length)};return{c,v,fee:c?c.fee:spFee(i,D,v.b),base:spBase(v),bonus:spBonus(v),season:spSeason(v)}};
  const all=SP.map((_,i)=>val(i)),mx=f=>Math.max(1,...all.map(x=>x[f]));const MX={fee:mx('fee'),base:mx('base'),bonus:mx('bonus'),season:mx('season')};
