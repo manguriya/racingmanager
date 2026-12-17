@@ -605,4 +605,15 @@ body:not(.rc) .pdw>.card{margin:0;min-width:0}
 body:not(.rc) .pbot>.card{margin:0;min-width:0;overflow-x:auto}
 table.spt{width:100%;font-size:12.5px}table.spt button{padding:2px 8px;font-size:12px;white-space:nowrap}
 .spn{font-weight:700}.spn.z{color:var(--mut)}
-.famr{display:flex;align-items:center;gap:10px;margin:5px 0}.famr>b{min-width:150px}.famr .bar{flex:1}
+.famr{display:flex;align-items:center;gap:10px;margin:5px 0}.famr>b{min-width:150px}.famr .cdb{flex:1;height:7px;border-radius:4px;background:#2b3652;overflow:hidden}.famr .cdb i{display:block;height:100%}
+/* 스페어 부품 : 아이템 칸 */
+.spinv{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.spi{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 7px;border:1px solid var(--line);border-radius:10px;background:#111829;text-align:center;font-size:12.5px}
+.spi.has{border-color:#4cc38a;box-shadow:0 0 10px rgba(76,195,138,.25)}
+.spic{position:relative;width:60px;height:60px;display:flex;align-items:center;justify-content:center;font-size:32px;border-radius:12px;background:radial-gradient(circle,#2b3a5e,#151e33);border:1px solid #3a4a70}
+.spi:not(.has) .spic{filter:grayscale(1);opacity:.45;border-style:dashed}
+.spic em{position:absolute;right:-7px;bottom:-6px;min-width:22px;padding:0 4px;border-radius:99px;background:#ffb43a;color:#1a1206;font:700 12px/20px sans-serif}
+.spi:not(.has) .spic em{background:#8b93a7}
+.spst{font-size:11px;color:var(--mut)}.spi.has .spst{color:#4cc38a;font-weight:700}
+.spi button{width:100%;padding:3px 2px;font-size:11.5px;white-space:nowrap}
+.spmk{min-height:1.3em;font-size:11px;color:#ffca6b}
