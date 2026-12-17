@@ -3,9 +3,9 @@ function exportJSON(slot){slot=slot||CUR;let g=null;
  try{g=(slot==CUR&&G)?G:JSON.parse(localStorage.getItem(slotKey(slot)))}catch(e){}
  if(!g||!g.teams){alert('내보낼 저장 데이터가 없습니다.');return}
  if(slot==CUR&&G)save();
- const m=g.teams[0],pack={app:'PIT-WALL-MANAGER',format:1,exportedAt:new Date().toISOString(),meta:{team:m.name,season:g.season,race:g.race,races:g.races||10,money:Math.round(m.money),rep:m.rep||0},game:g};
+ const m=g.teams[0],pack={app:'RACING-MANAGER',format:1,exportedAt:new Date().toISOString(),meta:{team:m.name,season:g.season,race:g.race,races:g.races||10,money:Math.round(m.money),rep:m.rep||0},game:g};
  const blob=new Blob([JSON.stringify(pack)],{type:'application/json'}),a=document.createElement('a'),nm=String(m.name).replace(/[\\/:*?"<>|\s]+/g,'_');
- a.href=URL.createObjectURL(blob);a.download=`pitwall_${nm}_S${g.season}_R${Math.min((g.race||0)+1,g.races||10)}.json`;document.body.appendChild(a);a.click();
+ a.href=URL.createObjectURL(blob);a.download=`racingmanager_${nm}_S${g.season}_R${Math.min((g.race||0)+1,g.races||10)}.json`;document.body.appendChild(a);a.click();
  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
 function importPick(slot){let f=document.getElementById('jfile');if(!f){f=document.createElement('input');f.type='file';f.id='jfile';f.accept='.json,application/json';f.style.display='none';document.body.appendChild(f)}
  f.value='';f.onchange=()=>{const fl=f.files&&f.files[0];if(fl)importFile(fl,slot)};f.click()}
@@ -45,7 +45,7 @@ function saveInfoCard(){const a=$('#app');if(!a)return;
  a.insertAdjacentHTML('beforeend',`<div class="card"><h3>세이브 정보 · 자동 백업</h3><p class="mut">이 게임의 세이브 형식은 <b>cv${SAVE_VERSION}</b>예요. 옛 버전 세이브를 불러와 변환할 때, 변환 직전의 원본이 자동 백업으로 한 번 남아요. 저장 공간 사용량 약 ${(used/1024).toFixed(0)}KB (브라우저 한도는 보통 5MB 안팎).</p>
  <div style="overflow:auto"><table class="rt rt2"><tr><th>슬롯<th>상태<th>버전<th>내용<th>크기<th></tr>${rows}</table></div>
  <h3 style="margin-top:12px">자동 백업 ${B.length}개</h3>${B.length?`<div style="overflow:auto"><table class="rt rt2"><tr><th>슬롯<th>원본 버전<th>내용<th>크기<th></tr>${brows}</table></div>`:'<p class="mut">자동 백업이 없어요. 옛 버전 세이브를 불러와서 변환될 때 자동으로 생겨요.</p>'}</div>`)}
-function saveRawDl(i){let raw=null;try{raw=localStorage.getItem(slotKey(i))}catch(e){}if(raw==null)return;trkDownload(`pitwall_slot${i}_raw.json`,raw)}
+function saveRawDl(i){let raw=null;try{raw=localStorage.getItem(slotKey(i))}catch(e){}if(raw==null)return;trkDownload(`racingmanager_slot${i}_raw.json`,raw)}
 function bakDelete(k){const m=BAK_RE.exec(k);if(!m||!confirm(`슬롯 ${slotOfKey(m[2])}의 cv${m[1]} 백업을 삭제할까요? 되돌릴 수 없어요.`))return;
  try{localStorage.removeItem(k)}catch(e){}setup()}
 function bakRestore(k){const m=BAK_RE.exec(k);if(!m)return;let raw=null,cur=null;const slot=slotOfKey(m[2]),sk=slotKey(slot);

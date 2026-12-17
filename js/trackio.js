@@ -164,15 +164,15 @@ function trkLoadCustom(){/* 시작할 때 한 번. 깨진 항목은 건너뛰고
  CUSTOM=ok.slice(0,TRK_LIM.custom);trkRebuild();console.info('사용자 트랙 '+CUSTOM.length+'개 로드')}
 
 /* 내보내기 */
-function trkPack(list){return'{"app":"PIT-WALL-MANAGER","kind":"tracks","version":'+TRACK_SCHEMA+',"exportedAt":"'+new Date().toISOString()+'","tracks":[\n'+list.map(t=>JSON.stringify(t)).join(',\n')+'\n]}\n'}
+function trkPack(list){return'{"app":"RACING-MANAGER","kind":"tracks","version":'+TRACK_SCHEMA+',"exportedAt":"'+new Date().toISOString()+'","tracks":[\n'+list.map(t=>JSON.stringify(t)).join(',\n')+'\n]}\n'}
 function trkDownload(file,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=file;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
 function trkExport(scope,id){let list,file;
- if(scope==='one'){const t=CIRC.find(x=>x.id===id);if(!t)return;list=[trackFromLegacy(t)];file=`pitwall_track_${t.id}.json`}
- else if(scope==='custom'){list=CUSTOM.slice();file=`pitwall_tracks_custom_${list.length}.json`}
- else{list=CIRC.map(trackFromLegacy);file=`pitwall_tracks_all_${list.length}.json`}
+ if(scope==='one'){const t=CIRC.find(x=>x.id===id);if(!t)return;list=[trackFromLegacy(t)];file=`racingmanager_track_${t.id}.json`}
+ else if(scope==='custom'){list=CUSTOM.slice();file=`racingmanager_tracks_custom_${list.length}.json`}
+ else{list=CIRC.map(trackFromLegacy);file=`racingmanager_tracks_all_${list.length}.json`}
  if(!list.length){alert('내보낼 트랙이 없어요.');return}
  trkDownload(file,trkPack(list))}
 /* 작성 예시 (그대로 가져와도 통과한다) */
 function trkSampleTrack(){const pts=[];for(let i=0;i<48;i++){const a=i/48*Math.PI*2;pts.push([Math.round(500+430*Math.cos(a)*(1+.1*Math.cos(2*a))),Math.round(500+250*Math.sin(a)+40*Math.sin(3*a))])}
  return{id:'sample-oval',name:'예시 타원 서킷',km:4.2,laps:10,corners:6,dir:1,street:false,abrasion:1,climate:{air:22,sun:.5,rain:.2},author:'me',points:pts}}
-const trkSample=()=>trkDownload('pitwall_track_sample.json',trkPack([trkSampleTrack()]));
+const trkSample=()=>trkDownload('racingmanager_track_sample.json',trkPack([trkSampleTrack()]));

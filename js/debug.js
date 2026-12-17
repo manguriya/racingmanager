@@ -118,7 +118,7 @@ function dbgToolHTML(){if(!G)return'<p class="mut">게임을 불러온 뒤에 �
  <h3>자금 · 명성</h3><div class="dbgc"><button onclick="dbgMoney(100)">💰 +100</button><button onclick="dbgMoney(1000)">💰 +1000</button><button onclick="dbgMoney(-500)">💰 −500</button><button onclick="dbgAct('debt',()=>{G.debt=0})">적자 연속 0으로</button><button onclick="dbgAct('rep',()=>{repAdd(ME(),100,'디버그')})">명성 +100</button></div>
  <h3>시즌</h3><div class="dbgc" id="dbgSea"></div>
  <h3>레이스 중</h3><div class="dbgc" id="dbgRace"></div>
- <h3>세이브</h3><div class="dbgc"><button onclick="trkDownload('pitwall_debug_S'+G.season+'_R'+(G.race+1)+'.json',JSON.stringify(G,null,1))">현재 G 내려받기 (JSON)</button></div>`}
+ <h3>세이브</h3><div class="dbgc"><button onclick="trkDownload('racingmanager_debug_S'+G.season+'_R'+(G.race+1)+'.json',JSON.stringify(G,null,1))">현재 G 내려받기 (JSON)</button></div>`}
 function dbgToolState(){const s=document.getElementById('dbgSea'),r=document.getElementById('dbgRace');if(!s||!r||!G)return;const racing=dbgRacing();
  const sh=G.race>=RACES?'<span class="mut">시즌이 끝났어요. 시즌 화면에서 다음 시즌으로 넘어가세요.</span>':`<button ${racing?'disabled':''} onclick="dbgSkip()">⏭ 남은 ${RACES-G.race}경기 빠르게 처리 → 시즌 종료</button><span class="mut" style="font-size:12px">순위·포인트만 처리 (상금·수입·기록·개발 진행은 건너뜀)</span>`;
  const me=racing?R.pl:[],rh=racing?`${me.map((c,i)=>`<button ${c.dnf||c.fin?'disabled':''} onclick="dbgDnf(${i})">#${c.num} ${E(c.code)} 리타이어</button><button ${c.dnf||c.fin||c.stopT>0?'disabled':''} onclick="dbgSpin(${i})">#${c.num} ${E(c.code)} 스핀</button>`).join('')}<button ${R.flag==2?'disabled':''} onclick="dbgSC()">🚨 세이프티카</button><button onclick="dbgDnf(-1)">무작위 상대 리타이어</button>`:'<span class="mut">레이스 화면에서 쓸 수 있어요.</span>';

@@ -363,7 +363,7 @@ async function teSave(){if(!teAlive())return;teBuildNow();const c=teCheck();
  const inCal=G&&G.cal.includes(t.id);
  teMount(false);const o=$('#teOk');if(o)o.textContent=`✔ "${t.name}" ${add?'저장했어요':'덮어썼어요'}. ${inCal?'이번 시즌 일정에 있는 트랙이라 아직 치르지 않은 경기부터 새 코스로 진행돼요.':'다음 시즌 일정부터 후보에 들어가요.'}`}
 function teCopy(){if(TE.mode!=='edit')return;TE.mode='new';TE.id='';TE.orig=null;TE.idAuto=false;TE.m.id=teUniqId(TE.m.id+'-copy');TE.m.name=teUniqName(TE.m.name+' 사본');TE.dirty=true;teMount(false)}
-function teExportCur(){const c=teCheck();if(c.errors.length||!c.t){alert('오류가 있어서 내보낼 수 없어요:\n· '+c.errors.join('\n· '));return}trkDownload(`pitwall_track_${c.t.id}.json`,trkPack([c.t]))}
+function teExportCur(){const c=teCheck();if(c.errors.length||!c.t){alert('오류가 있어서 내보낼 수 없어요:\n· '+c.errors.join('\n· '));return}trkDownload(`racingmanager_track_${c.t.id}.json`,trkPack([c.t]))}
 
 
 /* ---------- 시작선 · 피트 · 코너 (2026-12-12) ----------

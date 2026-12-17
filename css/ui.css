@@ -696,3 +696,24 @@ body:not(.rc) h3{font-size:14px}
 b,strong,th{font-weight:600}
 button{font-weight:500}
 body.rc{--mut:#a3b0cc}
+
+/* 왼쪽 메뉴: 로고·버전(위) / 탭(가운데, 넘치면 여기만 스크롤) / 명성·저장(아래 고정) */
+.mlogo{display:none}
+.mnav .mt .sep:first-child{display:none}
+@media(min-width:900px){
+body:not(.rc) .mnav{overflow:visible;justify-content:flex-start;gap:6px}
+body:not(.rc) .mlogo{display:block;flex:none;padding:2px 4px 8px;border-bottom:1px solid var(--line);text-align:center}
+.mlogo .ml-r{display:flex;align-items:center;justify-content:center;gap:8px}
+.mlogo img{width:40px;height:40px;border-radius:9px;flex:none}
+.mlogo b{text-align:left;font:italic 900 14px/1.1 'Arial Black','Segoe UI Black',Impact,sans-serif;color:#f4f5fa}
+.mlogo small{display:block;margin-top:4px;font-size:10px;color:var(--mut)}
+body:not(.rc) .mnav .mt{flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin}
+body:not(.rc) .mnav .ms{flex:none;padding-top:8px;border-top:1px solid var(--line)}
+body:not(.rc) .mnav .mt .sep{display:flex;flex:none;align-items:center;gap:6px;height:auto;margin:5px 4px 1px;background:none;font-style:normal;font-size:10px;font-weight:700;color:var(--mut);white-space:nowrap}
+body:not(.rc) .mnav .mt .sep::before{content:attr(data-l)}
+body:not(.rc) .mnav .mt .sep::after{content:'';flex:1;height:1px;background:var(--line)}
+/* 저장 메뉴는 아래에 있으므로 위로 펼친다 */
+body:not(.rc) .mnav #svm{display:block}
+body:not(.rc) .mnav #svm>summary{text-align:center}
+body:not(.rc) .mnav #svm .ddm{top:auto;bottom:calc(100% + 4px);left:0;right:0}
+}

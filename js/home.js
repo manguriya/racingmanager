@@ -48,35 +48,19 @@ function openEditor(){const ls=lastSlot();
  viewAtlas()}
 
 /* ================= 로고 ================= */
-function logoSVG(){return`<svg class="hm-logo" viewBox="0 0 720 230" role="img" aria-label="RACING MANAGER">
+function logoSVG(){const F=`font-family="'Arial Black','Segoe UI Black',Impact,'Malgun Gothic',sans-serif" font-weight="900" font-style="italic"`;
+return`<svg class="hm-logo" viewBox="0 0 720 230" role="img" aria-label="RACING MANAGER">
 <defs>
- <linearGradient id="lgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd166"/><stop offset=".55" stop-color="#ff8a3a"/><stop offset="1" stop-color="#e5402d"/></linearGradient>
- <linearGradient id="lgT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#aebbdb"/></linearGradient>
- <pattern id="lgC" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#10151f"/><rect width="10" height="10" fill="#fff"/><rect x="10" y="10" width="10" height="10" fill="#fff"/></pattern>
- <clipPath id="lgK"><rect x="10" y="26" width="168" height="168" rx="34"/></clipPath>
- <filter id="lgG" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+ <pattern id="lgC" x="222" y="196" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#f4f5fa"/><rect x="12" y="12" width="12" height="12" fill="#f4f5fa"/></pattern>
+ <clipPath id="lgK"><rect x="10" y="30" width="180" height="180" rx="36"/></clipPath>
 </defs>
-<g>
- <rect x="10" y="26" width="168" height="168" rx="34" fill="url(#lgA)"/>
- <g clip-path="url(#lgK)"><rect x="10" y="158" width="168" height="40" fill="url(#lgC)" opacity=".92"/><path d="M10 26h168v60C140 70 90 62 10 94Z" fill="#fff" opacity=".12"/></g>
- <g transform="translate(10,26)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M44 122C30 122 26 104 38 95L64 72C73 65 69 52 58 52L46 52C35 52 31 38 40 32L112 32C130 32 139 46 132 59L116 87C109 99 118 112 130 112L138 112C150 112 151 128 138 128Z" stroke="#10151f" stroke-width="15" opacity=".35"/>
-  <path d="M44 122C30 122 26 104 38 95L64 72C73 65 69 52 58 52L46 52C35 52 31 38 40 32L112 32C130 32 139 46 132 59L116 87C109 99 118 112 130 112L138 112C150 112 151 128 138 128Z" stroke="#fff" stroke-width="11"/>
-  <path d="M44 122C30 122 26 104 38 95L64 72C73 65 69 52 58 52L46 52C35 52 31 38 40 32L112 32C130 32 139 46 132 59L116 87C109 99 118 112 130 112L138 112C150 112 151 128 138 128Z" stroke="#2b3552" stroke-width="4" stroke-dasharray="1 9"/>
-  <path d="M96 24v16" stroke="#e5402d" stroke-width="5"/>
- </g>
-</g>
-<g transform="translate(226,30)">
- ${[0,1,2,3,4].map(i=>`<circle cx="${8+i*30}" cy="8" r="9" fill="${i<4?'#e5402d':'#4cc38a'}" filter="url(#lgG)" opacity=".7"/><circle cx="${8+i*30}" cy="8" r="7" fill="${i<4?'#ff5a44':'#62e3a4'}" stroke="#0a0f1d" stroke-width="2"/>`).join('')}
- <path d="M178 8H470" stroke="#26334f" stroke-width="2"/>
- <text x="470" y="13" text-anchor="end" fill="#8b97b3" font-family="Inter,'Malgun Gothic',Arial,sans-serif" font-size="12" letter-spacing="3" font-weight="700">MOTORSPORT TEAM SIMULATION</text>
-</g>
-<g transform="translate(222,0) skewX(-9)">
- <text x="34" y="128" font-family="'Arial Black','Segoe UI Black',Impact,'Malgun Gothic',sans-serif" font-weight="900" font-style="italic" font-size="100" fill="#000" opacity=".45" textLength="448" lengthAdjust="spacingAndGlyphs">RACING</text>
- <text x="30" y="124" font-family="'Arial Black','Segoe UI Black',Impact,'Malgun Gothic',sans-serif" font-weight="900" font-style="italic" font-size="100" fill="url(#lgT)" textLength="448" lengthAdjust="spacingAndGlyphs">RACING</text>
- <rect x="32" y="140" width="446" height="4" fill="url(#lgA)"/>
- <text x="32" y="190" font-family="'Arial Black','Segoe UI Black',Impact,'Malgun Gothic',sans-serif" font-weight="900" font-style="italic" font-size="46" fill="url(#lgA)" textLength="446" lengthAdjust="spacing">MANAGER</text>
-</g></svg>`}
+<image href="icons/icon-512.png" x="10" y="30" width="180" height="180" clip-path="url(#lgK)"/>
+<rect x="10.5" y="30.5" width="179" height="179" rx="36" fill="none" stroke="#fff" stroke-opacity=".16"/>
+<text x="226" y="100" ${F} font-size="88" fill="#f4f5fa" textLength="420" lengthAdjust="spacingAndGlyphs">RACING</text>
+<text x="218" y="174" ${F} font-size="72" fill="#f4f5fa" textLength="450" lengthAdjust="spacingAndGlyphs">MANAGER</text>
+<path d="M226 182H668L664 190H222Z" fill="#da2036"/>
+<rect x="222" y="196" width="432" height="24" fill="url(#lgC)"/>
+</svg>`}
 
 /* ================= 배경: 흐릿하게 달리는 인게임 풍경 ================= */
 function hmBg(){const cv=$('#hmBg');if(!cv)return;const x=cv.getContext('2d');if(!x)return;
