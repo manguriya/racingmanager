@@ -277,13 +277,19 @@ function marshPitExit(x,now){
        꺼짐=대기 · 녹색=그 칸 차량 정렬 완료(뒤 칸부터 차례로) · 황색 점멸=그 칸 차량 시동 꺼짐(정지·리타이어)
    · 리피터: 뒤 그리드에서도 앞차에 가리지 않고 보도록 피트월 높은 기둥 2개(그리드 중간 · 뒤쪽)에 출발 신호등과 같은 5구 점등을 반복
    · 피트 진입 신호: 피트 입구 바로 앞 기둥 — 녹색 화살표(열림) · 적색 X(닫힘: 출발 직후까지) */
-const MGR={off:45.5,rep:{s:.5,h:26},pe:{d:44}};
+const MGR={off:45.5,rep:{s:.5,h:26,m:14},pe:{d:44}};
 const mWrap=v=>((v+TL/2)%TL+TL)%TL-TL/2,mGridS=i=>-(Math.floor(i/2)*34+(i%2)*12+16);
 function marshLights(){return(R.cd>0&&!R.intro)?Math.max(0,Math.min(5,Math.floor(R.cd0-R.cd))):0}
+/* 피트월이 없는 피트 입구 구간(피트 레인과 겹치는 칸)에는 패널을 세우지 않는다 — 트랙마다 한 번 계산 */
+let _mg={k:null};
+function marshGridOk(){const P=pitG(),n=R.cars.length,key=[TL,P.a,P.z,P.side,n,JSON.stringify(TW.pit?.path||0)].join();if(_mg.tr===TR&&_mg.k===key)return _mg.ok;
+ const lane=[];for(let u=P.a;u<=P.z;u+=6)lane.push(pitPt(u,pitLn(u,P)));
+ const ok=[];for(let i=0;i<n;i++){const q=pt(mGridS(i),(i%2?-1:1)*MGR.off);ok.push(lane.every(v=>Math.hypot(v[0]-q[0],v[1]-q[1])>16))}
+ _mg={k:key,tr:TR,ok};return ok}
 function marshGridPanels(x,now,vis){
- const n=R.cars.length;if(!n)return;
+ const n=R.cars.length;if(!n)return;const okp=marshGridOk();
  const rdy=R.cd>0&&!R.intro,e=rdy?R.cd0-R.cd:0;
- for(let i=0;i<n;i++){const s=mGridS(i),sd=i%2?-1:1,p=pt(s,sd*MGR.off);if(!vis(p[0],p[1]))continue;
+ for(let i=0;i<n;i++){if(!okp[i])continue;const s=mGridS(i),sd=i%2?-1:1,p=pt(s,sd*MGR.off);if(!vis(p[0],p[1]))continue;
   let st=0;/* 0 꺼짐 · 1 녹색 · 2 황색 점멸 */
   if(rdy){const c=R.cars.find(q=>Math.abs(mWrap(q.d-s))<14&&(q.off>0?1:-1)===sd);
    if(c&&(c.dnf||c.stopT>0))st=2;else if(c&&e>=(n>1?(n-1-i)/(n-1):0)*.85)st=1}
@@ -298,8 +304,11 @@ function marshGridPanels(x,now,vis){
 /* 리피터 신호등: 가장 가까운 피트월 팀 스탠드 사이 틈에 세운 높은 기둥 */
 function marshRepeaters(x,vis){
  const P=pitG(),sd=P.side,N=R.cars.length,nT=(G.teams||[]).length,W=PS/GS,last=mGridS(N-1),n=marshLights(),S=MGR.rep.s,H=MGR.rep.h;
- for(const t of[last*.5,last-30/GS]){
-  let s=t;if(nT>1){const j=Math.round((s-P.c)/W+(nT-1)/2-.5);if(j>=0&&j<=nT-2)s=P.c+(j+.5-(nT-1)/2)*W}
+ /* 피트월이 있는 구간 안에만 세운다 (피트 진입·출구 도로 위로 나가지 않게 양끝에서 MGR.rep.m 만큼 안쪽) */
+ const[wa,wz]=pitWallEnds(P),lo=wa+MGR.rep.m,hi=wz-MGR.rep.m;if(!(hi>lo))return;
+ const T=[Math.max(lo,Math.min(hi,last*.5)),Math.max(lo,Math.min(hi,last+14))],list=T[1]-T[0]>40?T:[T[0]];
+ for(const t of list){
+  let s=t;if(nT>1){const j=Math.round((s-P.c)/W+(nT-1)/2-.5);if(j>=0&&j<=nT-2)s=Math.max(lo,Math.min(hi,P.c+(j+.5-(nT-1)/2)*W))}
   const p=pt(s,sd*46.5);if(!vis(p[0],p[1]))continue;
   x.save();x.translate(p[0],p[1]);
   x.fillStyle=shC(.25);x.beginPath();x.ellipse(8,5,10,2.4,.64,0,7);x.fill();
@@ -307,8 +316,18 @@ function marshRepeaters(x,vis){
   rmSignal(x,0,-H-41*S,S,n);
   x.restore()}}
 /* 피트 진입 신호: 녹색 화살표(열림) · 적색 X(닫힘) */
+let _me={k:null};
+function marshEntryPt(){const P=pitG(),sd=P.side,key=[TL,P.a,P.z,sd,JSON.stringify(TW.pit?.path||0)].join();if(_me.tr===TR&&_me.k===key)return _me;
+ const road=[];for(let u=0;u<TL;u+=8)road.push(pt(u,0));const lane=[];for(let u=P.a;u<=P.z;u+=6)lane.push(pitPt(u,pitLn(u,P)));
+ const free=(q,L,r)=>L.every(v=>Math.hypot(v[0]-q[0],v[1]-q[1])>r);let best=null,bs=0;
+ /* 피트 입구 앞(상류)에서 입구에 가까운 곳부터: 펜스 선에서 바깥으로, 피트 레인(기둥 높이까지)·본 트랙과 겹치지 않는 첫 자리 */
+ for(let k=0;k<10&&!best;k++){const s=P.a-(MGR.pe.d+k*14)/GS;
+  for(let d=-3;d<=48&&!best;d+=4){const q=pt(s,sd*(roB(s,sd)+d));
+   if(free(q,road,roB(s,sd)-8)&&[0,22,34].every(h=>free([q[0],q[1]-h],lane,28))){best=q;bs=s}}}
+ if(!best){bs=P.a-MGR.pe.d/GS;best=pt(bs,sd*(roB(bs,sd)+8))}
+ _me={k:key,tr:TR,p:best,s:bs};return _me}
 function marshPitEntry(x,now,vis){
- const P=pitG(),sd=P.side,s=P.a-MGR.pe.d/GS,p=pt(s,sd*(roB(s,sd)-3));if(!vis(p[0],p[1]))return;
+ const P=pitG(),sd=P.side,E=marshEntryPt(),s=E.s,p=E.p;if(!vis(p[0],p[1]))return;
  const open=!(R.cd>0||R.intro||R.t<1.6),q=pt(s,sd*60),o=pt(s,0),ang=Math.atan2(q[1]-o[1],q[0]-o[0]);
  x.save();x.translate(p[0],p[1]);x.scale(1.1,1.1);
  x.fillStyle=shC(.25);x.beginPath();x.ellipse(8,5,10,2.4,.64,0,7);x.fill();
