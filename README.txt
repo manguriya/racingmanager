@@ -1212,3 +1212,8 @@
  - 섹션 제목과 차량·크루·스태프 항목에 아이콘 추가. 리버리 정보는 색상 코드를 빼고 가로 배치
  - 수정 파일: js/talent.js, js/recpop.js, css/ui.css, index.html(APP_VER 20261217w), README.txt
 
+
+[2026-12-17] 선수 화면·선수 정보창·개발실 아이콘
+ - 선수 능력치 11개와 묶음 제목(js/render.js STICO), 개발실 항목·제목에 아이콘 추가
+ - 수정 파일: js/render.js, js/talent.js, js/rd.js, js/records.js, js/fame.js, js/weather.js, css/ui.css, index.html(APP_VER 20261217x), README.txt
+

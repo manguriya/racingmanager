@@ -193,14 +193,14 @@ function transfer(){tlInit();const m=ME(),open=G.race==0,prow=(d,sel)=>{const p=
   injectNav('drv','mkt')}
 
 /* ---------- 내 선수 화면: 능력치 한계 · 훈련 효율 ---------- */
-function statPanel(d,i){tlInit();prof(d);return`<div style="margin:4px 0 10px"><h3>세부 능력치 <span class="mut" style="font-size:12px">${tlStage(d.age)} · 성장 속도 ×${(tlAM(d.age)*d.gr).toFixed(2)} · 흰 띠 = 예상 성장 한계 (스카우터가 좋을수록 좁아짐)</span></h3>${rateLegend()}<div class="stg">${statGrouped(([k,n])=>{const v=d[k]??50,mx=d.mx[k],g=tlTrainGain(d,k),c=25+Math.round(v/2),cp=tlCap(d,k,mx,v);
+function statPanel(d,i){tlInit();prof(d);return`<div style="margin:4px 0 10px"><h3>📈 세부 능력치 <span class="mut" style="font-size:12px">${tlStage(d.age)} · 성장 속도 ×${(tlAM(d.age)*d.gr).toFixed(2)} · 흰 띠 = 예상 성장 한계 (스카우터가 좋을수록 좁아짐)</span></h3>${rateLegend()}<div class="stg">${statGrouped(([k,n])=>{const v=d[k]??50,mx=d.mx[k],g=tlTrainGain(d,k),c=25+Math.round(v/2),cp=tlCap(d,k,mx,v);
   return`<div class="pr"${statAttr(k)}><b>${n}${typeof trStar=='function'?trStar(d,k):''}</b><span class="bar" style="position:relative"><i style="width:${v}%;background:${tlCol(v)}"></i>${tlCapMark(cp)}</span><span>${rateTag(v)} <span class="mut">/ ${cp.t}</span></span><button ${ME().money<c||g<=0?'disabled':''} ${g>0&&typeof trTip=='function'?'title="'+trTip(d,k,g)+'"':''} onclick="trainStat(${i},'${k}')">${g>0?(typeof trLabel=='function'?trLabel(d,k,g):'+'+g)+' · '+c+'💰':'한계'}</button></div>`})}</div></div>`}
 function trainStat(i,k){const m=ME(),d=m.drivers[i];prof(d);const g=tlTrainGain(d,k),c=25+Math.round((d[k]??50)/2);if(g<=0||m.money<c)return;m.money-=c;tlGain(d,k,g);window.dOpen=i;save();viewDrivers()}
 {const f=buy;buy=function(k,i){if(k!='tr')return f.apply(this,arguments);const m=ME(),d=m.drivers[i];prof(d);const c=40+d.pace,g=tlTrainGain(d,'pace');if(g<=0||m.money<c)return;
   m.money-=c;tlGain(d,'pace',g);if(tlTrainGain(d,'tm')>0)tlGain(d,'tm',1);save();viewDrivers()}}
 {const f=viewDrivers;viewDrivers=function(){const r=f.apply(this,arguments);try{tlDrvCard()}catch(e){console.error(e)}return r}}
 function tlDrvCard(){const a=$('#app');if(!a)return;const m=ME();
-  a.insertAdjacentHTML('beforeend',`<div class="card"><h3>성장 · 계약 현황</h3><table class="rt rt2"><tr><th>선수<th>나이 · 단계<th>성장 속도<th>성장 타입<th>예상 잠재력(한계)<th>은퇴 예상<th>계약<th>몸값</tr>${m.drivers.map(d=>`<tr><td>${tlNl(d.name)}<td>${d.age}세 · ${tlStage(d.age)}<td>×${(tlAM(d.age)*d.gr).toFixed(2)}<td>${tlGrow(d)}<td>${tlRt(tlCapOf(d,'pace'))}<td>${tlRetTxt(d)}<td>${d.yrs<=1?'<b style="color:var(--bad)">이번 시즌 만료</b>':d.yrs+'년'}<td>${tlSal(d)}</tr>`).join('')}</table>
+  a.insertAdjacentHTML('beforeend',`<div class="card"><h3>🌱 성장 · 계약 현황</h3><table class="rt rt2"><tr><th>선수<th>나이 · 단계<th>성장 속도<th>성장 타입<th>예상 잠재력(한계)<th>은퇴 예상<th>계약<th>몸값</tr>${m.drivers.map(d=>`<tr><td>${tlNl(d.name)}<td>${d.age}세 · ${tlStage(d.age)}<td>×${(tlAM(d.age)*d.gr).toFixed(2)}<td>${tlGrow(d)}<td>${tlRt(tlCapOf(d,'pace'))}<td>${tlRetTxt(d)}<td>${d.yrs<=1?'<b style="color:var(--bad)">이번 시즌 만료</b>':d.yrs+'년'}<td>${tlSal(d)}</tr>`).join('')}</table>
   <p class="mut" style="font-size:12px">어릴수록 기본 능력치는 낮지만 훈련과 경기로 오르는 폭이 큽니다. 성장 속도는 나이(어릴수록 ↑) × 성장 재능이며, 능력치마다 한계가 있어 한계에 가까울수록 오름폭이 줄어듭니다. 31세부터 서서히 하락하고 은퇴 나이(보통 34~40세)가 되면 은퇴합니다. 신체 능력(속도·출발)이 경험 능력(추월·수비·침착함·일관성·웨트·제동)보다 먼저 떨어집니다.</p>
   <button onclick="goTab('drv','mkt')">🧑‍✈️ 이적 시장 · 재계약</button></div>`)}
 
@@ -236,18 +236,18 @@ function tlTeamHTML(name){const t=G.teams.find(x=>x.name===name);if(!t)return'<p
 ${tlLvHTML(t)}
 <h3>시즌 성적</h3>${sea.length?`<table class="rt rt2"><tr><th>시즌<th>순위<th>점수<th>우승<th>포디움</tr>${sea.map(([s,x])=>`<tr><td>S${s}<td>${x.pos}<td>${x.pts}<td>${x.w}<td>${x.p}</tr>`).join('')}</table>`:'<p class="mut">아직 시즌 기록이 없습니다.</p>'}`}
 function tlDrvHTML(name){const d=tlFindD(name),db=G.db&&G.db.drv&&G.db.drv[name],ret=(G.ret||[]).find(x=>x.name===name);
-  const car=r=>r?`<h3>통산 기록</h3><div class="chips">${chip('출전',r.r,'리타이어 '+r.dnf)}${chip('우승',r.w,'포디움 '+r.p)}${chip('폴',r.pl,'패스트랩 '+r.fl)}${chip('득점',r.pts,'최고 '+(r.best<99?r.best+'위':'–'))}${chip('챔피언',r.ch,'소속 '+(r.teams||[]).length+'팀')}</div>${r.aw&&r.aw.length?`<p>${r.aw.map(a=>`<span class="aw">${AWI[a.k]} S${a.s} ${AWN[a.k]}</span>`).join('')}</p>`:''}`:'<p class="mut">아직 출전 기록이 없습니다.</p>';
+  const car=r=>r?`<h3>📚 통산 기록</h3><div class="chips">${chip('출전',r.r,'리타이어 '+r.dnf)}${chip('우승',r.w,'포디움 '+r.p)}${chip('폴',r.pl,'패스트랩 '+r.fl)}${chip('득점',r.pts,'최고 '+(r.best<99?r.best+'위':'–'))}${chip('챔피언',r.ch,'소속 '+(r.teams||[]).length+'팀')}</div>${r.aw&&r.aw.length?`<p>${r.aw.map(a=>`<span class="aw">${AWI[a.k]} S${a.s} ${AWN[a.k]}</span>`).join('')}</p>`:''}`:'<p class="mut">아직 출전 기록이 없습니다.</p>';
   if(!d){if(!ret&&!db)return'<p>선수 정보를 찾을 수 없습니다.</p>';return`<h2>${E(name)} <span class="rb">은퇴</span></h2><p class="mut">${ret?`S${ret.s} ${ret.age}세에 은퇴${ret.team?' · '+E(ret.team):''}`:'기록상 은퇴한 선수'}</p>${car(db)}`}
   prof(d);const t=tlTeamOf(d),own=tlOwn(d),tier=typeof dfTier=='function'?dfTier(dfGet(d)):0,open=G.race==0,k=tlK(d),pot=tlCapOf(d,'pace'),sal=tlShow(d,'sal',tlSal(d),.08);
   const row=([key,n])=>{const s=tlShow(d,key,d[key]??50),mx=tlCap(d,key,d.mx[key],s.lo);
     return`<div class="pr"${statAttr(key)}><b>${n}</b>${tlBar(s,tlCol(s.ex?d[key]??50:s.mid))}<span>${tlRt(s)}</span><span class="tl-mx">${tlRt(mx)}</span></div>`};
-  const rows=`<div class="tl-ab">${STAT_GROUPS.map(g=>`<div class="tl-gp"><div class="sgh" title="${g} — ${STAT_GTIP[g]}"><span>${g}</span><span>현재 · 예상 한계</span></div>${STATS.filter(x=>x[2]==g).map(x=>row([x[0],x[1]])).join('')}</div>`).join('')}</div>`;
+  const rows=`<div class="tl-ab">${STAT_GROUPS.map(g=>`<div class="tl-gp"><div class="sgh" title="${g} — ${STAT_GTIP[g]}"><span><i class="tl-ic">${STGICO[g]||''}</i>${g}</span><span>현재 · 예상 한계</span></div>${STATS.filter(x=>x[2]==g).map(x=>row([x[0],stIco(x[0])+x[1]])).join('')}</div>`).join('')}</div>`;
   return`<h2>${E(d.name)} <span class="rb t${Math.min(tier,6)}">${typeof DF!='undefined'?DF.n[tier]:''}</span></h2>
 <p class="mut">${natTag(natOf(d))} ${natName(natOf(d))} · ${d.age}세 · ${tlStage(d.age)} · ${d.tr} · ${t?'소속 '+tlNl(t.name,'t'):'<b>자유계약선수</b>'}${d.xc?' · 우선 협상 대상':''}${d.tmp?' · 임시 계약':''}</p>
 <div class="chips">${chip('예상 잠재력(속도 한계)',tlRt(pot),'성장 타입 '+tlGrow(d))}${chip('몸값 (경기당)',sal.t,t?'현재 급여 '+(k>=100||own?d.sal:'?'):'')}${chip('계약',t?d.yrs+'년':'없음',t&&d.yrs<=1?'이번 시즌 만료':'')}${chip('은퇴 예상',tlRetTxt(d),'명성 '+fmtN(dfGet(d))+'점')}</div>
 <p class="mut" style="margin:0 0 8px">경기당 팬 수입 효과 +${typeof dfFan=='function'?dfFan(d):0}💰 · 드라이버 명성이 높을수록 몸값과 스폰서·팬 수입이 함께 오릅니다.</p>
 <div class="pr"><b>정보 파악도</b><span class="bar" style="width:140px"><i style="width:${k}%;background:#6fd3ff"></i></span><span>${k}%${k<100?` <span class="mut">· 능력치 ${tlNRev(d)}/${TLT.ST.length} 확인</span>`:''}</span>${!own&&k<100?`<button ${ME().money<TLT.scout?'disabled':''} onclick="tlScout('${E(d.name)}')">스카우트 ${TLT.scout}💰</button>`:''}</div>
-<h3>능력치 ${k<100?'<span class="mut" style="font-size:12px">· 범위로 표시 (파악도 100%에서 정확한 값)</span>':''}</h3>${rateLegend()}${rows}${car(db)}
+<h3>📈 능력치 ${k<100?'<span class="mut" style="font-size:12px">· 범위로 표시 (파악도 100%에서 정확한 값)</span>':''}</h3>${rateLegend()}${rows}${car(db)}
 <p>${!t&&open?`<button onclick="tlClose();goTab('drv','mkt')">이적 시장에서 영입하기</button>`:t&&!own?`<button onclick="tlClose();goTab('drv','mkt')">이적 시장 (이적 제의)</button>`:''}</p>`}
 
 /* ---------- 화면의 선수·팀 이름을 눌러 볼 수 있게 (#app 안 글자를 찾아 링크로 감싼다) ---------- */

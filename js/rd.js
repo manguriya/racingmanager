@@ -34,11 +34,12 @@ const ai=G.teams.filter(t=>!t.me),rk=k=>1+G.teams.filter(t=>t.rd[k]>m.rd[k]).len
 const x=n=>'×'+n.toFixed(2);
 const fx={mech:'고장 확률 '+x(1.3-m.st.mech*.006),eng:`개발 ${rdTime(m)}경기 · +${rdGain(m).join('~')}`,pu:'마모 '+x(specF(m.st.pu)),ch:'마모 '+x(specF(m.st.ch)),ana:'세팅 개선 '+x(2-specF(m.st.ana)),re0:'피트 실수 '+x(specF(m.st.re0)),re1:'피트 실수 '+x(specF(m.st.re1))};
 if(typeof trPS=='function'){fx.tc=`성공 확률 ${Math.round(trPS()*100)}%`;fx.fa=`보너스 확률 ${Math.round(trBS()*100)}%`}
+const ic=(k,sp={})=>`<i class="tl-ic">${sp[k]||TLICO[k]||'🔩'}</i>`;
 const car=Object.entries(PART).map(([k,[n,d]])=>{const q=m.proj.find(q=>q.p==k),v=m.rd[k],rank=`리그 ${rk(k)}위`;
- if(q){const r=rdQ(m,q);return rdItem(n,d,v,rank,`<span class="rdx-on">${q.left}경기 남음</span>`,`<div class="rdx-dev"><span class="rdx-pg"><i style="width:${Math.max(6,r.pct)}%"></i></span><span>예상 +${r.lo}~${r.hi} → ${rateTag(Math.min(99,v+r.lo))} ~ ${rateTag(Math.min(99,v+r.hi))}</span></div>`)}
- return rdItem(n,d,v,rank,rdBtn('개발',rdCost(m,k),v>=99,m.money,`startRD('${k}')`,m.proj.length>=2?'슬롯이 가득 참':''))}).join('');
-const crew=Object.entries(CREW).map(([k,[n,d]])=>rdItem(n,d,m.pc[k],'',rdBtn('+5',pcCost(m,k),m.pc[k]>=99,m.money,`trainPC('${k}')`))).join('');
-const staff=keys=>keys.filter(k=>STAFF[k]).map(k=>{const[n,d]=STAFF[k],v=m.st[k]??40;return rdItem(n,d,v,fx[k]||'',rdBtn('+5',stCost(m,k),v>=99,m.money,`upST('${k}')`))}).join('');
+ if(q){const r=rdQ(m,q);return rdItem(ic(k)+n,d,v,rank,`<span class="rdx-on">${q.left}경기 남음</span>`,`<div class="rdx-dev"><span class="rdx-pg"><i style="width:${Math.max(6,r.pct)}%"></i></span><span>예상 +${r.lo}~${r.hi} → ${rateTag(Math.min(99,v+r.lo))} ~ ${rateTag(Math.min(99,v+r.hi))}</span></div>`)}
+ return rdItem(ic(k)+n,d,v,rank,rdBtn('개발',rdCost(m,k),v>=99,m.money,`startRD('${k}')`,m.proj.length>=2?'슬롯이 가득 참':''))}).join('');
+const crew=Object.entries(CREW).map(([k,[n,d]])=>rdItem(ic(k)+n,d,m.pc[k],'',rdBtn('+5',pcCost(m,k),m.pc[k]>=99,m.money,`trainPC('${k}')`))).join('');
+const staff=keys=>keys.filter(k=>STAFF[k]).map(k=>{const[n,d]=STAFF[k],v=m.st[k]??40;return rdItem(ic(k,TLSICO)+n,d,v,fx[k]||'',rdBtn('+5',stCost(m,k),v>=99,m.money,`upST('${k}')`))}).join('');
 const panel=(title,note,body)=>`<div class="rdx-pn"><div class="rdx-sh"><h2>${title}</h2><p>${note}</p></div>${body}</div>`;
 $('#app').innerHTML=`<div class="top"><h1>R&D · 스태프</h1><div>💰 <b>${Math.round(m.money)}</b></div></div>
 <div class="rdx">
@@ -46,12 +47,12 @@ $('#app').innerHTML=`<div class="top"><h1>R&D · 스태프</h1><div>💰 <b>${Ma
 <span>차량 종합 <b style="color:${rateCol(m.car)}">${m.car}</b></span><span>개발 슬롯 <b>${m.proj.length}/2</b></span><span>피트 정지 <b>${pt0}초</b></span><span>피트 실수 <b>${err}%</b></span>
 ${rateLegend()}</div>
 <div class="rdx-cols">
-<div class="rdx-col">${panel('차량 개발',`${rdTime(m)}경기 · +${rdGain(m).join('~')}`,car)}${panel('피트 크루',`정지 ${pt0}초`,crew)}</div>
-<div class="rdx-col">${panel('기술 스태프','급여 함께 상승',staff(['mech','eng','pu','ch','ana']))}</div>
-<div class="rdx-col">${panel('레이스 · 선수 지원','급여 함께 상승',staff(['re0','re1','sc','tc','fa',...Object.keys(STAFF).filter(k=>!['mech','eng','pu','ch','ana','re0','re1','sc','tc','fa'].includes(k))]))}</div>
+<div class="rdx-col">${panel('🚗 차량 개발',`${rdTime(m)}경기 · +${rdGain(m).join('~')}`,car)}${panel('⏱️ 피트 크루',`정지 ${pt0}초`,crew)}</div>
+<div class="rdx-col">${panel('👥 기술 스태프','급여 함께 상승',staff(['mech','eng','pu','ch','ana']))}</div>
+<div class="rdx-col">${panel('🎓 레이스 · 선수 지원','급여 함께 상승',staff(['re0','re1','sc','tc','fa',...Object.keys(STAFF).filter(k=>!['mech','eng','pu','ch','ana','re0','re1','sc','tc','fa'].includes(k))]))}</div>
 </div>
 <div class="rdx-bt">${radarCardHTML()}
-<div class="card"><h3>경쟁 팀 비교</h3><table class="rt"><tr><th>팀<th>엔진<th>공력<th>섀시<th>배터리<th>크루</tr>${[m,...ai].map(t=>`<tr class="${t.me?'me':''}"><td><span class="dot" style="background:${t.color}"></span>${tNm(t)}${Object.keys(PART).map(k=>`<td>${rateTag(t.rd[k])}`).join('')}<td>${rateTag(t.crew)}</tr>`).join('')}</table></div></div></div>`}
+<div class="card"><h3>🆚 경쟁 팀 비교</h3><table class="rt"><tr><th>팀<th>⚙️ 엔진<th>🌬️ 공력<th>🏎️ 섀시<th>🔋 배터리<th>⏱️ 크루</tr>${[m,...ai].map(t=>`<tr class="${t.me?'me':''}"><td><span class="dot" style="background:${t.color}"></span>${tNm(t)}${Object.keys(PART).map(k=>`<td>${rateTag(t.rd[k])}`).join('')}<td>${rateTag(t.crew)}</tr>`).join('')}</table></div></div></div>`}
 function prof(d){for(const k of['brk','cor','ovt','def','wet','st','con','cmp','ene'])if(d[k]==null)d[k]=Math.max(25,Math.min(95,Math.round(d.pace+rnd(-12,12))));d.age||=Math.round(rnd(19,33));d.tr||=pick(['공격형','안정형','균형형']);d.sal||=Math.round(d.pace*.4);d.yrs??=2;d.pot||=Math.min(95,Math.round(d.pace+(d.age<27?rnd(5,18):2)));return d}
 let market=()=>[...Array(6)].map(()=>prof(mkDrv(rnd(48,76))));
 const fee=d=>d.pace*2+(d.age<24?40:0);

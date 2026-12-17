@@ -533,7 +533,9 @@ const DST=STATS.map(x=>[x[0],x[1]]);
 const statTip=k=>{const x=STATS.find(y=>y[0]==k);return x?x[1]+' — '+x[3]+'\n▸ 영향: '+x[4]:''};
 const statAttr=k=>{const t=statTip(k);return t?' title="'+t.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'"':''};
 /* 묶음별 머리글 + 줄. fn([키,이름]) 이 한 줄의 HTML 을 돌려준다 */
-const statGrouped=fn=>STAT_GROUPS.map(g=>`<div class="sgh" title="${g} — ${STAT_GTIP[g]}">${g}</div>`+STATS.filter(x=>x[2]==g).map(x=>fn([x[0],x[1]])).join('')).join('');
+const STICO={pace:'🚀',cor:'↩️',brk:'🛑',ovt:'⚔️',def:'🛡️',st:'🚦',cmp:'🧘',con:'🎯',tm:'🛞',ene:'🔋',wet:'🌧️'},STGICO={'주행':'🏎️','레이스 운영':'🏁','멘탈':'🧠','관리·적응':'🧰'};
+const stIco=k=>`<i class="tl-ic">${STICO[k]||'•'}</i>`;
+const statGrouped=fn=>STAT_GROUPS.map(g=>`<div class="sgh" title="${g} — ${STAT_GTIP[g]}"><i class="tl-ic">${STGICO[g]||''}</i>${g}</div>`+STATS.filter(x=>x[2]==g).map(x=>fn([x[0],stIco(x[0])+x[1]])).join('')).join('');
 const sub=d=>'제동 '+(d.brk??'-')+' · 코너 '+(d.cor??'-')+' · 추월 '+(d.ovt??'-')+' · 수비 '+(d.def??'-')+' · 웨트 '+(d.wet??'-')+' · 출발 '+(d.st??'-')+' · 침착 '+(d.cmp??cmpOf(d))+' · 일관 '+(d.con??'-')+' · 에너지 '+(d.ene??eneOf(d));
 function statPanel(d,i){if(d.ene==null)d.ene=eneOf(d);return`<div style="margin:4px 0 10px"><h3>세부 능력치</h3>${statGrouped(([k,n])=>{const v=d[k]??50,c=25+Math.round(v/2);return`<div class="pr"${statAttr(k)}><b>${n}</b><span class="bar"><i style="width:${v}%;background:${rateCol(v)}"></i></span><span>${rateTag(v)}</span><button ${ME().money<c||v>=99?'disabled':''} onclick="trainStat(${i},'${k}')">+2 · ${c}💰</button></div>`})}</div>`}
 function trainStat(i,k){const m=ME(),d=m.drivers[i];if(d.ene==null)d.ene=eneOf(d);const c=25+Math.round((d[k]??50)/2);if(m.money<c)return;m.money-=c;d[k]=Math.min(99,(d[k]??50)+2);window.dOpen=i;save();viewDrivers()}
