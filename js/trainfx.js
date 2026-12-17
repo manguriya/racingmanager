@@ -40,6 +40,4 @@ var TRL=null;
   TRL={i,k,n:nm,got,max:g,bonus,t:Date.now()};
   save();viewDrivers()}}
 
-/* R&D · 스태프 화면 : 코치·시설 효과 한 줄 */
-{const f=rdView;rdView=function(){const r=f.apply(this,arguments);try{const m=ME(),h=[...document.querySelectorAll('#app .card h3')].find(e=>e.textContent.trim()=='스태프');
-  if(h)h.parentElement.insertAdjacentHTML('beforeend',`<p class="mut">훈련 : 트레이닝 코치 ${m.st.tc} → 점마다 성공 확률 ${Math.round(trPS()*100)}% (최소 +1 보장) · 훈련 시설 ${m.st.fa} → 보너스 +1 확률 ${Math.round(trBS()*100)}%${(m.st.fa??0)>=TRX.bis2?' (두 번째 보너스도 판정)':' (75 이상이면 두 번째 보너스도 판정)'}</p>`)}catch(e){console.error(e)}return r}}
+/* 코치·시설 효과는 js/rd.js 의 아이템 카드에 표시 */

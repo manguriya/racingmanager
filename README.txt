@@ -1186,3 +1186,9 @@
  - 미구현: SC 중 백마커 언랩, VSC 델타 위반 판정, 고의 저속 주행 판정, 다음 랩 삭제의 실제 랩 연동
  - 검증: index-test.html 헤드리스 경기와 시나리오. tools/econ-sim.js 는 수정 전 원본에서도 'natNm is not defined' 로 실행 실패
 
+
+[2026-12-17] 개발실 아이템 카드 UI
+ - 차량 부품·피트 크루·스태프/시설을 등급 색(core.js RATE) 아이템 카드로 표시. 7칸 단계(F~S), 다음 등급까지 남은 수치, 현재 효과, 자금 부족·슬롯 가득 사유 표시
+ - 흐린 글자(--mut) 대비를 올림 (경기 화면 제외 전체)
+ - 수정 파일: js/rd.js(rdView), js/trainfx.js(효과 문장을 카드로 이동), css/ui.css, index.html(APP_VER 20261217s), README.txt
+
