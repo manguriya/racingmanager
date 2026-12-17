@@ -571,3 +571,12 @@ body:not(.rc) .spg>.spc{margin:0}
 .spc.dis .sph>b{color:#8b93a7;text-shadow:none}
 .spc.dis>.spd,.spc.dis>.spq,.spc.dis>.spsum{filter:grayscale(1);opacity:.38}
 .spc.dis .spbtn{cursor:not-allowed}
+/* 보장 내용 1×4 세로 배치 · 카드 폭을 좁혀 한 줄에 더 많이 */
+.spg{grid-template-columns:repeat(auto-fill,minmax(min(185px,100%),1fr));gap:8px}
+.spg>.card.spc,body:not(.rc) .spg>.card.spc{padding:9px 9px 10px;gap:6px}
+.spq{grid-template-columns:1fr;gap:5px}
+.spt{padding:4px 7px 7px}
+.sph{flex-wrap:wrap;gap:4px}.sph>b{font-size:16px}
+.spb{font-size:10.5px;padding:1px 7px}
+.sps{min-height:2.9em}
+.spsum{flex-direction:column;gap:2px}
