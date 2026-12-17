@@ -225,7 +225,7 @@ function viewSpon(sub){sub=sub||'ct';ensure();const m=ME(),k=repTier(m.rep||0),s
   <div class="card"><h3>경기당 기본 수입 (중계권료·득점 보너스 제외)</h3><table>${rows([['스폰서 후원',sp],['명성 스폰서 프리미엄',pr],['팬 수입',fan],['굿즈 (득점 시 추가)',mc]])}<tr><td><b>기본 수지</b><td><b>${sgn(sp+pr+fan+mc+fs)}</b></tr></table></div></div>
   <div class="card"><h3>수입 · 지출 내역</h3>${G.log.map(l=>`<details><summary>시즌 ${l.s} R${l.r} : ${l.sum>0?'+':''}${l.sum}</summary><table>${rows(l.it)}</table></details>`).join('')||'<p class="mut">첫 레이스를 마치면 내역이 쌓입니다.</p>'}</div>`;
  }
- $('#app').innerHTML=`<div class="top"><h1>스폰서 · 재정</h1><div>💰 <b>${Math.round(m.money)}</b></div></div>`+body;injectNav('spon',sub)}
+ $('#app').innerHTML=`<div class="top"><h1>${sub=='fin'?'재정':'스폰서'}</h1><div>💰 <b>${Math.round(m.money)}</b></div></div>`+body;injectNav('spon',sub)}
 
 /* ---------- 기록실 ---------- */
 let REC={f:'all',sd:null,st:null,hs:null,dl:[],tl:[]};
