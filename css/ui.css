@@ -507,3 +507,17 @@ body:not(.rc) .dh+div>h3:first-child{margin-top:0}
 .sgh{grid-column:1/-1;margin:10px 0 2px;padding:2px 0 3px;border-bottom:1px solid #2c3a5c;font-size:12px;font-weight:700;color:#8fb0e8;letter-spacing:.02em;cursor:help}
 .sgh:first-child{margin-top:2px}
 .pr[title]{cursor:help}
+
+/* 전략 · 스타팅 그리드 화면 한눈에 보기 배치 (Phase 4 ③ UI) */
+body:not(.rc):has(.stv) #app{max-width:1560px}
+.stv{display:grid;grid-template-columns:270px minmax(0,1fr);gap:10px;align-items:start}
+.stv-l{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
+.stv-l .card,.stv-r>.card,.stv-i>.card{margin:0}
+.stv-r{display:flex;flex-direction:column;gap:10px;min-width:0}
+.stv-i{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px;align-items:start}
+.stg td,.stg th,.stt td,.stt th{padding:2px 6px}.stg{width:100%;font-size:12px}.stt{width:100%;font-size:12px}
+.stt td{white-space:nowrap}.stt .tyre{width:18px;height:18px}
+.stv-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}.stv-h h3{margin:0}.stv-h .sp{flex:1}
+.stv-rule summary{cursor:pointer}.stv-rule[open] summary{margin-bottom:6px}
+@media(max-width:1100px){.stv-i{grid-template-columns:1fr}}
+@media(max-width:860px){.stv{grid-template-columns:1fr}.stv-l{position:static;max-height:none}}

@@ -358,12 +358,12 @@ if(!noTel)setH($('#tel'),R.pl.map((s,i)=>{const kmh=Math.round(s.v*1.8),gear=Mat
 /* ---------- graphs ---------- */
 const GT=[['lap','랩타임'],['wear','타이어 잔량'],['pos','순위'],['gap','리더와 격차'],['wx','날씨·강수량'],['tmp','노면 온도'],['evo','트랙 에볼루션']];
 const gtabs=(pf,fn)=>GT.map(([k,n])=>`<button id="${pf}_${k}" class="${k=='lap'?'on':''}" onclick="${fn}('${k}')">${n}</button>`).join(' ');
-const fcHTML=()=>{const w=wxInfo(),c=clim(TK()),tot=wxTotalMM(),mx=Math.max(1,...G.plan.map(wxMM));
+const fcHTML=cp=>{const w=wxInfo(),c=clim(TK()),tot=wxTotalMM(),mx=Math.max(1,...G.plan.map(wxMM));
  return`<div class="fc" style="height:104px">${G.plan.map((v,i)=>{const L=WXL[wxLvF(i+1)],mm=wxMM(v),h=v>0?6+Math.sqrt(mm/mx)*40:4+L.c*10;
   return`<div title="랩 ${i+1} · ${L.n}${mm?' · '+mmFmt(mm):''} · 구름 ${Math.round(L.c*100)}% · 노면 ${Math.round(wxFore(i+1))}°"><b>${L.ic}</b><i style="height:${h}px;background:${L.col}"></i><span>${i+1}</span><span style="color:#ffb27a">${Math.round(wxFore(i+1))}°</span><span style="color:#7fb8ff;font-size:10px">${mm?mm<10?mm.toFixed(1):Math.round(mm):'·'}</span></div>`}).join('')}</div>
- <p class="mut">랩별 날씨 예보 (아이콘 = 날씨 단계, 주황 숫자 = 예상 노면 온도, 파란 숫자 = 강수량 mm/h). 날씨 예보가 틀릴 확률 약 ${w.e}%</p>
+ ${cp?`<p class="mut" style="font-size:11px;margin:2px 0">주황 = 예상 노면 온도 · 파랑 = mm/h · 예보 오차 약 ${w.e}%</p>`:`<p class="mut">랩별 날씨 예보 (아이콘 = 날씨 단계, 주황 숫자 = 예상 노면 온도, 파란 숫자 = 강수량 mm/h). 날씨 예보가 틀릴 확률 약 ${w.e}%</p>`}
  <p class="mut" style="font-size:12px">경기 중 예상 강수량 합계 <b>${tot<.05?'0':tmFmt(tot)}mm</b> · 🌡 예보 기온 ${w.air.toFixed(0)}°C (±${w.te}°) · ☀ 일사량 ${Math.round(w.sun*100)}% · 📡 기상 레이더 Lv ${w.lv} (개발실에서 업그레이드) · 서킷 기후 <b>${climLabel(c.r)}</b> (주말 비 확률 약 ${Math.round(c.r*100)}%)</p>
- <p class="mut" style="font-size:11px">${WXL.map(L=>`${L.ic} ${L.n}`).join(' · ')} · 비 세기: 이슬비 ≈1 · 약한 비 ≈3 · 비 ≈7 · 강한 비 ≈15 · 폭우 25mm/h</p>`};
+ ${cp?'':`<p class="mut" style="font-size:11px">${WXL.map(L=>`${L.ic} ${L.n}`).join(' · ')} · 비 세기: 이슬비 ≈1 · 약한 비 ≈3 · 비 ≈7 · 강한 비 ≈15 · 폭우 25mm/h</p>`}`};
 const tmFmt=v=>v<10?v.toFixed(1):String(Math.round(v));
 /* 그래프 여백(CHR)과 수치 표시 방식(CHV.all: null=자동 · true=모든 점 · false=끝값만) */
 const CHR={L:54,R:60},CHV={all:null};
