@@ -27,8 +27,10 @@ function brTyres(sc,c,wid,skip,fit,depth){const pitch=6.6,gap=6.8,h=3.5,cols=BR_
  let G=_brUsed.get(sc);if(!G)_brUsed.set(sc,G=new Map());
  const near=(a,b)=>{const i=Math.floor(a/8),j=Math.floor(b/8);for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(const t of G.get((i+u)+','+(j+v))||[])if((t[0]-a)**2+(t[1]-b)**2<6.3*6.3)return true;return false};
  const runs=[];let run=[];for(let s=c.a;s<=c.z;s+=4){const o=wid(s,c.sd)-7;if(skip(s,c.sd)||o-depth*gap<44||!fit(s,0)){if(run.length>11)runs.push(run);run=[]}else run.push(s)}if(run.length>11)runs.push(run);
- for(const S of runs){const placed=[];
-  for(let r=0;r<depth;r++){const V=roLoopCut(S.map(s=>{const p=pt(s,c.sd*(wid(s,c.sd)-7-r*gap));return[p[0],p[1]]}),120),row=[];
+ /* 급커브 바깥(런오프가 깊은 곳)은 4 간격으로 찍은 점이 24 이상 벌어져 벽이 끊겨 보였다: 벌어진 곳만 점을 더 촘촘히 찍는다 */
+ const dens=S=>{const o=[];for(let i=0;i<S.length;i++){o.push(S[i]);if(i+1<S.length){const a=S[i],b=S[i+1],p=pt(a,c.sd*(wid(a,c.sd)-7)),q=pt(b,c.sd*(wid(b,c.sd)-7)),n=Math.min(6,Math.ceil(Math.hypot(p[0]-q[0],p[1]-q[1])/12));for(let k=1;k<n;k++)o.push(a+(b-a)*k/n)}}return o};
+ for(let S of runs){const placed=[],n0=S.length;S=dens(S);const win=Math.round(120*S.length/n0);
+  for(let r=0;r<depth;r++){const V=roLoopCut(S.map(s=>{const p=pt(s,c.sd*(wid(s,c.sd)-7-r*gap));return[p[0],p[1]]}),win),row=[];
    let left=r%2?pitch/2:0,n=0;
    for(let i=1;i<V.length;i++){const[x0,y0]=V[i-1],dx=V[i][0]-x0,dy=V[i][1]-y0,L=Math.hypot(dx,dy);if(L>24){left=0;continue}
     for(;left<=L;left+=pitch){const a=x0+dx*left/(L||1),b=y0+dy*left/(L||1);n++;if(near(a,b)){row.push(null);continue}

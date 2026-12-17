@@ -1230,3 +1230,10 @@
  - 아이콘 크기 순위표 17→19px, 조작 패널 15→18px, 순위표 칸 너비 조정(js/meta.js)
  - 수정 파일: js/core.js, js/race.js, js/meta.js, css/ui.css, index.html·index-test.html(APP_VER 20261217z), README.txt
 
+
+[2026-12-17] 급커브 바깥 타이어 방호벽이 끊기던 문제 수정
+ - 원인: js/barrier.js 의 brTyres 가 벽 위치를 도로 길이 4 간격으로 찍는데, 헤어핀 바깥(런오프 깊이 200 이상)에서는 점 사이가 24~38 로 벌어져 "끊긴 구간"으로 보고 벽을 놓지 않았음 (레드불 링 T2 바깥 등)
+ - 수정: 점 사이가 벌어진 곳만 점을 더 촘촘히 찍고(최대 6분할), 고리 제거(roLoopCut) 범위도 그에 맞춰 늘림. 다른 곳의 벽 배치는 그대로
+ - 속도가 느린 코너(위험도 낮음·250km/h 미만)와 런오프가 좁은 직선은 원래 설계대로 방호벽 없이 펜스만 있음
+ - 수정 파일: js/barrier.js, index.html(APP_VER 20261217za), README.txt
+
