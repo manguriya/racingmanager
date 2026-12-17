@@ -15,12 +15,15 @@
      bl   블루 플래그 — 게임 규정(race.js c.bfC)에서 블루 플래그를 받는 차의 앞쪽 포스트
    ■ 옐로 구역 표시: 정지한 차(c.stopT>0)가 있으면 사고 지점 앞 2개 포스트부터 사고 뒤 포스트까지를
      트랙 위에 노란 띠·점선 테두리·시작(노랑)/끝(초록) 선·라벨(섹터·코너)로 표시 + 미니맵에 굵은 노란 선 + 상단 HUD 에 구역 글자
-   ■ 신호등: 출발 라이트 거더(R.cd 와 같은 5쌍 점등, 옐로·SC 때는 양끝 패널 점멸) · 피트 출구 신호(적색=출발 전, 청색 점멸=트랙에서 차가 접근, 녹색=개방)
+   ■ 신호등: 출발 라이트 거더(R.cd 와 같은 5쌍 점등, 옐로·SC 때는 양끝 패널 점멸) · 피트 출구 신호(적색=출발 전·적기, 청색 점멸=트랙에서 차가 접근, 녹색=개방)
+     · 거더 보조등(2026-12-17): 5구 왼쪽 적색(적기 점멸 · 레이스 종료 고정) · 오른쪽 녹색(포메이션 랩/그리드 인트로)
+     · 리피터 · 그리드 패널 · 피트 진입 신호 → marshGridPanels / marshRepeaters / marshPitEntry (아래 '출발 구역 신호')
+     · 적기(R.red): 모든 포스트 적색 깃발 + 패널 RED, 빗길(R.rain≥.45)이면 평상시 패널이 노랑·빨강 줄무늬(미끄러움)
    ■ 체커기: 관중석 쪽 출발선 옆 연단의 스타터. 파이널 랩(선두 lap==LAPS)에는 체커기를 들고 천천히 흔들고,
      선두가 들어온 뒤에는 크게 휘두름. 라벨 FINAL LAP / CHEQUERED
    튜닝: MSH 값 · 상태별 모양 MST. 모양을 바꾸려면 marshMan / marshCloth (몸은 meta.js figPaint) 만 보면 된다. */
 const MSH={kman:.85,gantryH:14,gantryT:6,perKm:2.8,nMin:12,nMax:20,mateK:.35,kpan:1.5,signS:.85,min:18,gap:150/GS,off:105,pan:86,look:230,greenT:4,minSep:70/GS,start:60,
- col:{y:'#ffd21f',g:'#2fbf5f',b:'#2f7dff',w:'#f2f2f2',k:'#15171b'},vest:'#ee6a12',vest2:'#cf560c'};
+ col:{y:'#ffd21f',g:'#2fbf5f',b:'#2f7dff',w:'#f2f2f2',k:'#15171b',r:'#e8232a'},vest:'#ee6a12',vest2:'#cf560c'};
 /* 상태별 모양: n 깃발 수 · c 색 · amp 흔드는 폭(rad) · w 흔드는 속도 · lamp 패널 램프 방식 */
 const MST={
  dy:{n:2,c:'y',amp:1.0,w:8.5,lamp:'wig'},
@@ -30,8 +33,9 @@ const MST={
  gr:{n:1,c:'g',amp:.95,w:6,lamp:'g'},
  gn:{n:1,c:'g',amp:1.1,w:6.5,lamp:'g'},
  bl:{n:1,c:'b',amp:.5,w:5,lamp:'b'},
- bw:{n:1,c:'b',amp:.9,w:7,lamp:'b'}};
-const MPRI={sc:9,dy:8,sy:7,ss:6,bw:4,bl:3,gr:2};
+ bw:{n:1,c:'b',amp:.9,w:7,lamp:'b'},
+ rd:{n:1,c:'r',amp:.95,w:6,lamp:'r'}};/* rd = 적기(레드 플래그): 모든 포스트가 적색 깃발 + 패널 적색 */
+const MPRI={rd:10,sc:9,dy:8,sy:7,ss:6,bw:4,bl:3,gr:2};
 const mNorm=s=>((s%TL)+TL)%TL,mAng=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b)),mLerp=(a,b,t)=>a+(b-a)*t;
 
 /* ---------- 포스트 배치 ---------- */
@@ -109,6 +113,7 @@ function marshUpdate(M,dt){
   if(!sc&&R.cd<=0){const es=pitG().z,near=c=>mNorm(es-mNorm(c.d)),on=R.cars.filter(c=>!c.dnf&&!c.fin&&!gone(c));
    if(on.some(c=>c.ps&&near(c)<250)&&on.some(c=>!c.ps&&near(c)<220))mark(P.findIndex(p=>p.exit),'bw')}
   if(sc)for(let i=0;i<n;i++)mark(i,'sc');
+  if(R.red)for(let i=0;i<n;i++)mark(i,'rd');/* 적기: 모든 포스트 */
   /* 상태 전환 · 그린 플래그 · 팔 올림 */
   const Y={dy:1,sy:1,ss:1,sc:1};
   for(let i=0;i<n;i++){const p=P[i],nx=want[i];
@@ -157,12 +162,15 @@ function marshMan(x,P,cfg,tt,dt,kz,lean,lift=0){
 /* 포스트 신호 패널 */
 function marshPanel(x,P,now){
  const st=P.st,cf=MST[st],lamp=cf?cf.lamp:'';let t=null,b=null;
+ const slip=!st&&!R.red&&R.cd<=0&&(R.rain||0)>=.45;/* 빗길(미끄러움): 노랑·빨강 줄무늬 패널 */
  const fl=(hz,ph)=>Math.sin((now*hz+(ph||0))*6.283)>0;
  if(lamp=='wig'){t=fl(3)?'#ffd21f':null;b=fl(3,.5)?'#ffd21f':null}
  else if(lamp=='y1')t=b='#ffd21f';
  else if(lamp=='sc'){t=b='#ffb000'}
  else if(lamp=='g')t=b=fl(2.2)?'#35e070':null;
  else if(lamp=='b')t=b='#3a8bff';
+ else if(lamp=='r')t=b=fl(2.4)?'#ff2a2a':'#c01a1a';
+ else if(slip)t=b='#ffd21f';
    /* 펜스 사이 기둥에 고정: 지도 크기 그대로라 확대·축소에 따라 함께 변한다. wig 는 위·아래 반쪽이 번갈아 켜진다 */
   x.save();x.translate(P.px,P.py);
   {const c=Math.cos(P.pa)*9,s=Math.sin(P.pa)*9;x.fillStyle=shC(.25);x.beginPath();x.ellipse(5,3.6,7,2,.64,0,7);x.fill();
@@ -173,9 +181,9 @@ function marshPanel(x,P,now){
   x.fillStyle='#3b414e';x.fillRect(-2.5,-7.2,5,1.4);
   x.fillStyle='#14161b';x.fillRect(-5,-16,10,9.5);x.strokeStyle='#8b929e';x.lineWidth=.6;x.strokeRect(-5,-16,10,9.5);
   const half=(y,h,c)=>{if(c){x.fillStyle=c;x.globalAlpha=.25;x.fillRect(-6.5,y-1.5,13,h+3);x.globalAlpha=1}
-   x.fillStyle=c||'#2a2e37';for(let r=0;r<2;r++)for(let k=0;k<5;k++)x.fillRect(-4.2+k*1.75,y+.5+r*1.9,1.2,1.3)};
+   for(let r=0;r<2;r++)for(let k=0;k<5;k++){x.fillStyle=c?(slip&&k%2?'#e8232a':c):'#2a2e37';x.fillRect(-4.2+k*1.75,y+.5+r*1.9,1.2,1.3)}};
   half(-15.4,4,t);half(-11.3,4,b);
-  if(st=='sc'){x.fillStyle='#15171b';x.fillRect(-3.6,-13.8,7.2,5);x.fillStyle='#ffb000';x.font='bold 5px sans-serif';x.textAlign='center';x.fillText(R.flag==3?'VSC':'SC',0,-9.6)}
+  if(st=='sc'||st=='rd'){x.fillStyle='#15171b';x.fillRect(-3.6,-13.8,7.2,5);x.fillStyle=st=='rd'?'#ff3b3b':'#ffb000';x.font='bold 5px sans-serif';x.textAlign='center';x.fillText(st=='rd'?'RED':R.flag==3?'VSC':'SC',0,-9.6)}
   x.restore()}
 /* 출발 라이트 거더: HUD 출발 라이트(startLights)와 같은 식으로 켜진다 */
 function marshLamp(x,px,py,r,on,col){x.fillStyle=on?col:'#2c2024';x.beginPath();x.arc(px,py,r,0,7);x.fill();
@@ -229,8 +237,18 @@ function marshGantry(x,now,kz){
     x.fillStyle='#20232a';x.beginPath();x.arc(lx,ly,r+.5,0,7);x.fill();
     x.fillStyle=on?'#ff4256':'#15161b';x.beginPath();x.arc(lx,ly,r,0,7);x.fill();
     if(on){x.fillStyle='rgba(255,180,188,.85)';x.beginPath();x.arc(lx-r*.25,ly-r*.25,r*.35,0,7);x.fill();x.globalAlpha=.2;x.fillStyle='#ff2a40';x.beginPath();x.arc(lx,ly,r*1.5,0,7);x.fill();x.globalAlpha=1}}}}
+ /* 스타트 신호등 바로 옆 보조등: 왼쪽 적색(적기·세션 종료) · 오른쪽 녹색(포메이션 랩 출발) */
+ {const ex=Math.cos(th),ey=Math.sin(th),qx=-ey,qy=ex,hw=TH*.62,hd=TH*.8,lo=TH*.4,r=TH*.26,
+   redOn=R.red?Math.sin(now*14)>0:!!(R.done||(R.fin&&R.fin.length)),grnOn=!!R.intro&&!R.red;
+  for(const[u,on,cOn,cHi]of[[.13,redOn,'#ff4256','rgba(255,180,188,.85)'],[.87,grnOn,'#35e070','rgba(200,255,217,.85)']]){const c=at(u,H-TH*.55);
+   poly([[c[0]-ex*hw-qx*hd,c[1]-ey*hw-qy*hd],[c[0]+ex*hw-qx*hd,c[1]+ey*hw-qy*hd],[c[0]+ex*hw+qx*hd,c[1]+ey*hw+qy*hd],[c[0]-ex*hw+qx*hd,c[1]-ey*hw+qy*hd]],'#0c0d11');
+   x.strokeStyle='#2a2e37';x.lineWidth=.6;x.beginPath();x.moveTo(c[0]-ex*hw-qx*hd,c[1]-ey*hw-qy*hd);x.lineTo(c[0]-ex*hw+qx*hd,c[1]-ey*hw+qy*hd);x.stroke();
+   for(const d of[-1,1]){const lx=c[0]+qx*lo*d,ly=c[1]+qy*lo*d;
+    x.fillStyle='#20232a';x.beginPath();x.arc(lx,ly,r+.5,0,7);x.fill();
+    x.fillStyle=on?cOn:'#15161b';x.beginPath();x.arc(lx,ly,r,0,7);x.fill();
+    if(on){x.fillStyle=cHi;x.beginPath();x.arc(lx-r*.25,ly-r*.25,r*.35,0,7);x.fill();x.globalAlpha=.22;x.fillStyle=cOn;x.beginPath();x.arc(lx,ly,r*1.6,0,7);x.fill();x.globalAlpha=1}}}}
  /* 양끝 플래그 신호판 */
- const yl=R.flag>=2?'#ffb000':R.flag==1&&Math.sin(now*18.8)>0?'#ffd21f':null;
+ const yl=R.red?(Math.sin(now*14)>0?'#ff2a2a':null):R.flag>=2?'#ffb000':R.flag==1&&Math.sin(now*18.8)>0?'#ffd21f':null;
  for(const u of[.02,.98]){const q=at(u,H+TH+1.5);x.fillStyle='#0d0f13';x.fillRect(q[0]-3,q[1]-3,6,6);x.fillStyle=yl||'#2b2f38';x.fillRect(q[0]-2.1,q[1]-2.1,4.2,4.2);if(yl){x.globalAlpha=.28;x.fillStyle=yl;x.fillRect(q[0]-5,q[1]-5,10,10);x.globalAlpha=1}}
  x.restore()}
 /* 피트 출구 신호: 적색(출발 전) · 청색 점멸(트랙에서 차가 접근) · 녹색(개방) */
@@ -244,7 +262,7 @@ function marshExitPt(s){const P=pitG(),key=[TL,P.a,P.z,P.side,JSON.stringify(TW.
  _mx={k:key,tr:TR,s,p:best||pitPt(s,pitLn(s,P)+P.side*40)};return _mx.p}
 function marshPitExit(x,now){
  const es=pitG().z-72/GS,p=marshExitPt(es);let st='g';
- if(R.cd>0||R.t<1.6||R.intro)st='r';
+ if(R.red||R.cd>0||R.t<1.6||R.intro)st='r';
  else for(const c of R.cars){if(c.dnf||c.ps||c.fin||c.d<=0||gone(c))continue;const dd=mNorm(es-mNorm(c.d));if(dd>0&&dd<190){st='b';break}}
    /* 기둥 위에 세운 검은 신호함 (위: 적 · 가운데: 청 · 아래: 녹, 램프마다 차양) */
   x.save();x.translate(p[0],p[1]);x.scale(1.15,1.15);
@@ -253,6 +271,56 @@ function marshPitExit(x,now){
   x.fillStyle='#101216';x.fillRect(-5,-35,10,22);x.strokeStyle='#646c7a';x.lineWidth=.8;x.strokeRect(-5,-35,10,22);
   marshLamp(x,0,-30.5,2.6,st=='r','#ff2a1a');marshLamp(x,0,-24,2.6,st=='b'&&Math.sin(now*25)>0,'#3a8bff');marshLamp(x,0,-17.5,2.6,st=='g','#35e070');
   x.restore()}
+
+/* ---------- 출발 구역 신호: 그리드 마셜링 패널 · 리피터 신호등 · 피트 진입 신호 (실제 F1 서킷 배치) ----------
+   · 그리드 패널: 그리드 칸(race.js raceCar 의 d·off 식과 같은 자리)과 일직선이 되는 트랙 좌·우 가장자리(피트월·반대편 펜스)에 한 칸에 하나씩.
+       꺼짐=대기 · 녹색=그 칸 차량 정렬 완료(뒤 칸부터 차례로) · 황색 점멸=그 칸 차량 시동 꺼짐(정지·리타이어)
+   · 리피터: 뒤 그리드에서도 앞차에 가리지 않고 보도록 피트월 높은 기둥 2개(그리드 중간 · 뒤쪽)에 출발 신호등과 같은 5구 점등을 반복
+   · 피트 진입 신호: 피트 입구 바로 앞 기둥 — 녹색 화살표(열림) · 적색 X(닫힘: 출발 직후까지) */
+const MGR={off:45.5,rep:{s:.5,h:26},pe:{d:44}};
+const mWrap=v=>((v+TL/2)%TL+TL)%TL-TL/2,mGridS=i=>-(Math.floor(i/2)*34+(i%2)*12+16);
+function marshLights(){return(R.cd>0&&!R.intro)?Math.max(0,Math.min(5,Math.floor(R.cd0-R.cd))):0}
+function marshGridPanels(x,now,vis){
+ const n=R.cars.length;if(!n)return;
+ const rdy=R.cd>0&&!R.intro,e=rdy?R.cd0-R.cd:0;
+ for(let i=0;i<n;i++){const s=mGridS(i),sd=i%2?-1:1,p=pt(s,sd*MGR.off);if(!vis(p[0],p[1]))continue;
+  let st=0;/* 0 꺼짐 · 1 녹색 · 2 황색 점멸 */
+  if(rdy){const c=R.cars.find(q=>Math.abs(mWrap(q.d-s))<14&&(q.off>0?1:-1)===sd);
+   if(c&&(c.dnf||c.stopT>0))st=2;else if(c&&e>=(n>1?(n-1-i)/(n-1):0)*.85)st=1}
+  const col=st==1?'#35e070':st==2&&Math.sin(now*14)>0?'#ffd21f':null;
+  x.save();x.translate(p[0],p[1]);
+  x.fillStyle=shC(.22);x.beginPath();x.ellipse(3,2,3.6,1.1,.64,0,7);x.fill();
+  x.fillStyle='#a7abb2';x.fillRect(-2,-.8,4,1.6);x.fillStyle='#6b7280';x.fillRect(-.7,-6.4,1.4,6);
+  x.fillStyle='#101216';x.fillRect(-4,-11.4,8,5.2);x.strokeStyle='#646c7a';x.lineWidth=.45;x.strokeRect(-4,-11.4,8,5.2);
+  x.fillStyle=col||'#262a33';x.fillRect(-3.1,-10.6,6.2,3.6);
+  if(col){x.globalAlpha=.3;x.fillRect(-5.4,-12.8,10.8,8.4);x.globalAlpha=1}
+  x.restore()}}
+/* 리피터 신호등: 가장 가까운 피트월 팀 스탠드 사이 틈에 세운 높은 기둥 */
+function marshRepeaters(x,vis){
+ const P=pitG(),sd=P.side,N=R.cars.length,nT=(G.teams||[]).length,W=PS/GS,last=mGridS(N-1),n=marshLights(),S=MGR.rep.s,H=MGR.rep.h;
+ for(const t of[last*.5,last-30/GS]){
+  let s=t;if(nT>1){const j=Math.round((s-P.c)/W+(nT-1)/2-.5);if(j>=0&&j<=nT-2)s=P.c+(j+.5-(nT-1)/2)*W}
+  const p=pt(s,sd*46.5);if(!vis(p[0],p[1]))continue;
+  x.save();x.translate(p[0],p[1]);
+  x.fillStyle=shC(.25);x.beginPath();x.ellipse(8,5,10,2.4,.64,0,7);x.fill();
+  x.fillStyle='#a7abb2';x.fillRect(-3,-1.6,6,3.2);x.fillStyle='#868e9b';x.fillRect(-1.1,-H,2.2,H);x.fillStyle='#d5d9e0';x.fillRect(-1.1,-H,.7,H);
+  rmSignal(x,0,-H-41*S,S,n);
+  x.restore()}}
+/* 피트 진입 신호: 녹색 화살표(열림) · 적색 X(닫힘) */
+function marshPitEntry(x,now,vis){
+ const P=pitG(),sd=P.side,s=P.a-MGR.pe.d/GS,p=pt(s,sd*(roB(s,sd)-3));if(!vis(p[0],p[1]))return;
+ const open=!(R.cd>0||R.intro||R.t<1.6),q=pt(s,sd*60),o=pt(s,0),ang=Math.atan2(q[1]-o[1],q[0]-o[0]);
+ x.save();x.translate(p[0],p[1]);x.scale(1.1,1.1);
+ x.fillStyle=shC(.25);x.beginPath();x.ellipse(8,5,10,2.4,.64,0,7);x.fill();
+ x.fillStyle='#a7abb2';x.fillRect(-3,-1.6,6,3.2);x.fillStyle='#868e9b';x.fillRect(-1.1,-17,2.2,16);
+ x.fillStyle='#101216';x.fillRect(-9,-34,18,17);x.strokeStyle='#646c7a';x.lineWidth=.8;x.strokeRect(-9,-34,18,17);
+ x.fillStyle='#8b929e';x.font='bold 3.8px sans-serif';x.textAlign='center';x.fillText('PIT',0,-30.2);
+ const cx=0,cy=-23.3,col=open?'#35e070':'#ff2a2a';
+ x.globalAlpha=.25;x.fillStyle=col;x.fillRect(-8,-33,16,15);x.globalAlpha=1;
+ x.strokeStyle=col;x.fillStyle=col;x.lineCap='round';
+ if(open){x.save();x.translate(cx,cy);x.rotate(ang);x.lineWidth=2;x.beginPath();x.moveTo(-5,0);x.lineTo(2,0);x.stroke();x.beginPath();x.moveTo(1,-4);x.lineTo(6,0);x.lineTo(1,4);x.closePath();x.fill();x.restore()}
+ else{x.lineWidth=2.2;x.beginPath();x.moveTo(cx-4.2,cy-4);x.lineTo(cx+4.2,cy+4.4);x.moveTo(cx+4.2,cy-4);x.lineTo(cx-4.2,cy+4.4);x.stroke()}
+ x.restore()}
 /* 옐로 구역을 트랙 위에 표시 */
 function marshZone(x,z,now,V){
  const len=z.b-z.a,n=Math.max(2,Math.ceil(len/10)),path=o=>{x.beginPath();for(let i=0;i<=n;i++){const q=pt(z.a+len*i/n,o);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])}};
@@ -319,6 +387,7 @@ function marshDraw(x,V){
  for(const P of M.posts)if(vis(P.px,P.py))marshPanel(x,P,now);
  const g=pt(3,0),pe=marshExitPt(pitG().z-72/GS),st=pt(38/GS,-57*pitG().side);
  if(vis(g[0],g[1])||vis(st[0],st[1])||vis(pe[0],pe[1])||V.z<1.4){marshGantry(x,now,kz);marshPitExit(x,now);marshStarter(M,x,now,dt,kz,V)}
+ marshGridPanels(x,now,vis);marshRepeaters(x,vis);marshPitEntry(x,now,vis);
  x.restore();PERF.rec('marsh',performance.now()-T0)}
 
 /* ---------- 미니맵 · HUD ---------- */
