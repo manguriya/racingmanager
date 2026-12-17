@@ -13,6 +13,14 @@ function rcCaution(by,why,pSC,pVSC){if(R.flag==2)return false;const r=Math.rando
 function rcRestart(){for(const c of R.cars)if(!c.dnf&&!c.fin&&c.d>0)c.holdK=Math.floor(c.d/TL)}
 function vscStep(dt){if(R.flag==3&&(R.vscT-=dt)<=0){R.flag=0;R.greenAt=R.t;rcRestart();rEv('race:sc',null,{on:false,vsc:true},'VSC 해제 · 결승선 통과 후 추월 가능',5)}}
 
+/* SC·VSC 중 자동 절약: 내 차의 주행 모드는 '절약', 에너지 모드는 '충전'으로 바꿨다가 해제되면 원래 값으로 되돌린다.
+   원래 값은 c.nuSv 에 보관. 중립 중에 피트 월에서 직접 바꾸면 pwCmd 가 c.nuSv 도 함께 고쳐 해제 후 그 값으로 돌아간다 */
+function nuStep(){const on=R.flag>=2&&!R.done;for(const c of R.pl){
+  if(on&&!c.nuSv&&!c.dnf&&!c.fin){c.nuSv={mode:c.mode,em:c.em};c.mode='save';c.em='off';
+   if(typeof pwLog=='function')pwLog('피트 월 → '+c.code,(R.flag==3?'VSC':'세이프티카')+'예요. 타이어 아끼고 배터리 충전 모드로 가자.')}
+  else if(!on&&c.nuSv){c.mode=c.nuSv.mode;c.em=c.nuSv.em;c.nuSv=null;
+   if(!c.dnf&&!c.fin&&typeof pwLog=='function')pwLog('피트 월 → '+c.code,'상황 해제. 원래 주행·에너지 모드로 돌아가자.')}}}
+
 /* ---- 드라이브 스루 · 스톱 앤 고 ---- */
 function rcSanction(c,k,why,pp){if(c.dnf)return;
  const lap=Math.min(LAPS,c.lap),late=k=='DT'?RULES.dt.late:RULES.sg.late,e={l:lap,c,why,s:0,k,pp:pp||0};R.rcl.push(e);
