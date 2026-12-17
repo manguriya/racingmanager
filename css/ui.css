@@ -521,3 +521,16 @@ body:not(.rc):has(.stv) #app{max-width:1560px}
 .stv-rule summary{cursor:pointer}.stv-rule[open] summary{margin-bottom:6px}
 @media(max-width:1100px){.stv-i{grid-template-columns:1fr}}
 @media(max-width:860px){.stv{grid-template-columns:1fr}.stv-l{position:static;max-height:none}}
+
+/* 전략 플랜 A·B·C · 타이어 마모 그래프 (stplan.js) */
+.stc{background:#0f1628}
+.stgr{margin-bottom:6px}.stlg{font-size:11px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.stlg i{display:inline-block;width:12px;height:10px;border-radius:2px;opacity:.6}
+.stpl{margin:6px 0}
+.stp{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 8px;margin-bottom:4px;border:1px solid #2a3555;border-radius:8px;cursor:pointer;background:#0b101d}
+.stp:hover{border-color:#46598a}.stp.on{border-color:#f5b942;background:#1a2340;box-shadow:inset 3px 0 #f5b942}
+.stpn{font-size:15px;text-align:center;color:#f5b942}
+.stl{display:flex;gap:2px;height:28px}.stl>div{min-width:0;display:flex;align-items:center;gap:3px;padding:0 4px;border-radius:4px 4px 0 0;font-size:11px;overflow:hidden;white-space:nowrap}
+.stl .tyre{width:18px;height:18px;flex:none}.stl em{margin-left:auto;font-style:normal;font-size:10px;color:#8fa0c4}.stl .stf{flex:none;background:none;border:0;padding:0 2px;font-size:13px}
+.stpi{display:flex;flex-direction:column;gap:1px;text-align:right;font-size:12px;min-width:90px}.stpi .mut{font-size:11px}
+.stp button{padding:2px 8px}
+.stedit{border-top:1px solid #1d2745;padding-top:6px;margin-top:4px}
