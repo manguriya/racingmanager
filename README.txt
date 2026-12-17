@@ -1224,3 +1224,9 @@
  - 경기 화면 순위표(js/meta.js)의 타이어 칸을 넓혀 '100' 이 잘리던 문제 수정
  - 수정 파일: css/font.css(새 파일), css/style.css, css/ui.css, css/home.css, js/*.js 일부, index.html·index-test.html(APP_VER 20261217y), README.txt
 
+
+[2026-12-17] 경기 화면 타이어 아이콘 색 구분 개선
+ - 순위표·조작 패널·피트월의 타이어 아이콘을 경기 전용 배지(js/core.js tyreFlat)로 교체: 두꺼운 컴파운드 색 링 + 가운데 글자(S·M·H·I·W). 기존 실물 타이어 그림(tyreImg)은 다른 화면에서 그대로 사용
+ - 아이콘 크기 순위표 17→19px, 조작 패널 15→18px, 순위표 칸 너비 조정(js/meta.js)
+ - 수정 파일: js/core.js, js/race.js, js/meta.js, css/ui.css, index.html·index-test.html(APP_VER 20261217z), README.txt
+

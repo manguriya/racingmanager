@@ -27,7 +27,7 @@ function uniqCodes(cars){const used=new Set();cars.forEach(c=>{if(!c.drv)return;
  if(used.has(k)){const a=code(c.drv.name,CODE_FROM=='last'?'first':'last');if(!used.has(a))k=a;else{for(let i=2;i<100&&used.has(k);i++)k=(c.code.slice(0,2)+i).slice(0,3)}}
  used.add(k);c.code=k})}
 const ft=s=>{s*=K;return Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0')};
-const tg=c=>`<img class="tyre" src="${tyreImg(c.tire)}" alt="${c.tire}" title="${TIRE[c.tire].n}">`;
+const tg=c=>`<img class="tyre" src="${tyreFlat(c.tire)}" alt="${c.tire}" title="${TIRE[c.tire].n}">`;
 const WX=(r,c)=>wxNameLive(r,c);   /* 날씨 8단계 이름 (js/weather.js) */
 const SCC={y:'#f5d142',g:'#4cc38a',p:'#b266ff'};
 /* ---------- layout & camera ---------- */
