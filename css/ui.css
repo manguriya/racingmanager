@@ -734,3 +734,45 @@ body.rc #optb{left:8px;bottom:8px;width:30px;height:30px;font-size:15px;opacity:
 .opt-f{margin-top:12px;text-align:right}
 @media(min-width:701px){body:not(.rc) .mnav{padding-bottom:52px}}/* 좌측 하단 ⚙ 버튼 자리 */
 @media(max-width:700px){body:not(.rc) #app{padding-bottom:52px}}
+
+/* ---------- 조작패널 폭에 맞춘 배치 + 관전 차량 정보 ---------- */
+body.rc #ctl{container:ctl/inline-size}
+#ctl .spc{pointer-events:auto;width:min(350px,calc(50% - 4px));margin:0 0 6px auto;padding:5px 6px;background:rgba(8,13,26,.82);color:#e8ecf4;border:1px solid var(--hl);border-top:3px solid;border-radius:8px}
+#ctl .sph{display:flex;align-items:center;gap:6px;white-space:nowrap;margin-bottom:4px}
+#ctl .sph>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:#a8b5cd}
+#ctl .spg{display:grid;grid-template-columns:1fr 1fr;gap:2px;font-size:12px}
+#ctl .spg>span{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.07);white-space:nowrap}
+#ctl .spg i{font-style:normal;color:#a8b5cd}
+#ctl .spg .tyre{width:14px;height:14px;vertical-align:middle}
+#ctl .ctb{display:none}
+/* 800px 이하 창에서도 좌우 2열 유지 */
+@container ctl (min-width:400px){
+ body.rc #ctl .cg{flex-direction:row;align-items:flex-end;gap:6px}
+ body.rc #ctl .cd{width:min(350px,calc(50% - 3px))}
+ body.rc #ctl .cq .cr{flex-wrap:nowrap}
+}
+@container ctl (min-width:400px) and (max-width:619px){
+ body.rc #ctl .cq .cl,body.rc #ctl .cn .cfn{display:none}
+ body.rc #ctl .cs{grid-template-columns:1fr 1fr}
+ body.rc #ctl .cq .cr{gap:2px}
+ body.rc #ctl .cq .cr .sg button{padding:2px 0;min-width:0;font-size:11px}
+ body.rc #ctl .cq .pitb{width:52px;font-size:11px}
+ body.rc #ctl .tdot{margin-right:2px}
+ #ctl .spg{grid-template-columns:1fr}
+}
+/* 너무 좁으면 최소화: 버튼 줄에서 필요한 패널만 연다 */
+@container ctl (max-width:399px){
+ #ctl .ctb{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;pointer-events:auto}
+ #ctl .ctb span{display:flex;flex:1;border-top:3px solid;border-radius:6px}
+ #ctl .ctb button{flex:1;white-space:nowrap;background:rgba(8,13,26,.82)}
+ #ctl .ctb .camc{flex:none;height:auto}
+ #ctl .ctb button.sel{border-color:var(--ac)}
+ #ctl .ctb i{font-style:normal}
+ #ctl .ctb [hidden]{display:none}
+ body.rc #ctl .cg{flex-direction:column;align-items:stretch}
+ body.rc #ctl .cd,#ctl .spc{display:none}
+ body.rc #ctl .cd.op{display:flex;width:100%}
+ #ctl #spc.op .spc{display:block;width:100%;margin:0}
+ #ctl{display:flex;flex-direction:column}
+ #ctl .ctb{order:2;margin-left:34px}
+}

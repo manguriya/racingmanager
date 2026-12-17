@@ -45,7 +45,7 @@ const pad=60;R.fs=Math.min(w/(BB.w+pad*2),Math.max(120,h-(W<800?bot:bot*.7))/(BB
   if(resized&&R.live&&!R.loading)draw()}   /* 캔버스 크기를 바꾸면 내용이 지워지므로 화면에 나가기 전에 바로 다시 그린다 (깜빡임 방지) */
 window.onresize=()=>{if(R&&document.body.classList.contains('rc'))fit()};
 function panel(k){document.body.classList.toggle(k);if(R)R.lastMon=0;/* 숨겼던 패널을 켜면 바로 채운다 (mon 이 숨은 패널은 건너뛰므로) */fit()}
-function setCam(on){R.cam=on;if(!on){const V=view();R.cx=($('#cv').width/2-V.ox)/V.z;R.cy=($('#cv').height/2-V.oy)/V.z;R.zoom=V.z/R.fs}const b=$('#camb');if(b){b.textContent=on?'🎥 추적':'🎥 전체';b.className=on?'on':''}}
+function setCam(on){R.cam=on;if(!on){const V=view();R.cx=($('#cv').width/2-V.ox)/V.z;R.cy=($('#cv').height/2-V.oy)/V.z;R.zoom=V.z/R.fs}const b=$('#camb');if(b){b.textContent=on?'🎥 추적':'🎥 전체';b.className=on?'on':''}if(typeof camUi=='function')camUi()}
 function view(){const cv=$('#cv');R.zoom??=1;R.zf??=2.8*GS;if(R.cx==null){R.cx=BB.x+BB.w/2;R.cy=BB.y+BB.h/2}
 let cx=R.cx,cy=R.cy,z=R.fs*R.zoom;if(R.cam){const p=R.sel.inPit?pitPt(R.sel.d,R.sel.off):pt(R.sel.d,R.sel.off);cx=p[0];cy=p[1];z=R.fs*R.zf}
 return{z,ox:cv.width/2-cx*z,oy:cv.height/2-cy*z}}

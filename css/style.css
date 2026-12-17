@@ -186,3 +186,7 @@ details.rr{border:1px solid var(--line);border-radius:10px;padding:6px 10px;marg
 #rubi{position:absolute;left:55%;top:calc(var(--ht,48px) + 6px);transform:translateX(-50%);background:rgba(8,10,16,.82);color:#e8ecf4;font-size:12px;padding:3px 10px;border-radius:6px;white-space:nowrap;pointer-events:none;z-index:3}
 #tw .tyre{width:16px;height:16px;margin-right:3px}
 .parts{margin:8px 0}.parts .cp>span{min-width:80px}
+
+/* 차량 시점 버튼과 관전 차량 정보 */
+#ctl .camc{flex:none;width:30px;height:24px;padding:0;line-height:1}
+#ctl .camc.on{outline:2px solid #6fd3ff;background:rgba(111,211,255,.25)}

@@ -334,10 +334,10 @@ return`<tr data-i="${R.cars.indexOf(c)}" class="${c.pl?'me':''} ${c===R.sel?'sel
 const sig=R.pl.map(c=>[c.em,c.mode,c.nt,c.pit,c.tire,c.stops,c.fin,c.dnf,(c.dts||[]).length].join()).join('|')+(R.ctab||=['mode','mode']).join();
 if(sig!==R.sig){R.sig=sig;const sg=(a,fn,cur)=>`<div class="sg">${a.map(([k,n])=>`<button data-k="${k}" class="${cur==k?'on':''}" onclick="${fn(k)}">${n}</button>`).join('')}</div>`;
 const EMN=[['auto','자동'],['atk','공격'],['str','부스트'],['off','충전']],dot=k=>`<i class="tdot" style="background:${TIRE[k].c}"></i>${k}`;
-$('#ctl').innerHTML='<div class="cg">'+R.pl.map((c,i)=>{const t=R.ctab[i],cell=(k,n,v)=>`<button class="cc ${t==k?'sel':''}" onclick="R.ctab[${i}]='${k}';mon()"><small>${n}</small><b>${v}</b></button>`,row=(k,h)=>t==k?`<div class="cr">${h}</div>`:'';
-return`<div class="cd" style="border-top-color:${c.team.color}"><div class="ch"><span class="cn">#${c.num} ${c.code}<span class="cfn">/${E(c.drv.name)}</span></span>${tg(c)}<span class="cm" id="m${i}"></span></div><div class="cs" id="w${i}"></div>
+$('#ctl').innerHTML='<div id="spc"></div><div class="ctb">'+R.pl.map((c,i)=>`<span style="border-top-color:${c.team.color}"><button id="tab${i}" onclick="ctlOpen(${i})">#${c.num} ${c.code} <i></i></button><button class="camc" id="mcam${i}" onclick="camCar(${i})" aria-label="#${c.num} 차량 시점">📷</button></span>`).join('')+'<button id="tabs" onclick="ctlOpen(\'s\')"></button></div><div class="cg">'+R.pl.map((c,i)=>{const t=R.ctab[i],cell=(k,n,v)=>`<button class="cc ${t==k?'sel':''}" onclick="R.ctab[${i}]='${k}';mon()"><small>${n}</small><b>${v}</b></button>`,row=(k,h)=>t==k?`<div class="cr">${h}</div>`:'';
+return`<div class="cd" style="border-top-color:${c.team.color}"><div class="ch"><span class="cn">#${c.num} ${c.code}<span class="cfn">/${E(c.drv.name)}</span></span>${tg(c)}<button class="camc" id="cam${i}" onclick="camCar(${i})" title="이 차량 시점으로 보기 (다시 누르면 전체 화면)" aria-label="#${c.num} 차량 시점">📷</button><span class="cm" id="m${i}"></span></div><div class="cs" id="w${i}"></div>
 <div class="cq"><div class="cr"><span class="cl">주행</span>${sg(Object.keys(MODE).map(k=>[k,MODE[k].n]),k=>`R.pl[${i}].mode!='${k}'&&pwCmd(${i},'mode','${k}')`,c.mode)}<button class="pitb ${c.pit?'on':''}" onclick="pwCmd(${i},R.pl[${i}].pit?'stay':'box')" ${c.fin?'disabled':''}>${c.dts&&c.dts.length?(c.pit?'이행 예약':'페널티 이행'):c.pit?'피트 예약':'피트인'}</button></div><div class="cr"><span class="cl">에너지</span>${sg(EMN,k=>`R.pl[${i}].em!='${k}'&&pwCmd(${i},'em','${k}')`,c.em)}</div><div class="cr"><span class="cl">다음 타이어</span>${sg(Object.keys(TIRE).map(k=>[k,dot(k)]),k=>`R.pl[${i}].nt!='${k}'&&pwCmd(${i},'nt','${k}')`,c.nt)}</div></div></div>`}).join('')+'</div>'}
-refreshGr();R.pl.forEach((c,i)=>{const e=$('#w'+i),m=$('#m'+i);
+camUi();refreshGr();R.pl.forEach((c,i)=>{const e=$('#w'+i),m=$('#m'+i);
 if(e){const bad=c.pv?Object.keys(PRT.list).filter(n=>c.fl&&c.fl[n]||c.pv[n]<PRT.slow).map(n=>PNK[n]+' '+(c.fl&&c.fl[n]?'고장':Math.floor(c.pv[n]))):[];
 setH(e,`<span class="st"><i>배터리</i><b>${Math.round(c.bat)}%</b></span><span class="st"><i>타이어</i><b>${lifeTx(life(c))} <u>${tyLeft(c)}</u></b></span><span class="st gpc"><i>간격</i>${gapTx(c)}</span><span class="st"><i>피트</i><b>${c.stops}회</b></span>`+(bad.length?`<span class="st warn">⚠ ${bad.join(' · ')}</span>`:''))}
 if(m){const a=[];if(c.stops<RULES.pit.min&&!c.fin)a.push('<b style="color:#ff9a4d">의무 피트 필요</b>');if(!cmpOK(c)&&!c.fin)a.push('<b style="color:#ff9a4d">다른 컴파운드 필요</b>');if(c.pen)a.push('<b style="color:#ff9a4d">미이행 페널티 +'+c.pen+'초'+(c.pit?' (이번 피트에서 이행)':' (피트인 시 이행)')+'</b>');if(c.dts&&c.dts.length){const s=c.dts[0];a.unshift('<b style="color:#ff5a4d">'+SANC[s.k]+' 대기 · 남은 기회 '+s.left+(R.flag>=2?' (SC·VSC 중 불가)':'')+'</b>')}if(c.srv)a.push('이행 '+c.srv+'초');if(c.lastPit)a.push('직전 피트 '+c.lastPit.toFixed(1)+'s');if(c.sp&&c.sp.some(s=>!s.done))a.push('계획 '+c.sp.filter(s=>!s.done).map(s=>'L'+s.l+'→'+s.t).join(' '));setH(m,a.join(' · '))}});
@@ -425,5 +425,20 @@ t.rd||={eng:j(t.car),aero:j(t.car),chs:j(t.car),bat:j(t.car)};t.pc||={gun:j(t.cr
 
 /* UI-4 레이스 피트월: 타이어 남은 랩 · 앞뒤 간격 */
 function tyLeft(c){const st=c.age+((Math.max(0,c.d)%TL)/TL);if(c.ps||c.dnf||c.fin||st<.6||c.wear<3)return'–';const r=c.wear/st,n=(100-c.wear)/r,rem=LAPS-(c.lap-1)-((Math.max(0,c.d)%TL)/TL);return n>=rem?'완주 가능':'약 '+Math.max(0,Math.floor(n))+'랩'}
+/* 내 차 📷 버튼: 그 차를 추적. 이미 보고 있으면 전체 화면으로 */
+function camCar(i){const c=R.pl[i],on=!(R.cam&&R.sel===c);R.sel=c;setCam(on);R.lastMon=0;mon()}
+/* 창이 좁을 때: 고른 패널 하나만 열고 닫는다 */
+function ctlOpen(k){R.op=R.op===k?null:k;camUi()}
+/* 📷 켜짐 표시 + 다른 팀 차량을 추적 중일 때의 정보 줄 */
+function camUi(){R.pl.forEach((c,i)=>{const on=!!(R.cam&&R.sel===c);['#cam','#mcam'].forEach(q=>{const b=$(q+i);if(b)b.classList.toggle('on',on)})});
+ const e=$('#spc'),c=R.sel;if(!e)return;const w=R.cam&&c&&!c.pl?c:null;
+ if(w!==R.spw){R.spw=w;if(w)R.op='s';else if(R.op==='s')R.op=null}   /* 보는 차가 바뀌면 정보 패널을 연다 */
+ R.pl.forEach((p,i)=>{const t=$('#tab'+i),d=document.querySelectorAll('#ctl .cd')[i],o=R.op===i;if(t){t.classList.toggle('sel',o);setT(t.lastElementChild,o?'▼':'▲')}if(d)d.classList.toggle('op',o)});
+ const ts=$('#tabs');if(ts){ts.hidden=!w;ts.classList.toggle('sel',R.op==='s');setT(ts,w?'📷 '+w.code+(R.op==='s'?' ▼':' ▲'):'')}
+ e.classList.toggle('op',R.op==='s');if(!w){setH(e,'');return}
+ const st=(n,v)=>`<span><i>${n}</i><b>${v}</b></span>`,out=c.dnf?(c.dsq?'DSQ':'DNF'):c.fin?'완주':c.ps||c.inPit?'피트':'';
+ setH(e,`<div class="spc" style="border-top-color:${c.team.color}"><div class="sph"><b>📷 P${order().indexOf(c)+1} #${c.num} ${c.code}</b><span>${E(c.drv.name)} · ${E(c.team.name)}</span><button onclick="setCam(false)" title="전체 화면으로">✕</button></div><div class="spg">`
+ +st('속도',Math.round(c.v*1.8)+'km/h')+st('타이어',tg(c)+' '+lifeTx(life(c))+' '+c.age+'랩')+st('배터리',Math.round(c.bat)+'%')+st('주행',MODE[c.mode]?MODE[c.mode].n:'–')+`<span class="st gpc"><i>간격</i>${gapTx(c)}</span>`+st('직전 랩',c.last?ft(c.last):'–')+st('피트',c.stops+'회')+(c.pen?st('페널티','+'+c.pen+'초'):'')+(out?st('상태',out):'')+'</div></div>')}
+
 function gapTx(c){if(c.dnf||c.fin||c.ps)return'–';const o=order().filter(a=>!a.dnf&&!a.fin&&!a.ps||a===c),i=o.indexOf(c),g=a=>Math.abs(a.d-c.d)/Math.max(80,c.v)*K,f=(a,sg)=>a&&Math.abs(a.d-c.d)<TL*.9?`${a.code} <b>${sg}${g(a).toFixed(1)}</b>`:'–';
  return`<span class="gp"><span class="mut">앞</span> ${f(o[i-1],'+')}</span> <span class="gp"><span class="mut">뒤</span> ${f(o[i+1],'−')}</span>`}
