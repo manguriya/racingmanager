@@ -22,14 +22,14 @@ const rcWill=c=>.45*rcAg(c)+.3*((c.drv.def??50)+(c.drv.ovt??50))/200+.25*(1-rcSt
 /* 양보해야 하는 차가 제대로 양보하지 못할 확률 */
 const rcFail=(y,hair)=>Math.min(.5,RCF.base*cmpX(y,1.6,1)*(.4+1.8*rcAg(y))*(1+R.rain*(1.2-(y.drv.wet??50)/100))*(1.25-.5*rcStake(y))*(hair?1.6:1));
 const rcCnt=()=>R.rcn||(R.rcn={res:0,yld:0,hit:0,sbs:0,dfd:0});
-function rcSpin(c,why){c.stopT=3+rnd(0,3);partDmg(c,'스핀');const sc=Math.random()<.4;rEv('race:spin',c,{sc,lap:c.lap},'#'+c.num+' '+c.code+' 스핀 ('+why+')',6);if(sc&&R.flag!=2){R.flag=2;R.scT=30;rEv('race:sc',null,{on:true,why:'spin',by:c.code,t:30})}}
+function rcSpin(c,why){c.stopT=3+rnd(0,3);partDmg(c,'스핀');const sc=rcCaution(c.code,'spin',.4,.35);rEv('race:spin',c,{sc,lap:c.lap},'#'+c.num+' '+c.code+' 스핀 ('+why+')',6)}
 /* 접촉: 책임 차량(f)에 페널티, 두 차 모두 속도·타이어·(내 차) 부품 손해, 피해 차(v)는 스핀할 수 있다. pen===false 면 페널티 없이 물리 결과만 */
 function rcContact(f,v,why,hair,pen){
  let spun=false;
  if(Math.random()<(hair?.5:.25)*cmpX(v,1.35,1)){spun=true;rcSpin(v,'접촉')}
  else if(Math.random()<.08){rcSpin(f,'접촉')}
  for(const x of[f,v]){x.v*=.88;x.wear=Math.min(100,x.wear+2);partDmg(x,'접촉',3,8)}
- if(pen!==false)rcEv(f,why,spun?RULES.apx.s2:RULES.apx.s);
+ if(pen!==false)rcEv(f,why,spun?RULES.apx.s2:RULES.apx.s,spun?RULES.apx.pp:0);
  rcCnt().hit++}
 /* 양보 판정 — 턴인 순간 한 번 */
 function rcResolve(a,b,cin){

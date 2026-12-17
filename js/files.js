@@ -15,6 +15,7 @@ window.APP_FILES=[
   'js/qlive.js',
   'js/race.js',
   'js/racecraft.js',
+  'js/sanction.js',
   'js/compound.js',
   'js/tyreset.js',
   'js/stplan.js',

@@ -89,7 +89,7 @@ function marshPanelSpots(posts){
 
 /* ---------- 상태 갱신 (그릴 때마다 1회) ---------- */
 function marshUpdate(M,dt){
- const P=M.posts,n=P.length,sc=R.flag==2,want=new Array(n).fill(''),zones=[];
+ const P=M.posts,n=P.length,sc=R.flag>=2,want=new Array(n).fill(''),zones=[];
  const mark=(i,st)=>{if(!want[i]||MPRI[st]>MPRI[want[i]])want[i]=st};
  if(n){
   /* 사고(정지) 차량 → 옐로 구역 */
@@ -175,7 +175,7 @@ function marshPanel(x,P,now){
   const half=(y,h,c)=>{if(c){x.fillStyle=c;x.globalAlpha=.25;x.fillRect(-6.5,y-1.5,13,h+3);x.globalAlpha=1}
    x.fillStyle=c||'#2a2e37';for(let r=0;r<2;r++)for(let k=0;k<5;k++)x.fillRect(-4.2+k*1.75,y+.5+r*1.9,1.2,1.3)};
   half(-15.4,4,t);half(-11.3,4,b);
-  if(st=='sc'){x.fillStyle='#15171b';x.fillRect(-3.6,-13.8,7.2,5);x.fillStyle='#ffb000';x.font='bold 5px sans-serif';x.textAlign='center';x.fillText('SC',0,-9.6)}
+  if(st=='sc'){x.fillStyle='#15171b';x.fillRect(-3.6,-13.8,7.2,5);x.fillStyle='#ffb000';x.font='bold 5px sans-serif';x.textAlign='center';x.fillText(R.flag==3?'VSC':'SC',0,-9.6)}
   x.restore()}
 /* 출발 라이트 거더: HUD 출발 라이트(startLights)와 같은 식으로 켜진다 */
 function marshLamp(x,px,py,r,on,col){x.fillStyle=on?col:'#2c2024';x.beginPath();x.arc(px,py,r,0,7);x.fill();
@@ -230,7 +230,7 @@ function marshGantry(x,now,kz){
     x.fillStyle=on?'#ff4256':'#15161b';x.beginPath();x.arc(lx,ly,r,0,7);x.fill();
     if(on){x.fillStyle='rgba(255,180,188,.85)';x.beginPath();x.arc(lx-r*.25,ly-r*.25,r*.35,0,7);x.fill();x.globalAlpha=.2;x.fillStyle='#ff2a40';x.beginPath();x.arc(lx,ly,r*1.5,0,7);x.fill();x.globalAlpha=1}}}}
  /* 양끝 플래그 신호판 */
- const yl=R.flag==2?'#ffb000':R.flag==1&&Math.sin(now*18.8)>0?'#ffd21f':null;
+ const yl=R.flag>=2?'#ffb000':R.flag==1&&Math.sin(now*18.8)>0?'#ffd21f':null;
  for(const u of[.02,.98]){const q=at(u,H+TH+1.5);x.fillStyle='#0d0f13';x.fillRect(q[0]-3,q[1]-3,6,6);x.fillStyle=yl||'#2b2f38';x.fillRect(q[0]-2.1,q[1]-2.1,4.2,4.2);if(yl){x.globalAlpha=.28;x.fillStyle=yl;x.fillRect(q[0]-5,q[1]-5,10,10);x.globalAlpha=1}}
  x.restore()}
 /* 피트 출구 신호: 적색(출발 전) · 청색 점멸(트랙에서 차가 접근) · 녹색(개방) */

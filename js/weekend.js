@@ -11,7 +11,7 @@ const entTag=x=>{const t=G.teams[x.ti];return{t,d:t.drivers[x.di],num:x.ti*2+x.d
 function qCalc(t,d,o){const wt=wetTyre(o.rain),wet=!!wt,tire=wt||o.tire,con=(d.con??50)/100,cm=cmpOf(d)/100,P=PUSH[o.push];
 const sc=t.car*.6+d.pace+(d.cor??d.pace)*.08+(d.brk??d.pace)*.04+(o.set||0)*.1+(o.qb||0)*.8-famQ(t,d)+P[1]-(o.used?TSC.usedQ:0)+({S:2.5,M:0,H:-2.5,I:0,W:0}[tire])+(wet?((d.wet??50)-50)*.12:0)+proEff(t,d)*PRO.quali+rnd(-1,1)*(1.5-con)*P[3];
 const err=Math.random()<P[2]*(1-PRO.err*proEff(t,d)/100)*(1.5-cm)*(1-(o.qb||0)*.12),e=err?rnd(5,12):0;
-return{t:qRef()*(1+(118-(sc-e))*.0011)*(1+o.rain*.1)/Math.pow((1-tyrePen(tire,o.rain,d.wet))*(tire=='I'||tire=='W'?TIRE[tire].g:1),LEXP)/Math.pow(1-tempPen(tire,wxFore(1)),LEXP),err,tire}}
+const lap=qRef()*(1+(118-(sc-e))*.0011)*(1+o.rain*.1)/Math.pow((1-tyrePen(tire,o.rain,d.wet))*(tire=='I'||tire=='W'?TIRE[tire].g:1),LEXP)/Math.pow(1-tempPen(tire,wxFore(1)),LEXP);return{...qLimit(d,o.push,lap),err,tire}}
 function newWk(){const n=TK().l;wxNew(TK(),n);
 const q={seg:0,ps:[['S','norm'],['S','norm']],e:[]};G.teams.forEach((t,ti)=>t.drivers.forEach((d,di)=>q.e.push({ti,di,t:[null,null,null],er:[false,false,false],tr:['','','']})));
 const b=()=>rnd(-.25,.25);G.wk={race:G.race,ph:'fp',fp:0,fpp:['set','set'],fpRes:null,set:[0,0],qb:[0,0],kn:proStartKn(),bias:{S:b(),M:b(),H:b(),I:b(),W:b()},sp:[[],[]],spInit:false,q};G.pick=['M','M'];save()}
@@ -25,10 +25,10 @@ function fpPick(i,k){G.wk.fpp[i]=k;fpView()}
 function fpRun(){const w=G.wk,rain=wx0();if(w.fp>=3)return;tsReturnUpTo(w.fp);tsFpFix();const res=[];
 G.teams.forEach((t,ti)=>t.drivers.forEach((d,di)=>{let tire,push='norm',set=0,qb=0,prog='';const p=t.me?w.fpp[di]:null;
 if(t.me){prog=p;set=csEff(di);qb=w.qb[di];tire=p=='set'?'M':p=='qs'?'S':p;if(p=='qs')push='att'}else tire=tsPickDry(ti,di,pick(['S','M','M','H']));
-const used=!(t.me&&p=='set')&&tsIsUsed(ti,di,wetTyre(rain)||tire),r=qCalc(t,d,{rain,tire,push,set,qb,used});res.push({ti,di,t:r.t*(1+rnd(0,.012)),tire:r.tire,prog});
+const used=!(t.me&&p=='set')&&tsIsUsed(ti,di,wetTyre(rain)||tire),r=qCalc(t,d,{rain,tire,push,set,qb,used});res.push({ti,di,t:r.t*(1+rnd(0,.012)),tire:r.tire,prog,tl:r.tl});
 if(!(t.me&&p=='set'))tsUse(ti,di,r.tire);if(t.me){famGain(di,CF.fp);if(p=='set')w.set[di]=Math.min(100,w.set[di]+Math.round((rnd(11,16)*(2-specF(t.st.ana))+proOf(d.name)*PRO.set+(stLv(t,'re'+di)-50)*.04)*(1-w.set[di]/160)));else{w.set[di]=Math.min(100,w.set[di]+3);if(p=='qs')w.qb[di]=Math.min(3,w.qb[di]+1);else w.kn[p]=Math.min(3,(w.kn[p]||0)+1+(Math.random()<(stLv(t,'ana')-50)/100?1:0))}}}));
 res.sort((a,b)=>a.t-b.t);csFpDone(res);w.fpRes=res;(w.wf||(w.wf=[]))[w.fp]=!!wetTyre(rain);w.fp++;save();fpView()}
-function fpTable(res){const b=res[0].t;return`<table><tr><th>#<th>드라이버<th>팀<th>기록<th>격차<th>타이어</tr>${res.map((x,i)=>{const{t,d}=entTag(x);return`<tr class="${t.me?'me':''}"><td>${i+1}<td>${d.name}<td><span class="dot" style="background:${t.color}"></span>${tNm(t)}<td>${FQ(x.t)}<td>${i?'+'+(x.t-b).toFixed(3):''}<td>${tg({tire:x.tire})}</tr>`}).join('')}</table>`}
+function fpTable(res){const b=res[0].t;return`<table><tr><th>#<th>드라이버<th>팀<th>기록<th>격차<th>타이어</tr>${res.map((x,i)=>{const{t,d}=entTag(x);return`<tr class="${t.me?'me':''}"><td>${i+1}<td>${d.name}<td><span class="dot" style="background:${t.color}"></span>${tNm(t)}<td>${FQ(x.t)}<td>${i?'+'+(x.t-b).toFixed(3):''}<td>${tg({tire:x.tire})}${x.tl?` <span class="mut" title="${tlMark(x.tl)}">⛔</span>`:''}</tr>`}).join('')}</table>`}
 function fpView(){const w=G.wk,me=ME(),n=w.fp,done=n>=3,bar=(v,c)=>`<span class="bar" style="width:80px"><i style="width:${v}%;background:${c}"></i></span>`;
 $('#app').innerHTML=`${wkHead('프랙티스')}${wkTabs('fp')}
 <div class="row"><div class="card"><h3>${done?'프랙티스 종료 (3/3)':'FP'+(n+1)+' 프로그램 선택 ('+n+'/3 완료)'}</h3>
@@ -45,20 +45,20 @@ ${partsCard()}
 const qCut=()=>{const c=Math.round(G.teams.length*2/4);return[c,c]};
 function qRun(){const w=G.wk,q=w.q,s=q.seg;if(s>2)return;if(s==0)tsReturnUpTo(3);const part=q.e.filter(x=>x.out==null||x.out>=s),rain=wx0();
 part.forEach(x=>{const t=G.teams[x.ti],d=t.drivers[x.di];let tire,push;if(t.me){tire=q.ps[x.di][0];push=q.ps[x.di][1];if(!wetTyre(rain)){tire=tsPickDry(x.ti,x.di,tire);q.ps[x.di][0]=tire}}else{tire=AIQ()>=2?(wetTyre(rain)||'S'):(Math.random()<.8?'S':'M');if(!wetTyre(rain))tire=tsPickDry(x.ti,x.di,tire);push=pick(['norm','norm','norm','att','att','safe'])}
-const used=tsIsUsed(x.ti,x.di,wetTyre(rain)||tire),r=qCalc(t,d,{rain,tire,push,set:t.me?csEff(x.di):aiSet(t,x.di),qb:t.me?w.qb[x.di]:0,used});tsUse(x.ti,x.di,r.tire);x.t[s]=r.t;x.er[s]=r.err;x.tr[s]=r.tire});
+const used=tsIsUsed(x.ti,x.di,wetTyre(rain)||tire),r=qCalc(t,d,{rain,tire,push,set:t.me?csEff(x.di):aiSet(t,x.di),qb:t.me?w.qb[x.di]:0,used});tsUse(x.ti,x.di,r.tire);x.t[s]=r.t;x.er[s]=r.err;(x.tl||(x.tl=[]))[s]=r.tl;x.tr[s]=r.tire});
 if(s<2)[...part].sort((a,b)=>b.t[s]-a.t[s]).slice(0,qCut()[s]).forEach(x=>x.out=s);q.seg++;if(q.seg>=3)tsQualiEnd()}
 function qGrid(){const key=x=>x.out==null?[0,x.t[2]]:[x.out==1?1:2,x.t[x.out]];return[...G.wk.q.e].sort((a,b)=>{const A=key(a),B=key(b);return A[0]-B[0]||A[1]-B[1]})}
-const buildGrid=()=>{const g=qGrid().map(x=>{const t=G.teams[x.ti];return{team:t,drv:t.drivers[x.di],num:x.ti*2+x.di+1,str:0,pl:!!t.me,di:x.di}});
+const buildGrid=()=>{let g=qGrid().map(x=>{const t=G.teams[x.ti];return{team:t,drv:t.drivers[x.di],num:x.ti*2+x.di+1,str:0,pl:!!t.me,di:x.di}});
  /* 엔진 사용 횟수 초과 → 그리드 페널티: 내 드라이버를 엔진 초과 수만큼 뒤로 (parts.js engPenalty) */
  for(const di of [0,1]){const n=engPenalty(di),k=g.findIndex(c=>c.pl&&c.di==di);if(n>0&&k>=0){const [c]=g.splice(k,1);c.gp=Math.min(n,g.length-k);g.splice(Math.min(g.length,k+n),0,c)}}
- return g};
+ return banGrid(g)};
 function qSet(i,j,v){G.wk.q.ps[i][j]=v;qView()}
 function qGo(){qRun();save();qView()}
 function qAuto(){const q=G.wk.q;while(q.seg<3)qRun();save();qView()}
 function qView(){const w=G.wk,q=w.q,s=q.seg,wet=!!wetTyre(wx0()),SN=['Q1','Q2','Q3'],last=s-1,me=ME(),N=G.teams.length*2,cut=qCut();
 let tbl='<p class="mut">아직 기록이 없습니다.</p>';
 if(s>0){const l=q.e.filter(x=>x.t[last]!=null).sort((a,b)=>a.t[last]-b.t[last]),ct=last<2?cut[last]:0,b=l[0].t[last];
-tbl=`<table><tr><th>#<th>드라이버<th>팀<th>기록<th>격차<th>타이어<th></tr>${l.map((x,i)=>{const{t,d}=entTag(x),el=x.out===last;return`<tr class="${t.me?'me':''}" style="${el?'color:#e5604d;':''}${ct&&i==l.length-ct?'border-top:2px dashed #e5604d;':''}"><td>${i+1}<td>${d.name}<td><span class="dot" style="background:${t.color}"></span>${tNm(t)}<td>${FQ(x.t[last])}<td>${i?'+'+(x.t[last]-b).toFixed(3):''}<td>${tg({tire:x.tr[last]})}<td>${x.er[last]?'⚠ 실수 ':''}${el?'탈락':''}</tr>`}).join('')}</table>`}
+tbl=`<table><tr><th>#<th>드라이버<th>팀<th>기록<th>격차<th>타이어<th></tr>${l.map((x,i)=>{const{t,d}=entTag(x),el=x.out===last;return`<tr class="${t.me?'me':''}" style="${el?'color:#e5604d;':''}${ct&&i==l.length-ct?'border-top:2px dashed #e5604d;':''}"><td>${i+1}<td>${d.name}<td><span class="dot" style="background:${t.color}"></span>${tNm(t)}<td>${FQ(x.t[last])}<td>${i?'+'+(x.t[last]-b).toFixed(3):''}<td>${tg({tire:x.tr[last]})}<td>${x.er[last]?'⚠ 실수 ':''}${x.tl&&x.tl[last]?tlMark(x.tl[last])+' ':''}${el?'탈락':''}</tr>`}).join('')}</table>`}
 let ctl;
 if(s<3){ctl=`<h3>${SN[s]} 설정</h3><p class="mut" style="font-size:12px">Q1 ${N}대 → ${cut[0]}대 탈락 · Q2 ${N-cut[0]}대 → ${cut[1]}대 탈락 · Q3 ${N-cut[0]-cut[1]}대 폴 결정</p>`+tsCardHTML()+(s==0?tsRetHTML():'')+me.drivers.map((d,i)=>{const x=q.e.find(e=>e.ti==0&&e.di==i);if(!(x.out==null||x.out>=s))return`<p><b>#${i+1} ${d.name}</b> <span class="mut">${SN[x.out]} 탈락 · 그리드 확정</span></p>`;
 const ps=q.ps[i],P=PUSH[ps[1]],risk=Math.round(P[2]*(1.5-cmpOf(d)/100)*(1-w.qb[i]*.12)*100);
@@ -93,7 +93,7 @@ const pl=me.drivers.map((d,i)=>stCard(i,g.findIndex(c=>c.pl&&c.di==i)+1)).join('
 const ok=tsAllOK(),rows=gq.map((x,i)=>{const{t,d,num}=entTag(x);return`<tr class="${t.me?'me':''}" title="${E(t.name)}"><td>${i+1}<td><span class="dot" style="background:${t.color}"></span> <span class="mut">${num}</span> ${d.name}<td>${FQ(x.t[x.out==null?2:x.out])}</tr>`}).join('');
 $('#app').innerHTML=`${wkHead('전략 · 스타팅 그리드')}${wkTabs('st')}
 <div class="stv"><div class="stv-l"><div class="card"><h3>스타팅 그리드</h3><table class="stg"><tr><th>P<th>드라이버<th>예선</tr>${rows}</table></div></div>
-<div class="stv-r"><div class="stv-i"><div class="card"><h3>타이어 · 남은 세트</h3>${tp}<p class="mut" style="font-size:11px;margin:4px 0 0">${TK().l}랩 · 타이어 마모 <b>×${TW.w.toFixed(2)}</b> (급코너 ${Math.round(TW.hi*100)}% · 코너 ${TW.cn}개 · 노면 ×${TW.ab}) · 노면 평균 ${Math.round(wxForeAvg())}° → 온도 마모 <b>×${twFactor(wxForeAvg()).toFixed(2)}</b> · 세트: 예선 출전·타이어 테스트마다 1개, 레이스는 시작·피트인마다 1개</p></div>
+<div class="stv-r">${g.filter(c=>c.banned).map(c=>`<div class="card" style="color:#ff9a4d">⛔ ${E(c.banned)} — 벌점 누적으로 이번 경기 출전 정지. ${E(c.drv.name)} 선수가 맨 뒤에서 출발합니다.</div>`).join('')}<div class="stv-i"><div class="card"><h3>타이어 · 남은 세트</h3>${tp}<p class="mut" style="font-size:11px;margin:4px 0 0">${TK().l}랩 · 타이어 마모 <b>×${TW.w.toFixed(2)}</b> (급코너 ${Math.round(TW.hi*100)}% · 코너 ${TW.cn}개 · 노면 ×${TW.ab}) · 노면 평균 ${Math.round(wxForeAvg())}° → 온도 마모 <b>×${twFactor(wxForeAvg()).toFixed(2)}</b> · 세트: 예선 출전·타이어 테스트마다 1개, 레이스는 시작·피트인마다 1개</p></div>
 <div class="card"><h3>랩별 날씨 예보</h3>${fcHTML(1)}</div></div>
 <div class="card"><div class="stv-h"><h3>피트스톱 전략 <span class="mut" style="font-size:12px">(경기 중에도 수동 변경 가능)</span></h3><span class="sp"></span>${ok?'':'<span style="color:#ff9a4d;font-size:12px">세트가 부족한 전략이 있어요</span> <button onclick="tsFixAll()">⚙ 남은 세트에 맞게 자동 보정</button>'}<button class="big" ${ok?'':'disabled'} onclick="startRace()">🏁 레이스 시작</button></div><div class="sp2">${pl}</div></div>
 <details class="card stv-rule"><summary><b>레이스 규정</b> <span class="mut" style="font-size:12px">(펼치기)</span></summary>${rulesHTML().replace('<h3>레이스 규정</h3>','')}</details></div></div>`}

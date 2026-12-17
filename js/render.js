@@ -358,7 +358,7 @@ function drawUI(){const cv=$('#cvU'),x=ctxU,lights=(R.cd>0&&!R.intro)||(R.cd<=0&
 const now=performance.now();if(!lights&&!flag&&now-(R.uiT||0)<(rain?33:66))return;R.uiT=now;R.uiOn=true;
 x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);
 fxAtmos(x,cv);/* 날씨 분위기: 맑음·구름 조금·흐림·비(강수량별) — js/fx2.js */
-if(flag){x.strokeStyle=flag==2?'#ffa500':'#f5d142';x.lineWidth=6;x.strokeRect(3,3,cv.width-6,cv.height-6)}
+if(flag){x.strokeStyle=flag>=2?'#ffa500':'#f5d142';x.lineWidth=6;x.strokeRect(3,3,cv.width-6,cv.height-6)}
 if(lights)startLights(x,cv)}
 /* ---------- 슬립스트림 (≋) ----------
    앞차 뒤에 실제로 효과가 있는 범위를 그대로 그린다: 길이 slpRng(앞차 속도)(트랙을 따라), 좌우 ±17 (js/race.js 의 dw 식과 같은 값).
@@ -386,7 +386,7 @@ function drawWake(x,c,fed){const v=Math.min(1,c.v/60);if(v<.2)return;
  for(const[w,al]of WAKE.line){x.lineWidth=w;x.globalAlpha=base*al*2;x.stroke()}
  x.restore()}
 /* 지금 바람막이를 만드는 차 → 받는 쪽의 가장 센 값 */
-function wakes(list){const fed=new Map();if(R.flag==2||R.done)return()=>{};for(const c of R.cars)if(c.towBy&&!c.dnf&&!c.inPit)fed.set(c.towBy,Math.max(fed.get(c.towBy)||0,c.slip));
+function wakes(list){const fed=new Map();if(R.flag>=2||R.done)return()=>{};for(const c of R.cars)if(c.towBy&&!c.dnf&&!c.inPit)fed.set(c.towBy,Math.max(fed.get(c.towBy)||0,c.slip));
  return f=>list.filter(f).forEach(c=>{if(!c.inPit&&!c.ps&&!c.fin&&R.cd<=0)drawWake(ctx,c,fed.get(c)||0)})}
 function draw(){if(R&&R.loading)return;const t0=performance.now();drawAll();PERF.rec('draw',performance.now()-t0)}
 /* ---------- 배터리 이펙트 (부스터와 같은 결: 더하기 합성 · 옅은 빛줄기 · 흐린 번짐) ----------
@@ -438,7 +438,7 @@ const TLC={full:90,empty:3,low:20,near:450};
 const TL_PAT={warn:t=>(t*4)%1<.5,wet:t=>(t*4)%1<.5,rapid:t=>(t*9)%1<.5,
  double:t=>{const u=t%1;return u<.12||(u>.24&&u<.36)},single:t=>t%1<.16};
 function tailState(c){
- if(R.cd<=0&&!c.fin){if(c.stopT>0||c.inPit||R.flag==2)return'warn';
+ if(R.cd<=0&&!c.fin){if(c.stopT>0||c.inPit||R.flag>=2)return'warn';
   if(R.flag==1&&R.cars.some(a=>a!==c&&!a.dnf&&a.stopT>0&&((a.d-c.d)%TL+TL)%TL<TLC.near))return'warn'}
  if(R.rain>.03||c.tire=='I'||c.tire=='W')return'wet';
  if(R.cd>0||c.fin)return null;

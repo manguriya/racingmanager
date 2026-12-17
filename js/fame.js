@@ -14,7 +14,7 @@ EV.on('race:spin',function dfSpin(e){if(R)(R.spins||={})[e.num]=(R.spins[e.num]|
 EV.on('race:result',function dfRace(){const fl=R.cars.filter(c=>c.best).sort((a,b)=>a.best-b.best)[0];
  R.cars.forEach((c,g)=>{const p=R.fin.indexOf(c)+1;let v=p?(DF.pos[p-1]||1):DF.dnf;
   if(g==0)v+=DF.pole;if(c===fl)v+=DF.fl;if(p&&g+1-p>=4)v+=Math.min(DF.comeMax,(g+1-p)*DF.come);
-  v+=((R.spins||{})[c.num]||0)*DF.spin+R.rcl.filter(x=>x.c===c&&x.s).length*DF.pen;
+  v+=((R.spins||{})[c.num]||0)*DF.spin+R.rcl.filter(x=>x.c===c&&(x.s||x.k)).length*DF.pen;
   c.drv.fd=dfAdd(c.drv,v)})},50,'드라이버 명성 변동');
 EV.on('settle:income',function dfIncome(e){ME().drivers.forEach(d=>{const v=dfFan(d);if(v)e.add('드라이버 팬 수입 ('+d.name+' · '+DF.n[dfTier(d.fame)]+')',v,'fan')})},50,'드라이버 팬 수입');
 EV.on('race:settle',function dfTitle(e){if(!e.last)return;G.teams.flatMap(t=>t.drivers).sort((a,b)=>b.pts-a.pts).slice(0,3).forEach((d,i)=>dfAdd(d,DF.title[i]));save()},50,'드라이버 타이틀 명성');

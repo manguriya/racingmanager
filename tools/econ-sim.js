@@ -19,7 +19,7 @@ function makeCtx(){
   document:{querySelector:()=>el,querySelectorAll:()=>[],getElementById:()=>el,createElement:()=>el,body:{classList:{add(){},remove(){},toggle(){}},style:{},insertAdjacentHTML(){}},addEventListener(){}},
   location:{protocol:'file:',search:'',hash:''},addEventListener(){},ResizeObserver:function(){this.observe=()=>{}},Blob:function(){},URL:{createObjectURL:()=>''},performance:{now:()=>Date.now()},navigator:{}};
  sb.window=sb;vm.createContext(sb);return sb}
-const SCRIPTS=['data/tracks-builtin.js','js/core.js','js/events.js','js/track.js','js/tracks.js','js/trackio.js','js/migrate.js','js/game.js','js/weekend.js','js/race.js','js/render.js','js/meta.js','js/rd.js','js/records.js','js/econ.js','js/sponsor.js','js/fame.js','js/finance.js','js/weather.js','js/atlas.js','js/parts.js','js/save.js','js/events-wire.js','js/staff.js'];
+const SCRIPTS=['data/tracks-builtin.js','js/core.js','js/events.js','js/track.js','js/tracks.js','js/trackio.js','js/migrate.js','js/game.js','js/weekend.js','js/race.js','js/sanction.js','js/render.js','js/meta.js','js/rd.js','js/records.js','js/econ.js','js/sponsor.js','js/fame.js','js/finance.js','js/weather.js','js/atlas.js','js/parts.js','js/save.js','js/events-wire.js','js/staff.js'];
 function loadGame(){const c=makeCtx();for(const f of SCRIPTS)vm.runInContext(fs.readFileSync(path.join(ROOT,f),'utf8'),c,{filename:f});return c}
 
 /* ---------- 시뮬레이션 본체 (게임 컨텍스트 안에서 실행) ---------- */

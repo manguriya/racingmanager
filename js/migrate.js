@@ -4,7 +4,7 @@
      ① SAVE_VERSION 을 올리고 ② MIGRATIONS 에 한 줄 추가한다. (옛 단계는 고치지 말 것)
    cv 가 없거나 2 미만인 아주 오래된 세이브는 0 으로 취급한다.
    SAVE_VERSION 보다 높은 세이브(더 새 버전에서 만든 것)는 건드리지 않고 경고만 남긴다. */
-const SAVE_VERSION=7;
+const SAVE_VERSION=8;
 /* cv2·cv3 세이브의 일정은 '그 시절 트랙 이름 목록의 번호'였다. 번호 → 이름 대응표 (과거 세이브용, 고치지 말 것) */
 const LEGACY_TRACK_NAMES={2:["애들레이드","아인 디아브","앨버트 파크","멕시코시티","인터라고스","바레인","바쿠","브랜즈 해치","에인트리","졸더","바르셀로나-카탈루냐","마니쿠르","하라마","디종","도닝턴 파크","디트로이트","후지","이몰라","헤레스","폴 리카르","모나코","몬차","무젤로","스파-프랑코샹"],
  3:["애들레이드","앨버트 파크","멕시코시티","인터라고스","바레인","브랜즈 해치","에인트리","졸더","바르셀로나-카탈루냐","마니쿠르","하라마","디종","도닝턴 파크","후지","헤레스","폴 리카르","몬차","무젤로"]};
@@ -12,6 +12,7 @@ const LEGACY_TRACK_NAMES={2:["애들레이드","아인 디아브","앨버트 파
 function calFromNames(g,names){const u=new Set(),c=g.cal.map(i=>CIRC.findIndex(x=>x.n==names[i]||x.ln==names[i])).map(i=>{if(i>=0)u.add(i);return i});
  g.cal=c.map(i=>{if(i>=0)return i;const f=CIRC.map((_,k)=>k).filter(k=>!u.has(k));const k=f[Math.floor(Math.random()*f.length)];u.add(k);return k}).map(i=>CIRC[i].id)}
 const MIGRATIONS={
+ 7:{to:8,run:g=>{if(g.rules&&g.rules.cutf===2)g.rules.cutf=3}},/* 트랙 리미트 기본 경고 2회 → 3회 */
  6:{to:7,run:g=>{(g.sp||[]).forEach(c=>spFill(c,g))}},/* 스폰서 3단계 계약 (계약금 소급 없음) */
  0:{to:5,run:g=>{g.cal=newCal()}},/* 버전 표시가 없던 시절: 일정을 새로 짠다 */
  2:{to:5,run:g=>calFromNames(g,LEGACY_TRACK_NAMES[2])},
