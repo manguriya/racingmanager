@@ -37,7 +37,7 @@ function csFeedback(di,prog){const w=G.wk,t=ME(),su=w.su[di],id=w.ideal,lv=(stLv
  const hint=stLv(t,'re'+di)>=60;
  return p.map(x=>({k:x.k,up:x.e>0,w:Math.abs(x.e)>=3.5?'심하게':Math.abs(x.e)>=2.5?'꽤':'약간',h:hint}))}
 /* 프랙티스 1회가 끝날 때(fpRun) 내 드라이버의 피드백과 기록을 남긴다 */
-function csFpDone(res){csEnsure();const w=G.wk;ME().drivers.forEach((d,di)=>{const prog=w.fpp[di],x=res.find(r=>r.ti==0&&r.di==di),items=csFeedback(di,prog);
+function csFpDone(res,only){csEnsure();const w=G.wk;ME().drivers.forEach((d,di)=>{if(only!=null&&di!=only)return;const prog=w.fpp[di],x=res.find(r=>r.ti==0&&r.di==di),items=csFeedback(di,prog);
  w.fb[di]={n:w.fp+1,prog,items};w.suLog.push({n:w.fp+1,di,su:{...w.su[di]},t:x?x.t:0,prog,bad:items.length});if(w.suLog.length>CSC.log)w.suLog.shift()})}
 /* --- 화면 --- */
 const csFmt=v=>(v>0?'+':'')+v;
