@@ -1,0 +1,37 @@
+{
+  "id": "/racingmanager/",
+  "name": "Pit Wall Manager (Racing Manager)",
+  "short_name": "Racing Manager",
+  "description": "레이싱 팀 운영 시뮬레이션 — 드라이버·스태프·차량 개발과 레이스 전략을 관리하는 웹 게임",
+  "lang": "ko",
+  "start_url": "/racingmanager/",
+  "scope": "/racingmanager/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0f1d",
+  "theme_color": "#0a0f1d",
+  "categories": [
+    "games",
+    "simulation"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

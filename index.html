@@ -1,10 +1,18 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Racing Manager</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0f1d">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Racing Manager">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script>
 /* ▼ 파일을 GitHub에 올릴 때마다 이 값만 바꿔 주세요 (예: 20261214b → 20261215a).
    값이 바뀌면 브라우저가 옛 캐시 대신 새 파일을 받아 옵니다. */
-var APP_VER='20261217zb';
+var APP_VER='20261217zc';
 </script>
 <script>
 (function(){
@@ -39,5 +47,31 @@ window.addEventListener('load',function(){
   d.innerHTML='⚠ 일부 파일을 불러오지 못했습니다: <b>'+window.__lf.join(', ')+'</b><br>GitHub 에 해당 파일이 올라가 있는지 확인하고, 아래 버튼으로 새로고침해 주세요. <button onclick="location.reload(true)" style="margin-left:8px">강력 새로고침</button>';
   document.body.appendChild(d);
 });
+</script>
+<script>
+/* PWA: 서비스 워커 등록. https(GitHub Pages) 또는 localhost 에서만 동작하고, file:// 더블클릭 실행에는 영향이 없습니다.
+   sw.js?v=APP_VER 로 등록하므로 APP_VER 를 바꿔 올리면 새 서비스 워커가 설치되어 캐시가 통째로 새로 만들어집니다. */
+(function(){
+  if(!('serviceWorker' in navigator))return;
+  var h=location.hostname;
+  if(!(location.protocol==='https:'||h==='localhost'||h==='127.0.0.1'))return;
+  window.addEventListener('load',function(){
+    var hadCtl=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange',function(){
+      if(!hadCtl){hadCtl=true;return}          /* 첫 설치 때는 안내하지 않음 */
+      if(document.getElementById('pwa-upd'))return;
+      var d=document.createElement('div');d.id='pwa-upd';
+      d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99998;background:#18244d;color:#fff;padding:10px 14px;border-radius:10px;font:13px/1.5 sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.5);max-width:92vw';
+      d.innerHTML='새 버전이 준비됐어요. <button style="margin-left:8px">새로고침</button> <span style="cursor:pointer;margin-left:6px;opacity:.7">✕</span>';
+      d.querySelector('button').onclick=function(){location.reload()};
+      d.querySelector('span').onclick=function(){d.remove()};
+      document.body.appendChild(d);
+    });
+    navigator.serviceWorker.register('sw.js?v='+APP_VER,{scope:'./'}).catch(function(e){console.warn('서비스 워커 등록 실패:',e)});
+    /* 설치형(홈 화면) 실행일 때만 저장소 보존 요청 — 브라우저가 세이브(localStorage)를 임의로 지우는 것을 막아 줌 */
+    var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+    if(standalone&&navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(function(){})}
+  });
+})();
 </script>
 </body></html>
