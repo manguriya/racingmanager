@@ -164,7 +164,7 @@ function nxCard(T){const c=T.cl||(T.climate?{a:T.climate.air,s:T.climate.sun,r:T
  const chips=[`<span class="nxp">${T.dir==1?'↻ 시계':'↺ 반시계'}</span>`,
   c?`<span class="nxp">🌡 ${c.a}℃</span>`:'',
   c?`<span class="nxp nxrain" title="비 올 확률">${wi} 비 ${rain}%<i style="--w:${rain}%"></i></span>`:'',
-  ab?`<span class="nxp ab-${ab[1]}" title="노면 마모">🛞 노면 마모 ${ab[0]}</span>`:''].join('');
+  ab?`<span class="nxp ab-${ab[1]}" title="노면 마모">🏎️ 노면 마모 ${ab[0]}</span>`:''].join('');
  return`<div class="card nxc"><h3>다음 경기 · R${G.race+1} / ${G.cal.length}</h3>
  <div class="nxn"><b>${E(T.n)}</b><span class="nxb${T.st?' st':''}">${T.st?'시가지':'상설'}</span>${nightTag(T)?'<span class="nxb nt">🌙 야간</span>':''}</div>
  <div class="nxmap">${atlMap(T,280,160,14)}</div>

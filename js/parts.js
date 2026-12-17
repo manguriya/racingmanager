@@ -87,7 +87,7 @@ const PEFF={eng:'엔진 블로우 → 즉시 리타이어',gbx:'기어박스 고
 const PDESC={eng:'내연기관 + 전기모터',gbx:'변속기',chs:'차체·서스펜션 (스핀·접촉으로 손상)',bat:'에너지 저장·오버테이크 출력'};
 /* UI-5 ④ 부품 화면 (화면만, 계산·세이브 변화 없음): 상태 요약 · 엔진 계약 · 드라이버별 부품 타일 2×2 · 스페어 표 + 차량 숙련도 */
 const PST=v=>v<PRT.fail?{n:'위험',c:'#e5604d'}:v<PRT.slow?{n:'성능 저하',c:'#f5d142'}:{n:'정상',c:'#4cc38a'};
-const PICON={eng:'⚙️',gbx:'🔩',chs:'🛞',bat:'🔋'};
+const PICON={eng:'⚙️',gbx:'🔩',chs:'🏎️',bat:'🔋'};
 const pchip=(t,c)=>`<span class="pchip" style="--sc:${c}">${t}</span>`;
 const pdBar=(v,after)=>`<span class="pdb" title="${PRT.fail} 미만 고장 위험 · ${PRT.slow} 미만 성능 저하 · 빗금 = 한 경기 예상 마모"><i class="pdv" style="width:${v}%;background:${PST(v).c}"></i><i class="pdx" style="left:${after}%;width:${Math.max(0,v-after)}%"></i><u style="left:${PRT.fail}%"></u><u style="left:${PRT.slow}%"></u></span>`;
 /* 차량 1·2에 탈 드라이버 바꾸기: 부품·엔진 횟수·숙련도·레이스 엔지니어는 차량(칸)에 남고 드라이버만 맞바뀜 */

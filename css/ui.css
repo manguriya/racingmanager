@@ -617,3 +617,6 @@ table.spt{width:100%;font-size:12.5px}table.spt button{padding:2px 8px;font-size
 .spst{font-size:11px;color:var(--mut)}.spi.has .spst{color:#4cc38a;font-weight:700}
 .spi button{width:100%;padding:3px 2px;font-size:11.5px;white-space:nowrap}
 .spmk{min-height:1.3em;font-size:11px;color:#ffca6b}
+/* 줄바꿈 : 한글 단어 중간에서 끊지 않기 (전체 화면 공통) */
+body{word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
+.ptg{grid-template-columns:repeat(2,minmax(0,1fr))}
