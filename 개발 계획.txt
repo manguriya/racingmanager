@@ -18,6 +18,7 @@
 
   ▶ 다음 작업: UI-5 나머지(프로필 · 부서 · 스폰서 시장 · 제조사) 또는 Phase 4 ③ 주말 타이어 세트 제한 — Phase 3 은 윙·플로어·냉각만 남김(마지막에)
   ▶ 2026-12-15: UI-5 ⑤ 스폰서 시장 카드 적용 (js/sponsor.js · css/ui.css). 아래 'UI-5 ⑤' 참고. 남은 UI-5: 프로필 · 부서 · 제조사
+ - 2026-12-17 계약 불가 스폰서 비활성 표시(APP_VER 20261217m): 회색·흐림 + 🔒 표시 (css/ui.css · js/sponsor.js)
  - 2026-12-17 스폰서 확장 10 → 22곳(APP_VER 20261217l, 세이브 cv7 그대로): js/records.js SP·SPT 뒤에 12곳 추가 · js/sponsor.js SPCOL 22색. 밸런스 시뮬레이션 미실행
  - 2026-12-17 스폰서 카드 색 복구(APP_VER 20261217k, css/ui.css만): 색상 카드 스타일이 ui.css 에서 빠져 있어 다시 작성. 화면 코드(js/sponsor.js)·규칙·세이브 변화 없음. 이후 ui.css 수정 때 맨 아래 'UI-5 ⑤' 블록 유지
  - 2026-12-17 능력치 개편(APP_VER 20261217c, 세이브 cv7 그대로): 침착함(cmp) 추가 · 능력치 11종을 4묶음(주행/레이스 운영/멘탈/관리·적응)으로 재편 · 이름·묶음에 마우스를 올리면 설명(js/render.js STATS 표 → js/tips.js) · 일관성(con)=랩 편차, 침착함(cmp)=압박 속 실수로 역할 분리(js/race.js prsOf·cmpX, racecraft.js, weekend.js)

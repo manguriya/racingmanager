@@ -566,3 +566,8 @@ body:not(.rc) .spg>.spc{margin:0}
 .pips{display:inline-flex;gap:4px}.pips i{width:18px;height:7px;border-radius:3px;background:#2b3652}.pips i.x{background:#e5604d}
 .spc .spbtn{margin-top:auto;width:100%}
 .splg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:12px;margin:8px 0 0}.splg .sepl{color:var(--line)}
+/* 계약 불가 카드: 회색·흐림 처리 (배지와 사유는 또렷하게) */
+.spg>.card.spc.dis{background:#10141d!important;border-color:#3a4256;cursor:not-allowed}
+.spc.dis .sph>b{color:#8b93a7;text-shadow:none}
+.spc.dis>.spd,.spc.dis>.spq,.spc.dis>.spsum{filter:grayscale(1);opacity:.38}
+.spc.dis .spbtn{cursor:not-allowed}
