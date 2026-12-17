@@ -13,7 +13,7 @@ addEventListener('unhandledrejection',function(e){__errors.push(String(e.reason)
   Object.defineProperty(window,'localStorage',{value:s,configurable:true});
   if(window.localStorage!==s)throw new Error('테스트 저장소를 만들지 못해 중단합니다 (실제 세이브 보호)');
   window.__V='?v='+Date.now();/* 테스트에서는 캐시를 쓰지 않음 */
-  ['css/style.css','css/ui.css','css/home.css'].forEach(function(f){document.write('<link rel="stylesheet" href="'+f+__V+'">')});
+  ['css/font.css','css/style.css','css/ui.css','css/home.css'].forEach(function(f){document.write('<link rel="stylesheet" href="'+f+__V+'">')});
 })();
 </script>
 </head><body><div id="app"></div>

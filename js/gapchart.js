@@ -14,7 +14,7 @@ showChart=function(cv,lg,tab,cars){if(tab!='int')return sc(cv,lg,tab,cars);
   pts:c.hist.map(h=>{const g=intAt(c,h.l,dir);return g?[h.l,Math.min(g.s,INTG.max)]:null}).filter(Boolean)})));
  if(series.some(s=>s.pts.length))series.push({name:'오버테이크 기준 '+INTG.ot+'초',col:'#8a97b0',dash:[2,4],pred:true,nodots:true,pts:[[1,INTG.ot],[LAPS,INTG.ot]]});
  chart($(cv),series,{xmax:LAPS,rain:R.plan,ymin:0,fmt:v=>v.toFixed(1)+'s'});
- $(lg).innerHTML=series.map(s=>`<span style="margin-right:12px"><i style="display:inline-block;width:14px;height:3px;background:${s.col};vertical-align:middle;margin-right:4px"></i>${s.name}</span>`).join('')+`<span class="mut" style="font-size:11px">${INTG.max}초 이상은 ${INTG.max}초로 표시${R.gpick&&R.gpick.length>2?' · 고른 선수 중 앞의 2명만 표시':''}</span>`};
+ $(lg).innerHTML=series.map(s=>`<span style="margin-right:12px"><i style="display:inline-block;width:14px;height:3px;background:${s.col};vertical-align:middle;margin-right:4px"></i>${s.name}</span>`).join('')+`<span class="mut" style="font-size:12px">${INTG.max}초 이상은 ${INTG.max}초로 표시${R.gpick&&R.gpick.length>2?' · 고른 선수 중 앞의 2명만 표시':''}</span>`};
 const cell=(c,l,dir)=>{const g=intAt(c,l,dir);return g?g.c.code+' '+g.s.toFixed(1)+'s':'–'};
 resTable=function(t){if(t!='int')return rt(t);const el=$('#rtab');if(!el)return;
  el.innerHTML=`<table class="rt"><tr><th>드라이버${Array.from({length:LAPS},(_,i)=>`<th>L${i+1}`).join('')}</tr>${intCars().map(c=>[[-1,'앞차'],[1,'뒤차']].map(([d,n])=>`<tr class="me"><td><b>${c.code}</b> ${n}${Array.from({length:LAPS},(_,i)=>`<td style="text-align:right">${cell(c,i+1,d)}`).join('')}</tr>`).join('')).join('')}</table>`};

@@ -57,7 +57,7 @@ function grTable(force){const el=$('#grt');if(!el||!R)return;
  else if(t=='tmp')h=tbl(['예보','실제'],laps.map(l=>row(l,[Math.round(wxFore(l))+'°',R.tth[l-1]==null?dash:Math.round(R.tth[l-1])+'°'])));
  else if(t=='wx'){const ic=(L,v)=>{const mm=wxMM(v||0);return`<span title="${L.n}">${L.ic}</span>${mm?' '+tmFmt(mm):''}`};
   h=tbl(['예보(mm/h)','실제(mm/h)','랩 강수(mm)'],laps.map(l=>row(l,[ic(WXL[wxLvF(l)],G.plan[l-1]),R.plan[l-1]==null?dash:ic(WXL[R.lv[l-1]],R.plan[l-1]),R.mmL[l-1]==null?dash:R.mmL[l-1]<.005?'·':R.mmL[l-1].toFixed(2)])))
-   +`<p class="mut" style="font-size:11px;margin:4px 0 0">경기 중 강수량 합계 <b>${tmFmt(R.mmL.reduce((a,b)=>a+(b||0),0))}mm</b></p>`}
+   +`<p class="mut" style="font-size:12px;margin:4px 0 0">경기 중 강수량 합계 <b>${tmFmt(R.mmL.reduce((a,b)=>a+(b||0),0))}mm</b></p>`}
  else if(t=='evo'){const fm=Object.fromEntries((evoForecast()||[]).map(p=>[p[0],p[1]]));
   h=tbl(['트랙 고무','마른 접지','예측'],laps.map(l=>{const v=R.rubH[l-1];return row(l,[v==null?dash:Math.round(v*100)+'%',v==null?dash:'+'+evoGrip(v).toFixed(1)+'%',v!=null||fm[l]==null?'':Math.round(fm[l])+'%'])}))}
  else if(t=='int'){const cs=intCars(),cl=(c,l,d)=>{const g=intAt(c,l,d);return g?g.c.code+' '+g.s.toFixed(1)+'s':dash};

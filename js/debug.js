@@ -56,7 +56,7 @@ function dbgSubsHTML(){const S=EV.subs(),c=EV.counts(),has=new Set(S.map(x=>x.na
 function dbgErrHTML(){const L=[...EV.errors].reverse();
  return`<div class="dbgc"><button onclick="EV.errors.length=0;dbgRender()" ${L.length?'':'disabled'}>오류 기록 지우기</button></div>
  <p class="mut">구독자가 오류를 내도 게임과 다른 구독자는 계속 돌아가요. 여기 쌓인 오류는 그 사건에서 빠진 처리가 있다는 뜻이에요 (최근 50개).</p>
- ${L.length?L.map(e=>`<div class="dbgerr"><div><b>${E(e.name)}</b> <span class="mut">${dbgTime(e.t)} · ${E(e.who||'')}</span></div><div>${E(e.msg)}</div>${e.at?`<div class="mut" style="font-size:11px">${E(e.at)}</div>`:''}</div>`).join(''):'<p class="ok">오류가 없어요 ✓</p>'}`}
+ ${L.length?L.map(e=>`<div class="dbgerr"><div><b>${E(e.name)}</b> <span class="mut">${dbgTime(e.t)} · ${E(e.who||'')}</span></div><div>${E(e.msg)}</div>${e.at?`<div class="mut" style="font-size:12px">${E(e.at)}</div>`:''}</div>`).join(''):'<p class="ok">오류가 없어요 ✓</p>'}`}
 
 /* --- 세이브 점검 (읽기만 함) --- */
 function dbgCheck(g){const out=[],add=(lv,item,msg)=>out.push({lv,item,msg});

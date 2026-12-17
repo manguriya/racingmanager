@@ -1217,3 +1217,10 @@
  - 선수 능력치 11개와 묶음 제목(js/render.js STICO), 개발실 항목·제목에 아이콘 추가
  - 수정 파일: js/render.js, js/talent.js, js/rd.js, js/records.js, js/fame.js, js/weather.js, css/ui.css, index.html(APP_VER 20261217x), README.txt
 
+
+[2026-12-17] 전체 글꼴 정리
+ - Pretendard Variable 적용(css/font.css 에 내장, SIL OFL 1.1). 12px 미만 글자는 12px, 굵기 800·900 은 700, 본문 14px(경기 화면 제외), 숫자 폭 고정
+ - 캔버스(트랙·그래프) 안 글자는 바꾸지 않음
+ - 경기 화면 순위표(js/meta.js)의 타이어 칸을 넓혀 '100' 이 잘리던 문제 수정
+ - 수정 파일: css/font.css(새 파일), css/style.css, css/ui.css, css/home.css, js/*.js 일부, index.html·index-test.html(APP_VER 20261217y), README.txt
+
