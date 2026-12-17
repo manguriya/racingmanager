@@ -40,7 +40,7 @@ function tyreImg(k){if(TYIMG[k])return TYIMG[k];const c=TIRE[k].c,ring=(r,w,col,
 /* 경기 화면용 작은 타이어 배지: 15~18px 로 줄여도 컴파운드 색이 한눈에 보이도록 두꺼운 색 링 + 가운데 글자 */
 const TYFLAT={};
 function tyreFlat(k){if(TYFLAT[k])return TYFLAT[k];const c=TIRE[k].c;
- const s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="64" height="64"><circle cx="50" cy="50" r="49" fill="#06080c"/><circle cx="50" cy="50" r="45" fill="${c}"/><circle cx="50" cy="50" r="27" fill="#10131a"/><text x="50" y="65" font-family="Arial,Helvetica,sans-serif" font-size="40" font-weight="700" text-anchor="middle" fill="${c}">${k}</text></svg>`;
+ const s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="64" height="64"><circle cx="50" cy="50" r="49" fill="#06080c"/><circle cx="50" cy="50" r="46" fill="${c}"/><circle cx="50" cy="50" r="36" fill="#10131a"/><text x="50" y="70" font-family="Arial,Helvetica,sans-serif" font-size="56" font-weight="700" text-anchor="middle" fill="${c}">${k}</text></svg>`;
  return TYFLAT[k]='data:image/svg+xml,'+encodeURIComponent(s)}
 const MODE={push:{n:'공격',s:1.03,w:1.35},norm:{n:'보통',s:1,w:1},save:{n:'절약',s:.975,w:.7}};
 const NAMES=['마크 토마스', '레오 반스', '미카 타나카', '라비 라오', '이네스 두아르테', '토마스 베르그', '콜 머서', '아이코 사토', '니코 페로', '샘 오코예', '루카 마린', '에바 홀트', '제인 크루즈', '휴고 렌츠', '오토 브란트', '다라 퀸', '알렉스 모건', '다니엘 로시', '펠릭스 한센', '막스 슈미트', '올리버 클라크', '에릭 요한슨', '마테오 로메로', '이반 페트로프', '카를로스 메디나', '앙리 뒤퐁', '줄리안 베르네', '소피아 마르코', '한나 리히터', '빅터 노바크', '라파엘 코스타', '에단 브룩스', '노아 윌리스', '리암 오닐', '제이든 파커', '크리스 델가도', '안드레 실바', '타카시 야마다', '켄지 하야시', '하루토 이토', '리오 가토', '한서진', '유가온', '박도윤', '김태오', '이서준', '정하람', '최은우', '강지후', '윤시우', '오도현', '서이안', '문하준', '장민호', '조예린'];

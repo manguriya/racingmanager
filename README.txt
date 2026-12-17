@@ -1237,3 +1237,8 @@
  - 속도가 느린 코너(위험도 낮음·250km/h 미만)와 런오프가 좁은 직선은 원래 설계대로 방호벽 없이 펜스만 있음
  - 수정 파일: js/barrier.js, index.html(APP_VER 20261217za), README.txt
 
+
+[2026-12-17] 경기 화면 타이어 배지 다듬기
+ - 순위표·조작 패널 타이어 배지(js/core.js tyreFlat): 색 링을 얇게(두께 약 18→10), 가운데 글자를 크게(40→56)
+ - 수정 파일: js/core.js, index.html(APP_VER 20261217zb), README.txt
+
