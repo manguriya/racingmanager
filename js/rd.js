@@ -19,42 +19,37 @@ const rdSlots=m=>`<div class="rdq">${[0,1].map(i=>{const q=m.proj[i];if(!q)retur
 const rdBarQ=(m,q,k)=>{const v=m.rd[k],r=rdQ(m,q),a=Math.min(99-v,r.lo),b=Math.min(99-v,r.hi);return`<span class="bar" style="position:relative"><i style="width:${v}%;background:${rateCol(v)}"></i><i class="rdgh" style="left:${v}%;width:${a}%"></i><i class="rdgh x" style="left:${v+a}%;width:${Math.max(0,b-a)}%"></i></span>`};
 function tickRD(all){const done=[];G.teams.forEach(t=>{if(t.me){t.proj=t.proj.filter(q=>{if(all||--q.left<=0){const g=Math.min(99-t.rd[q.p],q.gain);t.rd[q.p]+=g;done.push(`${PART[q.p][0]} +${g}`);return false}return true})}
 else aiRdTick(t);sync(t)});return done}
-/* 개발실 아이템 카드: 등급 색(core.js RATE)으로 업그레이드 단계를 보여 줌 */
-const RDICO={eng:'⚙️',aero:'🌬️',chs:'🏎️',bat:'🔋',gun:'🔫',jack:'🏗️',rel:'🚦',mech:'🔧',pu:'⚡',ch:'🛠️',ana:'📊',re0:'🎧',re1:'🎧',sc:'🔍',tc:'🏋️',fa:'🏟️'};
-/* 7칸 = F~S. 지난 등급은 꽉 채우고, 현재 등급 칸은 그 구간 안의 진행률만큼 채움 */
-function rdSteps(v){const g=[...RATE].reverse(),cur=g.findIndex(r=>r===rateT(v));
- return`<div class="rdx-st">${g.map((r,i)=>{const hi=g[i+1]?g[i+1][0]:100,f=i<cur?100:i>cur?0:Math.max(12,Math.round((v-r[0])/(hi-r[0])*100));
- return`<span class="${i==cur?'on':''}" style="--sc:${r[2]}"><i style="width:${f}%"></i><em>${r[1]}</em></span>`}).join('')}</div>`}
+/* 개발실 아이템 줄: 왼쪽 등급 배지와 막대 색(core.js RATE)으로 업그레이드 단계를 보여 줌. 설명은 마우스를 올리면 표시 */
 const rdNext=v=>{const r=[...RATE].reverse().find(r=>r[0]>v);return r?`${r[1]}등급까지 ${r[0]-v}`:'최고 등급'};
-const rdBtn=(label,cost,max,money,fn,blocked)=>{const off=max||blocked||money<cost;
- return`<button class="rdx-btn" ${off?'disabled':''} onclick="${fn}"><span>${max?'최대치':label}</span>${max?'':`<span class="rdx-cost">${blocked?blocked:money<cost?'💰'+cost+' · '+Math.ceil(cost-money)+' 부족':'💰'+cost}</span>`}</button>`};
-function rdItem(k,name,desc,v,info,foot,cls){const t=rateT(v);
- return`<div class="rdx-it ${cls||''}" style="--rc:${t[2]}">
- <div class="rdx-hd"><span class="rdx-ic">${RDICO[k]||'🔩'}</span><div class="rdx-nm"><b>${name}</b><span>${t[1]}등급 · ${t[3]}</span></div><span class="rdx-v" title="${t[1]}등급 · ${t[3]}">${v}</span></div>
- ${rdSteps(v)}<div class="rdx-nx"><span>${rdNext(v)}</span>${info?`<b>${info}</b>`:''}</div>
- <p class="rdx-ds">${desc}</p>${foot}</div>`}
+const rdBtn=(label,cost,max,money,fn,blocked)=>{const off=max||blocked||money<cost,why=max?'':blocked||(money<cost?Math.ceil(cost-money)+' 부족':'');
+ return`<button class="rdx-btn" ${off?'disabled':''} ${why?`title="${why}"`:''} onclick="${fn}">${max?'최대치':`<span>${label}</span><span>💰${cost}</span>`}</button>`};
+function rdItem(name,desc,v,info,act,extra){const t=rateT(v);
+ return`<div class="rdx-it" style="--rc:${t[2]}">
+ <span class="rdx-g" title="${t[1]}등급 · ${t[3]} · ${rdNext(v)}">${t[1]}</span>
+ <div class="rdx-md" title="${desc}"><div><b>${name}</b><span>${info||''}</span></div><span class="rdx-bar"><i style="width:${v}%"></i></span></div>
+ <span class="rdx-v">${v}</span>${act}${extra||''}</div>`}
 function rdView(){const m=ME();
 const pt0=(1.3+(100-m.pc.gun)*.016+(100-m.pc.jack)*.006+(100-m.pc.rel)*.004).toFixed(2),err=Math.round((.02+.14*(1-avg(m.pc)/100))*100);
 const ai=G.teams.filter(t=>!t.me),rk=k=>1+G.teams.filter(t=>t.rd[k]>m.rd[k]).length;
 const x=n=>'×'+n.toFixed(2);
 const fx={mech:'고장 확률 '+x(1.3-m.st.mech*.006),eng:`개발 ${rdTime(m)}경기 · +${rdGain(m).join('~')}`,pu:'마모 '+x(specF(m.st.pu)),ch:'마모 '+x(specF(m.st.ch)),ana:'세팅 개선 '+x(2-specF(m.st.ana)),re0:'피트 실수 '+x(specF(m.st.re0)),re1:'피트 실수 '+x(specF(m.st.re1))};
 if(typeof trPS=='function'){fx.tc=`성공 확률 ${Math.round(trPS()*100)}%`;fx.fa=`보너스 확률 ${Math.round(trBS()*100)}%`}
-const car=Object.entries(PART).map(([k,[n,d]])=>{const q=m.proj.find(q=>q.p==k),c=rdCost(m,k),v=m.rd[k];let foot;
- if(q){const r=rdQ(m,q);foot=`<div class="rdx-dev"><div><b>개발 중</b><span>${q.left}경기 남음</span></div><span class="rdx-pg"><i style="width:${Math.max(6,r.pct)}%"></i></span><div><span>예상 +${r.lo}~${r.hi}</span><span>${rateTag(Math.min(99,v+r.lo))} ~ ${rateTag(Math.min(99,v+r.hi))}</span></div></div>`}
- else foot=rdBtn('개발 시작',c,v>=99,m.money,`startRD('${k}')`,m.proj.length>=2?'슬롯이 가득 참':'');
- return rdItem(k,n,d,v,`리그 ${rk(k)}위 / ${G.teams.length}`,foot,q?'dev':'')}).join('');
-const crew=Object.entries(CREW).map(([k,[n,d]])=>rdItem(k,n,d,m.pc[k],'',rdBtn('피트 훈련 +5',pcCost(m,k),m.pc[k]>=99,m.money,`trainPC('${k}')`))).join('');
-const staff=Object.entries(STAFF).map(([k,[n,d]])=>{const v=m.st[k]??40;return rdItem(k,n,d,v,fx[k]||'',rdBtn('보강 +5',stCost(m,k),v>=99,m.money,`upST('${k}')`))}).join('');
-const slots=[0,1].map(i=>{const q=m.proj[i];return`<div class="rdx-kpi"><span>개발 슬롯 ${i+1}</span><b class="${q?'':'mut'}">${q?PART[q.p][0]:'비어 있음'}</b><span>${q?q.left+'경기 남음':'부품을 골라 개발하세요'}</span></div>`}).join('');
+const car=Object.entries(PART).map(([k,[n,d]])=>{const q=m.proj.find(q=>q.p==k),v=m.rd[k],rank=`리그 ${rk(k)}위`;
+ if(q){const r=rdQ(m,q);return rdItem(n,d,v,rank,`<span class="rdx-on">${q.left}경기 남음</span>`,`<div class="rdx-dev"><span class="rdx-pg"><i style="width:${Math.max(6,r.pct)}%"></i></span><span>예상 +${r.lo}~${r.hi} → ${rateTag(Math.min(99,v+r.lo))} ~ ${rateTag(Math.min(99,v+r.hi))}</span></div>`)}
+ return rdItem(n,d,v,rank,rdBtn('개발',rdCost(m,k),v>=99,m.money,`startRD('${k}')`,m.proj.length>=2?'슬롯이 가득 참':''))}).join('');
+const crew=Object.entries(CREW).map(([k,[n,d]])=>rdItem(n,d,m.pc[k],'',rdBtn('+5',pcCost(m,k),m.pc[k]>=99,m.money,`trainPC('${k}')`))).join('');
+const staff=keys=>keys.filter(k=>STAFF[k]).map(k=>{const[n,d]=STAFF[k],v=m.st[k]??40;return rdItem(n,d,v,fx[k]||'',rdBtn('+5',stCost(m,k),v>=99,m.money,`upST('${k}')`))}).join('');
+const panel=(title,note,body)=>`<div class="rdx-pn"><div class="rdx-sh"><h2>${title}</h2><p>${note}</p></div>${body}</div>`;
 $('#app').innerHTML=`<div class="top"><h1>R&D · 스태프</h1><div>💰 <b>${Math.round(m.money)}</b></div></div>
 <div class="rdx">
 <div class="rdx-sum"><button onclick="hub()">팀 본부로</button>
-<div class="rdx-kpi"><span>차량 종합</span><b style="color:${rateCol(m.car)}">${m.car}</b><span>${rdNext(m.car)}</span></div>${slots}
-<div class="rdx-kpi"><span>예상 피트 정지</span><b>${pt0}초</b><span>실수 확률 ${err}%</span></div></div>
-${rateLegend()}
-<section><div class="rdx-sh"><h2>차량 개발</h2><p>동시에 2개까지 · 완료까지 ${rdTime(m)}경기 · 예상 성과 +${rdGain(m).join('~')} · 시즌이 끝나면 즉시 완료</p></div><div class="rdx-g car">${car}</div></section>
-<section><div class="rdx-sh"><h2>피트 크루</h2><p>타이어 건맨의 영향이 가장 큽니다. 크루 평균이 낮으면 휠 너트 실수로 1~2.6초가 더 걸릴 수 있습니다.</p></div><div class="rdx-g crew">${crew}</div></section>
-<section><div class="rdx-sh"><h2>스태프 · 시설</h2><p>수준을 올리면 경기당 급여도 오릅니다. 색 옆의 수치는 지금 적용되는 효과입니다.</p></div><div class="rdx-g staff">${staff}</div></section>
+<span>차량 종합 <b style="color:${rateCol(m.car)}">${m.car}</b></span><span>개발 슬롯 <b>${m.proj.length}/2</b></span><span>피트 정지 <b>${pt0}초</b></span><span>피트 실수 <b>${err}%</b></span>
+${rateLegend()}</div>
+<div class="rdx-cols">
+<div class="rdx-col">${panel('차량 개발',`${rdTime(m)}경기 · +${rdGain(m).join('~')}`,car)}${panel('피트 크루',`정지 ${pt0}초`,crew)}</div>
+<div class="rdx-col">${panel('기술 스태프','급여 함께 상승',staff(['mech','eng','pu','ch','ana']))}</div>
+<div class="rdx-col">${panel('레이스 · 선수 지원','급여 함께 상승',staff(['re0','re1','sc','tc','fa',...Object.keys(STAFF).filter(k=>!['mech','eng','pu','ch','ana','re0','re1','sc','tc','fa'].includes(k))]))}</div>
+</div>
 <div class="rdx-bt">${radarCardHTML()}
 <div class="card"><h3>경쟁 팀 비교</h3><table class="rt"><tr><th>팀<th>엔진<th>공력<th>섀시<th>배터리<th>크루</tr>${[m,...ai].map(t=>`<tr class="${t.me?'me':''}"><td><span class="dot" style="background:${t.color}"></span>${tNm(t)}${Object.keys(PART).map(k=>`<td>${rateTag(t.rd[k])}`).join('')}<td>${rateTag(t.crew)}</tr>`).join('')}</table></div></div></div>`}
 function prof(d){for(const k of['brk','cor','ovt','def','wet','st','con','cmp','ene'])if(d[k]==null)d[k]=Math.max(25,Math.min(95,Math.round(d.pace+rnd(-12,12))));d.age||=Math.round(rnd(19,33));d.tr||=pick(['공격형','안정형','균형형']);d.sal||=Math.round(d.pace*.4);d.yrs??=2;d.pot||=Math.min(95,Math.round(d.pace+(d.age<27?rnd(5,18):2)));return d}

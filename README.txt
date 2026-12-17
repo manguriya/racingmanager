@@ -1192,3 +1192,8 @@
  - 흐린 글자(--mut) 대비를 올림 (경기 화면 제외 전체)
  - 수정 파일: js/rd.js(rdView), js/trainfx.js(효과 문장을 카드로 이동), css/ui.css, index.html(APP_VER 20261217s), README.txt
 
+
+[2026-12-17] 개발실 간소화
+ - 큰 아이템 카드를 한 줄 목록(등급 배지 · 이름/효과 · 얇은 막대 · 수치 · 버튼)으로 바꾸고 3열 배치. 설명과 자금 부족 사유는 마우스를 올리면 표시
+ - 수정 파일: js/rd.js, css/ui.css, index.html(APP_VER 20261217t), README.txt
+
