@@ -72,5 +72,6 @@ window.APP_FILES=[
   'js/teview.js',
   'js/simhud.js',
   'js/biomemix.js',
+  'js/settings.js',
   'js/main.js'
   ];
