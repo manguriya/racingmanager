@@ -217,20 +217,22 @@ function tlNewsHTML(){const L=G.news.filter(n=>n.me&&n.id>(G.nseen0||0)).slice(0
 /* 팀 정보창 리버리: 차량 그림 + 패턴 · 마감 · 색상 (AI 팀은 자동 리버리 autoLiv, 저장하지 않고 계산만) */
 const TLFIN={gloss:'광택',matte:'무광',metal:'메탈'};
 function tlLivOf(t){return t.liv||autoLiv(t)}
-function tlLivHTML(t){const L=tlLivOf(t),sw=(n,c)=>`<span class="lvs1"><i style="background:${CL(c)}"></i>${n} <span class="mut">${CL(c)}</span></span>`;
- return`<div class="tmliv"><canvas id="tlLiv" width="300" height="130" data-i="${G.teams.indexOf(t)}"></canvas><div class="lvi"><b>${PAT[L.pat]||'단색'}</b> <span class="mut">· ${TLFIN[L.fin]||'광택'} · 번호 ${L.num?'표시':'숨김'}</span></div><div class="lvs">${sw('바디',L.b)}${sw('패턴',L.p)}${sw('포인트',L.a)}</div></div>`}
+function tlLivHTML(t){const L=tlLivOf(t),sw=(n,c)=>`<span class="lvs1"><i style="background:${CL(c)}"></i>${n}</span>`;
+ return`<div class="tmliv"><canvas id="tlLiv" width="300" height="130" data-i="${G.teams.indexOf(t)}"></canvas><div class="lvbar"><div class="lvi"><b>${PAT[L.pat]||'단색'}</b> <span class="mut">· ${TLFIN[L.fin]||'광택'} · 번호 ${L.num?'표시':'숨김'}</span></div><div class="lvs">${sw('바디',L.b)}${sw('패턴',L.p)}${sw('포인트',L.a)}</div></div></div>`}
 function tlLivDraw(){const cv=document.getElementById('tlLiv');if(!cv)return;const t=G.teams[+cv.dataset.i];if(t)drawLiv(cv,tlLivOf(t),10,1)}
+const TLICO={eng:'⚙️',aero:'🌬️',chs:'🏎️',bat:'🔋',gun:'🔫',jack:'🏗️',rel:'🚦',mech:'🔧',pu:'⚡',ch:'🛠️',ana:'📊',re0:'🎧',re1:'🎧',sc:'🔍',tc:'🏋️',fa:'🏟️'};
+const TLSICO={eng:'🧠'};/* 스태프의 eng(R&D 엔지니어)는 차량의 eng(엔진)와 아이콘을 구분 */
 /* 팀 창: 피트 크루·스태프·시설 수준 (등급 배지). 기상 레이더는 내 팀에만 있는 시설 */
-function tlLvHTML(t){const it=(n,v,tip,lab)=>{const r=rateT(v);return`<div class="tl-lv" style="--rc:${r[2]}" title="${tip} · ${r[1]}등급 (${r[3]})"><span class="tl-g">${r[1]}</span><span>${n}</span><b>${lab??v}</b></div>`},
-  sec=(h,note,body)=>`<h3>${h}${note?` <span class="mut">${note}</span>`:''}</h3><div class="tl-lvs">${body}</div>`,list=(def,o)=>Object.entries(def).filter(([k])=>o&&o[k]!=null).map(([k,[n,d]])=>it(n,o[k],d)).join('');
-  return sec('피트 크루','평균 '+t.crew,list(CREW,t.pc))+sec('스태프 · 시설',t.me?`기상 레이더 Lv ${radarLv()}/${WXC.radar.max}`:'',list(STAFF,t.st))}
+function tlLvHTML(t){const it=(n,v,tip,ic)=>{const r=rateT(v);return`<div class="tl-lv" style="--rc:${r[2]}" title="${tip} · ${r[1]}등급 (${r[3]})"><span class="tl-g">${r[1]}</span><span><i class="tl-ic">${ic}</i>${n}</span><b>${v}</b></div>`},
+  sec=(h,note,body)=>`<h3>${h}${note?` <span class="mut">${note}</span>`:''}</h3><div class="tl-lvs">${body}</div>`,list=(def,o,sp={})=>Object.entries(def).filter(([k])=>o&&o[k]!=null).map(([k,[n,d]])=>it(n,o[k],d,sp[k]||TLICO[k]||'🔩')).join('');
+  return sec('⏱️ 피트 크루','평균 '+t.crew,list(CREW,t.pc))+sec('👥 스태프 · 시설',t.me?`기상 레이더 Lv ${radarLv()}/${WXC.radar.max}`:'',list(STAFF,t.st,TLSICO))}
 function tlTeamHTML(name){const t=G.teams.find(x=>x.name===name);if(!t)return'<p>팀 정보를 찾을 수 없습니다.</p>';
   const ts=[...G.teams].sort((a,b)=>b.pts-a.pts),tm=(G.db&&G.db.team&&G.db.team[t.name])||{w:0,p:0,ch:0,dch:0,best:99,sea:{}},rt=typeof repTier=='function'?repTier(t.rep||0):0,
   bar=v=>`<span class="bar" style="width:120px"><i style="width:${v}%;background:${rateCol(v)}"></i></span>`,sea=Object.entries(tm.sea||{}).sort((a,b)=>b[0]-a[0]).slice(0,6);
   return`<h2>${dotT(t.color,t.name)} ${t.me?'<span class="rb t3">내 팀</span>':''} ${natTag(natOfT(t))} <span class="mut" style="font-size:13px;font-weight:400">${natName(natOfT(t))}</span></h2>
 <div class="chips">${chip('시즌 순위',(ts.indexOf(t)+1)+'위/'+G.teams.length,t.pts+'점')}${chip('명성',typeof REP_N!='undefined'?REP_N[rt]:rt,fmtN(t.rep||0)+'점 · 팬 '+(typeof FANS=='function'?fmtN(FANS(t.rep||0)):'-')+'명')}${chip('차량 종합',rateTag(t.car),'크루 '+t.crew)}${chip('통산 우승',tm.w||0,'포디움 '+(tm.p||0)+' · 타이틀 '+(tm.ch||0))}</div>
-<h3>드라이버</h3><table class="rt rt2"><tr><th>이름<th>나이<th>페이스<th>잠재력<th>계약<th>득점</tr>${t.drivers.filter(Boolean).map(d=>{const p=tlShow(d,'pace',d.pace),o=tlCapOf(d,'pace');return`<tr><td>${tlNl(d.name)}${natTag(natOf(d))}<td>${d.age}<td>${tlRt(p)}<td>${tlRt(o)}<td>${d.yrs}년<td>${d.pts}</tr>`}).join('')}</table>
-<h3>차량</h3><div class="tmcar"><div class="tmparts">${Object.entries(PART).map(([k,[n]])=>{const v=t.rd[k],r=rateT(v);return`<div class="tl-pt" style="--rc:${r[2]}" title="${n} ${v} · ${r[1]}등급 (${r[3]})"><span class="tl-g">${r[1]}</span><div><span>${n}</span><span class="tl-ln"><i style="width:${v}%"></i></span></div><b>${v}</b></div>`}).join('')}</div>${tlLivHTML(t)}</div>
+<h3>🧑‍✈️ 드라이버</h3><table class="rt rt2"><tr><th>이름<th>나이<th>페이스<th>잠재력<th>계약<th>득점</tr>${t.drivers.filter(Boolean).map(d=>{const p=tlShow(d,'pace',d.pace),o=tlCapOf(d,'pace');return`<tr><td>${tlNl(d.name)}${natTag(natOf(d))}<td>${d.age}<td>${tlRt(p)}<td>${tlRt(o)}<td>${d.yrs}년<td>${d.pts}</tr>`}).join('')}</table>
+<h3>🚗 차량</h3><div class="tmcar"><div class="tmparts">${Object.entries(PART).map(([k,[n]])=>{const v=t.rd[k],r=rateT(v);return`<div class="tl-pt" style="--rc:${r[2]}" title="${n} ${v} · ${r[1]}등급 (${r[3]})"><span class="tl-g">${r[1]}</span><div><span><i class="tl-ic">${TLICO[k]}</i>${n}</span><span class="tl-ln"><i style="width:${v}%"></i></span></div><b>${v}</b></div>`}).join('')}</div>${tlLivHTML(t)}</div>
 ${tlLvHTML(t)}
 <h3>시즌 성적</h3>${sea.length?`<table class="rt rt2"><tr><th>시즌<th>순위<th>점수<th>우승<th>포디움</tr>${sea.map(([s,x])=>`<tr><td>S${s}<td>${x.pos}<td>${x.pts}<td>${x.w}<td>${x.p}</tr>`).join('')}</table>`:'<p class="mut">아직 시즌 기록이 없습니다.</p>'}`}
 function tlDrvHTML(name){const d=tlFindD(name),db=G.db&&G.db.drv&&G.db.drv[name],ret=(G.ret||[]).find(x=>x.name===name);

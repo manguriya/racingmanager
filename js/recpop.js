@@ -18,7 +18,7 @@ function rpDrv(name,nRace,nSea){const r=G.db&&G.db.drv&&G.db.drv[name];if(!r||!r
 
 /* 팀 기록 블록 */
 function rpTeam(name){const db=G.db;if(!db)return'';const t=G.teams.find(x=>x.name===name),tm=(db.team&&db.team[name])||{gp:0,w:0,p:0,pl:0,fl:0,pts:0,ch:0,dch:0,best:99,sea:{}};
-  const chips=`<h3>통산 기록</h3><div class="chips">${chip('출전',tm.gp+'경기','득점 '+tm.pts)}${chip('우승',tm.w,'포디움 '+tm.p)}${chip('폴',tm.pl,'패스트랩 '+tm.fl)}${chip('컨스트럭터 타이틀',tm.ch,'드라이버 타이틀 '+tm.dch)}${chip('최고 시즌 순위',tm.best<99?tm.best+'위':'–','')}</div>`;
+  const chips=`<h3>📚 통산 기록</h3><div class="chips">${chip('출전',tm.gp+'경기','득점 '+tm.pts)}${chip('우승',tm.w,'포디움 '+tm.p)}${chip('폴',tm.pl,'패스트랩 '+tm.fl)}${chip('컨스트럭터 타이틀',tm.ch,'드라이버 타이틀 '+tm.dch)}${chip('최고 시즌 순위',tm.best<99?tm.best+'위':'–','')}</div>`;
   /* 최근 경기 : 이 팀 이름으로 달린 드라이버들의 rs 를 (시즌, 경기)별로 묶는다 */
   const g=new Map();Object.values(db.drv||{}).forEach(d=>(d.rs||[]).forEach(x=>{if(x.t!==name)return;const k=x.s*1000+x.r;(g.get(k)||g.set(k,{s:x.s,r:x.r,tn:x.tn,a:[]}).get(k)).a.push({n:d.n,p:x.p,g:x.g})}));
   const L=[...g.values()].sort((a,b)=>(b.s-a.s)||(b.r-a.r)).slice(0,8);

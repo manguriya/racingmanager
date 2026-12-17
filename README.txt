@@ -1207,3 +1207,8 @@
  - 상대 팀 포함 등급 배지 목록으로 표시(마우스를 올리면 설명). 기상 레이더는 내 팀만 표시
  - 수정 파일: js/talent.js, css/ui.css, index.html(APP_VER 20261217v), README.txt
 
+
+[2026-12-17] 팀 정보창 아이콘 · 리버리 정보 한 줄
+ - 섹션 제목과 차량·크루·스태프 항목에 아이콘 추가. 리버리 정보는 색상 코드를 빼고 가로 배치
+ - 수정 파일: js/talent.js, js/recpop.js, css/ui.css, index.html(APP_VER 20261217w), README.txt
+

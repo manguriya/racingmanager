@@ -678,3 +678,8 @@ body:not(.rc){--mut:#a9b5d0}
 .tl-lv{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);cursor:help}
 .tl-lv .tl-g{width:22px;height:22px;border-radius:5px;font-size:12px}
 .tl-lv>b{font-size:15px;color:var(--rc)}
+.tl-ic{font-style:normal;margin-right:6px}
+.tlm .tlb .tmparts{align-content:start}
+.tlm .tlb .lvbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;margin-top:6px}
+.tlm .tlb .lvbar .lvi{margin:0}.tlm .tlb .lvbar .lvs{flex-direction:row;gap:10px}
+.tlm .tlb .tmliv{flex:0 1 340px}
