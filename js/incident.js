@@ -23,9 +23,12 @@ const incW=()=>R.ix||(R.ix={deb:[],fx:[],oil:[],haz:[],sw:[],n:0});
 const incHot=c=>c.ix?c.ix.hot:(c.stopT>0&&!c.dnf);
 const incBusy=()=>R&&R.cars.some(c=>c.ix&&c.ix.hot);
 const incAng=a=>{a%=2*Math.PI;return a>Math.PI?a-2*Math.PI:a<-Math.PI?a+2*Math.PI:a};
+/* 충격 흡수재(타이어·테크프로)가 놓인 곳은 그 트랙 쪽 면이 벽이다 — 펜스까지 뚫고 가지 않는다 (BRZ: js/barrier.js) */
+const incPro=(s,sd)=>{if(typeof BRZ==='undefined'||BRZ.key!==TR)return 0;const n=Math.ceil(TL/2),k=(((Math.floor(((s%TL)+TL)%TL/2))%n)+n)%n;return BRZ.p[sd<0?0:1][k]||0};
+const roF=(s,sd)=>roB(s,sd)-incPro(s,sd);
 /* 노면 종류 */
 function incSurf(s,off){const a=Math.abs(off);if(a<=34)return'trk';if(a<=39)return'curb';
- const sd=off<0?-1:1,f=roB(s,sd);if(a>=f-2)return'wall';
+ const sd=off<0?-1:1,f=roB(s,sd);if(a>=roF(s,sd)-2)return'wall';
  const st=TK().roStyle||RO_AUTO[TK().id]||'classic',F=RO_STYLE[st]?RO_STYLE[st].f:.5,sp=39+(f-39)*F;
  return roGravAt(s,sd)?(a<sp?'pave':'grav'):(a<sp+(f-sp)*.5?'pave':'grass')}
 /* ① 미끄러짐 경로 (스핀 · 브레이킹 실수) */
@@ -45,11 +48,12 @@ function incSlide(c,kind){
   if(sf==='grav'&&!gEntry)gEntry=incKmh(V);
   if(sf==='wall'){/* 방호벽: 충돌 기록은 3번까지만 남기지만, 벽 밖으로 빠져나가지 않도록 몇 번째 접촉이든 안쪽으로 되돌리고 튕긴다 */
    const sg=off<0?-1:1,nx=-Math.sin(h)*sg,ny=Math.cos(h)*sg,vx=V*Math.cos(ph),vy=V*Math.sin(ph),vn=vx*nx+vy*ny;
-   if(vn>0){const tx=vx-vn*nx,ty=vy-vn*ny;if(imp.length<3)imp.push({t:tt,vn:incKmh(vn),vt:incKmh(Math.hypot(tx,ty)),i:P.length-1});
-    const nvx=tx*.72-.22*vn*nx,nvy=ty*.72-.22*vn*ny;V=Math.hypot(nvx,nvy);ph=Math.atan2(nvy,nvx);
+   if(vn>0){const tx=vx-vn*nx,ty=vy-vn*ny;const ty_=incPro(dd,sg)>0;/* 타이어 방호벽: 충격을 흡수해 덜 튕기고 충격도 약하다 */
+    if(imp.length<3)imp.push({t:tt,vn:incKmh(vn),vt:incKmh(Math.hypot(tx,ty)),i:P.length-1,ty:ty_});
+    const nvx=tx*(ty_?.6:.72)-(ty_?.07:.22)*vn*nx,nvy=ty*(ty_?.6:.72)-(ty_?.07:.22)*vn*ny;V=Math.hypot(nvx,nvy);ph=Math.atan2(nvy,nvx);
     om+=(Math.random()-.5)*7*Math.min(1,vn/300)}
    else V=Math.max(0,V-INC.mu.grav*gA*dt);
-   const push=Math.abs(off)-(roB(dd,sg)-4);if(push>0){x-=nx*push;y-=ny*push}}
+   let push=Math.abs(off)-(roF(dd,sg)-4);if(push>0){push=Math.min(push,V*dt*1.2+4);/* 타이어 구간 시작점에서 한 번에 튀지 않도록 한 걸음 이동 거리 안으로 제한 */x-=nx*push;y-=ny*push}}
   else{let mu=INC.mu[sf==='wall'?'grav':sf];if(sf==='trk'||sf==='curb'){mu*=1-INC.wetK*Math.min(1,R.rain||0);if(kind==='lock')mu*=INC.lock}
    V=Math.max(0,V-mu*gA*dt)}
   x+=V*Math.cos(ph)*dt;y+=V*Math.sin(ph)*dt;
@@ -66,7 +70,7 @@ function incCoast(c){
 /* ③ 결과 판정 */
 function incOutcome(c,kind,S){
  const m=S.imp[0];let sev=0;
- if(m){const e=(m.vn+.12*m.vt)*INC.hitK;sev=e>=INC.hit[3]?4:e>=INC.hit[2]?3:e>=INC.hit[1]?2:e>=INC.hit[0]?1:0;if(S.imp.length>1&&sev<4&&S.imp[1].vn>40)sev++}
+ if(m){const e=(m.vn+.12*m.vt)*INC.hitK*(m.ty?.72:1);sev=e>=INC.hit[3]?4:e>=INC.hit[2]?3:e>=INC.hit[1]?2:e>=INC.hit[0]?1:0;if(S.imp.length>1&&sev<4&&S.imp[1].vn>40)sev++}
  const wall=!!m,beach=!wall&&S.sfEnd==='grav'&&Math.random()<Math.min(.9,Math.max(0,(S.gEntry-70)/130)),
   mech=kind==='mech'||kind==='engine',dnf=mech||beach||(wall&&(sev>=3||(sev==2&&Math.random()<.5))),
   fire=(wall&&sev>=3&&Math.random()<.22*(sev-2))||(kind==='engine'&&Math.random()<.3);
@@ -191,7 +195,7 @@ function incRest(c){
   const L0=x.S.P[x.S.P.length-1];let d=L0&&L0.d!==undefined?L0.d:c.d;/* 슬라이드가 마지막으로 추적한 코스 위치에서 시작 (엉뚱한 구간으로 수렴 방지) */
   for(let i=0;i<14;i++){const q=pos(d),h=head(d);let dl=((c.wp[0]-q[0])*Math.cos(h)+(c.wp[1]-q[1])*Math.sin(h))/GS;dl=Math.max(-40/GS,Math.min(40/GS,dl));d+=dl;if(Math.abs(dl)<.001)break}
   const q=pos(d),h=head(d);c.off=-(c.wp[0]-q[0])*Math.sin(h)+(c.wp[1]-q[1])*Math.cos(h);c.d=d;
-  const L=x.S.P[x.S.P.length-1];if(L&&L.ang!==undefined)c.spin=incAng(L.ang-h);c.wp=null}
+  const L=x.S.P[x.S.P.length-1];if(L&&L.ang!==undefined)c.spin=incAng(L.ang-h)}/* c.wp 는 유지: 멈춘 모습은 실제 위치 그대로 그리고, 견인이 시작될 때 부드럽게 넘긴다 */
  if(!c.dnf&&O.beach){c.dnf=true;R.dnf.push(c);rEv('race:dnf',c,{why:'beach',lap:c.lap},T+' 자갈에 박힘 — 자력 복귀 불가, 리타이어',6)}
  if(!x.called&&x.callAt==null)x.callAt=x.t;
  if(c.dnf){x.st='crew';x.crew={st:'react',t:0,men:[],truck:null,med:null,fireOut:!O.fire}}
@@ -259,7 +263,9 @@ function incCrewTick(c,dt){
   incDrive(tr,dt,tr.d+26,ex,INC.outV);
   /* 차는 견인차 뒤에 끌려간다 */
   /* 걸이 연결 순간 견인차 위치로 한 프레임에 튀지 않도록, 목표 위치로 빠르게 따라붙게 한다 */
-  {const td=tr.d-Math.cos(tr.rel)*14/GS,to=tr.off-Math.sin(tr.rel)*14,k=Math.min(1,dt*5);c.d+=(td-c.d)*k;c.off+=(to-c.off)*k}
+  {const td=tr.d-Math.cos(tr.rel)*14/GS,to=tr.off-Math.sin(tr.rel)*14,k=Math.min(1,dt*5);
+   if(c.wp){const tp=pt(td,to);c.wp=[c.wp[0]+(tp[0]-c.wp[0])*k,c.wp[1]+(tp[1]-c.wp[1])*k];if(Math.hypot(tp[0]-c.wp[0],tp[1]-c.wp[1])<1.5)c.wp=null;c.d=td;c.off=to}
+   else{c.d+=(td-c.d)*k;c.off+=(to-c.off)*k}}
   c.spin=tr.rel+incAng(c.spin-tr.rel)*Math.max(0,1-dt*3);
   if(Math.abs(tr.off)>=roB(tr.d,sd)+4){Cw.st='out';x.st='gone';x.hot=false;x.hook=false;
    incDebOff(c);

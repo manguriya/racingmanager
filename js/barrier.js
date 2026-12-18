@@ -1,6 +1,10 @@
 /* ---------- 충격 흡수 방호벽: 타이어 · 테크프로 (barrier.js) ----------
    타이어: 겹겹이 묶은 타이어 + 트랙 쪽 컨베이어 벨트(고무판). 상설 서킷의 런오프 끝.
    테크프로: 앞줄 회색 블록 + 뒷줄 빨강·흰색 블록. 시가지와 초고속(322km/h~) 충돌 지점. */
+/* 충돌 판정용 기록: 그려진 충격 흡수재의 트랙 쪽 면이 펜스(roB)에서 얼마나 안쪽(트랙 쪽)에 있는지.
+   BRZ.p[0|1][구간 번호] = 안쪽으로 튀어나온 거리 (없으면 undefined). 그릴 때(render.js 방호벽 루프) 채운다 → js/incident.js 의 roF·incTyre 가 읽는다 */
+const BRZ={key:null,p:[[],[]]};
+function brMark(sd,a,z,prot){const A=BRZ.p[sd<0?0:1];for(let k=Math.floor(a/2);k<=Math.floor(z/2);k++){const i=((k%Math.ceil(TL/2))+Math.ceil(TL/2))%Math.ceil(TL/2);if(!(A[i]>=prot))A[i]=prot}}
 const BR_TYRE={default:['#d0342c','#ece9e2'],suzuka:['#ece9e2','#ece9e2'],zandvoort:['#2f7d55','#2f7d55']};
 function brWall(sc,c,wid,skip0,fit,rows){
  /* 다른 코너의 안쪽(라운딩 구간)에는 방호벽을 겹쳐 놓지 않는다 */
@@ -16,6 +20,7 @@ function brWall(sc,c,wid,skip0,fit,rows){
   const st=!!TK().st,dp=st?Math.min(depth,Math.floor((o-43.5)/gap)+1):depth;
   if(skip(s,c.sd)||(st?dp<1:o-depth*gap<44||!fit(s,0))){prev=null;continue}
   if(tec){const s1=s+Math.max(1,pitch-1.2),o1=edge(s1),mod=n;
+   brMark(c.sd,s,s1,7+(dp-1)*gap+2.4);/* 테크프로 */
    for(let r=0;r<dp;r++){const f=r*gap,P=[at(s,o-f+2.4),at(s1,o1-f+2.4),at(s1,o1-f-2.4),at(s,o-f-2.4)],front=r===dp-1&&(!st||dp>1),
      red=!front&&mod%2===0,banner=front&&TK().st&&Math.floor(mod/6)%3===0;
     sc.add(P[0][1],x=>s3Prism(x,P,0,front?3.2:5,banner?'#d9a81c':front?'#73777e':red?'#8f231c':'#b9bcc2',banner?'#f2c230':front?'#a8acb3':red?'#d8392f':'#f1f2f4'))}
@@ -29,7 +34,8 @@ function brTyres(sc,c,wid,skip,fit,depth){const pitch=6.6,gap=6.8,h=3.5,cols=BR_
  const runs=[];let run=[];for(let s=c.a;s<=c.z;s+=4){const o=wid(s,c.sd)-7;if(skip(s,c.sd)||o-depth*gap<44||!fit(s,0)){if(run.length>11)runs.push(run);run=[]}else run.push(s)}if(run.length>11)runs.push(run);
  /* 급커브 바깥(런오프가 깊은 곳)은 4 간격으로 찍은 점이 24 이상 벌어져 벽이 끊겨 보였다: 벌어진 곳만 점을 더 촘촘히 찍는다 */
  const dens=S=>{const o=[];for(let i=0;i<S.length;i++){o.push(S[i]);if(i+1<S.length){const a=S[i],b=S[i+1],p=pt(a,c.sd*(wid(a,c.sd)-7)),q=pt(b,c.sd*(wid(b,c.sd)-7)),n=Math.min(6,Math.ceil(Math.hypot(p[0]-q[0],p[1]-q[1])/12));for(let k=1;k<n;k++)o.push(a+(b-a)*k/n)}}return o};
- for(let S of runs){const placed=[],n0=S.length;S=dens(S);const win=Math.round(120*S.length/n0);
+ for(let S of runs){brMark(c.sd,S[0],S[S.length-1]+4,7+(depth-1)*gap+4.4);/* 타이어: 줄 수만큼 안쪽 + 트랙 쪽 벨트 */
+  const placed=[],n0=S.length;S=dens(S);const win=Math.round(120*S.length/n0);
   for(let r=0;r<depth;r++){const V=roLoopCut(S.map(s=>{const p=pt(s,c.sd*(wid(s,c.sd)-7-r*gap));return[p[0],p[1]]}),win),row=[];
    let left=r%2?pitch/2:0,n=0;
    for(let i=1;i<V.length;i++){const[x0,y0]=V[i-1],dx=V[i][0]-x0,dy=V[i][1]-y0,L=Math.hypot(dx,dy);if(L>24){left=0;continue}
