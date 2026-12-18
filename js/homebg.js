@@ -39,10 +39,10 @@ const HM_TIPS=[
  '기록실에서는 트랙·드라이버·구단의 역대 기록을 볼 수 있어요.',
  '트랙 편집기로 나만의 서킷을 만들고, 트랙 도감에서 가져오기·내보내기를 할 수 있어요.',
  '저장 슬롯은 3개예요. 다른 기기로 옮길 때는 JSON으로 내보내고 불러오면 돼요.'];
-function hmSand(S,fn){const k={G,R,LAPS,RACES,save,emit:EV.emit,hm:PERF.hm};G=S.G;R=S.R;LAPS=HM_LAPS;save=()=>{};EV.emit=()=>{};PERF.hm=HM_Q;
- try{fn();S.sv=hmGrab()}finally{S.R=R;G=k.G;R=k.R;LAPS=k.LAPS;RACES=k.RACES;save=k.save;EV.emit=k.emit;PERF.hm=k.hm}}
-const hmGrab=()=>({TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,CROWD,CROWD_ATLAS,ro:[RO.key,RO.b,RO.c],rl:[RLN.tr,RLN.off],pc:_pitC,mx:_mx,vn:Object.assign({},VN_C),sun:SUN.k,sh:S3.sh});
-function hmPut(v){({TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,CROWD,CROWD_ATLAS}=v);if(CROWD_ATLAS&&!CROWD_ATLAS.width)CROWD_ATLAS=null;
+function hmSand(S,fn){const k={GS,TNF,PH,G,R,LAPS,RACES,save,emit:EV.emit,hm:PERF.hm};G=S.G;R=S.R;LAPS=HM_LAPS;save=()=>{};EV.emit=()=>{};PERF.hm=HM_Q;
+ try{fn();S.sv=hmGrab()}finally{S.R=R;GS=k.GS;TNF=k.TNF;PH=k.PH;G=k.G;R=k.R;LAPS=k.LAPS;RACES=k.RACES;save=k.save;EV.emit=k.emit;PERF.hm=k.hm}}
+const hmGrab=()=>({GS,TNF,PH,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,CROWD,CROWD_ATLAS,ro:[RO.key,RO.b,RO.c],rl:[RLN.tr,RLN.off],pc:_pitC,mx:_mx,vn:Object.assign({},VN_C),sun:SUN.k,sh:S3.sh});
+function hmPut(v){({GS,TNF,PH,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,CROWD,CROWD_ATLAS}=v);if(CROWD_ATLAS&&!CROWD_ATLAS.width)CROWD_ATLAS=null;
  [RO.key,RO.b,RO.c]=v.ro;[RLN.tr,RLN.off]=v.rl;_pitC=v.pc;_mx=v.mx;for(const k in VN_C)delete VN_C[k];Object.assign(VN_C,v.vn);SUN.k=v.sun;S3.sh=v.sh}
 /* 쓰지 않는 장면은 고무 자국·젖은 노면 캔버스를 놓아 준다 (구운 배경만 남긴다) */
 function hmSlim(S){const r=S&&S.R;if(!r)return;const M=r.mk;if(M){[M.cv,M.mcv,M.gcv,M.full].forEach(cvFree);r.mk=null}

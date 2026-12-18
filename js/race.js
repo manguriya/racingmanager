@@ -342,6 +342,8 @@ const boxS=c=>pitG().c+(G.teams.findIndex(t=>t.name===c.team.name)-(G.teams.leng
    yawMax·yawRate = 피트 안 차체 방향의 최대 각·변화 속도, stopA = 박스 앞 정지 감속도 */
 const PITX={ent:190/GS,line:55/GS,brake:300,/* 리미터 라인까지 감속도 150 의 2배 (v²=lim²+2·a·거리) */curve:96/GS,xs:8,lean:260/GS,ramp:112/GS,slope:.55,yawMax:.85,yawRate:6,stopA:160,queue:24,acc:80,exitLine:61/GS,end:136/GS,yield:55};
 /* 피트 레인 교통: 작업 레인 차가 패스트 레인에 합류해도 되는지(뒤에서 오는 피트 차가 충분히 멀리 있나) · 앞차와 간격 */
+/* 피트 레인 길이는 월드 길이 ÷ GS(게임 거리). GS 가 트랙마다 달라지므로 값을 고정하지 않고 읽을 때마다 계산한다 */
+for(const[k,v]of Object.entries({ent:190,line:55,curve:96,lean:260,ramp:112,exitLine:61,end:136}))Object.defineProperty(PITX,k,{get:()=>v/GS,enumerable:true,configurable:true});
 PITX.safe=14;PITX.safeT=.95;PITX.gap=18;PITX.look=64;PITX.maxWait=8;PITX.xc=26;PITX.slopeX=1;PITX.wqv=30;
 function pitBehind(c){const P=pitG();let w=null,wg=1e9;for(const a of R.cars){if(a===c||a.dnf||!(a.ps==1||a.ps==3)||a.box===c.box||a.off*P.side>82)continue;
  const g=((c.d-a.d)%TL+TL)%TL;if(g>TL/2)continue;const need=PITX.safe+Math.max(a.v,30)*PITX.safeT;if(g<need&&g<wg){w=a;wg=g}}return w}

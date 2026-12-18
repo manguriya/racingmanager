@@ -3,9 +3,9 @@ const TEV={ro:true,stand:true,hit:true,auto:{k:'',v:null}};
 try{Object.assign(TEV,JSON.parse(localStorage.getItem('teView')||'{}'))}catch(e){}
 function tevSet(k,v){TEV[k]=v;try{localStorage.setItem('teView',JSON.stringify({ro:TEV.ro,stand:TEV.stand,hit:TEV.hit}))}catch(e){}teDraw()}
 /* 게임이 실제로 만들 안전지대 폭을 구해 온다 (게임 상태는 잠시 바꿨다가 되돌림) */
-function tevAuto(){const k=TE.id+':'+TE.ver;if(TEV.auto.k===k||TE.drag)return TEV.auto.v;const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,G.cal];let v=null;
+function tevAuto(){const k=TE.id+':'+TE.ver;if(TEV.auto.k===k||TE.drag)return TEV.auto.v;const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH,G.cal];let v=null;
  try{const c=teCheck();CIRC=[trackToLegacy(teBtTrack(c))];buildTrack(0);G.cal=G.cal.slice();G.cal[G.race%RACES]='te-preview';v={TL,b:[-1,1].map(sd=>Array.from({length:241},(_,i)=>roB(i*TL/240,sd)))}}catch(e){}
- finally{[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,G.cal]=keep;RO.key=null}TEV.auto={k,v};return v}
+ finally{[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH,G.cal]=keep;RO.key=null}TEV.auto={k,v};return v}
 {const f=teRoSvg;teRoSvg=function(B,k){if(!B.pit||(!TEV.ro&&TE.tool!=='ro'))return'';let o='';const a=tevAuto(),T=B.pit;
  if(a)[-1,1].forEach((sd,j)=>{const L=roLoopCut(a.b[j].map((d,i)=>tePitAt(T,sWrap(i*a.TL/240,T.TL),sd*d)),72).map(q=>q[0]+' '+q[1]);o+=`<path d="M${L.join('L')}" fill="none" stroke="#e0c27a" stroke-opacity=".55" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" style="pointer-events:none"/>`});
  return o+f(B,k)}}

@@ -33,8 +33,8 @@ function atlStartFrac(t){if(_atlS.has(t))return _atlS.get(t);let f=null;
   if(typeof t.start=='number'&&isFinite(t.start)){const q=(((t.start%1)+1)%1)*M,jj=Math.floor(q),L=[0];let tot=0;
    for(let i=0;i<M;i++){const j=(i+1)%M;tot+=Math.hypot(P[j*2]-P[i*2],P[j*2+1]-P[i*2+1]);L.push(tot)}
    f=tot>0?(L[jj]+(L[jj+1]-L[jj])*(q-jj))/tot:0}
-  else{const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR];
-   try{CIRC=[t];buildTrack(0);if(TL>0&&isFinite(S0))f=(((S0/TL)%1)+1)%1}finally{[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR]=keep}}}
+  else{const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH];
+   try{CIRC=[t];buildTrack(0);if(TL>0&&isFinite(S0))f=(((S0/TL)%1)+1)%1}finally{[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH]=keep}}}
  catch(e){f=null}
  _atlS.set(t,f);return f}
 /* 작은 지도의 결승선: 자동 시작선 계산(buildTrack)이 트랙당 0.2초 남짓 걸려서, 먼저 지도를 그린 뒤

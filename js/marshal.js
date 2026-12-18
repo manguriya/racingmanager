@@ -24,6 +24,7 @@
    튜닝: MSH 값 · 상태별 모양 MST. 모양을 바꾸려면 marshMan / marshCloth (몸은 meta.js figPaint) 만 보면 된다. */
 const MSH={kman:.85,gantryH:14,gantryT:6,perKm:2.8,nMin:12,nMax:20,mateK:.35,kpan:1.5,signS:.85,min:18,gap:150/GS,off:105,pan:86,look:230,greenT:4,minSep:70/GS,start:60,
  col:{y:'#ffd21f',g:'#2fbf5f',b:'#2f7dff',w:'#f2f2f2',k:'#15171b',r:'#e8232a'},vest:'#ee6a12',vest2:'#cf560c'};
+for(const[k,v]of Object.entries({gap:150,minSep:70}))Object.defineProperty(MSH,k,{get:()=>v/GS,enumerable:true,configurable:true});/* GS 가 트랙마다 달라 읽을 때마다 계산 */
 /* 상태별 모양: n 깃발 수 · c 색 · amp 흔드는 폭(rad) · w 흔드는 속도 · lamp 패널 램프 방식 */
 const MST={
  dy:{n:2,c:'y',amp:1.0,w:8.5,lamp:'wig'},

@@ -276,7 +276,7 @@ function teBgDel(){TE.bg=null;if(TE.tool==='bg')TE.tool='move';teMount(false)}
 
 /* ---------- 폼 ---------- */
 /* 점 좌표 1 = 게임 화면 몇 칸인지 (칠하기 굵기 환산) */
-function teScale(){const A=TE.pts,L=A.reduce((s,p,i)=>{const q=A[(i+1)%A.length];return s+Math.hypot(p[0]-q[0],p[1]-q[1])},0);return L?3600*GS/L:1}
+function teScale(){const A=TE.pts,L=A.reduce((s,p,i)=>{const q=A[(i+1)%A.length];return s+Math.hypot(p[0]-q[0],p[1]-q[1])},0);return L?3600*gsFor(TE.m&&TE.m.km)/L:1}
 function teErase(w){TE.m.paint=TE.m.paint.filter(s=>{for(let i=2;i<s.length;i+=2)if(Math.hypot(s[i]-w[0],s[i+1]-w[1])<s[1])return false;return true})}
 function teBrush(t){TE.brush={R:90,...TE.brush,t};if(t)teTool('paint');else teTool('move')}
 function teBrushSize(v){TE.brush={t:'w',...TE.brush,R:+v}}
@@ -322,7 +322,7 @@ function teCheck(){const raw=teRaw(),x=trkNorm(raw),er=x.errors.slice(),wr=x.war
  const cr=teCross().filter(c=>!c.br).length;if(cr&&!TE.br.length&&!x.warns.some(w=>/교차/.test(w)))wr.push(`코스가 스스로 교차해요 (${cr}곳) — 다리를 지정하지 않으면 도로가 서로 밀려나 모양이 바뀌어요`);
  else if(cr&&TE.br.length)wr.push(`다리가 지정되지 않은 교차가 ${cr}곳 있어요`);
  return{raw,x,errors:er,warns:wr,t:er.length?null:x.t}}
-function teBuild(t,pts){const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR];let o;
+function teBuild(t,pts){const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH];let o;
  try{CIRC=[trackToLegacy(t)];buildTrack(0);
   const fin=TR.length>=100&&TR.every(p=>isFinite(p[0])&&isFinite(p[1]))&&isFinite(TL)&&TL>0&&KN.every(isFinite)&&XZONE.length>0&&XZONE.every(z=>isFinite(z.a)&&isFinite(z.b));
   if(!fin)o={ok:false,err:'코스를 계산하지 못했어요 — 점 배치를 확인해 주세요'};
@@ -333,7 +333,7 @@ function teBuild(t,pts){const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR];let o;
    o={ok:true,d:'M'+P.filter((_,i)=>i%2===0).map(p=>p[0]+' '+p[1]).join('L')+'Z',xz:XZONE.map(z=>path(z.a,z.b)),start:{x:a[0],y:a[1],a:Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI},
     corners:CORN.map(c=>{const q=mp(c.x,c.y);return{t:c.t,x:q[0],y:q[1],f:c.f}}),cn:CORN.length,P,rw:76/sc,ra:71/sc,/* 실제 도로 폭(연석 포함 76 · 아스팔트 71, render.js bake)을 점 좌표 단위로 */fm:TW.f.slice(),sf:TW.f[iS],pit:tePit(sc),xn:XZONE.length,w:TW.w,geo:TW.geo,ab:TW.ab}}}
  catch(e){o={ok:false,err:'코스를 만드는 중 오류가 났어요: '+e.message}}
- finally{[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR]=keep}
+ finally{[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH]=keep}
  return o}
 function teKey(){return TE.ver+'|'+TE.m.ab+'|'+TE.m.sh}
 function teBuildNow(){if(!TE)return;const key=teKey(),c=teCheck();
@@ -488,7 +488,7 @@ function teBtTrack(c){let ab=Number(TE.m.ab);ab=isFinite(ab)?Math.max(TRK_LIM.ab
  let sh=Number(TE.m.sh);sh=isFinite(sh)?Math.max(0,Math.min(1,sh)):0;const br=teBrR(),r=c.raw;
  return {id:'te-preview',name:'preview',km:1,laps:1,corners:0,dir:1,street:!!TE.m.street,night:!!TE.m.night,biome:TE.m.biome,roStyle:TE.m.roStyle,paint:TE.m.paint,abrasion:ab,sharp:sh,climate:null,author:'custom',bridges:teBrOk(br)?br:[],points:c.x.pv,...(r.start!=null?{start:r.start}:{}),...(r.cornerAt?{cornerAt:r.cornerAt}:{}),...(r.pit?{pit:r.pit}:{}),...(r.stands?{stands:r.stands}:{}),...(r.runoff?{runoff:r.runoff}:{}),...(r.venue?{venue:r.venue}:{})}}
 function teRvBuild(c){/* 게임 코스 상태(TR·TL·R·일정 …)를 미리보기용으로 잠시 바꿔 bake() 를 돌리고 되돌린다 */
- const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,R,G.cal];let ab=Number(TE.m.ab);ab=isFinite(ab)?Math.max(TRK_LIM.abrasion[0],Math.min(TRK_LIM.abrasion[1],ab)):1;
+ const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH,R,G.cal];let ab=Number(TE.m.ab);ab=isFinite(ab)?Math.max(TRK_LIM.abrasion[0],Math.min(TRK_LIM.abrasion[1],ab)):1;
  let sh=Number(TE.m.sh);sh=isFinite(sh)?Math.max(0,Math.min(1,sh)):0;const br=teBrR(),r=c.raw;
  const bt=teBtTrack(c);
  try{CIRC=[trackToLegacy(bt)];buildTrack(0);G.cal=G.cal.slice();G.cal[G.race%RACES]='te-preview';
@@ -498,7 +498,7 @@ function teRvBuild(c){/* 게임 코스 상태(TR·TL·R·일정 …)를 미리�
   const cars=[];for(let i=0;i<G.teams.length*2;i++){const s=-(Math.floor(i/2)*34+(i%2)*12+16)+13-5,p=pt(s,i%2?-13:13);cars.push({x:p[0],y:p[1],a:p[2],col:G.teams[Math.floor(i/2)%G.teams.length].color})}
   const st=pt(0,0),pi=pt(pitG().c,66*pitG().side);
   return{bk,bars,lab,cars,start:{x:st[0],y:st[1]},pit:{x:pi[0],y:pi[1]},corn:CORN.map(cn=>({t:cn.t,x:cn.x,y:cn.y})),bb:{x:BB.x,y:BB.y,w:BB.w,h:BB.h},bg:TK().st?'#8a8d91':'#6f9a55',view:null,ci:-1}}
- finally{[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,R,G.cal]=keep}}
+ finally{[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH,R,G.cal]=keep}}
 function teRvShow(){const o=TE.rv,d=document.getElementById('teRv');if(!o||!d)return;
  d.innerHTML=`<div class="tervb"><div class="tetb"><button onclick="teRvGo('all')">⛶ 전체</button><button onclick="teRvGo('start')">🏁 출발·피트</button><button onclick="teRvGo('c',-1)" ${o.corn.length?'':'disabled'}>◀</button><span id="teRvT" class="mut" style="min-width:52px;text-align:center">코너</span><button onclick="teRvGo('c',1)" ${o.corn.length?'':'disabled'}>▶</button><button onclick="teRvZoom(.7)">＋</button><button onclick="teRvZoom(1/.7)">－</button><button onclick="teRvPng()">🖼 PNG 저장</button><button onclick="teRvClose()">✕ 닫기</button></div>
   <canvas id="teRvC" width="1000" height="640"></canvas><p class="mut" style="margin:6px 0 0">실제 레이스 화면의 바닥 이미지(노면·연석·피트 건물·그리드)를 그대로 그린 거예요. 마우스 휠 = 확대/축소, 끌기 = 이동. 나무 같은 배경 장식은 레이스마다 무작위예요.</p></div>`;
