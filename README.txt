@@ -14,7 +14,7 @@
 ■ 실행
  - 폴더째 두고 index.html 더블클릭(내장 트랙 사본 사용), 또는 `python -m http.server` 후 접속(배포는 폴더째).
  - 주소 뒤 ?debug = 디버그 화면, ?fps = 성능 계측 (P 키로도 켬).
- - index.html 위쪽 APP_VER 를 파일을 올릴 때마다 바꾸면 브라우저가 옛 캐시 대신 새 파일을 받음 (현재 20261218j).
+ - index.html 위쪽 APP_VER 를 파일을 올릴 때마다 바꾸면 브라우저가 옛 캐시 대신 새 파일을 받음 (현재 20261218h).
  - 세이브: 브라우저 localStorage 슬롯 3개 + JSON 내보내기·불러오기. 자동 백업 키 pwm_bak<cv>_<슬롯키>.
 
 ■ 폴더 · 파일
@@ -1315,13 +1315,13 @@
  - 확인: 33개 트랙 길이 비례 검사, 헤드리스 브라우저로 모나코·스파·아인 디아브 레이스 구동(오류 0), 시작 화면·편집기 로드
  - 수정 파일: js/track.js, race.js, marshal.js, tracked.js, homebg.js, atlas.js, trackio.js, teview.js, tevenue.js, index.html(APP_VER), 개발 계획.txt, README.txt
 
-■ 2026-12-18 · 코스 크기 2차 수정 — 모든 경기장을 더 크게 (track.js 외, APP_VER 20261218j)
- - 증상: 위 '실제 서킷 길이에 비례' 패치(GS0=2, KREF=5) 뒤로 4.3km 이하 서킷이 예전(GS=2 고정)보다 작아져(모나코 약 70%) 건물·도로 배치 공간이 부족했음
- - 기준: F1 머신 약 5.5~5.7m ≈ 월드 약 28(차체 스프라이트 -10.8~+11 × 1.25). 이 비율로 도로 폭 66 ≈ 13m, 차고 1칸 64 ≈ 13m 라 폭·차고 크기는 이미 실제와 비슷 → 그대로 두고 코스 길이만 키움
- - 수정 ① GS0 2→3, GS_MIN 1→1.5, GS_MAX 3.5→5, KW 1400→2100 (GS = 3 × km ÷ 5). 가장 짧은 서킷(하라마 3.3km·모나코)은 예전과 같은 월드 길이(≈7000), 평균 서킷은 1.5배, 스파 7.0km 는 GS 4.2, 아인 디아브 7.6km 는 GS 4.5
-   ② 33개 서킷 모두 월드 길이(GS×TL)가 km 에 비례(오차 ±2% 이내) 확인 (node 로 buildTrack 실행)
-   ③ 장식 점(R.dec, 150×GS²개)은 그리는 곳이 없어 개수만 1200 으로 제한 (race.js · tracked.js · homebg.js)
- - 그대로: 속도·랩타임·타이어·경제는 게임 거리(s) 기준이라 밸런스 변화 없음. 피트 레인·마샬 간격은 읽을 때마다 ÷GS 로 계산하므로 자동 대응. 세이브 변경 없음
- - 참고: 차량 대비 실제 비율(1km ≈ 차 약 180대분)까지 키우면 월드가 3.5배라 배경 굽기 해상도·메모리가 모자라 현재 값으로 타협. 더 키우려면 track.js GS0 만 올리면 됨 (예: 4 → 평균 서킷 GS 4)
- - 확인: node --check 전 파일 문법 통과. 브라우저 화면은 확인 못 함 — index-test.html 로 모나코·스파 레이스·트랙 에디터 미리보기에서 건물 배치와 화면 느림 여부 확인 필요
- - 수정 파일: js/track.js, race.js, tracked.js, homebg.js, index.html(APP_VER), 개발 계획.txt, README.txt
+■ 2026-12-18 · 트랙 편집기 차고 크기가 실제 코스와 다르던 문제 수정 (tracked.js, teview.js, APP_VER 20261218k)
+ - 원인: 코스 배율 GS 가 트랙(km)마다 달라진 뒤로, 편집기가 차고 폭(PS/GS)·차고 위치 계산(pitCalc)에 teBuild 밖의 전역 GS(게임 쪽 값)를 읽어 실제 코스와 다른 크기로 그렸음
+ - 수정: tePit() 이 만들 때의 GS 를 T.gs 로 기억 → teWithGS(T,fn) 로 편집기 계산(tePitPos·tePitInfo·tePitMove·teStands)을 그 코스의 GS 로 수행, tePitSvg·tevHits 의 차고 칸 폭/간격은 teGsOf(T) 사용
+ - 확인: node --check 통과. 브라우저 확인은 index-test.html?screen=editor 에서 하라마·모나코·스파로 편집기 차고 크기가 '트랙 미리보기'와 같은지 볼 것
+ - 수정 파일: js/tracked.js, js/teview.js, index.html(APP_VER), README.txt, 개발 계획.txt
+
+■ 2026-12-18 · 트랙 편집기에 차고 뒤 팀 트럭·모터홈 구역 표시 (tracked.js, APP_VER 20261218l)
+ - tePitSvg 에서 차고 칸 뒤(옆 거리 148~238)의 패독 구역을 점선 영역으로 그리고, 팀마다 게임(venue.js 패독)과 같은 자리·크기로 트럭(168)·모터홈(191)·천막(211)을 팀 색으로 표시. 시작선·피트 도구뿐 아니라 항상 보임(편집 손잡이 아님)
+ - 겹침 검사 대상은 그대로(차고 앞쪽 78~145). 패독 구역까지 검사하려면 teview.js tevHits 의 오프셋 목록에 168·211 추가
+ - 수정 파일: js/tracked.js, index.html(APP_VER), README.txt, 개발 계획.txt

@@ -408,20 +408,23 @@ function teSvgMk(k){const B=TE.build;if(!(B&&B.ok&&B.fm))return'';const n=TE.pts
    실제 모양은 TE.pit 으로 그릴 때마다 계산한다 → 끄는 동안 코스를 다시 만들 필요가 없다 */
 function tePit(sc){const nT=(G&&G.teams&&G.teams.length)||10,ph=(typeof PH==='number'&&isFinite(PH)&&PH>0)?PH:PS*(nT-1)/2/GS,S=[],m=Math.ceil(TL/6),step=TL/m;
  for(let i=0;i<=m;i++){const s=-TL/2+i*step,p=pt(s,0),q=pt(s,1);S.push([p[0]/sc,p[1]/sc,(q[0]-p[0])/sc,(q[1]-p[1])/sc,Math.abs(ks(s))])}
- return{S,step,TL,ph,nT}}
-const tePitPos=()=>pitCalc(TE.pit,TE.build.pit.TL,TE.build.pit.ph);
+ return{S,step,TL,ph,nT,gs:GS}}
+/* 편집기는 teBuild 밖에서 그리므로 전역 GS 가 게임 쪽 값이다. 코스마다 GS 가 다르니 만들 때 기억한 T.gs 로 잠깐 바꿔서 계산한다 */
+const teGsOf=T=>(T&&T.gs>0)?T.gs:GS;
+function teWithGS(T,fn){const k=GS;GS=teGsOf(T);try{return fn()}finally{GS=k}}
+const tePitPos=()=>{const T=TE.build.pit;return teWithGS(T,()=>pitCalc(TE.pit,T.TL,T.ph))};
 function tePitAt(T,s,o){const u=Math.max(0,Math.min(T.S.length-1.001,(s+T.TL/2)/T.step)),i=Math.floor(u),f=u-i,a=T.S[i],b=T.S[i+1],v=j=>a[j]+(b[j]-a[j])*f;return[v(0)+v(2)*o,v(1)+v(3)*o]}
-function tePitInfo(T){const P=pitCalc(TE.pit,T.TL,T.ph);let K=0;for(let i=0;i<T.S.length;i++){const s=-T.TL/2+i*T.step;if(s>=P.a-15&&s<=P.z+15)K=Math.max(K,T.S[i][4])}return{...P,K,frac:(P.z-P.a)/T.TL}}
+function tePitInfo(T){const P=teWithGS(T,()=>pitCalc(TE.pit,T.TL,T.ph));let K=0;for(let i=0;i<T.S.length;i++){const s=-T.TL/2+i*T.step;if(s>=P.a-15&&s<=P.z+15)K=Math.max(K,T.S[i][4])}return{...P,K,frac:(P.z-P.a)/T.TL}}
 /* 화면 좌표 w 에서 가장 가까운 레인 위치(s). prev 가 있으면 그 주변만 찾아 코스 반대편으로 튀지 않게 */
 function teNearS(w,prev,off=66*tePitPos().side){const T=TE.build.pit;let best=0,bd=1e18;for(let i=0;i<T.S.length;i++){const s=-T.TL/2+i*T.step;if(prev!=null&&Math.abs(sWrap(s-prev,T.TL))>300)continue;const p=T.S[i],d=(p[0]+p[2]*off-w[0])**2+(p[1]+p[3]*off-w[1])**2;if(d<bd){bd=d;best=s}}return best}
 function tePitMove(key,v){const T=TE.build.pit,P=tePitPos(),m=T.ph+PITM,o={in:P.a,out:P.z,box:P.c};
  if(key==='in')o.in=Math.min(v,o.box-m,-60);else if(key==='out')o.out=Math.max(v,o.box+m,60);else o.box=Math.max(o.in+m,Math.min(o.out-m,v));
- const q=pitCalc(o,T.TL,T.ph);TE.pit={...(TE.pit?.path?{path:TE.pit.path}:{}),in:Math.round(q.a),out:Math.round(q.z),box:Math.round(q.c),...(P.side<0?{side:-1}:{})}}
+ const q=teWithGS(T,()=>pitCalc(o,T.TL,T.ph));TE.pit={...(TE.pit?.path?{path:TE.pit.path}:{}),in:Math.round(q.a),out:Math.round(q.z),box:Math.round(q.c),...(P.side<0?{side:-1}:{})}}
 function tePitReset(){if(!TE.pit)return;tePush();TE.pit=TE.pit.side===-1?{side:-1}:null;teAfter(false)}
 function tePitFlip(){tePush();const p={...(TE.pit||{})};if(p.side===-1)delete p.side;else p.side=-1;TE.pit=Object.keys(p).length?p:null;teAfter(false)}
 
 /* ---------- 관중석 편집 (TE.stands: null=기본) ---------- */
-const teStands=()=>TE.stands??standDef(TE.build.pit.ph,tePitPos().side);
+const teStands=()=>TE.stands??teWithGS(TE.build.pit,()=>standDef(TE.build.pit.ph,tePitPos().side));
 const teStandMax=T=>Math.round(T.TL*.6);
 const standMid=q=>{const o=standOff(q);return(o[0]+o[1])/2};
 function teStandKind(i){teStandEdit();const q=TE.stands[i];if(q.kind==='g'){delete q.kind}else q.kind='g';if(q.rows!=null&&q.rows>standRows(q))q.rows=standRows(q);teAfter(false)}
@@ -456,11 +459,18 @@ function teStandPanel(ok,B){if(!ok||!B.pit)return'<p class="mut">코스가 만�
 function tePitD(T,P){const ln=s=>pitLn(s,P),f=pitCurve((s,o)=>tePitAt(T,s,o),P,T.ph,TE.pit?.path,ln);let d='';
  for(let s=P.a;;s+=6){const v=Math.min(s,P.z),q=f(v)||tePitAt(T,v,ln(v));d+=(d?'L':'M')+q[0]+' '+q[1];if(v===P.z)break}return d}
 function tePitSvg(B,k){const T=B.pit;if(!T)return'';const P=tePitPos(),ed=TE.tool==='start',q=(s,o)=>{const p=tePitAt(T,s,o);return p[0]+' '+p[1]},
-  off=s=>P.pts?pitLn(s,P):P.side*(66-30*Math.max(0,Math.min(1,1-Math.min(s-P.a,P.z-s)/(70/GS)))),nx='vector-effect="non-scaling-stroke"';
+  off=s=>P.pts?pitLn(s,P):P.side*(66-30*Math.max(0,Math.min(1,1-Math.min(s-P.a,P.z-s)/(70/teGsOf(T))))),nx='vector-effect="non-scaling-stroke"';
  const lane=tePitD(T,P);
  let o=`<path d="${lane}" fill="none" stroke="#2fb7c9" stroke-width="4" stroke-linecap="round" opacity=".85" ${nx} style="pointer-events:none"/>`;
- const h=(PS-4)/2/GS,ev=ed?'data-p="box" style="cursor:grab"':'style="pointer-events:none"';
- for(let i=0;i<T.nT;i++){const c=P.c+(i-(T.nT-1)/2)*PS/GS;o+=`<path d="M${q(c-h,78*P.side)}L${q(c+h,78*P.side)}L${q(c+h,145*P.side)}L${q(c-h,145*P.side)}Z" fill="#2fb7c9" fill-opacity="${ed?.4:.2}" stroke="#2fb7c9" stroke-width="1" ${nx} ${ev}/>`}
+ const gs=teGsOf(T),h=(PS-4)/2/gs,ev=ed?'data-p="box" style="cursor:grab"':'style="pointer-events:none"';
+ for(let i=0;i<T.nT;i++){const c=P.c+(i-(T.nT-1)/2)*PS/gs;o+=`<path d="M${q(c-h,78*P.side)}L${q(c+h,78*P.side)}L${q(c+h,145*P.side)}L${q(c-h,145*P.side)}Z" fill="#2fb7c9" fill-opacity="${ed?.4:.2}" stroke="#2fb7c9" stroke-width="1" ${nx} ${ev}/>`}
+ /* 차고 뒤 패독: 게임(venue.js 패독)과 같은 자리에 팀마다 트럭(168)·모터홈(191)·천막(211)을 올린다. 길이는 월드 단위라 s 로는 ÷gs */
+ {const side=P.side,tm=(typeof G!=='undefined'&&G&&G.teams)||[],box=(c,hl,o0,o1,col,fo,so)=>`<path d="M${q(c-hl,side*o0)}L${q(c+hl,side*o0)}L${q(c+hl,side*o1)}L${q(c-hl,side*o1)}Z" fill="${col}" fill-opacity="${fo}" stroke="${col}" stroke-opacity="${so}" stroke-width="1" ${nx} style="pointer-events:none"/>`;
+  const s0=P.c-(T.nT-1)/2*PS/gs-PS/2/gs-3,s1=P.c+(T.nT-1)/2*PS/gs+PS/2/gs+3;
+  o+=`<path d="M${q(s0,side*148)}L${q(s1,side*148)}L${q(s1,side*238)}L${q(s0,side*238)}Z" fill="#c9a24a" fill-opacity="${ed?.1:.06}" stroke="#c9a24a" stroke-opacity=".6" stroke-width="1" stroke-dasharray="5 3" ${nx} style="pointer-events:none"/>`;
+  for(let i=0;i<T.nT;i++){const c=P.c+(i-(T.nT-1)/2)*PS/gs,col=(tm[i]&&tm[i].color)||'#c9a24a';
+   o+=box(c+1.3/gs,25.3/gs,162,174,col,.55,.9)+box(c,14/gs,185.6,196.4,col,.45,.9)+box(c+4/gs,11/gs,205.5,216.5,col,.3,.8)}
+  {const[x,y]=tePitAt(T,P.c,side*243);o+=`<text x="${x}" y="${y+(side>0?13:-4)*k}" font-size="${11*k}" fill="#e6d08a" text-anchor="middle" style="pointer-events:none">팀 트럭·모터홈 구역</text>`}}
  if(ed)for(const[key,s,nm,col]of[['in',P.a,'입구','#4cc38a'],['out',P.z,'출구','#ff7a59'],['box',P.c,'차고','#2fb7c9']]){const[x,y]=tePitAt(T,s,P.side*(key==='box'?170:36));
   o+=`<g data-p="${key}" style="cursor:grab"><circle data-p="${key}" cx="${x}" cy="${y}" r="${7*k}" fill="${col}" stroke="#fff" stroke-width="1.5" ${nx}/><circle data-p="${key}" cx="${x}" cy="${y}" r="${13*k}" fill="#000" fill-opacity="0"/><text x="${x}" y="${y-11*k}" font-size="${11*k}" fill="#fff" text-anchor="middle" style="pointer-events:none">${nm}</text></g>`}
  return o}

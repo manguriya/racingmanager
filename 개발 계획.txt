@@ -644,4 +644,14 @@
 ── 코스 길이 비례 배율 [적용 · 2026-12-18] ──
  - 코스 배율 GS 를 트랙 km 에 비례(GS=2×km/5)하게 변경, 33개 서킷 월드 길이 ±2% 이내. 시뮬레이션 값은 그대로(밸런스 불변). 자세한 내용은 README.txt 참고
  - 한계: 가로·세로 비율을 FIA 공식 지도와 겹쳐 검증하는 작업은 아직 안 함
-  - 2026-12-18 코스 크기 2차 수정(APP_VER 20261218j): GS=3×km/5 (1.5~5)로 키워 4.3km 이하 서킷이 작아진 문제 해결. 가장 짧은 서킷은 예전과 같은 크기, 평균 1.5배. 도로 폭·차고는 차량 5.6m 기준 이미 실제 비율이라 유지. 밸런스·세이브 변화 없음. README.txt 참고
+
+■ 2026-12-18 · 트랙 편집기 차고 크기가 실제 코스와 다르던 문제 수정 (tracked.js, teview.js, APP_VER 20261218k)
+ - 원인: 코스 배율 GS 가 트랙(km)마다 달라진 뒤로, 편집기가 차고 폭(PS/GS)·차고 위치 계산(pitCalc)에 teBuild 밖의 전역 GS(게임 쪽 값)를 읽어 실제 코스와 다른 크기로 그렸음
+ - 수정: tePit() 이 만들 때의 GS 를 T.gs 로 기억 → teWithGS(T,fn) 로 편집기 계산(tePitPos·tePitInfo·tePitMove·teStands)을 그 코스의 GS 로 수행, tePitSvg·tevHits 의 차고 칸 폭/간격은 teGsOf(T) 사용
+ - 확인: node --check 통과. 브라우저 확인은 index-test.html?screen=editor 에서 하라마·모나코·스파로 편집기 차고 크기가 '트랙 미리보기'와 같은지 볼 것
+ - 수정 파일: js/tracked.js, js/teview.js, index.html(APP_VER), README.txt, 개발 계획.txt
+
+■ 2026-12-18 · 트랙 편집기에 차고 뒤 팀 트럭·모터홈 구역 표시 (tracked.js, APP_VER 20261218l)
+ - tePitSvg 에서 차고 칸 뒤(옆 거리 148~238)의 패독 구역을 점선 영역으로 그리고, 팀마다 게임(venue.js 패독)과 같은 자리·크기로 트럭(168)·모터홈(191)·천막(211)을 팀 색으로 표시. 시작선·피트 도구뿐 아니라 항상 보임(편집 손잡이 아님)
+ - 겹침 검사 대상은 그대로(차고 앞쪽 78~145). 패독 구역까지 검사하려면 teview.js tevHits 의 오프셋 목록에 168·211 추가
+ - 수정 파일: js/tracked.js, index.html(APP_VER), README.txt, 개발 계획.txt
