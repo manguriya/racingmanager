@@ -1255,6 +1255,7 @@
  - 신규 js/incident.js (js/files.js 에 marshal.js 다음으로 등록). 수정: js/race.js · racecraft.js · parts.js · marshal.js · sanction.js · simhud.js · render.js · debug.js · events.js · files.js, index.html(APP_VER), 개발 계획.txt, README.txt
  - 이유: 스핀·고장이 '그 자리에서 몇 초 멈췄다 재출발' 이거나 즉시 사라지고, 스핀마다 SC·VSC 가 자주 나왔음. 사고의 정도에 따라 일이 벌어지도록 바꿈 (5-2 '사고 파손'·8-1 한계의 후속)
  - 사고 종류: 코너 스핀(race.js 기존 확률) · 브레이킹 실수(제동 구간 코스 이탈, INC.pLock) · 접촉(racecraft rcContact → 피해 차 스핀·작은 파편) · 기계 고장(race.js) · 엔진 블로우(parts.js, 오일 흘림)
+  · 브레이킹 실수(휠락) 코스 이탈 개선 (2026-12-19): 바퀴가 풀린 뒤(INC.lkRel) 운전자가 코스 안쪽으로 되돌리는 복귀 조향(lkSteer·lkTurn, 잔디·자갈은 lkGr 로 약화) 추가, 발생 확률 pLock .0012→.0008, 잠긴 동안 감속 lock 1.3→1.6, 자갈에 박힐 확률 ×lkBeach. 측정(6개 서킷 1072회): 코스 복귀 약 57%→99%, 방호벽 접촉 56%→13%, 리타이어 21%→6%, 자갈 29%→1%
  - 물리: incStart(c,종류,이유) 가 발생 순간에 미끄러짐 경로를 한 번에 미리 계산해 두고(incSlide) 시간순으로 재생한다(incTick). 계산은 월드 좌표(px)에서 진행 — 속도 방향대로 직진하며 노면별 마찰로 감속
    · 노면(incSurf): 트랙 1.05 · 연석 .95 · 포장 런오프 .9 · 잔디 .55 · 자갈 1.9 (INC.mu), 비는 트랙·연석 마찰을 최대 45% 감소(INC.wetK), 브레이킹 실수는 제동 중이라 ×1.3
    · 코너가 휘어 있으므로 직진하면 자연히 바깥으로 이탈. 스핀은 속도에 비례하는 회전(INC.spinW)을 하다 멈춤. 감속은 게임 시간 배율 K 와 코스 m/d(km·1000/TL)로 환산해 실제 g 에 맞춤(incKmh)
@@ -1331,3 +1332,10 @@
  - 수정: GS 하한을 2 로 올려 짧은 서킷도 패치 전(GS=2) 크기 이상 유지. 길이 비례(GS=3×km/5)는 그대로
  - 한계: 월드가 커질수록 미리 굽는 바닥 텍스처 해상도(Z)가 내려간다(아인 디아브 1.36→0.74). 배율을 더 키우려면 render.js bakeG·rubber.js 의 픽셀 예산(PERF.px)을 같이 올려야 함 (메모리 부담)
  - 수정 파일: js/track.js, index.html(APP_VER), README.txt, 개발 계획.txt
+
+■ 2026-12-19 · 랩타임이 0:28 처럼 비현실적으로 표시되던 문제 수정 (트랙 환산 배율 K·WK 가 다른 코스 계산에 덮어씌워지던 버그, APP_VER 20261219b)
+ - 원인: 표시 랩타임 = 시뮬 초 × K(트랙별 환산 배율, realrec.js). 트랙 마모 계산(trackWear)·트랙 도감/에디터 미리보기·시작 화면 배경이 임시로 buildTrack 을 호출하면서 코스 변수는 복원했지만 K·WK 는 복원하지 않아, 다른 코스(또는 km 가 작은 사용자 트랙)의 K 로 바뀐 채 남았다. 스파 K 3.77 → 2.79 처럼 어긋나고, 짧은 사용자 트랙이면 K≈1 이라 28초대로 표시됨
+ - 수정: 임시 buildTrack 을 쓰는 모든 곳의 보관·복원 목록에 K, WK 를 추가(track.js trackWear, atlas.js, tracked.js, trackio.js, teview.js, tevenue.js, simhud.js, homebg.js hmSand). 시뮬 수치·밸런스는 그대로
+ - 확인: 33개 트랙 전체에 trackWear 를 돌린 뒤에도 K 가 유지됨(스파 3.768). 스파 레이스 직전/베스트 랩 1:48~1:50대, 베스트 1:40.8, 오류 없음
+ - 수정 파일: js/track.js, js/atlas.js, js/tracked.js, js/trackio.js, js/teview.js, js/tevenue.js, js/simhud.js, js/homebg.js, index.html(APP_VER), README.txt, 개발 계획.txt
+

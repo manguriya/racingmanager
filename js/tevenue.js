@@ -13,13 +13,13 @@ function tvSimple(L,eps){if(L.length<3)return L;let m=0,mi=0;for(let i=1;i<L.len
 const tvRoads=()=>TE.venue?.roads??TE.vlay?.roads??[];
 const tvItems=()=>TE.venue?.items??TE.vlay?.items??[],tvFence=()=>TE.venue?.fence??TE.vlay?.fence??[];
 function teVenueCalc(){const c=teCheck();if(!c.x.pv)throw new Error('코스 점이 아직 부족해요');if(!G||!G.teams||!G.teams.length)throw new Error('게임 데이터가 없어요');
- const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH,G.cal],r=c.raw,br=teBrR(),sh=Math.max(0,Math.min(1,Number(TE.m.sh)||0));
+ const keep=[CIRC,K,WK,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH,G.cal],r=c.raw,br=teBrR(),sh=Math.max(0,Math.min(1,Number(TE.m.sh)||0));
  const bt={id:'te-preview',name:'preview',km:Number(TE.m.km)||4,laps:1,corners:0,dir:1,street:!!TE.m.street,biome:TE.m.biome,paint:TE.m.paint,abrasion:1,sharp:sh,climate:null,author:'custom',bridges:teBrOk(br)?br:[],points:c.x.pv,...(r.start!=null?{start:r.start}:{}),...(r.pit?{pit:r.pit}:{}),...(r.stands?{stands:r.stands}:{}),...(r.venue?{venue:r.venue}:{})};
  try{CIRC=[trackToLegacy(bt)];buildTrack(0);G.cal=G.cal.slice();G.cal[G.race%RACES]='te-preview';
   const V=vnLayout(),sc=TNF||1,p=q=>[teR(q[0]/sc),teR(q[1]/sc)];
   return{sc,items:V.sites.map(s=>({k:s.kind,x:teR(s.x/sc),y:teR(s.y/sc),a:Math.round(s.a*1000)/1000,...(s.hall?{n:s.hall.n}:{}),...(s.role?{role:s.role}:{}),...(s.pk?{pk:s.pk}:{})})),
    fence:V.loops.map(P=>P.map(p)),roads:tvNodes(V.net||[],V.junctions||[]).map(P=>P.map(p)),gates:V.gates.map(g=>p([g.x,g.y]))}}
- finally{[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH,G.cal]=keep}}
+ finally{[CIRC,K,WK,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH,G.cal]=keep}}
 let _tvT=0;
 function tvRefresh(){if(TE.tool!=='venue')return;if(TE.vlay&&TE.vlay.key===tvKey())return;clearTimeout(_tvT);
  _tvT=setTimeout(()=>{if(!teAlive()||TE.tool!=='venue'||TE.drag)return;try{TE.vlay={...teVenueCalc(),key:tvKey()};TE.verr=''}catch(e){console.warn(e);TE.vlay={key:tvKey(),items:[],fence:[],roads:[],gates:[],sc:1};TE.verr=e.message}teDraw();tvPanel()},60)}

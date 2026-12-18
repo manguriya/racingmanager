@@ -43,8 +43,8 @@ function twCalc(ab){const n=KN.length;let k=0;for(const v of KN)if(Math.abs(v)>T
  return{w:Math.max(TWR.lo,Math.min(TWR.hi,geo*a)),geo,ab:a,cn,hi}}
 /* 지금 코스 상태(TR, TL …)를 건드리지 않고 트랙 1개의 마모 계수만 계산 (90ms 안팎이라 필요할 때만, 결과는 보관) */
 const _tw=new WeakMap();
-function trackWear(t){let v=_tw.get(t);if(v)return v;const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH];
- try{CIRC=[t];buildTrack(0);v=TW}catch(e){v={w:1,geo:1,ab:1,cn:0,hi:0}}finally{[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH]=keep}
+function trackWear(t){let v=_tw.get(t);if(v)return v;const keep=[CIRC,K,WK,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH];
+ try{CIRC=[t];buildTrack(0);v=TW}catch(e){v={w:1,geo:1,ab:1,cn:0,hi:0}}finally{[CIRC,K,WK,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH]=keep}
  _tw.set(t,v);return v}
 const RMIN=48;/* 바깥 연석(46.5)까지 접히지 않는 값 */
 function roundTight(d,r){const M=d.length,h=r*.5,len=(i,j)=>Math.hypot(d[j][0]-d[i][0],d[j][1]-d[i][1]);

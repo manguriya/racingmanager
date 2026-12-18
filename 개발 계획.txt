@@ -661,3 +661,10 @@
  - 수정: GS 하한을 2 로 올려 짧은 서킷도 패치 전(GS=2) 크기 이상 유지. 길이 비례(GS=3×km/5)는 그대로
  - 한계: 월드가 커질수록 미리 굽는 바닥 텍스처 해상도(Z)가 내려간다(아인 디아브 1.36→0.74). 배율을 더 키우려면 render.js bakeG·rubber.js 의 픽셀 예산(PERF.px)을 같이 올려야 함 (메모리 부담)
  - 수정 파일: js/track.js, index.html(APP_VER), README.txt, 개발 계획.txt
+
+■ 2026-12-19 · 랩타임이 0:28 처럼 비현실적으로 표시되던 문제 수정 (트랙 환산 배율 K·WK 가 다른 코스 계산에 덮어씌워지던 버그, APP_VER 20261219b)
+ - 원인: 표시 랩타임 = 시뮬 초 × K(트랙별 환산 배율, realrec.js). 트랙 마모 계산(trackWear)·트랙 도감/에디터 미리보기·시작 화면 배경이 임시로 buildTrack 을 호출하면서 코스 변수는 복원했지만 K·WK 는 복원하지 않아, 다른 코스(또는 km 가 작은 사용자 트랙)의 K 로 바뀐 채 남았다. 스파 K 3.77 → 2.79 처럼 어긋나고, 짧은 사용자 트랙이면 K≈1 이라 28초대로 표시됨
+ - 수정: 임시 buildTrack 을 쓰는 모든 곳의 보관·복원 목록에 K, WK 를 추가(track.js trackWear, atlas.js, tracked.js, trackio.js, teview.js, tevenue.js, simhud.js, homebg.js hmSand). 시뮬 수치·밸런스는 그대로
+ - 확인: 33개 트랙 전체에 trackWear 를 돌린 뒤에도 K 가 유지됨(스파 3.768). 스파 레이스 직전/베스트 랩 1:48~1:50대, 베스트 1:40.8, 오류 없음
+ - 수정 파일: js/track.js, js/atlas.js, js/tracked.js, js/trackio.js, js/teview.js, js/tevenue.js, js/simhud.js, js/homebg.js, index.html(APP_VER), README.txt, 개발 계획.txt
+
