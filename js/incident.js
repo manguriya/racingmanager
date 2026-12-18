@@ -143,9 +143,26 @@ function incWorld(dt){
  for(const f of W.fx){f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.k!=='sp'){const g=Math.exp(-dt*1.4);f.vx*=g;f.vy*=g}}
  W.fx=W.fx.filter(f=>f.t<f.life)}
 /* 레이스 흐름이 쓰는 회피: 트랙 위 정차 차량·작업 차량 옆으로 비켜 지나간다 */
-function incAvoid(c,to){const X=R.ix;if(!X||!X.haz.length||c.ix)return to;
+function incAvoid(c,to){const X=R.ix;if(!X||c.ix)return to;
  for(const h of X.haz){const dl=sWrap(h.d-c.d,TL);if(dl>1&&dl<95&&Math.abs(to-h.off)<24){
   to=Math.max(-34,Math.min(34,h.off+(c.off>=h.off?1:-1)*26));c.sm=(c.sm||1)*(dl<60?.9:.97)}}
+ to=incAvoidDeb(c,to,X);
+ return to}
+/* 파편 회피 (능력치): 침착함·일관성·브레이킹 감각이 좋을수록 파편을 일찍·확실히 알아보고 비켜 간다.
+   우천엔 시야가 나빠지고(우천 능력으로 완화), 못 알아본 파편은 그대로 밟는다. 값은 INCAV 에서 조정 */
+const INCAV={look0:55,look1:120,see0:.3,see1:.65,gap:20,side:24,slow:.985};
+function incAware(c){const d=c.drv,v=(cmpOf(d)*.5+(d.con??d.pace??50)*.3+(d.brk??50)*.2)/100;
+ return Math.max(0,Math.min(1,v))*(1-.3*(R.rain||0)*(1-(d.wet??50)/100))}
+function incAvoidDeb(c,to,X){
+ if(!X.deb||!X.deb.length||c.ps||c.fin||c.dnf||!(c.v>30))return to;
+ const aw=incAware(c),look=INCAV.look0+aw*INCAV.look1;
+ for(const p of X.deb){if(!p.live||p.sw||Math.abs(p.off)>=38)continue;
+  const dl=sWrap(p.d-c.d,TL)*GS;if(dl<2||dl>look)continue;
+  /* 처음 시야에 들어올 때 한 번만 알아봤는지 정한다 */
+  const sn=p.sn||(p.sn=new Set());if(!sn.has(c.num)){sn.add(c.num);if(!(Math.random()<INCAV.see0+INCAV.see1*aw)){(p.bl||(p.bl=new Set())).add(c.num)}}
+  if(p.bl&&p.bl.has(c.num))continue;
+  if(Math.abs(to-p.off)<INCAV.gap){let t=p.off+(c.off>=p.off?1:-1)*INCAV.side;if(Math.abs(t)>34)t=p.off-Math.sign(t)*INCAV.side;
+   to=Math.max(-34,Math.min(34,t));c.sm=(c.sm||1)*INCAV.slow}}
  return to}
 function incTick(c,dt){
  const x=c.ix,S=x.S,P=S.P,O=x.O;x.age+=dt;x.t+=dt;

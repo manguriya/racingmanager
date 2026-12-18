@@ -191,7 +191,7 @@ if(!inside||chain){if(c.sq>0){c.sq-=dt;to=rv.off+away*10}else if(gap>=12&&Math.r
 if(gap<12&&c.pcd<R.t&&(!inside||chain)&&Math.sign(rv.off-c.off)*c.ov>2){if(Math.random()<.15)rcEv(c,chain?'시케인 공간 양보 위반':'코너 공간 미확보 (트랙 밖으로 압박)',RU.sqz.s,RU.sqz.pp);c.pcd=R.t+4;rv.sqT=.9}
 }}
 else if(c.sq>0)c.sq=0;
-if(c.dive>0){c.dive-=dt;if(!bz&&ak>.35){to=-cin*24;c.sm*=.96;if(!c.dvX)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;if(Math.abs(a.d-c.d)<14&&Math.abs(a.off-c.off)<13){c.dvX=true;if(Math.abs(a.off-c.off)<9)rcSanction(c,'SG','위험한 다이브봄 (충돌 유발)',RULES.lp.severe);else rcEv(c,'다이브봄 (상대를 코스 밖으로 밀어냄)',RU.dive.s,RU.dive.pp);a.sqT=1.2;partDmg(c,'다이브봄 접촉',3,8);partDmg(a,'접촉',3,8);break}}}}
+if(c.dive>0){c.dive-=dt;if(!bz&&ak>.35){to=-cin*24;c.sm*=.96;if(!c.dvX)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;if(Math.abs(a.d-c.d)<14&&Math.abs(a.off-c.off)<13){c.dvX=true;if(Math.random()<.2+.6*cmpOf(a.drv)/100){a.sqT=.6;break}/* 상대가 침착하게 피해 접촉 없음 */if(Math.abs(a.off-c.off)<9)rcSanction(c,'SG','위험한 다이브봄 (충돌 유발)',RULES.lp.severe);else rcEv(c,'다이브봄 (상대를 코스 밖으로 밀어냄)',RU.dive.s,RU.dive.pp);a.sqT=1.2;partDmg(c,'다이브봄 접촉',3,8);partDmg(a,'접촉',3,8);break}}}}
 to=rcRule(c,to,{act,dt,kA,ak,bz,cin,ch});/* F1 규칙 층 (js/racecraft.js) */
 /* 3) 블루플래그: 1랩 뒤처진(곧 따라잡힐) 차는 무조건 양보한다 — 무시 없음.
    선두권 차가 BFR 안으로 접근하면 즉시 한쪽 가장자리(c.ys)로 비키고 감속, 추월한 차가 40px 이상 앞서 나가거나 BFR+50 보다 멀어질 때까지 유지(바로 풀면 다시 붙어 깜빡임) */
