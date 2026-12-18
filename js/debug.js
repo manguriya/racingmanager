@@ -135,7 +135,7 @@ function dbgSkip(){if(!G||G.race>=RACES||dbgRacing())return;const n=RACES-G.race
 function dbgRaceAct(act,fn,data){if(!dbgRacing())return;fn();G.dbg=(G.dbg||0)+1;EV.emit('debug:action',{act,...(data||{})});dbgToolState()}
 function dbgDnf(i){const L=i<0?R.cars.filter(c=>!c.pl&&!c.dnf&&!c.fin):[R.pl[i]],c=L[Math.floor(Math.random()*L.length)];if(!c||c.dnf||c.fin)return;
  dbgRaceAct('dnf',()=>{c.dnf=true;c.v=0;R.dnf.push(c);rEv('race:dnf',c,{why:'debug',lap:c.lap},'#'+c.num+' '+c.code+' 리타이어 (디버그)',6)},{code:c.code})}
-function dbgSpin(i){const c=R.pl[i];if(!c||c.dnf||c.fin)return;dbgRaceAct('spin',()=>{c.stopT=6;rEv('race:spin',c,{sc:false,lap:c.lap,debug:true},'#'+c.num+' '+c.code+' 스핀 (디버그)',6)},{code:c.code})}
+function dbgSpin(i){const c=R.pl[i];if(!c||c.dnf||c.fin)return;dbgRaceAct('spin',()=>{if(!incStart(c,'spin','디버그')){c.stopT=6;rEv('race:spin',c,{sc:false,lap:c.lap,debug:true},'#'+c.num+' '+c.code+' 스핀 (디버그)',6)}},{code:c.code})}
 function dbgSC(){dbgRaceAct('sc',()=>{R.flag=2;R.scT=30;rEv('race:sc',null,{on:true,why:'debug',t:30},'세이프티카 출동 (디버그)',5)})}
 
 /* --- 여는 곳 --- */

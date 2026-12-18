@@ -27,6 +27,7 @@ window.APP_FILES=[
   'js/render.js',
   'js/night.js',
   'js/marshal.js',
+  'js/incident.js',
   'js/rubber.js',
   'js/rainfx.js',
   'js/fx2.js',

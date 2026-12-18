@@ -1,0 +1,270 @@
+/* ---------- 사고 시스템: 코스 이탈 · 스핀 · 방호벽 충돌 · 파손 · 수습 (2026-12-18) ----------
+   스핀·브레이킹 실수·접촉·고장이 나면 incStart(c, 종류, 이유) 가 차의 '미끄러짐 경로'를 한 번에 미리 계산한다.
+   · 월드 좌표에서 속도·노면(트랙/연석/포장 런오프/자갈/잔디)별 마찰로 감속하며 직진 → 코너가 휘어 있어 바깥으로 밀려난다
+   · 방호벽(roB) 에 닿으면 법선 속도(km/h)로 충격량을 매기고 튕겨 나온다 → 경(1)·중(2)·대(3)·심각(4) 단계
+   · 결과: 스스로 복귀 / 자갈에 박힘(견인) / 파손 리타이어(견인·크레인) / 트랙 위 정차
+   · 경로를 시간순으로 재생하고(incTick), 충돌 순간 파편·불꽃·파손·리타이어 처리
+   · 정차 뒤에는 마셜(달려옴)·견인차(크레인 역할)·메디컬카가 출동해 차를 치운다 (incCrew…). 치워질 때까지 SC·VSC 해제 보류
+   · SC·VSC·적기는 사고의 정도로 결정(incCall). 가벼운 코스 이탈은 옐로만.
+   차 상태: c.ix = {kind,S(경로),O(결과),st:'slide'|'rest'|'wait'|'crew'|'gone',hot,crew…}. 세이브 변경 없음.
+   값은 INC 에서 조정. 차를 그리는 곳은 render.js (파손 차는 gone 전까지 그림), 작업조·파편은 incDraw(x,V). */
+const INC={dt:.05,tmax:14,
+ mu:{trk:1.05,curb:.95,pave:.9,grass:.55,grav:1.9},wetK:.45,lock:1.3,coast:.32,spinW:.05,
+ hit:[14,40,78,125],/* 법선 속도 환산(km/h) 경계: 경·중·대·심각 */
+ hitK:.7,react:1.6,towV:34,outV:16,men:58,age:110,debLife:70,
+ pLock:.0012};
+const incMD=()=>TK().km*1000/TL;/* d 한 칸이 실제 몇 m 인가 */
+const incKmh=v=>v/GS*incMD()*3.6/K;/* 월드 px/s → km/h (게임 시간은 실제의 K 배 빠름) */
+const incW=()=>R.ix||(R.ix={deb:[],fx:[],oil:[],haz:[],n:0});
+const incHot=c=>c.ix?c.ix.hot:(c.stopT>0&&!c.dnf);
+const incBusy=()=>R&&R.cars.some(c=>c.ix&&c.ix.hot);
+const incAng=a=>{a%=2*Math.PI;return a>Math.PI?a-2*Math.PI:a<-Math.PI?a+2*Math.PI:a};
+/* 노면 종류 */
+function incSurf(s,off){const a=Math.abs(off);if(a<=34)return'trk';if(a<=39)return'curb';
+ const sd=off<0?-1:1,f=roB(s,sd);if(a>=f-2)return'wall';
+ const st=TK().roStyle||RO_AUTO[TK().id]||'classic',F=RO_STYLE[st]?RO_STYLE[st].f:.5,sp=39+(f-39)*F;
+ return roGravAt(s,sd)?(a<sp?'pave':'grav'):(a<sp+(f-sp)*.5?'pave':'grass')}
+/* ① 미끄러짐 경로 (스핀 · 브레이킹 실수) */
+function incSlide(c,kind){
+ const md=incMD(),gA=9.8*K*K/md*GS,dt=INC.dt,k0=ks(c.d),sd=k0>0?-1:1,a0=head(c.d),p0=pt(c.d,c.off),spin=kind==='spin';
+ let x=p0[0],y=p0[1],V=c.v*GS,w=Math.min(1,Math.abs(k0)/.6),
+  ph=a0+Math.atan2(c.ov||0,Math.max(60,V))+(spin?sd*(.03+.09*Math.random()*w):0),b=a0+(c.yaw||0),
+  om=spin?(Math.random()<.5?-1:1)*INC.spinW*(V/GS)*(.7+.5*Math.random()):0;
+ let dd=c.d;const P=[],imp=[];let gEntry=0,sfEnd='trk',surf0=null;
+ for(let tt=0;tt<INC.tmax;tt+=dt){
+  for(let i=0;i<3;i++){const q=pos(dd),h=head(dd);dd+=((x-q[0])*Math.cos(h)+(y-q[1])*Math.sin(h))/GS}
+  const q=pos(dd),h=head(dd),ex=x-q[0],ey=y-q[1],off=-ex*Math.sin(h)+ey*Math.cos(h),sf=incSurf(dd,off);
+  let rel=b-h;if(P.length){const pr=P[P.length-1].b;rel=pr+incAng(rel-pr)}
+  P.push({d:dd,off,b:rel,V,sf});sfEnd=sf;
+  if(sf==='grav'&&!gEntry)gEntry=incKmh(V);
+  if(sf==='wall'&&imp.length<3){const sg=off<0?-1:1,nx=-Math.sin(h)*sg,ny=Math.cos(h)*sg,vx=V*Math.cos(ph),vy=V*Math.sin(ph),vn=vx*nx+vy*ny;
+   if(vn>0){const tx=vx-vn*nx,ty=vy-vn*ny;imp.push({t:tt,vn:incKmh(vn),vt:incKmh(Math.hypot(tx,ty)),i:P.length-1});
+    const nvx=tx*.72-.22*vn*nx,nvy=ty*.72-.22*vn*ny;V=Math.hypot(nvx,nvy);ph=Math.atan2(nvy,nvx);
+    const push=Math.abs(off)-(roB(dd,sg)-4);if(push>0){x-=nx*push;y-=ny*push}
+    om+=(Math.random()-.5)*7*Math.min(1,vn/300)}}
+  else{let mu=INC.mu[sf==='wall'?'grav':sf];if(sf==='trk'||sf==='curb'){mu*=1-INC.wetK*Math.min(1,R.rain||0);if(kind==='lock')mu*=INC.lock}
+   V=Math.max(0,V-mu*gA*dt)}
+  x+=V*Math.cos(ph)*dt;y+=V*Math.sin(ph)*dt;
+  if(spin||om){b+=om*dt;om*=Math.exp(-dt*(.5+(V<90?5:0)))}else b+=incAng(ph-b)*Math.min(1,dt*4);
+  if(V<3)break}
+ return{P,imp,gEntry,sfEnd,rest:P[P.length-1]}}
+/* ② 고장: 서서히 속도가 줄며 코스 바깥으로 비켜 선다 */
+function incCoast(c){
+ const gA=9.8*K*K/incMD()*GS,dt=INC.dt,sd=(Math.abs(c.off)>8?Math.sign(c.off):(ks(c.d)>0?-1:1)),tg=sd*(46+Math.random()*10);
+ let V=c.v*GS,d=c.d,off=c.off;const P=[];
+ for(let tt=0;tt<INC.tmax;tt+=dt){const vo=Math.max(-26,Math.min(26,(tg-off)*1.6));off+=vo*dt;d+=V/GS*dt;
+  V=Math.max(0,V-INC.coast*gA*dt*(Math.abs(off)>39?2.2:1));P.push({d,off,b:Math.atan2(vo,Math.max(V,40)),V,sf:incSurf(d,off)});if(V<3)break}
+ return{P,imp:[],gEntry:0,sfEnd:P[P.length-1].sf,rest:P[P.length-1]}}
+/* ③ 결과 판정 */
+function incOutcome(c,kind,S){
+ const m=S.imp[0];let sev=0;
+ if(m){const e=(m.vn+.12*m.vt)*INC.hitK;sev=e>=INC.hit[3]?4:e>=INC.hit[2]?3:e>=INC.hit[1]?2:e>=INC.hit[0]?1:0;if(S.imp.length>1&&sev<4&&S.imp[1].vn>40)sev++}
+ const wall=!!m,beach=!wall&&S.sfEnd==='grav'&&Math.random()<Math.min(.9,Math.max(0,(S.gEntry-70)/130)),
+  mech=kind==='mech'||kind==='engine',dnf=mech||beach||(wall&&(sev>=3||(sev==2&&Math.random()<.5))),
+  fire=(wall&&sev>=3&&Math.random()<.22*(sev-2))||(kind==='engine'&&Math.random()<.3);
+ return{sev,wall,beach,mech,dnf,fire,onTrk:Math.abs(S.rest.off)<39,kmh:m?Math.round(m.vn):0}}
+/* ④ 시작 */
+function incStart(c,kind,why){
+ if(!R||c.ix||c.dnf||c.fin||c.ps||!(c.d>0))return false;
+ const S=(kind==='mech'||kind==='engine')?incCoast(c):incSlide(c,kind),O=incOutcome(c,kind,S),X=incW(),T='#'+c.num+' '+c.code;
+ c.ix={kind,why,S,O,t:0,st:'slide',hot:true,age:0,hit:0,called:false,callAt:null,timer:0,crew:null,hs:new Set()};
+ c.stopT=99;c.ov=0;c.dirty=c.slip=0;c.xm=c.ot=false;X.n++;
+ if(kind==='spin')rEv('race:spin',c,{sc:false,lap:c.lap,why},T+' 스핀 ('+why+')',6);
+ else if(kind==='lock')rEv('race:msg',c,{kind:'off'},T+' 코스 이탈 ('+why+')',5);
+ else{c.dnf=true;R.dnf.push(c);
+  rEv('race:dnf',c,{why:kind==='engine'?'engine':'mech',lap:c.lap},T+(kind==='engine'?' 엔진 블로우! 리타이어':' 기계 고장 — 코스 밖에 정차 · 리타이어'),6);
+  if(kind==='engine'){X.oil.push({a:c.d,b:S.rest.d,live:true});c.ix.callAt=1.5}
+  else c.ix.callAt=2}
+ return true}
+/* ⑤ 충돌 순간 */
+function incImpact(c,m,n){
+ const x=c.ix,O=x.O,T='#'+c.num+' '+c.code,p=pt(c.d,c.off);
+ incSparks(p[0],p[1],6+O.sev*4);
+ if(n===0){
+  incDeb(c,O.sev>=1?2+O.sev*3:1,O.sev>=3,x);
+  if(O.dnf){c.dnf=true;R.dnf.push(c);
+   rEv('race:dnf',c,{why:'crash',lap:c.lap,kmh:O.kmh},T+' 방호벽 충돌 (약 '+O.kmh+'km/h) — '+(O.sev>=4?'대형 사고, 차량 심하게 파손':'파손으로 리타이어'),7)}
+  else if(O.sev>=1)incDamage(c,O.sev,T+' 방호벽 접촉 (약 '+O.kmh+'km/h)');
+  else rEv('race:msg',c,{kind:'off'},T+' 방호벽에 살짝 접촉',4);
+  if(c.pl)incPart(c,O.sev);
+  if(x.callAt==null)x.callAt=x.t+1.2}
+ else incDeb(c,3,false,x)}
+/* 파손 → 성능 저하 · 피트 */
+function incDamage(c,sev,msg){
+ const k=c.pl?.5:1;c.dmgK=Math.min(c.dmgK||1,1-(sev==1?rnd(.015,.04):rnd(.05,.12))*k);
+ if(!c.pit&&!c.ps&&!c.fin){if(!c.pl){c.pit=true;c.nt=c.nt||c.tire}}
+ if(c.pl||sev>=2)rEv('race:msg',c,{kind:'dmg'},msg+' — 앞날개 손상, 피트 권장',6)}
+function incPart(c,sev){if(typeof partDmg!=='function')return;const a=[0,2,8,25,50][sev],b=[0,5,18,45,80][sev];if(a)partDmg(c,'사고',a,b)}
+/* 파편: 트랙 위 파편은 지나가는 차를 펑크낼 수 있다 */
+function incDeb(c,n,wheel,x){const X=incW();
+ for(let i=0;i<n&&X.deb.length<48;i++){const wh=wheel&&i==0,sp=rnd(20,wh?95:70);
+  X.deb.push({d:c.d,off:c.off,vd:(c.v*.35+sp*rnd(-1,1))*.7,vo:sp*rnd(-1,1)*1.5,a:rnd(0,6.28),w:wh?9:rnd(2.2,5.5),h:wh?9:rnd(1.4,3),
+   col:wh?'#1b1c20':(Math.random()<.5?'#2a2d33':c.team.color),wh,live:true,t:0,src:c})}}
+function incSparks(x,y,n){const X=incW();for(let i=0;i<n&&X.fx.length<170;i++){const a=Math.random()*6.28,s=rnd(30,120);X.fx.push({k:'sp',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.15,.45),t:0,r:1})}}
+function incPuff(k,x,y,vx,vy,r,life){const X=incW();if(X.fx.length<170)X.fx.push({k,x,y,vx,vy,r,life,t:0})}
+/* 접촉(휠투휠) 뒤: 작은 파편·앞날개 손상 */
+function incContact(f,v){if(!R)return;for(const q of[f,v]){if(!q||q.dnf||q.ix)continue;
+ if(Math.random()<.55){incDeb(q,2,false,null);incDamage(q,1,'#'+q.num+' '+q.code+' 접촉')}}}
+/* ⑥ 매 프레임 */
+function incWorld(dt){
+ if(!R)return;const X=R.ix;if(!X&&!R.cars.some(c=>c.ix))return;const W=incW();
+ for(const c of R.cars)if(c.ix)incTick(c,dt);
+ /* 파편 */
+ W.haz=[];
+ for(const p of W.deb){if(!p.live)continue;p.t+=dt;
+  const sp=Math.hypot(p.vd*GS,p.vo);
+  if(sp>2){p.d+=p.vd*dt;p.off+=p.vo*dt;const f=Math.exp(-dt*2.6);p.vd*=f;p.vo*=f;p.a+=p.vd*dt*.4;const lim=roB(p.d,p.off<0?-1:1)-4;if(Math.abs(p.off)>lim){p.off=Math.sign(p.off)*lim;p.vo*=-.3}}
+  if(p.t>INC.debLife)p.live=false;
+  if(Math.abs(p.off)<38&&p.live)for(const c of R.cars){if(c.ix||c.dnf||c.ps||c.fin||c.leak||!(c.v>30))continue;
+   if(Math.abs(sWrap(c.d-p.d,TL))*GS<7&&Math.abs(c.off-p.off)<7){p.live=false;
+    if(Math.random()<.3){c.leak=1;c.dmgK=Math.min(c.dmgK||1,.97);if(!c.ps){c.pit=true;c.nt=c.nt||c.tire}
+     rEv('race:msg',c,{kind:'punct'},'#'+c.num+' '+c.code+' 파편 밟아 펑크 — 피트로',6)}}}}
+ W.deb=W.deb.filter(p=>p.live);
+ /* 오일 */
+ W.oil=W.oil.filter(o=>o.live);
+ if(W.oil.length)for(const c of R.cars){if(c.ix||c.dnf||c.ps||c.fin||!(c.v>60))continue;
+  for(const o of W.oil)if(sWrap(c.d-o.a,TL)>0&&sWrap(c.d-o.b,TL)<0&&Math.abs(c.off)<36&&Math.random()<dt*.55*(1-.5*(c.drv.tm||50)/100)){incStart(c,'spin','오일');break}}
+ /* 펑크 난 타이어는 급격히 닳는다 */
+ for(const c of R.cars)if(c.leak&&!c.dnf&&!c.ps)c.wear=Math.min(100,c.wear+dt*9);
+ /* 회피 대상: 트랙 위에 선 파손차·작업 차량 */
+ for(const c of R.cars)if(c.ix&&c.ix.st!=='slide'&&c.ix.st!=='gone'&&Math.abs(c.off)<44)W.haz.push({d:c.d,off:c.off});
+ for(const c of R.cars)if(c.ix&&c.ix.crew)for(const e of[c.ix.crew.truck,c.ix.crew.med])if(e&&Math.abs(e.off)<42)W.haz.push({d:e.d,off:e.off});
+ incLeave(W,dt);
+ /* 입자 */
+ for(const f of W.fx){f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.k!=='sp'){const g=Math.exp(-dt*1.4);f.vx*=g;f.vy*=g}}
+ W.fx=W.fx.filter(f=>f.t<f.life)}
+/* 레이스 흐름이 쓰는 회피: 트랙 위 정차 차량·작업 차량 옆으로 비켜 지나간다 */
+function incAvoid(c,to){const X=R.ix;if(!X||!X.haz.length||c.ix)return to;
+ for(const h of X.haz){const dl=sWrap(h.d-c.d,TL);if(dl>1&&dl<95&&Math.abs(to-h.off)<24){
+  to=Math.max(-34,Math.min(34,h.off+(c.off>=h.off?1:-1)*26));c.sm=(c.sm||1)*(dl<60?.9:.97)}}
+ return to}
+function incTick(c,dt){
+ const x=c.ix,S=x.S,P=S.P,O=x.O;x.age+=dt;x.t+=dt;
+ if(x.callAt!=null&&!x.called&&x.t>=x.callAt)incCall(c);
+ if(x.st==='slide'){
+  const f=x.t/INC.dt,i=Math.min(P.length-1,Math.floor(f)),j=Math.min(P.length-1,i+1),u=Math.min(1,f-i),A=P[i],B=P[j];
+  c.d=A.d+(B.d-A.d)*u;c.off=A.off+(B.off-A.off)*u;c.spin=A.b+(B.b-A.b)*u;c.yaw=0;c.v=(A.V+(B.V-A.V)*u)/GS;
+  if(A.sf==='grav'&&c.v>20&&Math.random()<.7){const q=pt(c.d,c.off);incPuff('dust',q[0],q[1],rnd(-30,30),rnd(-30,30),rnd(3,6),rnd(.5,.9))}
+  while(x.hit<S.imp.length&&S.imp[x.hit].i<=i){incImpact(c,S.imp[x.hit],x.hit);x.hit++}
+  /* 미끄러지는 차가 다른 차와 겹치면 연쇄 접촉 */
+  if(c.v>30)for(const a of R.cars){if(a===c||a.ix||a.dnf||a.ps||a.fin||x.hs.has(a))continue;
+   if(Math.abs(sWrap(a.d-c.d,TL))*GS<22&&Math.abs(a.off-c.off)<10){x.hs.add(a);
+    a.v*=.8;if(Math.random()<.28)incStart(a,'spin','사고 연루');else{incDeb(a,2,false,null);incDamage(a,1,'#'+a.num+' '+a.code+' 사고 파편과 접촉')}}}
+  if(f>=P.length-1)incRest(c);return}
+ c.v=0;c.stopT=99;
+ if(O.fire&&x.fire!==false){const q=pt(c.d,c.off);if(Math.random()<dt*14)incPuff('fire',q[0]+rnd(-4,4),q[1]+rnd(-4,4),rnd(-8,8),rnd(-14,-4),rnd(3,6),rnd(.3,.6));
+  if(Math.random()<dt*7)incPuff('smoke',q[0],q[1],rnd(-8,8),rnd(-8,8),rnd(5,9),rnd(1.2,2.2))}
+ else if(x.O.dnf&&(O.sev>=2||O.mech)&&Math.random()<dt*3){const q=pt(c.d,c.off);incPuff('smoke',q[0],q[1],rnd(-6,6),rnd(-6,6),rnd(4,7),rnd(1,1.8))}
+ if(x.st==='wait')incWait(c,dt);else if(x.st==='crew')incCrewTick(c,dt);
+ if(x.age>INC.age&&x.st!=='gone'&&x.st!=='slide')incFinish(c)}
+function incRest(c){
+ const x=c.ix,O=x.O,T='#'+c.num+' '+c.code;x.st='rest';c.v=0;
+ if(!c.dnf&&O.beach){c.dnf=true;R.dnf.push(c);rEv('race:dnf',c,{why:'beach',lap:c.lap},T+' 자갈에 박힘 — 자력 복귀 불가, 리타이어',6)}
+ if(!x.called&&x.callAt==null)x.callAt=x.t;
+ if(c.dnf){x.st='crew';x.crew={st:'react',t:0,men:[],truck:null,med:null,fireOut:!O.fire}}
+ else{x.st='wait';x.timer=rnd(2,3.6)+(O.sev?1.5:0);x.turn=0}}
+/* 자력 복귀: 시동을 다시 걸고 방향을 돌린 뒤, 뒤에서 오는 차가 없을 때 합류 */
+function incWait(c,dt){
+ const x=c.ix;x.timer-=dt;if(x.timer>0)return;
+ c.spin+=incAng(0-c.spin)*Math.min(1,dt*4);c.spin=incAng(c.spin);
+ if(Math.abs(c.spin)>.12&&x.age<INC.age-20)return;
+ const edge=Math.abs(c.off)>50?45:110,clear=R.cars.every(a=>a===c||a.dnf||a.ps||a.fin||a.ix||!(((c.d-a.d)%TL+TL)%TL<edge&&((c.d-a.d)%TL+TL)%TL>-20)||(R.flag>=2&&a.v<40));
+ if(clear||x.age>INC.age-20)incFinish(c)}
+function incFinish(c){const x=c.ix;if(!x)return;
+ if(c.dnf){x.st='gone';x.hot=false;for(const p of incW().deb)if(p.src===c)p.live=false;return}
+ c.ix=null;c.stopT=0;c.spin=0;c.v=0;c.ov=0;c.sl=0}
+function incClearAll(){if(!R)return;for(const c of R.cars)if(c.ix){if(c.dnf){c.ix.st='gone';c.ix.hot=false}else{c.ix=null;c.stopT=0;c.spin=0}}
+ const W=incW();W.deb=[];W.oil=[];W.fx=[];W.haz=[]}
+function incRepair(c){c.dmgK=1;c.leak=0}
+/* ⑦ SC · VSC · 적기: 사고의 정도로 결정 */
+function incCall(c){
+ const x=c.ix;x.called=true;if(R.flag==2||R.red)return;
+ const O=x.O,W=incW(),deb=W.deb.filter(p=>p.live&&Math.abs(p.off)<38).length,dn=O.dnf||O.beach,onT=O.onTrk&&dn;
+ if(O.sev==4&&!R.redUsed&&Math.random()<.4){redFlag();return}
+ let ps=0,pv=0;
+ if(O.sev>=3||onT||deb>=4||x.O.fire){ps=.9;pv=.1}
+ else if(dn||O.sev==2||deb>=1){ps=.12;pv=.75}
+ else if(O.onTrk&&x.kind!=='lock'){pv=.3}
+ if(ps+pv>0)rcCaution(c.code,x.kind,ps,pv)}
+/* ⑧ 수습 작업조: 마셜 달려옴 → 견인차·메디컬카 도착 → 연결 → 견인 */
+function incPost(c){const M=R.ms&&R.ms.posts;if(!M||!M.length)return null;let best=null,bq=1e9;
+ for(const P of M){const q=((c.d-P.s)%TL+TL)%TL;if(q>25/GS&&q<bq){bq=q;best=P}}return best?{P:best,q:bq}:null}
+function incSpawnEnt(c,k){const U=incPost(c),sd=U?U.P.side:(c.off<0?-1:1),s=U?c.d-U.q:c.d-130;
+ return{k,d:s,off:sd*(roB(s,sd)+10),v:0,rel:0,st:'in',t:0}}
+function incDrive(e,dt,tgd,tgo,vmax){
+ const dl=sWrap(tgd-e.d,TL),fy=tgo-e.off,dist=Math.hypot(dl*GS,fy);
+ if(dist>.5){const v=Math.min(vmax,Math.max(5,dist*.9));e.v+=(v-e.v)*Math.min(1,dt*3);const px=Math.min(dist,e.v*dt*GS);
+  e.d+=dl*GS/dist*px/GS;e.off+=fy/dist*px;e.rel+=incAng(Math.atan2(fy,dl*GS)-e.rel)*Math.min(1,dt*4)}
+ return dist}
+function incCrewTick(c,dt){
+ const x=c.ix,Cw=x.crew,O=x.O;Cw.t+=dt;
+ const car=pt(c.d,c.off),side=c.off<0?-1:1;
+ if(Cw.st==='react'){if(Cw.t<INC.react)return;
+  Cw.st='in';Cw.t=0;Cw.truck=incSpawnEnt(c,'tow');if(O.sev>=3||O.fire)Cw.med=incSpawnEnt(c,'med');
+  const U=incPost(c),n=O.fire?3:2;let sx=car[0]-60*Math.cos(car[2]),sy=car[1]-60*Math.sin(car[2]);
+  if(U){sx=U.P.x;sy=U.P.y}
+  for(let i=0;i<n;i++)Cw.men.push({x:sx+rnd(-4,4),y:sy+rnd(-4,4),sx,sy,i,st:'run',ph:Math.random()*6})
+  return}
+ const E=[Cw.truck,Cw.med].filter(Boolean);
+ for(const m of Cw.men){const tx=m.st==='back'?m.sx:car[0]+Math.cos(car[2]+(m.i-.5)*2.1)*17,ty=m.st==='back'?m.sy:car[1]+Math.sin(car[2]+(m.i-.5)*2.1)*17,
+  dx=tx-m.x,dy=ty-m.y,r=Math.hypot(dx,dy);m.f=Math.atan2(dy,dx);
+  if(r>2.5){const s=Math.min(r,INC.men*dt);m.x+=dx/r*s;m.y+=dy/r*s;m.run=true}else{m.run=false;if(m.st==='back')m.st='off';else if(m.st==='run')m.st='stand'}}
+ if(Cw.st==='in'){
+  const tr=Cw.truck,dT=incDrive(tr,dt,c.d-12,c.off,INC.towV);
+  if(Cw.med)incDrive(Cw.med,dt,c.d-5,c.off+(c.off>=0?-1:1)*20,INC.towV);
+  if(dT<7&&Cw.men.every(m=>m.st!=='run')){Cw.st='work';Cw.t=0}
+  return}
+ if(Cw.st==='work'){
+  const w=2.2+(O.fire?2:0)+(O.sev>=3?1.5:0);
+  if(O.fire&&!Cw.fireOut){const q=car;for(const m of Cw.men)if(Math.random()<dt*22)incPuff('foam',m.x,m.y,Math.cos(m.f)*34+rnd(-8,8),Math.sin(m.f)*34+rnd(-8,8),rnd(2,4),rnd(.35,.6));
+   if(Cw.t>w*.55){Cw.fireOut=true;x.fire=false;rEv('race:msg',c,{kind:'fire'},'#'+c.num+' '+c.code+' 화재 진압',4)}}
+  if(Cw.t>=w){Cw.st='tow';Cw.t=0;x.hook=true;for(const m of Cw.men)m.st='back'}return}
+ if(Cw.st==='tow'){
+  const tr=Cw.truck,sd=side,ex=sd*(roB(tr.d,sd)+8);
+  incDrive(tr,dt,tr.d+26,ex,INC.outV);
+  /* 차는 견인차 뒤에 끌려간다 */
+  c.d=tr.d-Math.cos(tr.rel)*14/GS;c.off=tr.off-Math.sin(tr.rel)*14;c.spin=tr.rel+incAng(c.spin-tr.rel)*Math.max(0,1-dt*3);
+  if(Math.abs(tr.off)>=roB(tr.d,sd)+4){Cw.st='out';x.st='gone';x.hot=false;x.hook=false;
+   for(const p of incW().deb)if(p.src===c)p.live=false;
+   if(Cw.med){const W=incW();W.leave=(W.leave||[]);Cw.med.st='leave';Cw.med.t=0;Cw.med.c=c}}
+  return}}
+/* 작업 차량 이동 (사고 차가 치워진 뒤 메디컬카는 마저 떠난다) */
+function incLeave(W,dt){const L=W.leave;if(!L||!L.length)return;
+ for(const e of L){e.t+=dt;const sd=e.off<0?-1:1;incDrive(e,dt,e.d+30,sd*(roB(e.d,sd)+10),INC.towV*.8)}
+ W.leave=L.filter(e=>e.t<5)}
+/* ⑨ 그리기 (차량 층 위, 마셜 다음) */
+function incDraw(x,V){
+ if(!R||!R.ix)return;const W=R.ix,now=performance.now()/1000;
+ x.save();
+ for(const o of W.oil){const n=Math.max(2,Math.ceil(Math.abs(sWrap(o.b-o.a,TL))/12));x.strokeStyle='rgba(18,16,14,.42)';x.lineWidth=9;x.lineCap='round';x.beginPath();
+  for(let i=0;i<=n;i++){const q=pt(o.a+sWrap(o.b-o.a,TL)*i/n,Math.sin(i*1.3)*4);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])}x.stroke()}
+ for(const p of W.deb){const q=pt(p.d,p.off);x.save();x.translate(q[0],q[1]);x.rotate(q[2]+p.a);
+  if(p.wh){x.fillStyle=p.col;x.beginPath();x.arc(0,0,3.6,0,7);x.fill();x.fillStyle='#6b6f78';x.beginPath();x.arc(0,0,1.5,0,7);x.fill()}
+  else{x.fillStyle=p.col;x.fillRect(-p.w/2,-p.h/2,p.w,p.h)}x.restore()}
+ const ents=[];for(const c of R.cars)if(c.ix&&c.ix.crew){const C=c.ix.crew;if(c.ix.st==='gone')continue;for(const m of C.men)if(m.st!=='off')incMan(x,m,now);if(C.truck)ents.push([C.truck,c]);if(C.med)ents.push([C.med,c])}
+ if(W.leave)for(const e of W.leave)ents.push([e,e.c]);
+ for(const[e,c]of ents){if(e.k==='tow'&&c.ix&&c.ix.hook){const q=pt(e.d,e.off),a=q[2]+e.rel,r=pt(c.d,c.off);x.strokeStyle='#222';x.lineWidth=1.3;x.beginPath();x.moveTo(q[0]-Math.cos(a)*17,q[1]-Math.sin(a)*17);x.lineTo(r[0],r[1]);x.stroke()}
+  incVeh(x,e,now)}
+ for(const f of W.fx){const u=f.t/f.life;
+  if(f.k==='sp'){x.fillStyle=`rgba(255,${190+60*(1-u)|0},90,${1-u})`;x.fillRect(f.x,f.y,1.6,1.6)}
+  else if(f.k==='fire'){x.fillStyle=`rgba(255,${120+110*(1-u)|0},30,${.85*(1-u)})`;x.beginPath();x.arc(f.x,f.y,f.r*(1-u*.5),0,7);x.fill()}
+  else if(f.k==='foam'){x.fillStyle=`rgba(245,248,250,${.75*(1-u)})`;x.beginPath();x.arc(f.x,f.y,f.r*(1+u),0,7);x.fill()}
+  else if(f.k==='dust'){x.fillStyle=`rgba(176,150,108,${.45*(1-u)})`;x.beginPath();x.arc(f.x,f.y,f.r*(1+u*1.6),0,7);x.fill()}
+  else{x.fillStyle=`rgba(40,40,44,${.5*(1-u)})`;x.beginPath();x.arc(f.x,f.y,f.r*(1+u*2),0,7);x.fill()}}
+ x.restore()}
+function incMan(x,m,t){x.save();x.translate(m.x,m.y);x.rotate(m.f||0);const b=m.run?Math.sin(t*14+m.ph)*1.2:0;
+ x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(.6,.8,4,3.2,0,0,7);x.fill();
+ x.fillStyle='#ee6a12';x.beginPath();x.ellipse(0,0,2.6,4.2,0,0,7);x.fill();
+ x.fillStyle='#202226';x.fillRect(1.2,-2.6+b,3.2,1.6);x.fillRect(1.2,1+(-b),3.2,1.6);
+ x.fillStyle='#d9b28a';x.beginPath();x.arc(.4,0,1.9,0,7);x.fill();
+ if(m.st==='stand'&&m.i===0){x.fillStyle='#d8261c';x.fillRect(2,-.6,4.6,1.6)}
+ x.restore()}
+function incVeh(x,e,t){const p=pt(e.d,e.off),a=p[2]+e.rel,on=Math.floor(t*7)%2;
+ x.save();x.translate(p[0],p[1]);x.rotate(a);
+ x.fillStyle='rgba(0,0,0,.28)';x.fillRect(-16,-5,33,12);
+ if(e.k==='tow'){x.fillStyle='#e9ecf0';x.fillRect(-17,-5.5,21,11);x.fillStyle='#ee6a12';x.fillRect(-17,-5.5,21,2.2);x.fillRect(-17,3.3,21,2.2);
+  x.fillStyle='#3a404c';x.fillRect(-19,-1,3,2);x.fillStyle='#f4f6f8';x.fillRect(4,-5,10,10);x.fillStyle='#4a90c4';x.fillRect(10,-3.6,3.4,7.2);
+  x.fillStyle=on?'#ffb000':'#6e4a00';x.fillRect(6,-4.4,2,8.8)}
+ else{x.fillStyle='#f6f7f9';x.fillRect(-15,-5,29,10);x.fillStyle='#d8261c';x.fillRect(-9,-1,8,2);x.fillRect(-6,-4,2,8);x.fillStyle='#4a90c4';x.fillRect(9,-3.6,4,7.2);
+  x.fillStyle=on?'#2f7dff':'#183b7a';x.fillRect(6,-4.4,2,8.8)}
+ x.restore()}

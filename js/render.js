@@ -494,13 +494,13 @@ x.strokeStyle='rgba(210,250,255,.22)';x.lineWidth=.6;x.beginPath();x.moveTo(-9,0
 const a=.1+.03*Math.sin(t*18),q=x.createRadialGradient(0,0,4,0,0,18);q.addColorStop(0,`rgba(60,200,255,${a})`);q.addColorStop(1,'rgba(60,200,255,0)');x.fillStyle=q;x.beginPath();x.arc(0,0,18,0,7);x.fill();x.restore()}
 if(c)batFx(x,c);/* 배터리 이펙트 (충전·부족·방전) */
 paintFast(x,livOf(c,col),c&&c.num);drawCarWheels(x,st,c);tailLight(x,c);if(pl)pickBox(x);x.restore();return p};
-const o=order();const CL=[...R.cars].filter(c=>!gone(c)&&!c.dnf).sort((a,b)=>a.d-b.d),onB=c=>BR.some(B=>(((c.d-B.a)%TL)+TL)%TL<=B.b-B.a),dc=c=>{const p=car(c.d,c.off,c.team.color,c.pl,c);
+const o=order();const CL=[...R.cars].filter(c=>!gone(c)&&(!c.dnf||(c.ix&&c.ix.st!=='gone'))).sort((a,b)=>a.d-b.d),onB=c=>BR.some(B=>(((c.d-B.a)%TL)+TL)%TL<=B.b-B.a),dc=c=>{const p=car(c.d,c.off,c.team.color,c.pl,c);
 };/* 차를 따라다니던 타이어 종류·수명 동그라미는 삭제 — 타이밍 타워(타이어 아이콘)와 차량 데이터(남은 수명)에 같은 정보가 있음 */
 const wk=wakes(CL);wk(c=>!onB(c));CL.filter(c=>!onB(c)).forEach(dc);CL.filter(c=>!onB(c)).forEach(c=>sprayDraw(x,c));if(R.bg.brs)R.bg.brs.forEach(b=>x.drawImage(b.cv,b.x,b.y,b.w,b.h));wk(onB);CL.filter(onB).forEach(dc);CL.filter(onB).forEach(c=>sprayDraw(x,c));
 fxDraw(x);/* 고무 파편 · 휠락 연기 · 웅덩이 물보라 (js/fx2.js) */
 drawPit(x);
 if(R.flag==2&&!R.done&&R.scPh!=='lead')car(R.scPh==='in'?R.scD:o[0].d+75,R.scOff||0,'#ffd400',false,null,true);
-marshDraw(x,V);/* 마셜·신호등·옐로 구역·체커기 (js/marshal.js) */
+incDraw(x,V);marshDraw(x,V);/* 마셜·신호등·옐로 구역·체커기 (js/marshal.js) */
 crowdDraw(x,V);/* 관중 (아래 '관중 움직임') */
 nightDraw(x,V);/* 야간 서킷: 조명 맵을 덮는다 (js/night.js) */
 PERF.rec('car',performance.now()-t);t=performance.now();drawUI();PERF.rec('ui',performance.now()-t)}

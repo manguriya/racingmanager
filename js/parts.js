@@ -28,7 +28,7 @@ function engSet(k,y){if(!ENGS[k]||dbgRacing())return;const m=ME(),cur=engSup();y
 const PNK={eng:'엔진',gbx:'기어박스',chs:'섀시',bat:'배터리'};
 const parts=i=>{const m=ME();m.parts||=[0,1].map(()=>({eng:100,gbx:100,chs:100,bat:100}));return m.parts[i]};
 const partMin=c=>Math.min(...Object.values(c.pv||parts(c.di)));
-const partPerf=c=>c.pl?(1-Math.max(0,PRT.slow-partMin(c))*PRT.slowK)*(c.fl&&c.fl.gbx?PRT.lmp:1)*(c.fl&&c.fl.chs?PRT.hnd:1):1;
+const partPerf=c=>(c.dmgK||1)*(c.pl?(1-Math.max(0,PRT.slow-partMin(c))*PRT.slowK)*(c.fl&&c.fl.gbx?PRT.lmp:1)*(c.fl&&c.fl.chs?PRT.hnd:1):1);
 const partRisk=c=>c.pl?1+Math.max(0,PRT.fail-partMin(c))*PRT.failK:1;
 /* 공격 주행으로 달린 시간만큼 더 닳는다 */
 /* Phase 3 ② 레이스 중 실시간 내구도: 지금 값(c.pv) = 시작값(c.pS) − 마모(partK) + 보정(c.pA: 사고 파손 −, 피트 수리 +). 끝날 때 정산(partFinish)도 같은 식.
@@ -38,7 +38,7 @@ function partLive(c){const p=parts(c.di);c.pS||={...p};c.pA||={eng:0,gbx:0,chs:0
  const k=partK(c,Math.min(1,Math.max(0,c.d/TL/LAPS)));for(const n in PRT.list)c.pv[n]=Math.max(0,Math.min(100,c.pS[n]-partRate(c.team,n)*k+c.pA[n]))}
 const partMsg=(c,t)=>rEv('race:msg',c,{kind:'part'},'#'+c.num+' '+c.code+' '+t,6);
 function partFail(c,n){
- if(n=='eng'){c.pA.eng-=100;c.dnf=true;c.v=0;R.dnf.push(c);rEv('race:dnf',c,{why:'engine',lap:c.lap},'#'+c.num+' '+c.code+' 엔진 블로우! 리타이어',6);return}
+ if(n=='eng'){c.pA.eng-=100;if(!incStart(c,'engine')){c.dnf=true;c.v=0;R.dnf.push(c);rEv('race:dnf',c,{why:'engine',lap:c.lap},'#'+c.num+' '+c.code+' 엔진 블로우! 리타이어',6)}return}
  c.fl||={};c.fl[n]=1;
  if(n=='bat'){c.bat=0;partMsg(c,'배터리 고장 — 오버테이크·충전 불가. 피트 수리 필요')}
  else if(n=='gbx')partMsg(c,'기어박스 고장 — 속도 제한. 피트 수리 필요');

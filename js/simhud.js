@@ -22,8 +22,8 @@ function teSimExit(){if(!TSIM)return;cancelAnimationFrame(raf);if(R&&R!==TSIM.ke
  [CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,R,G,LAPS]=TSIM.keep;TSIM=null;teMount(false)}
 /* ---------- 세이프티카 복귀 → 선두가 정하는 재출발 ---------- */
 const scLeadSp=()=>BASE*(R.scPh==='lead'?.34:SCR.lead);
-function scRun(dt,o){const L=o.find(c=>!c.dnf&&!c.fin&&!c.ps);if(!L)return;const rel=d=>((d%TL)+TL)%TL,P=pitG();
- if(R.scT>0){R.scPh='out';R.scOff=0;R.scT-=dt;R.scD=L.d+75;if(R.scT<=0){R.scPh='in';R.scIn=0}return}
+function scRun(dt,o){const L=o.find(c=>!c.dnf&&!c.fin&&!c.ps&&!c.ix);if(!L)return;const rel=d=>((d%TL)+TL)%TL,P=pitG();
+ if(R.scT>0){if(incBusy())R.scT=Math.max(R.scT,4);R.scPh='out';R.scOff=0;R.scT-=dt;R.scD=L.d+75;if(R.scT<=0){R.scPh='in';R.scIn=0}return}
  if(R.scPh==='in'){R.scD+=BASE*.62*dt;const k=rel(R.scD-P.a);if(R.scIn||k<30){R.scIn+=BASE*.62*dt;R.scOff=P.side*Math.min(62,R.scIn*.6)}
   if(R.scIn>130){R.scPh='lead';R.scOff=0;R.scPick=TL-rnd(80,420);R.scPrev=rel(L.d);rEv('race:msg',null,{kind:'sc'},'세이프티카 복귀 · 선두가 재출발 시점 결정',5)}return}
  const r=rel(L.d),crossed=r<R.scPrev-TL/2;if(crossed||(!L.pl&&R.scPrev<R.scPick&&r>=R.scPick))scGreen();else R.scPrev=r}
@@ -32,7 +32,7 @@ function scGreen(){if(R.flag!=2||R.scPh!=='lead')return;R.flag=0;R.scPh=null;R.g
 function redFlag(){if(R.red||R.done||R.cd>0)return;const o=order().filter(c=>!c.dnf&&!c.fin);if(!o.length)return;
  const lead=o[0].d,lap=Math.max(0,Math.floor(lead/TL));R.redUsed=true;R.flag=0;R.scPh=null;R.scT=0;
  R.red={ph:'in',o,lap,down:o.map(c=>Math.floor((lead-c.d)/TL)),t:0};
- for(const c of o){c.stopT=0;c.spin=0;c.ps=0;c.serve=null;c.parked=false}}
+ for(const c of o){c.stopT=0;c.spin=0;c.ps=0;c.serve=null;c.parked=false;c.ix=null}}
 function redRun(dt){const x=R.red,P=pitG();if(x.ph==='in'){let all=true;
   x.o.forEach(c=>{if(c.parked)return;all=false;const goal=boxS(c)-(c.di?30:0),r=sWrap(c.d,TL),left=((goal-r)%TL+TL)%TL,v=BASE*.6,go=Math.min(left,v*dt);
    c.d+=go;c.v=v;c.inPit=r>P.a&&r<P.z;const to=c.inPit?pitLn(r,P)+(left<60?P.side*26*(1-left/60):0):0;c.off+=Math.sign(to-c.off)*Math.min(Math.abs(to-c.off),dt*90);c.yaw=0;c.pslope=null;
@@ -40,13 +40,13 @@ function redRun(dt){const x=R.red,P=pitG();if(x.ph==='in'){let all=true;
   if(all){x.ph='wait';x.t=20}}
  else if((x.t-=dt)<=0)redRestart();
  for(const c of R.cars)pose(c,dt)}
-function redRestart(){const x=R.red;if(!x||x.ph!=='wait')return;
+function redRestart(){const x=R.red;if(!x||x.ph!=='wait')return;incClearAll();
  x.o.forEach((c,i)=>{if(c.pit||(!c.pl&&c.wear>30)){c.tire=c.pl?c.nt:(wetTyre(R.rain)||'M');c.wear=0;c.age=0;c.pit=false}
   c.d=(x.lap-x.down[i])*TL-(Math.floor(i/2)*34+(i%2)*12+16);c.off=i%2?-13:13;c.v=0;c.inPit=false;c.parked=false;c.ps=0;c.pslope=null;c.yaw=0;c.sl=0;c.lapStart=null});
  R.red=null;R.cd=R.cd0=5.5+Math.random();R.goAt=R.t}
 function hudMark(c,why){R.inc={p:pt(c.d,c.off),who:'#'+c.num+' '+c.code,why,d:c.d,at:performance.now()}}
-{const r=rEv;rEv=function(type,c,...a){if(R&&c&&(type==='race:spin'||type==='race:dnf')){hudMark(c,type==='race:dnf'?'리타이어':'스핀');if(type==='race:dnf'&&!R.redUsed&&Math.random()<.15)redFlag()}return r(type,c,...a)}}
-{const st=step;step=function(dt){if(R.red&&!R.done){redRun(dt);return}st(dt)}}
+{const r=rEv;rEv=function(type,c,...a){if(R&&c&&(type==='race:spin'||type==='race:dnf')){hudMark(c,type==='race:dnf'?'리타이어':'스핀');}return r(type,c,...a)}}
+{const st=step;step=function(dt){if(R.red&&!R.done){redRun(dt);incWorld(dt);return}st(dt)}}
 function hudGo(){const i=R?.inc;if(!i)return;setCam(false);R.cx=i.p[0];R.cy=i.p[1];R.zoom=R.zf;clampCam()}
 /* 출발 신호등: F1 출발 거더(램프 5열 × 렌즈 2개)를 SVG로 그린다. n = 켜진 열 수, go = 전부 녹색(출발).
    상단 고무 정보(#rubi) 아래로 내려 놓고, 렌즈 광택·LED 점·차양·번짐으로 입체감을 준다 */

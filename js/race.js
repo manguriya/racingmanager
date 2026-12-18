@@ -7,7 +7,7 @@
 function rEv(name,c,extra,msg,sec){const d=c?{code:c.code,num:c.num,team:c.team&&c.team.name,me:!!c.pl}:{};
  if(extra)Object.assign(d,extra);if(msg){d.msg=msg;d.sec=sec||5}
  if(R)d.t=+R.t.toFixed(1);EV.emit(name,d)}
-const RACE_EV=['race:penalty','race:spin','race:dnf','race:sc','race:pit','race:msg'];
+const RACE_EV=['race:penalty','race:spin','race:dnf','race:sc','race:pit','race:msg','race:inc'];
 RACE_EV.forEach(n=>EV.on(n,function raceTicker(d){if(R&&d&&d.msg){R.msg=d.msg;R.msgT=R.t+(d.sec||5)}},100,'레이스 한 줄 메시지'));
 /* ---------- 드라이버 3글자 약칭 (실제 F1 의 HAM·VER 처럼) ----------
    이름의 첫 단어(예: '맥스 카터' → MAX, '이토 후지' → ITO, '한서진' → HAN)를 영문 3글자로 바꾼다.
@@ -114,10 +114,11 @@ const lapped=(c,l)=>!c.dnf&&(R.fin.length?endL(c)<LAPS:l.d-c.d>=TL);
 function chequer(w){for(const c of R.cars)if(c!==w&&!c.dnf&&!c.fin)c.endL=Math.min(LAPS,Math.floor(Math.max(0,c.d)/TL)+1)}
 function order(){return[...R.cars].sort((a,b)=>{if(a.dnf!=b.dnf)return a.dnf?1:-1;const l=endL(b)-endL(a);if(l)return l;if(a.fin&&b.fin)return R.fin.indexOf(a)-R.fin.indexOf(b);if(a.fin)return-1;if(b.fin)return 1;return b.d-a.d})}
 function step(dt){if(R.done)return;if(R.intro===undefined)introStart();if(R.intro){introStep(dt);return}if(R.cd>0){R.cd-=dt;return}R.t+=dt;R.rt=R.plan[Math.min(LAPS,R.lead)-1];R.rain+=Math.sign(R.rt-R.rain)*Math.min(Math.abs(R.rt-R.rain),dt*.06);R.ct=WXL[R.lv[Math.min(LAPS,R.lead)-1]].c;R.cl+=Math.sign(R.ct-R.cl)*Math.min(Math.abs(R.ct-R.cl),dt*.06);{const li=Math.min(LAPS,R.lead)-1;R.mmL[li]=(R.mmL[li]||0)+wxMM(R.rain)*dt*K/3600}{const tg=trkTemp(R.air,R.sun,R.rain,R.cl);R.tt+=(tg-R.tt)*Math.min(1,dt*WXC.lagT);R.twf=twFactor(R.tt);R.tth[Math.min(LAPS,R.lead)-1]=R.tt}wetStep(dt);rubStep(dt);R.rubH[Math.min(LAPS,R.lead)-1]=R.rubL;partStep(dt);
-vscStep(dt);nuStep();jumpStep();const o=order(),sc=R.flag==2,neu=R.flag>=2;let yel=false;R.lead=o[0].lap;if(sc)scRun(dt,o);
+vscStep(dt);nuStep();jumpStep();incWorld(dt);const o=order(),sc=R.flag==2,neu=R.flag>=2;let yel=false;R.lead=o[0].lap;if(sc)scRun(dt,o);
 const mv=(c,t,sp)=>{const e=t-c.off;c.off+=Math.sign(e)*Math.min(Math.abs(e),dt*sp)};
 const mvs=(c,t)=>steerTo(c,t,dt);
 o.forEach((c,i)=>{
+if(c.ix)return;/* 사고 진행 중: js/incident.js 가 움직임을 맡는다 */
 if(gone(c)){c.v=0;return}
 if(c.dnf){c.v=0;return}
 if(c.ps){pitRun(c,dt,sc,mv,o);return}
@@ -208,10 +209,12 @@ for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin||!a.yld)continue;const L=c.d
 if(c.pit&&!c.fin&&c.d>0&&!(c.cutT>0)){const P=pitG(),ah=(((P.a-c.d)%TL)+TL)%TL,kk=Math.round((c.d+ah)/TL);
  if(ah<PITX.lean&&kk>0&&kk<endL(c))to+=(P.side*28-to)*sm01(1.6*(1-ah/PITX.lean))}
 if(c.d>0)vd=Math.min(vd,fcap);
+to=incAvoid(c,to);
 mvs(c,c.cutT>0?to:Math.max(-30,Math.min(30,to)));
 if(blk)vd=Math.min(vd,blk.v);
-if(!neu&&c.d>0&&Math.abs(kC)>.55&&Math.random()<dt*.0009*(1+RFX.spin*c.vis)*(1+SLD.spin*Math.abs(c.sl||0))*(1-PRO.spin*proEff(c.team,c.drv)/100)*(1+R.rain*(c.tire=='W'?.5:c.tire=='I'?(R.rain>.65?2:.6):8))*(1.4-c.drv.tm/100)*cmpX(c,1.45,.8)*(c.wear>80?3:1)*(c.mode=='push'?1.6:1)*(c.drv.tr=='공격형'?1.4:c.drv.tr=='안정형'?.6:1)){c.stopT=5+rnd(0,3);partDmg(c,'스핀');{const s=rcCaution(c.code,'spin',.45,.35);rEv('race:spin',c,{sc:s,lap:c.lap},'#'+c.num+' '+c.code+' 스핀',6)}return}
-if(!c.fin&&c.d>0&&Math.random()<dt*.00012*(1.4-t.car/100)*(1.3-t.st.mech*.006)){c.dnf=true;c.v=0;R.dnf.push(c);rEv('race:dnf',c,{why:'mech',lap:c.lap},'#'+c.num+' '+c.code+' 리타이어',6);rcCaution(c.code,'dnf',0,.6);return}
+if(!neu&&c.d>0&&Math.abs(kC)>.55&&Math.random()<dt*.0009*(1+RFX.spin*c.vis)*(1+SLD.spin*Math.abs(c.sl||0))*(1-PRO.spin*proEff(c.team,c.drv)/100)*(1+R.rain*(c.tire=='W'?.5:c.tire=='I'?(R.rain>.65?2:.6):8))*(1.4-c.drv.tm/100)*cmpX(c,1.45,.8)*(c.wear>80?3:1)*(c.mode=='push'?1.6:1)*(c.drv.tr=='공격형'?1.4:c.drv.tr=='안정형'?.6:1)){incStart(c,'spin',R.rain>.3?'노면 미끄러움':'코너 이탈');return}
+if(!neu&&c.d>0&&c.v>BASE*.55&&kA<.3&&Math.abs(ks(c.d+85))>.5&&Math.random()<dt*INC.pLock*(1+R.rain*3)*(c.wear>70?2:1)*(c.mode=='push'?1.5:1)*(1.6-(c.drv.brk??c.drv.pace)/100)*cmpX(c,1.3,.8)){if(incStart(c,'lock','브레이킹 실수'))return}
+if(!c.fin&&c.d>0&&Math.random()<dt*.00012*(1.4-t.car/100)*(1.3-t.st.mech*.006)){if(incStart(c,'mech'))return;c.dnf=true;c.v=0;R.dnf.push(c);rEv('race:dnf',c,{why:'mech',lap:c.lap},'#'+c.num+' '+c.code+' 리타이어',6);rcCaution(c.code,'dnf',0,.6);return}
 if(!c.ot&&!(c.fl&&c.fl.bat))c.bat=Math.min(100,c.bat+dt*(c.brk>0?7+c.brk*.1:.8)*(.8+bB*.004)*puRegen(c)*batRegen(c)*((c.em=='auto'?c.am:c.em)=='off'?1.35:1));
 const dq=(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise,perf=pE*dq,pa=pA*dq;
 let top=195*perf*(1+.085*(c.tow||0))*(c.xm?1+.015*c.xg:.985)*(c.ot?1+.05*c.otK:1)*(c.sm||1);if(sc)top=Math.min(top,scv);top=Math.min(top,fcap);if(c.bfC&&c.yld)top=Math.min(top,Math.max(c.bfC.v*.85,BASE*.4));
@@ -355,7 +358,7 @@ function pitRun(c,dt,sc,mv,o){c.brk=0;c.thr=40;
 if(c.fin&&c.ps==1)c.ps=3;
 if(c.ps==2){c.v=0;c.ov=0;mv(c,92*pitG().side,90);if(c.pw>0){c.pw-=dt;return}if((c.pitT-=dt)<=0){c.pitT=0;const busy=pitBehind(c);if(busy&&(c.rw=(c.rw||0)+dt)<PITX.maxWait)return;c.rw=0;
  if(c.serve){c.ps=3;return}/* 스톱 앤 고: 작업 없이 출발 */
- if(busy||(c.pitErr&&Math.random()<STW.unsafe*8)||Math.random()<STW.unsafe/4)c.pitQ.push(['pen',RULES.unsafe.s,'언세이프 릴리스']);c.nt=tsPitTyre(c);c.tire=c.nt;c.wear=tsTake(c);c.age=0;c.ps=3;famPit(c);partRepair(c);c.lastPit=c.pitT0;c.pitShow=R.t+4;c.pits.push({from:c.oldT,l:c.pk,t:c.pitT0,err:!!c.pitErr,a:c.oldT,b:c.tire})}return}
+ if(busy||(c.pitErr&&Math.random()<STW.unsafe*8)||Math.random()<STW.unsafe/4)c.pitQ.push(['pen',RULES.unsafe.s,'언세이프 릴리스']);c.nt=tsPitTyre(c);c.tire=c.nt;c.wear=tsTake(c);c.age=0;c.ps=3;famPit(c);partRepair(c);incRepair(c);c.lastPit=c.pitT0;c.pitShow=R.t+4;c.pits.push({from:c.oldT,l:c.pk,t:c.pitT0,err:!!c.pitErr,a:c.oldT,b:c.tire})}return}
 const P=pitG(),rel=c.d-c.pk*TL,lim=BASE*(sc?.5:.65)*pitK(),d0=c.d;let pv,T;
 const dtv=c.serve&&c.serve.k=='DT';
 if(c.ps==1){

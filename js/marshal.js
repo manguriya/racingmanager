@@ -97,7 +97,7 @@ function marshUpdate(M,dt){
  const mark=(i,st)=>{if(!want[i]||MPRI[st]>MPRI[want[i]])want[i]=st};
  if(n){
   /* 사고(정지) 차량 → 옐로 구역 */
-  for(const c of R.cars){if(!(c.stopT>0)||c.dnf||c.fin)continue;
+  for(const c of R.cars){if(!incHot(c)||c.fin)continue;
    const di=mNorm(c.d);let k0=-1;for(let i=0;i<n;i++)if(P[i].s<=di)k0=i;if(k0<0)k0=n-1;
    const k1=(k0-1+n)%n,k2=(k0-2+n)%n,kA=(k0+1)%n;
    mark(k0,'dy');mark(k1,'sy');mark(k2,'ss');mark(kA,'gr');

@@ -11,7 +11,7 @@ function rcCaution(by,why,pSC,pVSC){if(R.flag==2)return false;const r=Math.rando
  return false}
 /* 재출발: 각 차는 다음에 결승선을 지날 때까지 추월 금지 */
 function rcRestart(){for(const c of R.cars)if(!c.dnf&&!c.fin&&c.d>0)c.holdK=Math.floor(c.d/TL)}
-function vscStep(dt){if(R.flag==3&&(R.vscT-=dt)<=0){R.flag=0;R.greenAt=R.t;rcRestart();rEv('race:sc',null,{on:false,vsc:true},'VSC 해제 · 결승선 통과 후 추월 가능',5)}}
+function vscStep(dt){if(R.flag==3&&incBusy())R.vscT=Math.max(R.vscT,2);/* 사고 차량이 치워질 때까지 해제 보류 */if(R.flag==3&&(R.vscT-=dt)<=0){R.flag=0;R.greenAt=R.t;rcRestart();rEv('race:sc',null,{on:false,vsc:true},'VSC 해제 · 결승선 통과 후 추월 가능',5)}}
 
 /* SC·VSC 중 자동 절약: 내 차의 주행 모드는 '절약', 에너지 모드는 '충전'으로 바꿨다가 해제되면 원래 값으로 되돌린다.
    원래 값은 c.nuSv 에 보관. 중립 중에 피트 월에서 직접 바꾸면 pwCmd 가 c.nuSv 도 함께 고쳐 해제 후 그 값으로 돌아간다 */
@@ -61,7 +61,7 @@ function jumpStep(){if(R.jsDone||R.t<1.5)return;R.jsDone=true;
 /* ---- 황색기 · 재출발 추월 금지 ----  반환: 속도 상한(px/s, 없으면 Infinity). c.noPass = 이번 프레임 추월 금지 */
 function flagLimit(c,near){let cap=Infinity;c.noPass=false;
  if(c.holdK!=null){if(Math.floor(c.d/TL)>c.holdK)c.holdK=null;else c.noPass=true}
- const inY=!neutral()&&c.d>0&&R.cars.some(a=>{if(a===c||a.dnf||a.ps||!(a.stopT>0))return false;const g=((a.d-c.d)%TL+TL)%TL;return g<STW.yZone});
+ const inY=!neutral()&&c.d>0&&R.cars.some(a=>{if(a===c||a.ps||!incHot(a))return false;const g=((a.d-c.d)%TL+TL)%TL;return g<STW.yZone});
  if(inY){if(!c.yIn){c.yIn=true;c.yBad=Math.random()<STW.yBad*cmpX(c,1.5,1)*(c.drv.tr=='공격형'?1.8:c.drv.tr=='안정형'?.4:1);
     if(c.yBad)rcSanction(c,'DT','황색기 구간 감속 미흡',RULES.lp.yellow)}
   if(!c.yBad){cap=BASE*STW.ySp;c.noPass=true}}

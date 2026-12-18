@@ -19,7 +19,7 @@ const EV=(()=>{
   /* Phase 1 : 정산 수입 항목 모으기. data.add(이름, 금액, 분류) 로 항목을 넣는다 */
   'settle:income':'경기 정산 수입 항목 모으기',
   /* 0-D ③ : 레이스 안의 사건 (race.js · core.js 의 rEv 로 알림. msg 가 있으면 레이스 화면 한 줄 메시지로 표시) */
-  'race:penalty':'페널티·경고','race:spin':'스핀','race:dnf':'리타이어','race:sc':'세이프티카 시작/종료','race:pit':'피트 관련 알림','race:msg':'기타 레이스 메시지',
+  'race:penalty':'페널티·경고','race:spin':'스핀','race:dnf':'리타이어','race:sc':'세이프티카 시작/종료','race:pit':'피트 관련 알림','race:msg':'기타 레이스 메시지','race:inc':'사고 (충돌·파손·수습)',
   'debug:action':'디버그 도구 사용'};
  const H=new Map(),LOG=[],errors=[],warned=new Set(),CNT=new Map();let seq=0,depth=0;
  const known=n=>n==='*'||n in NAMES||(warned.has(n)||(warned.add(n),console.warn('EV: 등록되지 않은 사건 이름 "'+n+'" (오타가 아닌지 확인하고 EV.NAMES 에 추가하세요)')),false);
