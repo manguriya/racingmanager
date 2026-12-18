@@ -219,7 +219,7 @@ if(i&&R.t-R.greenAt<.9)top=Math.min(top,Math.max(c.v,BASE*.35));/* 재출발: �
 drive(c,dt,top,(c.cutT>0?1.2:1)*135*pa**3*(1+.25*(.4*q+.6*c.drv.tm/100-.6))*(1-.18*c.dirty),(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+((c.drv.brk??c.drv.pace)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*perf*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
 /* 휠락: 아주 강하게 제동하다 가끔 앞바퀴가 잠긴다(제동 능력치 낮음·비·마모된 타이어일수록 잘 걸림). 연기·짙은 자국은 js/fx2.js, 여기서는 타이어 마모만 조금 더한다 */
 lockCheck(c,dt,sc);
-c.wear=Math.min(100,c.wear+(c.drv.tr=='공격형'?1.1:c.drv.tr=='안정형'?.9:1)*(TL/1900)*TW.w*(R.twf||1)*chTyre(c)*TIRE[c.tire].w*m.w*tyreWearK(c.tire,R.rain)*(1+.5*c.dirty)*(1-SLP.wear*(c.tow||0))*(1.25-c.drv.tm*.005)*(1.1-cB*.002)*(c.w2w>R.t?1.15:1)*c.v*dt/TL);
+c.wear=Math.min(100,c.wear+(c.drv.tr=='공격형'?1.1:c.drv.tr=='안정형'?.9:1)*(TL/1900)*WK*TW.w*(R.twf||1)*chTyre(c)*TIRE[c.tire].w*m.w*tyreWearK(c.tire,R.rain)*(1+.5*c.dirty)*(1-SLP.wear*(c.tow||0))*(1.25-c.drv.tm*.005)*(1.1-cB*.002)*(c.w2w>R.t?1.15:1)*c.v*dt/TL);
 book(c,o,neu)});
 for(const c of R.cars)pose(c,dt);
 R.flag=R.flag>=2?R.flag:(yel?1:0);

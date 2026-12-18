@@ -102,7 +102,7 @@ $('#app').innerHTML=`${wkHead('예선')}${wkTabs('q')}<div class="row"><div clas
 const LAPREF=()=>TL/135,LEXP=2;
 const pitBase=t=>1.3+(100-t.pc.gun)*.016+(100-t.pc.jack)*.006+(100-t.pc.rel)*.004+(.02+.14*(1-avg(t.pc)/100))*1.8;
 const pitLoss=t=>TL*.0048+pitBase(t)-1;
-const wpl=(d,t,tire,rain,tt)=>twFactor(tt)*(d.tr=='공격형'?1.1:d.tr=='안정형'?.9:1)*(TL/1900)*TW.w*TIRE[tire].w*tyreWearK(tire,rain)*1.06*(1.25-d.tm*.005)*(1.1-t.rd.chs*.002);
+const wpl=(d,t,tire,rain,tt)=>twFactor(tt)*(d.tr=='공격형'?1.1:d.tr=='안정형'?.9:1)*(TL/1900)*WK*TW.w*TIRE[tire].w*tyreWearK(tire,rain)*1.06*(1.25-d.tm*.005)*(1.1-t.rd.chs*.002);
 const wplB=(d,t,tire,rain,tt)=>wpl(d,t,tire,rain,tt)*(1+(G.wk.bias[tire]||0)*(1-(G.wk.kn[tire]||0)/3));
 const gripE=(tire,wear,rain,d,tt)=>{const u=wear/100,pen=tyrePen(tire,rain,d.wet);return TIRE[tire].g*(1-tempPen(tire,tt))*(1-pen)*(1-Math.min(.45,.06*u+.22*u*u*u+(wear>75?(wear-75)*.006:0)))};
 function simPlan(di,start,stops){const t=ME(),d=t.drivers[di],n=TK().l,sup=1+csEff(di)*.00012,st=[...stops].sort((a,b)=>a.l-b.l);let tire=start,wear=0,tm=0;const rows=[];

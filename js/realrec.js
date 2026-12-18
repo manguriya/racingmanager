@@ -49,7 +49,10 @@ const realLap=T=>realRec(T).lr*1.02;/* 평균적인 레이스 랩 (표시 초) *
 const qTempNorm=()=>{try{const T=TK(),c=T.cl||(T.climate?{a:T.climate.air,s:T.climate.sun}:null);return c?Math.pow(1-tempPen('M',trkTemp(c.a,c.s,0,null)),LEXP):1}catch(e){return 1}};
 const kmhOf=v=>v*(TK().km*1000/TL)*3.6/K;
 const _buildTrack=buildTrack;
-buildTrack=function(ti){const r=_buildTrack.apply(this,arguments);try{K=trackK(CIRC[ti])}catch(e){K=3}return r};
+/* 타이어 마모는 '실제로 달린 거리'에 비례해야 한다: 게임 코스 길이(TL)는 모든 트랙이 거의 같아서(≈3500) 스파(7km)와 모나코(3.3km)의 랩당 마모가 같았다.
+   WK = (실제 랩 길이 ÷ 4.9km)^0.7 (0.6~1.5로 제한 — 거리에 거의 비례하되 극단은 완화). 레이스 랩 수가 트랙 길이에 반비례하므로 레이스 전체 마모는 '거리 × 트랙 거칠기(TW)'로 정해진다. */
+let WK=1;
+buildTrack=function(ti){const r=_buildTrack.apply(this,arguments);try{K=trackK(CIRC[ti]);WK=Math.max(.6,Math.min(1.5,Math.pow(CIRC[ti].km/4.9,.7)))}catch(e){K=3;WK=1}return r};
 /* 경기 시간 표기: 1시간 넘으면 h:mm:ss.mmm */
 const FR=s=>s>=3600?Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+(s%60).toFixed(3).padStart(6,'0'):FQ(s);
 
