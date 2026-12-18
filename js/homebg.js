@@ -64,7 +64,7 @@ function* hmBuild(S,stg){const sb=fn=>hmSand(S,fn),{track,wx}=S;
   G.plan=plan;G.grid=G.teams.flatMap((tm,ti)=>tm.drivers.map((drv,di)=>({team:tm,drv,num:ti*2+di+1,str:0,pl:false,di}))).map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);
   const cars=G.grid.map((c,i)=>raceCar(c,i,plan)),tt=trkTemp(air,sun,rain,wx.cl);
   R={cars,t:0,cd:0,intro:null,speed:1,plan,rain,rt:rain,air,sun,tt,twf:twFactor(tt),tth:[],rubH:[],mmL:[],lv:Array(HM_LAPS).fill(wx.lv),cl:wx.cl,ct:wx.cl,lead:1,gtab:'lap',grOn:false,dnf:[],fin:[],done:false,acc:0,lastMon:0,pl:[],flag:0,scT:0,gb:[1e9,1e9,1e9],gm:0,sig:'',msg:'',msgT:0,rcl:[],
-   dec:Array.from({length:150*GS*GS},()=>({x:BB.x-120+Math.random()*(BB.w+240),y:BB.y-120+Math.random()*(BB.h+240),r:rnd(4,12),c:Math.random()<.5?'#527f42':'#4b7a3d'}))};
+   dec:Array.from({length:Math.min(1200,150*GS*GS)},()=>({x:BB.x-120+Math.random()*(BB.w+240),y:BB.y-120+Math.random()*(BB.h+240),r:rnd(4,12),c:Math.random()<.5?'#527f42':'#4b7a3d'}))};
   R.sel=cars[0];R.cd0=0;
   const raw=[...Array(800)].map((_,i)=>{const s=i*TL/800,a=head(s+12)-head(s-12);return Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))/24});
   R.cur=raw.map((_,i)=>{let v=0;for(let k=-5;k<=5;k++)v+=raw[(i+k+800)%800];return v/11});

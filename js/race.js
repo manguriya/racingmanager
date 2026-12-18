@@ -77,7 +77,7 @@ function raceCar(c,i,plan){const lane=i%2?-1:1,ai=c.pl?null:aiInit(c,plan);retur
 function startRace(){releaseRace();const ti=TI(G.cal[G.race%RACES]),T=CIRC[ti];buildTrack(ti);LAPS=T.l;const wr=wxRace(G.plan.map(v=>Math.random()<.2?pick([0,.4,.9]):v)),plan=wr.plan,tt0=trkTemp(wr.air,wr.sun,plan[0],WXL[wr.lv[0]].c);
 const cars=G.grid.map((c,i)=>raceCar(c,i,plan));uniqCodes(cars);
 R={cars,t:0,cd:6.4,speed:1,plan,rain:plan[0],rt:plan[0],air:wr.air,sun:wr.sun,tt:tt0,twf:twFactor(tt0),tth:[],rubH:[],mmL:[],lv:wr.lv,cl:WXL[wr.lv[0]].c,ct:WXL[wr.lv[0]].c,lead:1,gtab:'lap',grOn:false,dnf:[],fin:[],done:false,acc:0,lastMon:0,pl:cars.filter(c=>c.pl),flag:0,scT:0,gb:[1e9,1e9,1e9],gm:0,sig:'',msg:'',msgT:0,rcl:[],
-dec:Array.from({length:150*GS*GS},()=>({x:BB.x-120+Math.random()*(BB.w+240),y:BB.y-120+Math.random()*(BB.h+240),r:rnd(4,12),c:Math.random()<.5?'#527f42':'#4b7a3d'}))};
+dec:Array.from({length:Math.min(1200,150*GS*GS)},()=>({x:BB.x-120+Math.random()*(BB.w+240),y:BB.y-120+Math.random()*(BB.h+240),r:rnd(4,12),c:Math.random()<.5?'#527f42':'#4b7a3d'}))};
 R.sel=R.pl[0];R.cd+=Math.random()*1.2;R.cd0=R.cd;
 const raw=[...Array(800)].map((_,i)=>{const s=i*TL/800,a=head(s+12)-head(s-12);return Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))/24});
 R.cur=raw.map((_,i)=>{let t=0;for(let k=-5;k<=5;k++)t+=raw[(i+k+800)%800];return t/11});document.body.classList.add('rc');

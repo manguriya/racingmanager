@@ -492,7 +492,7 @@ function teRvBuild(c){/* 게임 코스 상태(TR·TL·R·일정 …)를 미리�
  let sh=Number(TE.m.sh);sh=isFinite(sh)?Math.max(0,Math.min(1,sh)):0;const br=teBrR(),r=c.raw;
  const bt=teBtTrack(c);
  try{CIRC=[trackToLegacy(bt)];buildTrack(0);G.cal=G.cal.slice();G.cal[G.race%RACES]='te-preview';
-  R={dec:Array.from({length:150*GS*GS},()=>({x:BB.x-120+Math.random()*(BB.w+240),y:BB.y-120+Math.random()*(BB.h+240),r:rnd(4,12),c:Math.random()<.5?'#527f42':'#4b7a3d'}))};
+  R={dec:Array.from({length:Math.min(1200,150*GS*GS)},()=>({x:BB.x-120+Math.random()*(BB.w+240),y:BB.y-120+Math.random()*(BB.h+240),r:rnd(4,12),c:Math.random()<.5?'#527f42':'#4b7a3d'}))};
   const bk=bake(true),ang=s=>{const p=pos(s),q=pos(s+4);return[p[0],p[1],Math.atan2(q[1]-p[1],q[0]-p[0])]},bars=[[0,'#fff'],[TL/3,'#f5d142'],[TL*2/3,'#f5d142']].map(([s,col])=>({a:ang(s),col})),lab=[];
   CORN.forEach(cn=>{let m=TR[0];for(const p of TR)if(Math.hypot(p[0]-cn.x,p[1]-cn.y)<Math.hypot(m[0]-cn.x,m[1]-cn.y))m=p;const d=Math.hypot(cn.x-m[0],cn.y-m[1])||1,X=m[0]+(cn.x-m[0])/d*56,Y=m[1]+(cn.y-m[1])/d*56;if(lab.some(q=>Math.hypot(q[0]-X,q[1]-Y)<60))return;lab.push([X,Y])});
   const cars=[];for(let i=0;i<G.teams.length*2;i++){const s=-(Math.floor(i/2)*34+(i%2)*12+16)+13-5,p=pt(s,i%2?-13:13);cars.push({x:p[0],y:p[1],a:p[2],col:G.teams[Math.floor(i/2)%G.teams.length].color})}
