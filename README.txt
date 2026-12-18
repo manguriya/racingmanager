@@ -1255,7 +1255,6 @@
  - 신규 js/incident.js (js/files.js 에 marshal.js 다음으로 등록). 수정: js/race.js · racecraft.js · parts.js · marshal.js · sanction.js · simhud.js · render.js · debug.js · events.js · files.js, index.html(APP_VER), 개발 계획.txt, README.txt
  - 이유: 스핀·고장이 '그 자리에서 몇 초 멈췄다 재출발' 이거나 즉시 사라지고, 스핀마다 SC·VSC 가 자주 나왔음. 사고의 정도에 따라 일이 벌어지도록 바꿈 (5-2 '사고 파손'·8-1 한계의 후속)
  - 사고 종류: 코너 스핀(race.js 기존 확률) · 브레이킹 실수(제동 구간 코스 이탈, INC.pLock) · 접촉(racecraft rcContact → 피해 차 스핀·작은 파편) · 기계 고장(race.js) · 엔진 블로우(parts.js, 오일 흘림)
-  · 브레이킹 실수(휠락) 코스 이탈 개선 (2026-12-19): 바퀴가 풀린 뒤(INC.lkRel) 운전자가 코스 안쪽으로 되돌리는 복귀 조향(lkSteer·lkTurn, 잔디·자갈은 lkGr 로 약화) 추가, 발생 확률 pLock .0012→.0008, 잠긴 동안 감속 lock 1.3→1.6, 자갈에 박힐 확률 ×lkBeach. 측정(6개 서킷 1072회): 코스 복귀 약 57%→99%, 방호벽 접촉 56%→13%, 리타이어 21%→6%, 자갈 29%→1%
  - 물리: incStart(c,종류,이유) 가 발생 순간에 미끄러짐 경로를 한 번에 미리 계산해 두고(incSlide) 시간순으로 재생한다(incTick). 계산은 월드 좌표(px)에서 진행 — 속도 방향대로 직진하며 노면별 마찰로 감속
    · 노면(incSurf): 트랙 1.05 · 연석 .95 · 포장 런오프 .9 · 잔디 .55 · 자갈 1.9 (INC.mu), 비는 트랙·연석 마찰을 최대 45% 감소(INC.wetK), 브레이킹 실수는 제동 중이라 ×1.3
    · 코너가 휘어 있으므로 직진하면 자연히 바깥으로 이탈. 스핀은 속도에 비례하는 회전(INC.spinW)을 하다 멈춤. 감속은 게임 시간 배율 K 와 코스 m/d(km·1000/TL)로 환산해 실제 g 에 맞춤(incKmh)
@@ -1304,44 +1303,3 @@
    ③ 잠긴 동안 앞바퀴는 코너 쪽으로 꺾인 채(LOCK.steer) 그대로 미끄러지는 모습, 연기·타이어 자국(fx2.js·rubber.js)은 밀려나는 실제 경로를 따라 그려진다
    ④ 지속 시간 0.6~1.5초로 늘림, 중계 메시지 문구 변경. 조정값은 LOCK(race.js)
  - 확인: node --check 문법 통과. 수정 파일은 js/race.js, README.txt 두 개
-
-■ 2026-12-18 · 코스 크기를 실제 서킷 길이에 비례 (track.js 외)
- - 증상: 모든 코스의 게임 거리(TL)가 ≈3500 으로 정규화돼 있고 화면 배율 GS 도 2 로 고정이라, 스파(7.0km)와 모나코(3.3km)가 거의 같은 크기로 그려졌음
- - 수정 ① GS 를 상수에서 트랙마다 바뀌는 값으로 변경: GS = 2 × km ÷ 5 (1~3.5 제한, 기본 33개 서킷 평균 5km → 평균은 예전과 같은 2). 도로 폭·차량·피트 건물 크기는 그대로
-   ② 정규화 TL 이 트랙마다 3300~3570 으로 달라서, 처음 만든 뒤 월드 길이(GS×TL)가 km 에 비례하도록 GS 를 한 번 보정해 다시 만든다(트랙별 기억). 33개 트랙 모두 오차 ±2% 이내
-   ③ 속도·랩타임·타이어·경제는 게임 거리(s) 기준이라 그대로 → 밸런스 변화 없음 (같은 시간에 도는 랩 진행률이 트랙 길이와 무관하게 유지됨)
-   ④ GS 를 읽는 고정값 정리: PITX(피트 레인 길이)·MSH(마셜 간격)는 읽을 때마다 ÷GS 계산, 피트 차고 반길이 PH·도로 간격 PG 도 buildTrack 마다 재계산
-   ⑤ 코스 상태를 잠깐 바꿨다 되돌리는 곳(도감 지도·트랙 검증·편집기 미리보기·시작 화면 배경 샌드박스)이 GS·TNF·PH 도 함께 보관/복원
-   ⑥ 트랙 편집기 브러시 배율(teScale)은 편집 중인 트랙의 km 기준 GS 를 사용
- - 확인: 33개 트랙 길이 비례 검사, 헤드리스 브라우저로 모나코·스파·아인 디아브 레이스 구동(오류 0), 시작 화면·편집기 로드
- - 수정 파일: js/track.js, race.js, marshal.js, tracked.js, homebg.js, atlas.js, trackio.js, teview.js, tevenue.js, index.html(APP_VER), 개발 계획.txt, README.txt
-
-■ 2026-12-18 · 트랙 편집기 차고 크기가 실제 코스와 다르던 문제 수정 (tracked.js, teview.js, APP_VER 20261218k)
- - 원인: 코스 배율 GS 가 트랙(km)마다 달라진 뒤로, 편집기가 차고 폭(PS/GS)·차고 위치 계산(pitCalc)에 teBuild 밖의 전역 GS(게임 쪽 값)를 읽어 실제 코스와 다른 크기로 그렸음
- - 수정: tePit() 이 만들 때의 GS 를 T.gs 로 기억 → teWithGS(T,fn) 로 편집기 계산(tePitPos·tePitInfo·tePitMove·teStands)을 그 코스의 GS 로 수행, tePitSvg·tevHits 의 차고 칸 폭/간격은 teGsOf(T) 사용
- - 확인: node --check 통과. 브라우저 확인은 index-test.html?screen=editor 에서 하라마·모나코·스파로 편집기 차고 크기가 '트랙 미리보기'와 같은지 볼 것
- - 수정 파일: js/tracked.js, js/teview.js, index.html(APP_VER), README.txt, 개발 계획.txt
-
-■ 2026-12-18 · 트랙 편집기에 차고 뒤 팀 트럭·모터홈 구역 표시 (tracked.js, APP_VER 20261218l)
- - tePitSvg 에서 차고 칸 뒤(옆 거리 148~238)의 패독 구역을 점선 영역으로 그리고, 팀마다 게임(venue.js 패독)과 같은 자리·크기로 트럭(168)·모터홈(191)·천막(211)을 팀 색으로 표시. 시작선·피트 도구뿐 아니라 항상 보임(편집 손잡이 아님)
- - 겹침 검사 대상은 그대로(차고 앞쪽 78~145). 패독 구역까지 검사하려면 teview.js tevHits 의 오프셋 목록에 168·211 추가
- - 수정 파일: js/tracked.js, index.html(APP_VER), README.txt, 개발 계획.txt
-
-■ 2026-12-19 · 코스가 패치 전보다 작아지지 않도록 하한 보정 (track.js GS_MIN 1.5→2, APP_VER 20261219a)
- - 측정: 33개 서킷 월드 길이(GS×TL)를 패치 전과 비교 → 전부 같거나 더 큼(하라마 0.99배, 모나코 1.03배, 아인 디아브 2.24배, 스파 2.13배). 실제 km 당 월드 길이는 전 코스 ≈2100 으로 균일
- - 수정: GS 하한을 2 로 올려 짧은 서킷도 패치 전(GS=2) 크기 이상 유지. 길이 비례(GS=3×km/5)는 그대로
- - 한계: 월드가 커질수록 미리 굽는 바닥 텍스처 해상도(Z)가 내려간다(아인 디아브 1.36→0.74). 배율을 더 키우려면 render.js bakeG·rubber.js 의 픽셀 예산(PERF.px)을 같이 올려야 함 (메모리 부담)
- - 수정 파일: js/track.js, index.html(APP_VER), README.txt, 개발 계획.txt
-
-■ 2026-12-19 · 랩타임이 0:28 처럼 비현실적으로 표시되던 문제 수정 (트랙 환산 배율 K·WK 가 다른 코스 계산에 덮어씌워지던 버그, APP_VER 20261219b)
- - 원인: 표시 랩타임 = 시뮬 초 × K(트랙별 환산 배율, realrec.js). 트랙 마모 계산(trackWear)·트랙 도감/에디터 미리보기·시작 화면 배경이 임시로 buildTrack 을 호출하면서 코스 변수는 복원했지만 K·WK 는 복원하지 않아, 다른 코스(또는 km 가 작은 사용자 트랙)의 K 로 바뀐 채 남았다. 스파 K 3.77 → 2.79 처럼 어긋나고, 짧은 사용자 트랙이면 K≈1 이라 28초대로 표시됨
- - 수정: 임시 buildTrack 을 쓰는 모든 곳의 보관·복원 목록에 K, WK 를 추가(track.js trackWear, atlas.js, tracked.js, trackio.js, teview.js, tevenue.js, simhud.js, homebg.js hmSand). 시뮬 수치·밸런스는 그대로
- - 확인: 33개 트랙 전체에 trackWear 를 돌린 뒤에도 K 가 유지됨(스파 3.768). 스파 레이스 직전/베스트 랩 1:48~1:50대, 베스트 1:40.8, 오류 없음
- - 수정 파일: js/track.js, js/atlas.js, js/tracked.js, js/trackio.js, js/teview.js, js/tevenue.js, js/simhud.js, js/homebg.js, index.html(APP_VER), README.txt, 개발 계획.txt
-
-■ 2026-12-19 · 편집기 모의 경기(R1 preview)의 랩타임이 0:14~0:16 으로 나오던 문제 수정 (simhud.js, APP_VER 20261219c)
- - 원인: 편집기 모의 경기용 임시 트랙(teBtTrack)이 코스 길이를 km:1 로 넣어, 랩타임 환산 배율 K(=km×15.5×1.01÷26.5 ≈ 0.59)와 코스 배율 GS 가 1km 기준으로 잡혔다. 시뮬 초에 K 를 곱해 표시하므로 몬자(5.8km)도 0:15 안팎으로 보였음
- - 수정: 모의 경기를 시작할 때 임시 트랙의 km 를 편집기의 '코스 길이' 값(없으면 4km)으로 바꿈 → 몬자 모의 경기 K 3.42, 최고 랩 1:25 안팎, 코스 크기도 실제 길이 비례
- - 한계: 편집기 트랙 id 는 'te-preview' 라 기본 서킷의 실제 레코드·시뮬 최고 랩 표(realrec.js SIMMIN)를 쓰지 못하고 평균(15.5초/km)으로 환산한다 → 실제 서킷보다 약 5% 느리게 나올 수 있음
- - 수정 파일: js/simhud.js, index.html(APP_VER), README.txt, 개발 계획.txt
-
