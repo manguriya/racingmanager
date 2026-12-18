@@ -195,9 +195,13 @@ if(c.dive>0){c.dive-=dt;if(!bz&&ak>.35){to=-cin*24;c.sm*=.96;if(!c.dvX)for(const
 to=rcRule(c,to,{act,dt,kA,ak,bz,cin,ch});/* F1 규칙 층 (js/racecraft.js) */
 /* 3) 블루플래그: 1랩 뒤처진(곧 따라잡힐) 차는 무조건 양보한다 — 무시 없음.
    선두권 차가 BFR 안으로 접근하면 즉시 한쪽 가장자리(c.ys)로 비키고 감속, 추월한 차가 40px 이상 앞서 나가거나 BFR+50 보다 멀어질 때까지 유지(바로 풀면 다시 붙어 깜빡임) */
-const BFR=110;let lf=null;if(act)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;const L=a.d-c.d,k=Math.round(L/TL),ph=L-k*TL;if(k>=1&&ph<0&&ph>-BFR&&(ph>-50||a.v>c.v*1.02)&&(!lf||ph>lf.ph))lf={a,ph}}
+const BFR=110;let lf=null;if(act)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;const L=a.d-c.d,k=Math.round(L/TL),ph=L-k*TL;if(k>=1&&ph<0&&ph>-BFR&&(ph>-50||a.v>c.v*1.02)&&(!lf||ph>lf.ph)){
+ /* 확실히 선두보다 빠른 차는 양보하지 않고 그대로 앞서 나간다: 제약 없는 속도(pot)가 3% 이상 높거나, 이미 한 번 양보했다가 다시 추월한 상대는 90초간 무시 */
+ if(a.pot>0&&c.pot>a.pot*1.03)continue;if(c.bfIg&&c.bfIg.a===a&&c.bfIg.t>R.t)continue;lf={a,ph}}}
 if(c.bfC){const a=c.bfC,L=a.d-c.d,k=Math.round(L/TL),ph=L-k*TL;
-if(!act||a.dnf||a.ps||a.fin||k<1||ph>=40||ph<-BFR-50){c.bfC=null;c.yld=false;c.ys=0}}
+if(!act||a.dnf||a.ps||a.fin||k<1||ph>=40||ph<-BFR-50){if(ph>=40&&k>=1)c.bfRel={a,t:R.t};c.bfC=null;c.yld=false;c.ys=0}}
+if(c.bfRel){const a=c.bfRel.a,L=a.d-c.d,k=Math.round(L/TL),ph=L-k*TL;/* 양보해 준 뒤 45초 안에 도로 추월하면 그 상대는 다시 양보하지 않는다(양보→추월 반복 방지) */
+ if(R.t-c.bfRel.t>45||k<1||a.dnf)c.bfRel=null;else if(ph<0&&ph>-BFR){c.bfIg={a,t:R.t+90};c.bfRel=null}}
 if(!c.bfC&&lf){c.bfC=lf.a;c.yld=true;c.ign=false;c.ys=Math.abs(c.off)>14?Math.sign(c.off):(c.off>=lf.a.off?1:-1);if(c.pl){rEv('race:msg',c,{kind:'blue'},'#'+c.num+' '+c.code+' 블루플래그',4)}}
 if(rv&&!(c.tuck>R.t)&&c.off*cin<=rv.off*cin&&rv.d>c.d-3&&LAPS-c.lap>0&&Math.random()<dt*.9*awOf(c)*(c.drv.tr=='공격형'?.35:c.drv.tr=='안정형'?1.5:1)*(c.wear>55?1.5:1)){c.tuck=R.t+1.8;c.tuckA=rv;c.passT=0}
 if(c.tuck>R.t){const a=c.tuckA;if(!a.dnf&&!a.ps){to=a.off;if(a.d-c.d<18)c.sm*=.975}}
@@ -217,7 +221,7 @@ if(!neu&&c.d>0&&c.v>BASE*.55&&kA<.3&&Math.abs(ks(c.d+85))>.5&&Math.random()<dt*I
 if(!c.fin&&c.d>0&&Math.random()<dt*.00012*(1.4-t.car/100)*(1.3-t.st.mech*.006)){if(incStart(c,'mech'))return;c.dnf=true;c.v=0;R.dnf.push(c);rEv('race:dnf',c,{why:'mech',lap:c.lap},'#'+c.num+' '+c.code+' 리타이어',6);rcCaution(c.code,'dnf',0,.6);return}
 if(!c.ot&&!(c.fl&&c.fl.bat))c.bat=Math.min(100,c.bat+dt*(c.brk>0?7+c.brk*.1:.8)*(.8+bB*.004)*puRegen(c)*batRegen(c)*((c.em=='auto'?c.am:c.em)=='off'?1.35:1));
 const dq=(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise,perf=pE*dq,pa=pA*dq;
-let top=195*perf*(1+.085*(c.tow||0))*(c.xm?1+.015*c.xg:.985)*(c.ot?1+.05*c.otK:1)*(c.sm||1);if(sc)top=Math.min(top,scv);top=Math.min(top,fcap);if(c.bfC&&c.yld)top=Math.min(top,Math.max(c.bfC.v*.85,BASE*.4));
+let top=195*perf*(1+.085*(c.tow||0))*(c.xm?1+.015*c.xg:.985)*(c.ot?1+.05*c.otK:1)*(c.sm||1);c.pot=top/((1+.085*(c.tow||0))*(c.sm||1));/* 순수 주행 능력(슬립스트림·교통·양보 제한 전) — 블루 플래그에서 선두보다 확실히 빠른지 비교 */if(sc)top=Math.min(top,scv);top=Math.min(top,fcap);if(c.bfC&&c.yld)top=Math.min(top,Math.max(c.bfC.v*.85,BASE*.4));
 if(i&&R.t-R.greenAt<.9)top=Math.min(top,Math.max(c.v,BASE*.35));/* 재출발: 뒤차는 반응이 한 박자 늦다 */
 drive(c,dt,top,(c.cutT>0?1.2:1)*135*pa**3*(1+.25*(.4*q+.6*c.drv.tm/100-.6))*(1-.18*c.dirty),(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+((c.drv.brk??c.drv.pace)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*perf*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
 /* 휠락: 아주 강하게 제동하다 가끔 앞바퀴가 잠긴다(제동 능력치 낮음·비·마모된 타이어일수록 잘 걸림). 연기·짙은 자국은 js/fx2.js, 여기서는 타이어 마모만 조금 더한다 */
