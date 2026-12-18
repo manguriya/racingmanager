@@ -7,15 +7,19 @@
    · 정차 뒤에는 마셜(달려옴)·견인차(크레인 역할)·메디컬카가 출동해 차를 치운다 (incCrew…). 치워질 때까지 SC·VSC 해제 보류
    · SC·VSC·적기는 사고의 정도로 결정(incCall). 가벼운 코스 이탈은 옐로만.
    차 상태: c.ix = {kind,S(경로),O(결과),st:'slide'|'rest'|'wait'|'crew'|'gone',hot,crew…}. 세이브 변경 없음.
+   · 파편(deb)은 SC·VSC·적기 동안 마셜이 포스트에서 달려 나와 직접 수거한다 (incSweep). 수거가 끝나기 전에는 SC·VSC·적기를 풀지 않는다 (debBusy)
    값은 INC 에서 조정. 차를 그리는 곳은 render.js (파손 차는 gone 전까지 그림), 작업조·파편은 incDraw(x,V). */
 const INC={dt:.05,tmax:14,
  mu:{trk:1.05,curb:.95,pave:.9,grass:.55,grav:1.9},wetK:.45,lock:1.3,coast:.32,spinW:.05,
  hit:[14,40,78,125],/* 법선 속도 환산(km/h) 경계: 경·중·대·심각 */
  hitK:.7,react:1.6,towV:34,outV:16,men:58,age:110,debLife:70,
  pLock:.0012};
+/* 파편 수거: n 동시 작업 마셜 수 · v 달리는 속도(px/s) · pick 줍는 시간(바퀴는 pickW) · react SC 선언 뒤 출동까지(초) · edge 이 안쪽(|off|)이 트랙 위
+   · limit 이 시간(초)을 넘기면 강제 정리 · vscAfter/vscN 중립화 없이 트랙 위 파편이 이만큼 남으면 VSC 로 치운다 */
+const INCSW={n:5,v:66,pick:1.1,pickW:2.6,react:5,edge:41,limit:170,vscAfter:6,vscN:3};
 const incMD=()=>TK().km*1000/TL;/* d 한 칸이 실제 몇 m 인가 */
 const incKmh=v=>v/GS*incMD()*3.6/K;/* 월드 px/s → km/h (게임 시간은 실제의 K 배 빠름) */
-const incW=()=>R.ix||(R.ix={deb:[],fx:[],oil:[],haz:[],n:0});
+const incW=()=>R.ix||(R.ix={deb:[],fx:[],oil:[],haz:[],sw:[],n:0});
 const incHot=c=>c.ix?c.ix.hot:(c.stopT>0&&!c.dnf);
 const incBusy=()=>R&&R.cars.some(c=>c.ix&&c.ix.hot);
 const incAng=a=>{a%=2*Math.PI;return a>Math.PI?a-2*Math.PI:a<-Math.PI?a+2*Math.PI:a};
@@ -114,8 +118,8 @@ function incWorld(dt){
  for(const p of W.deb){if(!p.live)continue;p.t+=dt;
   const sp=Math.hypot(p.vd*GS,p.vo);
   if(sp>2){p.d+=p.vd*dt;p.off+=p.vo*dt;const f=Math.exp(-dt*2.6);p.vd*=f;p.vo*=f;p.a+=p.vd*dt*.4;const lim=roB(p.d,p.off<0?-1:1)-4;if(Math.abs(p.off)>lim){p.off=Math.sign(p.off)*lim;p.vo*=-.3}}
-  if(p.t>INC.debLife)p.live=false;
-  if(Math.abs(p.off)<38&&p.live)for(const c of R.cars){if(c.ix||c.dnf||c.ps||c.fin||c.leak||!(c.v>30))continue;
+  if(p.t>INC.debLife&&!(incNeutral()&&Math.abs(p.off)<INCSW.edge))p.live=false;/* 중립화(SC·VSC·적기) 중 트랙 위 파편은 마셜이 치울 때까지 남는다 */
+  if(Math.abs(p.off)<38&&p.live)for(const c of R.cars){if(p.sw||c.ix||c.dnf||c.ps||c.fin||c.leak||!(c.v>30))continue;
    if(Math.abs(sWrap(c.d-p.d,TL))*GS<7&&Math.abs(c.off-p.off)<7){p.live=false;
     if(Math.random()<.3){c.leak=1;c.dmgK=Math.min(c.dmgK||1,.97);if(!c.ps){c.pit=true;c.nt=c.nt||c.tire}
      rEv('race:msg',c,{kind:'punct'},'#'+c.num+' '+c.code+' 파편 밟아 펑크 — 피트로',6)}}}}
@@ -129,6 +133,7 @@ function incWorld(dt){
  /* 회피 대상: 트랙 위에 선 파손차·작업 차량 */
  for(const c of R.cars)if(c.ix&&c.ix.st!=='slide'&&c.ix.st!=='gone'&&Math.abs(c.off)<44)W.haz.push({d:c.d,off:c.off});
  for(const c of R.cars)if(c.ix&&c.ix.crew)for(const e of[c.ix.crew.truck,c.ix.crew.med])if(e&&Math.abs(e.off)<42)W.haz.push({d:e.d,off:e.off});
+ incSweep(W,dt);
  incLeave(W,dt);
  /* 입자 */
  for(const f of W.fx){f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.k!=='sp'){const g=Math.exp(-dt*1.4);f.vx*=g;f.vy*=g}}
@@ -171,10 +176,12 @@ function incWait(c,dt){
  const edge=Math.abs(c.off)>50?45:110,clear=R.cars.every(a=>a===c||a.dnf||a.ps||a.fin||a.ix||!(((c.d-a.d)%TL+TL)%TL<edge&&((c.d-a.d)%TL+TL)%TL>-20)||(R.flag>=2&&a.v<40));
  if(clear||x.age>INC.age-20)incFinish(c)}
 function incFinish(c){const x=c.ix;if(!x)return;
- if(c.dnf){x.st='gone';x.hot=false;for(const p of incW().deb)if(p.src===c)p.live=false;return}
+ if(c.dnf){x.st='gone';x.hot=false;incDebOff(c);return}
  c.ix=null;c.stopT=0;c.spin=0;c.v=0;c.ov=0;c.sl=0}
+/* 차가 치워져도 트랙 위 파편은 남는다(마셜이 수거). 코스 밖으로 튄 조각만 함께 정리 */
+function incDebOff(c){for(const p of incW().deb)if(p.src===c&&Math.abs(p.off)>=INCSW.edge)p.live=false}
 function incClearAll(){if(!R)return;for(const c of R.cars)if(c.ix){if(c.dnf){c.ix.st='gone';c.ix.hot=false}else{c.ix=null;c.stopT=0;c.spin=0}}
- const W=incW();W.deb=[];W.oil=[];W.fx=[];W.haz=[]}
+ const W=incW();W.deb=[];W.oil=[];W.fx=[];W.haz=[];W.sw=[];W.neuT=0;W.debT=0;W.swMsg=W.swDone=false}
 function incRepair(c){c.dmgK=1;c.leak=0}
 /* ⑦ SC · VSC · 적기: 사고의 정도로 결정 */
 function incCall(c){
@@ -225,13 +232,50 @@ function incCrewTick(c,dt){
   /* 차는 견인차 뒤에 끌려간다 */
   c.d=tr.d-Math.cos(tr.rel)*14/GS;c.off=tr.off-Math.sin(tr.rel)*14;c.spin=tr.rel+incAng(c.spin-tr.rel)*Math.max(0,1-dt*3);
   if(Math.abs(tr.off)>=roB(tr.d,sd)+4){Cw.st='out';x.st='gone';x.hot=false;x.hook=false;
-   for(const p of incW().deb)if(p.src===c)p.live=false;
+   incDebOff(c);
    if(Cw.med){const W=incW();W.leave=(W.leave||[]);Cw.med.st='leave';Cw.med.t=0;Cw.med.c=c}}
   return}}
 /* 작업 차량 이동 (사고 차가 치워진 뒤 메디컬카는 마저 떠난다) */
 function incLeave(W,dt){const L=W.leave;if(!L||!L.length)return;
  for(const e of L){e.t+=dt;const sd=e.off<0?-1:1;incDrive(e,dt,e.d+30,sd*(roB(e.d,sd)+10),INC.towV*.8)}
  W.leave=L.filter(e=>e.t<5)}
+/* ⑩ 파편 수거: SC·VSC·적기 동안 마셜이 가장 가까운 포스트에서 달려 나와 트랙 위 파편을 줍고 돌아간다.
+   · 사고 차 견인 · 소화는 기존 작업조(incCrewTick)가, 파편은 이쪽이 맡는다. 둘 다 끝나야 SC·VSC·적기가 풀린다
+   · 파편 위치는 회피 대상(haz)이라 차들이 비켜 지나가고, 수거 중인 파편은 타이어를 찢지 않는다
+   · 중립화 없이 트랙 위 파편이 많이 남으면(INCSW.vscN 개 이상 또는 바퀴) VSC 를 불러 치운다 */
+const incNeutral=()=>!!R&&(R.flag>=2||!!R.red);
+const debOn=p=>p.live&&Math.abs(p.off)<INCSW.edge;
+function debBusy(){const W=R&&R.ix;if(!W)return false;return W.deb.some(debOn)||(W.sw||[]).some(m=>m.st!=='off')}
+function incPostAt(d){const M=R.ms&&R.ms.posts;
+ if(M&&M.length){let b=M[0],bq=1e9;for(const P of M){const q=Math.abs(sWrap(P.s-d,TL));if(q<bq){bq=q;b=P}}return{x:b.x,y:b.y}}
+ const q=pt(d-40/GS,roB(d,1)+10);return{x:q[0],y:q[1]}}
+function incSweep(W,dt){
+ const L=W.sw||(W.sw=[]),neu=incNeutral();
+ const un=W.deb.filter(p=>debOn(p)&&!p.sw);
+ if(!neu&&!R.done&&R.cd<=0&&(un.length>=INCSW.vscN||un.some(p=>p.wh)))W.debT=(W.debT||0)+dt;else W.debT=0;
+ if(W.debT>INCSW.vscAfter){W.debT=0;rcCaution('','debris',0,1)}
+ if(neu)W.neuT=(W.neuT||0)+dt;
+ else{W.neuT=0;for(const m of L)if(m.st==='run'||m.st==='pick'){if(m.tg)m.tg.sw=false;m.tg=null;m.st='back'}}
+ if(neu&&W.neuT>INCSW.limit){for(const p of W.deb)if(debOn(p))p.live=false;for(const m of L){m.tg=null;m.st='off'}}
+ if(neu&&W.neuT>INCSW.react){
+  for(const p of W.deb){if(L.length>=INCSW.n)break;
+   if(!debOn(p)||p.sw||Math.hypot(p.vd*GS,p.vo)>3)continue;
+   const u=incPostAt(p.d);p.sw=true;
+   L.push({x:u.x,y:u.y,sx:u.x,sy:u.y,f:0,run:true,st:'run',tg:p,t:0,i:L.length%2,ph:Math.random()*6,carry:0});
+   if(!W.swMsg){W.swMsg=true;W.swDone=false;rEv('race:msg',null,{kind:'sweep'},'마셜이 트랙 위 파편을 수거합니다',5)}}}
+ for(const m of L){
+  if(m.st==='run'||m.st==='pick'){const p=m.tg;if(!p||!p.live){m.tg=null;m.st='back';continue}
+   const q=pt(p.d,p.off),dx=q[0]-m.x,dy=q[1]-m.y,r=Math.hypot(dx,dy);m.f=Math.atan2(dy,dx);
+   if(m.st==='run'){if(r>2.5){const s=Math.min(r,INCSW.v*dt);m.x+=dx/r*s;m.y+=dy/r*s;m.run=true}else{m.st='pick';m.t=0;m.run=false}}
+   else{m.run=false;m.t+=dt;if(m.t>=(p.wh?INCSW.pickW:INCSW.pick)){p.live=false;m.carry=p.wh?2:1;m.tg=null;m.st='back'}}
+   if(m.tg)W.haz.push({d:p.d,off:p.off})}
+  else if(m.st==='back'){const dx=m.sx-m.x,dy=m.sy-m.y,r=Math.hypot(dx,dy);m.f=Math.atan2(dy,dx);
+   if(r>2.5){const s=Math.min(r,INCSW.v*dt);m.x+=dx/r*s;m.y+=dy/r*s;m.run=true}else{m.st='off';m.run=false}}}
+ if(neu)for(const p of W.deb)if(debOn(p)&&!p.sw)W.haz.push({d:p.d,off:p.off});/* 아직 안 치운 파편도 SC 중에는 차들이 비켜 간다 */
+ W.sw=L.filter(m=>m.st!=='off');
+ const clear=!W.sw.length&&!W.deb.some(debOn);
+ if(W.swMsg&&!W.swDone&&clear){W.swDone=true;rEv('race:msg',null,{kind:'sweep'},'파편 수거 완료 · 트랙 정리됨',5)}
+ if(!neu&&clear)W.swMsg=W.swDone=false}
 /* ⑨ 그리기 (차량 층 위, 마셜 다음) */
 function incDraw(x,V){
  if(!R||!R.ix)return;const W=R.ix,now=performance.now()/1000;
@@ -245,6 +289,8 @@ function incDraw(x,V){
  if(W.leave)for(const e of W.leave)ents.push([e,e.c]);
  for(const[e,c]of ents){if(e.k==='tow'&&c.ix&&c.ix.hook){const q=pt(e.d,e.off),a=q[2]+e.rel,r=pt(c.d,c.off);x.strokeStyle='#222';x.lineWidth=1.3;x.beginPath();x.moveTo(q[0]-Math.cos(a)*17,q[1]-Math.sin(a)*17);x.lineTo(r[0],r[1]);x.stroke()}
   incVeh(x,e,now)}
+ for(const m of W.sw||[]){incMan(x,m,now);if(m.carry){x.save();x.translate(m.x,m.y);x.rotate(m.f||0);x.fillStyle=m.carry>1?'#1b1c20':'#2a2d33';
+  if(m.carry>1){x.beginPath();x.arc(5,0,2.6,0,7);x.fill()}else x.fillRect(3,-2,5,3.2);x.restore()}}
  for(const f of W.fx){const u=f.t/f.life;
   if(f.k==='sp'){x.fillStyle=`rgba(255,${190+60*(1-u)|0},90,${1-u})`;x.fillRect(f.x,f.y,1.6,1.6)}
   else if(f.k==='fire'){x.fillStyle=`rgba(255,${120+110*(1-u)|0},30,${.85*(1-u)})`;x.beginPath();x.arc(f.x,f.y,f.r*(1-u*.5),0,7);x.fill()}

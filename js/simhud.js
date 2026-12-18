@@ -23,11 +23,11 @@ function teSimExit(){if(!TSIM)return;cancelAnimationFrame(raf);if(R&&R!==TSIM.ke
 /* ---------- 세이프티카 복귀 → 선두가 정하는 재출발 ---------- */
 const scLeadSp=()=>BASE*(R.scPh==='lead'?.34:SCR.lead);
 function scRun(dt,o){const L=o.find(c=>!c.dnf&&!c.fin&&!c.ps&&!c.ix);if(!L)return;const rel=d=>((d%TL)+TL)%TL,P=pitG();
- if(R.scT>0){if(incBusy())R.scT=Math.max(R.scT,4);R.scPh='out';R.scOff=0;R.scT-=dt;R.scD=L.d+75;if(R.scT<=0){R.scPh='in';R.scIn=0}return}
+ if(R.scT>0){if(incBusy()||debBusy())R.scT=Math.max(R.scT,4);/* 사고 차 · 파편이 치워질 때까지 SC 유지 */R.scPh='out';R.scOff=0;R.scT-=dt;R.scD=L.d+75;if(R.scT<=0){R.scPh='in';R.scIn=0}return}
  if(R.scPh==='in'){R.scD+=BASE*.62*dt;const k=rel(R.scD-P.a);if(R.scIn||k<30){R.scIn+=BASE*.62*dt;R.scOff=P.side*Math.min(62,R.scIn*.6)}
   if(R.scIn>130){R.scPh='lead';R.scOff=0;R.scPick=TL-rnd(80,420);R.scPrev=rel(L.d);rEv('race:msg',null,{kind:'sc'},'세이프티카 복귀 · 선두가 재출발 시점 결정',5)}return}
  const r=rel(L.d),crossed=r<R.scPrev-TL/2;if(crossed||(!L.pl&&R.scPrev<R.scPick&&r>=R.scPick))scGreen();else R.scPrev=r}
-function scGreen(){if(R.flag!=2||R.scPh!=='lead')return;R.flag=0;R.scPh=null;R.greenAt=R.t;rcRestart();rEv('race:sc',null,{on:false})}
+function scGreen(){if(R.flag!=2||R.scPh!=='lead')return;if(debBusy())return;/* 트랙에 파편이 남았으면 재개하지 않고 기다린다 */R.flag=0;R.scPh=null;R.greenAt=R.t;rcRestart();rEv('race:sc',null,{on:false})}
 /* ---------- 레드 플래그: 전 차량 피트 → 대기·타이어 교체 → 당시 순위로 스탠딩 재출발 ---------- */
 function redFlag(){if(R.red||R.done||R.cd>0)return;const o=order().filter(c=>!c.dnf&&!c.fin);if(!o.length)return;
  const lead=o[0].d,lap=Math.max(0,Math.floor(lead/TL));R.redUsed=true;R.flag=0;R.scPh=null;R.scT=0;
@@ -38,7 +38,7 @@ function redRun(dt){const x=R.red,P=pitG();if(x.ph==='in'){let all=true;
    c.d+=go;c.v=v;c.inPit=r>P.a&&r<P.z;const to=c.inPit?pitLn(r,P)+(left<60?P.side*26*(1-left/60):0):0;c.off+=Math.sign(to-c.off)*Math.min(Math.abs(to-c.off),dt*90);c.yaw=0;c.pslope=null;
    if(left<=go+.5){c.parked=true;c.v=0;c.inPit=true;c.off=92*P.side}});
   if(all){x.ph='wait';x.t=20}}
- else if((x.t-=dt)<=0)redRestart();
+ else if(((x.t-=dt)<=0)&&(!debBusy()||x.t<-60))redRestart();/* 파편 수거가 끝날 때까지(최대 60초) 재출발 보류 */
  for(const c of R.cars)pose(c,dt)}
 function redRestart(){const x=R.red;if(!x||x.ph!=='wait')return;incClearAll();
  x.o.forEach((c,i)=>{if(c.pit||(!c.pl&&c.wear>30)){c.tire=c.pl?c.nt:(wetTyre(R.rain)||'M');c.wear=0;c.age=0;c.pit=false}

@@ -75,5 +75,6 @@ window.APP_FILES=[
   'js/simhud.js',
   'js/biomemix.js',
   'js/settings.js',
+  'js/replay.js',
   'js/main.js'
   ];

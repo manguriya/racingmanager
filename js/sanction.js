@@ -11,7 +11,7 @@ function rcCaution(by,why,pSC,pVSC){if(R.flag==2)return false;const r=Math.rando
  return false}
 /* 재출발: 각 차는 다음에 결승선을 지날 때까지 추월 금지 */
 function rcRestart(){for(const c of R.cars)if(!c.dnf&&!c.fin&&c.d>0)c.holdK=Math.floor(c.d/TL)}
-function vscStep(dt){if(R.flag==3&&incBusy())R.vscT=Math.max(R.vscT,2);/* 사고 차량이 치워질 때까지 해제 보류 */if(R.flag==3&&(R.vscT-=dt)<=0){R.flag=0;R.greenAt=R.t;rcRestart();rEv('race:sc',null,{on:false,vsc:true},'VSC 해제 · 결승선 통과 후 추월 가능',5)}}
+function vscStep(dt){if(R.flag==3&&(incBusy()||debBusy()))R.vscT=Math.max(R.vscT,2);/* 사고 차량이 치워질 때까지 해제 보류 */if(R.flag==3&&(R.vscT-=dt)<=0){R.flag=0;R.greenAt=R.t;rcRestart();rEv('race:sc',null,{on:false,vsc:true},'VSC 해제 · 결승선 통과 후 추월 가능',5)}}
 
 /* SC·VSC 중 자동 절약: 내 차의 주행 모드는 '절약', 에너지 모드는 '충전'으로 바꿨다가 해제되면 원래 값으로 되돌린다.
    원래 값은 c.nuSv 에 보관. 중립 중에 피트 월에서 직접 바꾸면 pwCmd 가 c.nuSv 도 함께 고쳐 해제 후 그 값으로 돌아간다 */
