@@ -107,12 +107,12 @@ function incPart(c,sev){if(typeof partDmg!=='function')return;const a=[0,2,8,25,
 function incDeb(c,n,wheel,x){const X=incW();
  for(let i=0;i<n&&X.deb.length<48;i++){const wh=wheel&&i==0,sp=rnd(20,wh?95:70);
   X.deb.push({d:c.d,off:c.off,vd:(c.v*.35+sp*rnd(-1,1))*.7,vo:sp*rnd(-1,1)*1.5,a:rnd(0,6.28),w:wh?9:rnd(2.2,5.5),h:wh?9:rnd(1.4,3),
-   col:wh?'#1b1c20':(Math.random()<.5?'#2a2d33':c.team.color),wh,live:true,t:0,src:c})}}
+   col:wh?'#1b1c20':(Math.random()<.5?'#2a2d33':c.team.color),wh,sm:!wh&&sp<70&&n<=3,live:true,t:0,src:c})}}
 function incSparks(x,y,n){const X=incW();for(let i=0;i<n&&X.fx.length<170;i++){const a=Math.random()*6.28,s=rnd(30,120);X.fx.push({k:'sp',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.15,.45),t:0,r:1})}}
 function incPuff(k,x,y,vx,vy,r,life){const X=incW();if(X.fx.length<170)X.fx.push({k,x,y,vx,vy,r,life,t:0})}
 /* 접촉(휠투휠) 뒤: 작은 파편·앞날개 손상 */
 function incContact(f,v){if(!R)return;for(const q of[f,v]){if(!q||q.dnf||q.ix)continue;
- if(Math.random()<.55){incDeb(q,2,false,null);incDamage(q,1,'#'+q.num+' '+q.code+' 접촉')}}}
+ if(Math.random()<.35){incDeb(q,1+(Math.random()<.35?1:0),false,null);incDamage(q,1,'#'+q.num+' '+q.code+' 접촉')}}}
 /* ⑥ 매 프레임 */
 function incWorld(dt){
  if(!R)return;const X=R.ix;if(!X&&!R.cars.some(c=>c.ix))return;const W=incW();
@@ -122,10 +122,10 @@ function incWorld(dt){
  for(const p of W.deb){if(!p.live)continue;p.t+=dt;
   const sp=Math.hypot(p.vd*GS,p.vo);
   if(sp>2){p.d+=p.vd*dt;p.off+=p.vo*dt;const f=Math.exp(-dt*2.6);p.vd*=f;p.vo*=f;p.a+=p.vd*dt*.4;const lim=roB(p.d,p.off<0?-1:1)-4;if(Math.abs(p.off)>lim){p.off=Math.sign(p.off)*lim;p.vo*=-.3}}
-  if(p.t>INC.debLife&&!(incNeutral()&&Math.abs(p.off)<INCSW.edge))p.live=false;/* 중립화(SC·VSC·적기) 중 트랙 위 파편은 마셜이 치울 때까지 남는다 */
+  if(p.t>(p.sm?25:INC.debLife)&&!(incNeutral()&&Math.abs(p.off)<INCSW.edge))p.live=false;/* 중립화(SC·VSC·적기) 중 트랙 위 파편은 마셜이 치울 때까지 남는다 */
   if(Math.abs(p.off)<38&&p.live)for(const c of R.cars){if(p.sw||c.ix||c.dnf||c.ps||c.fin||c.leak||!(c.v>30))continue;
    if(Math.abs(sWrap(c.d-p.d,TL))*GS<7&&Math.abs(c.off-p.off)<7){p.live=false;
-    if(Math.random()<.3){c.leak=1;c.dmgK=Math.min(c.dmgK||1,.97);if(!c.ps){c.pit=true;c.nt=c.nt||c.tire}
+    if(Math.random()<(p.wh?.3:p.w>=4?.1:.04)){c.leak=1;c.dmgK=Math.min(c.dmgK||1,.97);if(!c.ps){c.pit=true;c.nt=c.nt||c.tire}
      rEv('race:msg',c,{kind:'punct'},'#'+c.num+' '+c.code+' 파편 밟아 펑크 — 피트로',6)}}}}
  W.deb=W.deb.filter(p=>p.live);
  /* 오일 */
