@@ -12,7 +12,7 @@ function teSimStart(){const num=(id,a,b,v)=>{const x=parseFloat($(id).value);ret
  const laps=Math.round(num('#smL',1,80,5)),nt=Math.round(num('#smT',1,G.teams.length,G.teams.length)),air=num('#smA',-5,45,22),[rain,sun]=$('#smW').value.split(',');
  $('#simDlg').remove();const c=teCheck();
  TSIM={keep:[CIRC,K,WK,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,R,G,LAPS]};
- try{const T=trackToLegacy(teBtTrack(c));T.l=laps;CIRC=[T];G=structuredClone(G);G.teams=G.teams.slice(0,nt);G.cal=G.cal.slice();G.cal[G.race%RACES]='te-preview';
+ try{const T=trackToLegacy(teBtTrack(c));T.l=laps;T.km=Number(TE.m.km)>0?Number(TE.m.km):4;/* 편집기 미리보기 트랙은 km:1 이라 K·코스 배율이 1km 기준으로 잡혔다 → 실제 코스 길이로 */CIRC=[T];G=structuredClone(G);G.teams=G.teams.slice(0,nt);G.cal=G.cal.slice();G.cal[G.race%RACES]='te-preview';
   const plan=Array.from({length:laps},(_,i)=>rain==='v'?(i<laps/2?0:.6):+rain);G.plan=plan;G.wx={act:plan,air,sun:+sun};G.pick=['M','M'];
   G.grid=G.teams.flatMap((tm,ti)=>tm.drivers.map((drv,di)=>({team:tm,drv,num:ti*2+di+1,str:0,pl:!ti,di}))).sort(()=>Math.random()-.5);
   startRace();$('#hd').insertAdjacentHTML('beforeend','<span class="hg"><button onclick="teSimExit()">✕ 편집기로</button></span>')}

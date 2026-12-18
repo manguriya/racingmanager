@@ -668,3 +668,9 @@
  - 확인: 33개 트랙 전체에 trackWear 를 돌린 뒤에도 K 가 유지됨(스파 3.768). 스파 레이스 직전/베스트 랩 1:48~1:50대, 베스트 1:40.8, 오류 없음
  - 수정 파일: js/track.js, js/atlas.js, js/tracked.js, js/trackio.js, js/teview.js, js/tevenue.js, js/simhud.js, js/homebg.js, index.html(APP_VER), README.txt, 개발 계획.txt
 
+■ 2026-12-19 · 편집기 모의 경기(R1 preview)의 랩타임이 0:14~0:16 으로 나오던 문제 수정 (simhud.js, APP_VER 20261219c)
+ - 원인: 편집기 모의 경기용 임시 트랙(teBtTrack)이 코스 길이를 km:1 로 넣어, 랩타임 환산 배율 K(=km×15.5×1.01÷26.5 ≈ 0.59)와 코스 배율 GS 가 1km 기준으로 잡혔다. 시뮬 초에 K 를 곱해 표시하므로 몬자(5.8km)도 0:15 안팎으로 보였음
+ - 수정: 모의 경기를 시작할 때 임시 트랙의 km 를 편집기의 '코스 길이' 값(없으면 4km)으로 바꿈 → 몬자 모의 경기 K 3.42, 최고 랩 1:25 안팎, 코스 크기도 실제 길이 비례
+ - 한계: 편집기 트랙 id 는 'te-preview' 라 기본 서킷의 실제 레코드·시뮬 최고 랩 표(realrec.js SIMMIN)를 쓰지 못하고 평균(15.5초/km)으로 환산한다 → 실제 서킷보다 약 5% 느리게 나올 수 있음
+ - 수정 파일: js/simhud.js, index.html(APP_VER), README.txt, 개발 계획.txt
+
