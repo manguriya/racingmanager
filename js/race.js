@@ -104,7 +104,7 @@ function rcLoad(R0,go){
  setTimeout(tick,80)}
 
 function setSp(s){if(!s&&R.speed)R.sp0=R.speed;R.speed=s;const p=$('#sp0');p.textContent=s?'⏸':'▶';p.className=s?'':'on';[1,2,4,8].forEach(x=>$('#sp'+x).className=x==s?'on':'')}
-const LOCK={brk:75,p:.02,t0:.45,t1:.7,wear:1,grip:.5,push:30};/* 휠락: 제동 페달 문턱(%) · 제동 구간당 확률 · 지속(초) · 마모 증가 · 남는 제동력 · 바깥으로 밀리는 속도 */
+const LOCK={brk:75,p:.02,t0:.6,t1:.9,wear:1,grip:.5,rec:1.2,recTop:.4,steer:.32,max:.6};/* 휠락: 제동 페달 문턱(%) · 제동 구간당 확률 · 지속(초) · 마모 증가 · 남는 제동력 · 잠긴 동안 조향이 듣지 않아 차는 직진 관성으로 코너 바깥으로 밀린다(lkA = 트랙 방향 대비 차체 각) · rec 풀린 뒤 접지 회복까지(초) · recTop 회복 중 조향 한계 배율 · steer 잠긴 채 꺾어 둔 앞바퀴 각 · max 최대 어긋남(rad) */
 const grip=c=>{const w=c.wear,u=w/100,r=R.rain||0,pen=tyrePen(c.tire,r,c.drv.wet);return TIRE[c.tire].g*(1-tempPen(c.tire,R.tt))*rubGrip(c.tire)*(c.gvK||1)*partPerf(c)*famK(c)*(1+(c.sup||0)*.00012)*(1-pen)*(1-Math.min(.45,.06*u+.22*u*u*u+(w>75?(w-75)*.006:0)))};
 /* 체커기(F1 방식): 선두가 결승선을 통과하면 나머지 차량은 다음 결승선 통과가 마지막이다.
    endL = 그 차가 마치게 되는 랩 수. 순위는 완주 랩 수 → 통과 순서(끝난 차) / 주행 거리(달리는 차) */
@@ -278,7 +278,7 @@ if(braking){/* 다운포스: 빠를수록 강하게 설 수 있고, 잠긴 바�
  const max=brake*1.15*(PED.lo+PED.df*Math.min(1,(c.v/200)**2))*(lock?LOCK.grip:1)*fc;dv=-Math.min(-e*Math.min(1,dt*30),(max*c.bkp+PED.drag)*dt)}
 else{const acc=power*Math.max(.12,1-.9*(c.v/Math.max(top,1))**3)*PED.acc;dv=Math.min(Math.max(0,e),acc*c.thp*fc*dt)-(c.thp<.15?PED.drag*dt:0)}
 c.v=Math.max(0,c.v+dv-c.v*SLD.drag*Math.abs(c.sl||0)*dt);c.brk=Math.round(c.bkp*100);c.thr=Math.round(c.thp*100);c.d+=c.v*dt;
-if(lock){/* 밀려나감: 코너 바깥쪽으로 */const k=ks(c.d+40);if(Math.abs(k)>.15)c.off=Math.max(-34,Math.min(34,c.off-Math.sign(k)*LOCK.push*dt*Math.min(1,c.v/120)))}}
+if(lock){/* 앞바퀴가 잠기면 조향이 듣지 않는다: 차는 잠기기 직전의 진행 방향 그대로 직진하고, 트랙만 코너로 꺾여 상대적으로 바깥으로 밀려난다 */const dh=_wr(head(c.d)-head(c.lkD??c.d));c.lkD=c.d;c.lkA=lim(_wr((c.lkA||0)-dh),LOCK.max);c.ov=c.v*GS*Math.sin(c.lkA);c.off=Math.max(-34,Math.min(34,c.off+c.ov*dt))}}
 /* ---------- 차체 움직임 ----------
    좌우 이동은 타이어가 낼 수 있는 만큼만: 진행 속도에 비례한 최대 진행각(slip), 횡가속도 한계(acc). 서 있으면 옆으로 못 간다 */
 /* 언더·오버스티어(표시용): 코너에서 접지를 많이 쓸수록 차체가 경로에서 어긋난다. 언더 = 앞이 밀려 코너 바깥으로 코가 향함(접지 한계 근처·낡은 타이어·젖은 노면),
@@ -286,12 +286,12 @@ if(lock){/* 밀려나감: 코너 바깥쪽으로 */const k=ks(c.d+40);if(Math.ab
 const SLD={us:.16,os:.3,max:.3,rate:3,wet:1.6,drag:.35,spin:6};/* drag = 어긋난 만큼 속도가 깎이는 비율(1/초 · 라디안당), spin = 어긋남에 따른 스핀 확률 증가 */
 function slideTarget(c){const k=ks(c.d),g=c.gLat||0,sg=Math.sign(k);if(!sg||c.v<40||c.stopT>0||c.spin)return 0;
  const wet=1+SLD.wet*Math.min(1,R.rain||0),w=.5+(c.wear||0)/100,
-  us=Math.max(0,g-.82)*5.5*w*(wet*.7),/* 한계 근처에서만 */
+  us=Math.max(0,g-.82)*5.5*w*(wet*.7)+((c.lkR||0)>0?c.lkR/LOCK.rec*1.2:0),/* 한계 근처에서만 */
   os=Math.max(0,g-.45)*((c.thp||0)>.55?((c.thp||0)-.55)*2.2:0)*(c.v<150?1.2:.7)*wet+(c.bkp||0)*Math.max(0,g-.5)*.9*wet;
  return sg*lim(os*SLD.os-us*SLD.us,SLD.max)}
 const MOV={slip:.17,acc:110,yawMax:.35,yawRate:2.2,wb:15.8,steerMax:.45,steerRate:3};
 const lim=(v,m)=>Math.max(-m,Math.min(m,v));
-function steerTo(c,t,dt){const h=RLH(c.d+c.v*.2),/* 헤어핀: 라인을 늦게 따라가지 않도록 조향 반응을 높인다 */e=t-c.off,top=Math.min(c.yld?40:30,c.v*GS*MOV.slip),
+function steerTo(c,t,dt){if((c.lkT||0)>0)return;const h=RLH(c.d+c.v*.2),/* 헤어핀: 라인을 늦게 따라가지 않도록 조향 반응을 높인다 */e=t-c.off,top=Math.min(c.yld?40:30,c.v*GS*MOV.slip)*((c.lkR||0)>0?LOCK.recTop+(1-LOCK.recTop)*(1-c.lkR/LOCK.rec):1),
  want=Math.sign(e)*Math.min(top,Math.abs(e)*(2.5+2.5*h),Math.sqrt(1.4*MOV.acc*(1+h)*Math.abs(e)));
  c.ov+=lim(want-c.ov,MOV.acc*(1+h)*dt);let n=c.off+c.ov*dt;
  for(const a of R.cars){if(a===c||a.dnf||a.ps)continue;
@@ -305,16 +305,17 @@ function pose(c,dt){if(dt<=0)return;
   ty=pit?lim(Math.atan(c.pslope),PITX.yawMax):lim(Math.atan2(c.ov||0,Math.max(c.v,20)*GS)+sl,MOV.yawMax+SLD.max);
  c.yaw=(c.yaw||0)+lim(ty-(c.yaw||0),(pit?PITX.yawRate:MOV.yawRate)*dt);
  const h=head(c.d)+c.yaw,ds=(c.d-(c.pd??c.d))*GS;let st=0;
- if(ds>.05&&c.ph!=null)st=lim(Math.atan(_wr(h-c.ph)/ds*MOV.wb)*1.6-(c.spin?lim(c.spin*.6,.5):0)-sl*1.2/* 카운터스티어 */,MOV.steerMax);
+ if(ds>.05&&c.ph!=null&&(c.lkT||0)>0)st=Math.sign(_wr(head(c.d)-head(c.pd??c.d)))*LOCK.steer;/* 잠긴 채 코너 쪽으로 꺾어 둔 앞바퀴(안 돎) */
+ else if(ds>.05&&c.ph!=null)st=lim(Math.atan(_wr(h-c.ph)/ds*MOV.wb)*1.6-(c.spin?lim(c.spin*.6,.5):0)-sl*1.2/* 카운터스티어 */,MOV.steerMax);
  c.pd=c.d;c.ph=h;c.steer=(c.steer||0)+lim(st-(c.steer||0),MOV.steerRate*dt)}
 /* 페달 특성 */
 const PED={brkUp:9,brkOff:7,thrUp:2.2,thrSk:2,thrOff:12,lo:.8,df:.45,drag:14,acc:1.12};
 /* 휠락: 제동을 시작해 강하게 밟는 순간, 속도·접지에 비해 과한 제동이면 바퀴가 잠긴다 */
-function lockCheck(c,dt,sc){if((c.lkT||0)>0){c.lkT-=dt;return}
+function lockCheck(c,dt,sc){if((c.lkR||0)>0)c.lkR-=dt;if((c.lkT||0)>0){c.lkT-=dt;if(c.lkT<=0){c.lkT=0;c.lkR=LOCK.rec}return}
  const hard=c.brk>=LOCK.brk;if(!hard){if(c.brk<20)c.lkArm=true;return}
  if(c.lkArm===false||sc||c.d<=0||c.v<60)return;c.lkArm=false;
  const p=LOCK.p*(1.6-(c.drv.brk??50)/100)*(1+R.rain*2.2)*(c.wear>60?1.6:1)*(c.mode=='push'?1.4:1)*(c.dive>0?3:1)*(1.3-.6*Math.min(1,c.v/200));
- if(Math.random()<p){c.lkT=LOCK.t0+Math.random()*LOCK.t1;c.wear=Math.min(100,c.wear+LOCK.wear);if(c.pl)rEv('race:msg',c,{kind:'lock'},'#'+c.num+' '+c.code+' 휠락! 제동 거리가 늘어납니다',5)}}
+ if(Math.random()<p){c.lkT=LOCK.t0+Math.random()*LOCK.t1;c.lkA=Math.atan2(c.ov||0,Math.max(c.v,20)*GS);c.lkD=c.d;c.wear=Math.min(100,c.wear+LOCK.wear);if(c.pl)rEv('race:msg',c,{kind:'lock'},'#'+c.num+' '+c.code+' 휠락! 앞바퀴가 잠겨 코너 바깥으로 밀립니다',5)}}
 /* 세이프티카: 선두는 SC 속도, 뒤차는 앞차와 간격(SCR.gap)까지 빠르게 따라붙고 추월은 하지 않는다 */
 const SCR={lead:.42,max:.72,min:.25,gap:32,k:1.8};
 function scSpeed(c,o){if(c===o.find(a=>!a.dnf&&!a.fin&&!a.ps&&!(a.stopT>0)))return scLeadSp();
