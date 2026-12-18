@@ -1,6 +1,6 @@
 ════════════════════════════════════════════════════════
  Racing Manager — 개발 기록 (README)
- 정리: 2026-12-14   ·   세이브 형식 버전: cv7
+ 정리: 2026-12-14 (이후 기록은 맨 아래에 날짜별로 추가)   ·   세이브 형식 버전: cv7
 ════════════════════════════════════════════════════════
 
 ■ 이 문서에 대해
@@ -14,7 +14,7 @@
 ■ 실행
  - 폴더째 두고 index.html 더블클릭(내장 트랙 사본 사용), 또는 `python -m http.server` 후 접속(배포는 폴더째).
  - 주소 뒤 ?debug = 디버그 화면, ?fps = 성능 계측 (P 키로도 켬).
- - index.html 위쪽 APP_VER 를 파일을 올릴 때마다 바꾸면 브라우저가 옛 캐시 대신 새 파일을 받음 (현재 20261217j).
+ - index.html 위쪽 APP_VER 를 파일을 올릴 때마다 바꾸면 브라우저가 옛 캐시 대신 새 파일을 받음 (현재 20261218f).
  - 세이브: 브라우저 localStorage 슬롯 3개 + JSON 내보내기·불러오기. 자동 백업 키 pwm_bak<cv>_<슬롯키>.
 
 ■ 폴더 · 파일
@@ -27,11 +27,11 @@
  js/ 모듈 (로드 순서와 무관한 주제별 정리)
   기반      core(상수·점수) · game(팀·드라이버 생성) · migrate(세이브 버전) · save(JSON·슬롯) · events · events-wire(이벤트 버스) · debug · main(시작) · meta(메뉴·정산·그래프·결과)
   트랙      tracks(로더) · track(코스 생성) · trackio(가져오기·검증) · atlas(도감) · trackdir(폴더 연결) · tracked · teview · teui · tepit · teru · tevenue(트랙 에디터)
-  경기      race(시뮬) · weekend(주말 준비) · carsetup(세팅) · qlive(예선 관전) · compound(타이어 규정) · strategy · pitwall · cardata · gapchart · predict · simhud
+  경기      race(시뮬) · racecraft(교전 규칙) · sanction(스튜어드) · incident(사고·수습) · weekend(주말 준비) · carsetup(세팅) · qlive(예선 관전) · compound(타이어 규정) · strategy · pitwall · cardata · gapchart · predict · simhud
   환경      weather · rubber(고무·온도) · pro(트랙 숙련도) · rainfx · fx2(화면 효과) · scene3d(그림자·입체)
   차량·사람 parts · carfam · staff · rd(R&D·스태프·선수) · talent(성장·계약·이적·스카우팅) · fame · records(명성·일정·훈련)
   경제      econ · sponsor · finance · standings(순위 그래프)
-  그림      render · biome · venue · runoff · roads · marshal · perf
+  그림      render · biome · venue · runoff · roads · marshal · incident(작업조·파편 그리기) · perf
   화면      statusbar · uiplus · tips · home · homebg
 
 ■ 검증 명령
@@ -751,7 +751,7 @@
    선두가 골인하면(R.fin 에 1대) 몸을 기울이며 크게 휘두름 + 'CHEQUERED FLAG' 라벨(12초), HUD 'FINISH'
  - 확인(Chromium): 36개 트랙 배치 · 카운트다운 점등 · 옐로(강제 정지) 구역·더블/싱글/고정/그린 · 해제 후 그린 4초 · SC 전 포스트 · 블루 · 파이널 랩·체커 · 레이스 1회 x8 완주 오류 없음
    fps-bench --check PASS(전체뷰 x1 draw 평균 0.8 → 1.6ms, 예산 4ms). 마셜 처리 시간은 PERF.report().marsh (평균 약 0.5ms)
- - 한계: 마셜이 달려가 사고 차량을 돕는 동작·소화기·메디컬카는 없음. 레드 플래그 없음(피트 출구 적색은 출발 전만). 소리 없음
+ - 한계: 마셜이 달려가 사고 차량을 돕는 동작·소화기·메디컬카는 없음 → 2026-12-18 js/incident.js 로 추가(맨 아래 기록). 레드 플래그 없음(피트 출구 적색은 출발 전만). 소리 없음
    옐로 판정은 지금 race.js 의 정지(c.stopT)와 SC(R.flag==2)만 봄 — Phase 5 에서 옐로 규칙이 바뀌면 marshUpdate() 의 '사고 차량' 부분만 고칠 것
  - [배치 수정] 안전 펜스 추가: 도로에서 93 에 트랙 전체(출발 직선·피트 구간 제외) 양쪽으로 회색 캐치 펜스 + 12 간격 말뚝 (render.js bake, 다른 도로와 가까운 곳은 자동으로 끊김)
    · 마셜은 펜스 뒤(MSH.off 105), 신호 패널은 펜스 앞 트랙 쪽(MSH.pan 86) — 패널이 마셜보다 트랙에 가깝다. 배치 검사는 마셜 92 · 패널 76 이상 이격
@@ -1249,3 +1249,33 @@
  - 상수 QTRY: Q1 3회 · Q2 3회 · Q3 2회 시도, 최고 랩 채택. 상대는 2회 중 빠른 랩. '마감'을 누르면 탈락 결정(안 달렸으면 1회 자동 주행).
  - js/carsetup.js csFpDone: 주행한 드라이버만 피드백 갱신.
  - 남은 확인: 실제 브라우저 화면, AI 대비 밸런스(한 세션을 다 쓰면 예전보다 준비도가 약 1.7배), 관전 화면은 채택 랩만 재생.
+
+
+── 사고 · 수습 시스템 [적용 · 2026-12-18, APP_VER 20261218f, 세이브 cv7 그대로, jsdom 헤드리스 시뮬로 검증 — 브라우저 화면 미확인] ──
+ - 신규 js/incident.js (js/files.js 에 marshal.js 다음으로 등록). 수정: js/race.js · racecraft.js · parts.js · marshal.js · sanction.js · simhud.js · render.js · debug.js · events.js · files.js, index.html(APP_VER), 개발 계획.txt, README.txt
+ - 이유: 스핀·고장이 '그 자리에서 몇 초 멈췄다 재출발' 이거나 즉시 사라지고, 스핀마다 SC·VSC 가 자주 나왔음. 사고의 정도에 따라 일이 벌어지도록 바꿈 (5-2 '사고 파손'·8-1 한계의 후속)
+ - 사고 종류: 코너 스핀(race.js 기존 확률) · 브레이킹 실수(제동 구간 코스 이탈, INC.pLock) · 접촉(racecraft rcContact → 피해 차 스핀·작은 파편) · 기계 고장(race.js) · 엔진 블로우(parts.js, 오일 흘림)
+ - 물리: incStart(c,종류,이유) 가 발생 순간에 미끄러짐 경로를 한 번에 미리 계산해 두고(incSlide) 시간순으로 재생한다(incTick). 계산은 월드 좌표(px)에서 진행 — 속도 방향대로 직진하며 노면별 마찰로 감속
+   · 노면(incSurf): 트랙 1.05 · 연석 .95 · 포장 런오프 .9 · 잔디 .55 · 자갈 1.9 (INC.mu), 비는 트랙·연석 마찰을 최대 45% 감소(INC.wetK), 브레이킹 실수는 제동 중이라 ×1.3
+   · 코너가 휘어 있으므로 직진하면 자연히 바깥으로 이탈. 스핀은 속도에 비례하는 회전(INC.spinW)을 하다 멈춤. 감속은 게임 시간 배율 K 와 코스 m/d(km·1000/TL)로 환산해 실제 g 에 맞춤(incKmh)
+   · 방호벽(runoff.js roB)에 닿으면 법선 속도(km/h)로 충격을 계산하고 튕겨 나옴(반발 .22, 접선 속도 −28%). 최대 3회. 충격량 = (법선 + .12×접선)×INC.hitK → 경 14 · 중 40 · 대 78 · 심각 125 km/h (INC.hit)
+   · 고장은 incCoast: 서서히 감속하며 코스 바깥(오프 46~56)으로 비켜 섬
+ - 결과(incOutcome): 자력 복귀 · 자갈에 박힘(진입 속도가 빠를수록 확률↑ → 견인) · 파손 리타이어(대·심각 항상, 중은 50%) · 트랙 위 정차. 화재(대형·엔진 블로우 일부)
+   · 자력 복귀(incWait): 2~3.6초 뒤 방향을 돌리고, 뒤에서 오는 차가 없을 때 합류. 그동안 옐로 구역 유지
+   · 경미·중간 파손(리타이어 아님): 성능 저하 c.dmgK(부품 성능 partPerf 에 곱함, 내 팀은 절반) + AI 는 피트 요청, 내 팀은 무전 '피트 권장'. 피트에서 수리 완료(incRepair, race.js partRepair 뒤)
+   · 내 팀은 충격 단계별로 섀시 파손도 받음(partDmg: 경 2~5 · 중 8~18 · 대 25~45 · 심각 50~80 %)
+   · 미끄러지는 차가 다른 차와 겹치면 연쇄 접촉(휠투휠 스핀 28%, 나머지는 파편·날개 손상)
+ - 파편·오일(incDeb · 파편 객체 R.ix.deb): 충돌 순간 파편(대·심각은 바퀴 포함)이 튀어 흩어지고, 트랙 위 파편을 밟으면 30% 펑크(c.leak: 타이어가 급격히 닳아 피트). 엔진 블로우는 오일 구간(R.ix.oil) — 지나는 차가 스핀할 수 있음. 불꽃·자갈 먼지·연기·소화 거품 입자
+ - 회피(incAvoid): race.js 목표 옆위치 계산 뒤에 호출. 트랙 위 정차 차량·작업 차량 옆으로 비켜 지나감(약간 감속)
+ - 수습 작업조(incCrewTick): 반응 1.6초 → 마셜 2~3명이 가장 가까운 포스트에서 달려옴 + 견인차(크레인 역할)가 가장 가까운 상류 포스트 문에서 출동(메디컬카는 대·심각·화재 때) → 도착하면 작업(화재는 소화 거품) → 연결 → 견인(방호벽 쪽으로 끌고 나감) → 차 제거 → 메디컬카 철수. 그림은 incDraw(x,V) (render.js drawAll 에서 marshDraw 앞에 호출)
+   · 파손 리타이어 차는 gone 이 될 때까지 계속 그려진다(render.js CL 필터). 순위·결과·리타이어 기록은 충돌 순간에 바로 확정
+ - SC·VSC·적기(incCall): 사고 정도로 결정. 경미한 이탈·자력 복귀 = 옐로만 · 정차·견인·중간 파손 = VSC 75%(SC 12%) · 대·심각·트랙 위 파손·화재·파편 4개 이상 = SC 90% · 심각이면 40% 로 적기(redFlag, 시즌 1회)
+   · 사고 차량이 치워질 때까지 SC·VSC 해제 보류(incBusy → simhud scRun 의 R.scT, sanction vscStep 의 R.vscT). 최대 INC.age(110초)에서 강제 종료
+   · simhud 의 'DNF 마다 15% 적기' 무작위를 삭제. 적기 때도 작업조는 계속 움직이고(incWorld 를 redRun 뒤에 호출), 재출발 시 incClearAll 이 남은 사고를 정리
+   · 옐로 구역 판정: marshal.js marshUpdate / sanction.js 황색기가 c.stopT 대신 incHot(c) 를 본다(파손 리타이어 차도 포함)
+ - 연결 요약: race.js step → incWorld(dt) · 차 루프 맨 앞 `if(c.ix)return` · 스핀·브레이킹 실수·고장 판정이 incStart 호출 · to 계산 뒤 incAvoid · 피트 수리 뒤 incRepair / racecraft.js rcSpin·rcContact / parts.js 엔진 블로우·partPerf / debug.js 스핀 버튼 / events.js 이름 'race:inc'
+ - 상태: 차 c.ix{kind,S(경로),O(결과),st:'slide'|'rest'|'wait'|'crew'|'gone',hot,crew} · c.dmgK · c.leak. 레이스 객체 R.ix{deb,fx,oil,haz,leave}. 모두 경기 중에만 존재(저장 안 됨)
+ - 튜닝: INC 표(마찰 mu · 충격 경계 hit · 보정 hitK .7 · 출동 react · 견인 속도 towV/outV · 마셜 속도 men · 강제 종료 age · 브레이킹 실수 확률 pLock)
+ - 검증(jsdom 헤드리스, tools 밖 임시 하네스): 몬자·모나코·스즈카에서 스핀·브레이킹 실수 시도 190~420건 — 방호벽까지 가는 경우 10~17%, 리타이어급 7~11%, 충격 단계는 경미가 대부분. 레이스 완주 15회 이상 오류 없음, 강제 대형 사고(파손·화재)에서 출동·작업·견인·철수·SC 해제까지 정상(게임 시간 약 11초 = 실제 약 33초), 작업조 그리기 오류 없음
+ - 한계: 브라우저(실제 렌더링)에서는 확인하지 못해 견인차·마셜 모양·파손 차 표현·문(방호벽 개구부)이 그림으로는 없음 — 차가 방호벽 선에서 사라짐. 사고 연출 중 줌 인 자동 카메라 없음(디버그의 hudGo 'R.inc' 마커는 그대로). 메디컬카는 대형 사고·화재 때만. 접촉으로 파손된 차의 페널티 판정은 기존 racecraft 규칙 그대로
+
