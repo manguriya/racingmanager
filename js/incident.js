@@ -96,13 +96,22 @@ function incImpact(c,m,n){
   incDeb(c,O.sev>=1?2+O.sev*3:1,O.sev>=3,x);
   if(O.dnf){c.dnf=true;R.dnf.push(c);
    rEv('race:dnf',c,{why:'crash',lap:c.lap,kmh:O.kmh},T+' 방호벽 충돌 (약 '+O.kmh+'km/h) — '+(O.sev>=4?'대형 사고, 차량 심하게 파손':'파손으로 리타이어'),7)}
-  else if(O.sev>=1)incDamage(c,O.sev,T+' 방호벽 접촉 (약 '+O.kmh+'km/h)');
+  else if(O.sev>=1)incDamage(c,O.sev,T+' 방호벽 접촉 (약 '+O.kmh+'km/h)',true);
+  incVis(c,O.sev);if(O.fire)c.dm=(c.dm|0)|4096;
   else rEv('race:msg',c,{kind:'off'},T+' 방호벽에 살짝 접촉',4);
   if(c.pl)incPart(c,O.sev);
   if(x.callAt==null)x.callAt=x.t+1.2}
- else incDeb(c,3,false,x)}
+ else{incDeb(c,3,false,x);incVis(c,1)}}
 /* 파손 → 성능 저하 · 피트 */
-function incDamage(c,sev,msg){
+/* 사고 때 차체 그림 파손 (c.dm 비트 — js/meta.js 'DM_BODY' 설명). 겹쳐 맞을수록 누적된다 */
+function incVis(c,sev){if(!c||sev<1)return;let m=c.dm|0;const r=Math.random,tip=side=>{m|=side?(r()<.5?1:2):(r()<.5?8:16)},scr=()=>{m|=r()<.5?64:128},
+  wheel=()=>{const f=[0,1,2,3].filter(i=>!(m&(256<<i)));if(f.length)m|=256<<f[Math.floor(r()*f.length)]};
+ if(sev===1){const q=r();if(q<.45)tip(true);else if(q<.65)tip(false);else scr()}
+ else if(sev===2){tip(true);if(r()<.5)tip(false);if(r()<.6)scr();if(r()<.15)wheel()}
+ else if(sev===3){if(r()<.7)m|=4;else{m|=3}if(r()<.5)m|=32;else tip(false);scr();if(r()<.6)wheel();if(r()<.4)m|=4096}
+ else{m|=4|(r()<.6?32:24);m|=64|128|4096;wheel();if(r()<.5)wheel()}
+ if((m&3)===3)m|=4;if((m&24)===24)m|=32;c.dm=m}
+function incDamage(c,sev,msg,noVis){if(!noVis)incVis(c,sev);
  const k=c.pl?.5:1;c.dmgK=Math.min(c.dmgK||1,1-(sev==1?rnd(.015,.04):rnd(.05,.12))*k);
  if(!c.pit&&!c.ps&&!c.fin){if(!c.pl){c.pit=true;c.nt=c.nt||c.tire}}
  if(c.pl||sev>=2)rEv('race:msg',c,{kind:'dmg'},msg+' — 앞날개 손상, 피트 권장',6)}
@@ -214,7 +223,7 @@ function incFinish(c){const x=c.ix;if(!x)return;c.wp=null;
 function incDebOff(c){for(const p of incW().deb)if(p.src===c&&Math.abs(p.off)>=INCSW.edge)p.live=false}
 function incClearAll(){if(!R)return;for(const c of R.cars)if(c.ix){c.wp=null;if(c.dnf){c.ix.st='gone';c.ix.hot=false}else{c.ix=null;c.stopT=0;c.spin=0}}
  const W=incW();W.deb=[];W.oil=[];W.fx=[];W.haz=[];W.sw=[];W.neuT=0;W.debT=0;W.swMsg=W.swDone=false}
-function incRepair(c){c.dmgK=1;c.leak=0}
+function incRepair(c){c.dmgK=1;c.leak=0;c.dm=0}
 /* ⑦ SC · VSC · 적기: 사고의 정도로 결정 */
 function incCall(c){
  const x=c.ix;x.called=true;if(R.flag==2||R.red)return;

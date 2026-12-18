@@ -63,15 +63,18 @@ const F1FW=F1WH.filter(q=>q[0]>0);
 function drawFrontWheels(x,st){steerWheels(x,F1FW,st)}
 /* 경기 중 네 바퀴(캐시한 차 그림에는 바퀴를 넣지 않는다): 앞은 조향각대로, 뒤는 직진.
    장착 타이어 색(c.tire → 휠 띠)과 마모(c.wear 0~100 → 8단계, 표면 거칠기)를 반영. 같은 조합은 스프라이트 하나를 돌려 쓴다 */
-function drawCarWheels(x,st,c){const cmp=c&&c.tire&&TIRE[c.tire]?TIRE[c.tire].c:null,wb=c?Math.max(0,Math.min(7,Math.floor((c.wear||0)/12.5))):0;
-  for(const[X,Y,l,w]of F1WH){const s=wheelSprite(Y<0?-1:1,l,w,cmp,wb);x.save();x.translate(X,Y);if(X>0)x.rotate(st*(Y*st>0?1.12:.88));x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);x.restore()}}
-function paint(x,L,num,nofw){const f=(c,X,Y,W,H)=>{x.fillStyle=c;x.fillRect(X,Y,W,H)},pg=(c,P)=>{x.fillStyle=c;x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill()},
+function drawCarWheels(x,st,c){const dm=c?c.dm|0:0,lk=c&&c.leak&&!c.dnf?(c.num|0)%4:-1,cmp=c&&c.tire&&TIRE[c.tire]?TIRE[c.tire].c:null,wb=c?Math.max(0,Math.min(7,Math.floor((c.wear||0)/12.5))):0;
+  F1WH.forEach(([X,Y,l,w],i)=>{if(dm&(256<<i))return;/* 떨어져 나간 바퀴 */const s=wheelSprite(Y<0?-1:1,l,w,cmp,wb);x.save();x.translate(X,Y);if(X>0)x.rotate(st*(Y*st>0?1.12:.88));
+   if(i===lk){/* 펑크: 주저앉아 납작하고 림이 드러나며 불꽃이 튄다 */x.scale(1,.8);x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);x.fillStyle='rgba(215,80,40,.45)';x.fillRect(-l/2,-w/2,l,w);
+    if(c.v>15&&Math.random()<.5){x.fillStyle='#ffd27a';x.fillRect(-l/2-1.2-Math.random()*2,(Math.random()-.5)*w,.9,.35)}}
+   else x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);x.restore()})}
+function paint(x,L,num,nofw,D){D|=0;const f=(c,X,Y,W,H)=>{x.fillStyle=c;x.fillRect(X,Y,W,H)},pg=(c,P)=>{x.fillStyle=c;x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill()},
  rr=(c,X,Y,W,H,r)=>{x.fillStyle=c;x.beginPath();x.roundRect?x.roundRect(X,Y,W,H,r):x.rect(X,Y,W,H);x.fill()},b=L.b,p=L.p,a=L.a,
  lin=(X0,Y0,X1,Y1,S)=>{const g=x.createLinearGradient(X0,Y0,X1,Y1);S.forEach(([t,c])=>g.addColorStop(t,c));return g},
  /* 윙 요소 하나: 가로 방향 음영 + 앞뒤 가장자리 어두운 선 (X 시작, W 두께, Y 반폭) */
  wel=(X,W,Y,c)=>{f(c,X,-Y,W,2*Y);x.fillStyle=lin(X,0,X+W,0,[[0,'rgba(255,255,255,.32)'],[.5,'rgba(255,255,255,0)'],[1,'rgba(0,0,0,.4)']]);x.fillRect(X,-Y,W,2*Y);f('rgba(0,0,0,.42)',X,-Y,W,.1);f('rgba(0,0,0,.42)',X,Y-.1,W,.1)};
 /* 1) 바닥 그림자 — 차체·윙·플로어·타이어 모양을 한 번에 (겹쳐도 진해지지 않게 한 경로로) */
-x.save();x.fillStyle='rgba(0,0,0,.2)';x.beginPath();f1Body(x);x.rect(8.3,-5.5,1.9,11);x.rect(-10.4,-5.2,2.2,10.4);x.rect(-6.2,-3.5,11.4,7);for(const[X,Y,l,w]of F1WH)x.rect(X-l/2,Y-w/2,l,w);x.fill();x.restore();
+x.save();x.fillStyle='rgba(0,0,0,.2)';x.beginPath();f1Body(x);if(!(D&4))x.rect(8.3,-5.5,1.9,11);if(!(D&32))x.rect(-10.4,-5.2,2.2,10.4);x.rect(-6.2,-3.5,11.4,7);F1WH.forEach(([X,Y,l,w],i)=>{if(!(D&(256<<i)))x.rect(X-l/2,Y-w/2,l,w)});x.fill();x.restore();
 /* 2) 플로어(바닥판, 카본 검정) — 사이드팟 바깥으로 살짝 더 넓게 보인다 */
 {const T=[[-6.6,-2.7],[-4.4,-3.4],[-1.5,-3.6],[2,-3.55],[4.4,-3.0],[5.7,-1.6],[6.5,-.9]],P=[...T,...T.slice().reverse().map(q=>[q[0],-q[1]])];pg('#121419',P);
  x.strokeStyle='rgba(255,255,255,.1)';x.lineWidth=.12;x.lineJoin='round';x.beginPath();P.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.stroke();
@@ -82,14 +85,16 @@ const arms=(w,c)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();
  for(const s of[-1,1]){x.moveTo(3.9,s*1.1);x.lineTo(6.0,s*3.4);x.moveTo(5.8,s*.95);x.lineTo(6.5,s*3.4);x.moveTo(5.0,s*1.55);x.lineTo(6.3,s*3.3);
   x.moveTo(-5.0,s*1.9);x.lineTo(-6.0,s*3.4);x.moveTo(-7.4,s*1.6);x.lineTo(-6.9,s*3.4);x.moveTo(-6.2,s*1.4);x.lineTo(-6.5,s*3.3)}x.stroke()};
 arms(.38,'#1b1e25');arms(.1,'rgba(200,210,230,.28)');x.restore();
+if(D&7)dmClip(x,dmFrontCuts(D));
 /* 4) 앞 윙 (차체 뒤에 그려서 노즈콘이 윙 위로 올라오게): 3단 플랩 + 큰 엔드플레이트 */
 wel(9.5,.7,4.85,a);wel(9,.55,5.05,b);wel(8.45,.6,5.2,a);
 f('rgba(255,255,255,.3)',9.5,-.15,.7,.12);
 for(const s of[-1,1]){const y0=s<0?-5.5:5.0;pg(b,[[8.25,y0],[10.3,y0],[10.3,y0+.5],[8.25,y0+.5]]);f('rgba(255,255,255,.28)',8.25,y0,2.05,.1);f(a,8.6,y0+.17,1.4,.16);
  x.strokeStyle='rgba(0,0,0,.5)';x.lineWidth=.1;x.strokeRect(8.25,y0,2.05,.5);f('#16181d',8.25,s<0?y0+.5:y0-.14,2.05,.14);
  f('#1b1e25',8.35,s*.5-.1,1.3,.2)}/* 노즈 파일론 */
+if(D&7){x.restore();dmFrontEdge(x,D)}
 /* 5) 타이어 — 가운데가 밝은 원통 + 바깥 옆면 + 트레드 홈 (nofw: 네 바퀴 모두 빼고 — 경기 중엔 drawCarWheels 가 타이어 색·마모·조향각대로 따로 그린다) */
-for(const[X,Y,l,w]of F1WH){if(nofw)continue;f1Wheel(x,X,Y,l,w,0)}
+F1WH.forEach(([X,Y,l,w],i)=>{if(nofw||(D&(256<<i)))return;f1Wheel(x,X,Y,l,w,0)});
 /* 6) 차체: 바탕색 → 리버리 패턴(윤곽으로 자름) → 음영 */
 x.save();x.beginPath();f1Body(x);x.clip();f(b,-10,-6,20,12);
 x.save();x.scale(1,.72);
@@ -135,6 +140,7 @@ x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.arc(.45,-.4,.28,0,7);x.fill()
 x.fillStyle='#07090c';x.beginPath();x.moveTo(-1,-.8);x.lineTo(-1,.8);x.quadraticCurveTo(-2.7,.8,-2.7,0);x.quadraticCurveTo(-2.7,-.8,-1,-.8);x.fill();x.strokeStyle=b;x.lineWidth=.22;x.stroke();
 x.strokeStyle=a;x.lineWidth=.08;x.beginPath();x.moveTo(-1.1,-.9);x.quadraticCurveTo(-2.9,-.9,-2.9,0);x.quadraticCurveTo(-2.9,.9,-1.1,.9);x.stroke();
 x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.ellipse(-1.95,-.2,.35,.25,0,0,7);x.fill();
+if(D&56)dmClip(x,dmRearCuts(D));
 /* 10) 뒷 윙: 빔윙 → 지지대 → 메인 플레인 → 위 플랩(DRS) → 큰 엔드플레이트 */
 rr('#1a1d24',-8.6,-2.5,1.2,5,.3);f('rgba(255,255,255,.14)',-8.6,-2.5,1.2,.1);f('rgba(0,0,0,.4)',-8.6,2.4,1.2,.1);/* 빔윙 */
 f('#23262e',-8.6,-.5,.7,1);/* 뒷 윙 지지대 */
@@ -143,12 +149,48 @@ rr('#0b0c10',-9.6,-.55,.65,1.1,.22);f('rgba(255,255,255,.22)',-9.5,-.5,.4,.08);/
 for(const s of[-1,1]){const y0=s<0?-5.25:4.75;pg(b,[[-10.5,y0],[-8,y0],[-8.4,y0+.5],[-10.5,y0+.5]]);x.strokeStyle='rgba(0,0,0,.5)';x.lineWidth=.1;x.beginPath();x.moveTo(-10.5,y0);x.lineTo(-8,y0);x.lineTo(-8.4,y0+.5);x.lineTo(-10.5,y0+.5);x.closePath();x.stroke();f('rgba(255,255,255,.28)',-10.5,y0,2.4,.1);f(a,-10.2,y0+.2,1.8,.12)}
 f('#0b0c10',-10.75,-1,.55,2);f('rgba(255,255,255,.18)',-10.75,-1,.55,.14);/* 후미등 LED 하우징(꺼진 상태) */
 for(const y of[-5,5])f('#2a0d10',-10.7,y-.4,1.5,.8);/* 윙 엔드플레이트 보조 후미등 */
+if(D&56){x.restore();dmRearEdge(x,D)}
+dmBody(x,D,num);
 /* 11) 레이스 넘버 */
 if(L.num&&num!=null){x.save();x.translate(-4.3,0);x.rotate(Math.PI/2);x.font='bold 2.7px sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=.8;x.strokeStyle='rgba(0,0,0,.7)';x.strokeText(num,0,0);x.fillStyle='#fff';x.fillText(num,0,0);x.restore()}}
+/* ---------- 차체 파손 그림 ----------
+   c.dm (정수 비트) — 사고 때 js/incident.js incVis 가 켜고, 피트 수리(incRepair)가 지운다. 리플레이는 RPF 에 'dm' 으로 기록.
+   1·2 앞윙 왼쪽·오른쪽 끝 부러짐 / 4 앞윙 통째로 없음 / 8·16 뒷윙 왼쪽·오른쪽 끝 부러짐 / 32 뒷윙 없음
+   64·128 사이드팟 왼쪽·오른쪽 긁힘·파손 / 256·512·1024·2048 바퀴 FL·FR·RL·RR 없음 / 4096 심한 그을음·찌그러짐
+   차체(윙·긁힘)는 paint 에 D 로 넘겨 스프라이트로 캐시하고, 바퀴는 drawCarWheels 가 매 프레임 그린다 */
+const DM_BODY=1|2|4|8|16|32|64|128|256|512|1024|2048|4096;/* 바퀴 비트는 그림자 때문에 스프라이트에도 넘긴다 */
+function dmRng(seed){let s=(seed|0)*2654435761>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+/* 윙 일부를 잘라낸 채 그린다: 지정한 조각(다각형)을 빼고 그리기 위해 evenodd 클립 */
+function dmClip(x,cuts){x.save();x.beginPath();x.rect(-30,-30,60,60);for(const P of cuts){P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath()}x.clip('evenodd')}
+function dmFrontCuts(D){if(D&4)return[[[7.7,-9],[14,-9],[14,9],[7.7,9]]];const c=[];
+ if(D&1)c.push([[7.5,-9],[12,-9],[12,-3.4],[10.2,-3.0],[9.5,-3.9],[8.9,-3.1],[8.3,-3.7],[7.5,-3.2]]);
+ if(D&2)c.push([[7.5,9],[12,9],[12,3.4],[10.2,3.0],[9.5,3.9],[8.9,3.1],[8.3,3.7],[7.5,3.2]]);return c}
+function dmRearCuts(D){if(D&32)return[[[-14,-9],[-8.45,-9],[-8.45,9],[-14,9]]];const c=[];
+ if(D&8)c.push([[-12,-9],[-7.6,-9],[-7.6,-3.2],[-8.6,-3.9],[-9.3,-3.0],[-10.0,-3.8],[-10.8,-3.1],[-12,-3.5]]);
+ if(D&16)c.push([[-12,9],[-7.6,9],[-7.6,3.2],[-8.6,3.9],[-9.3,3.0],[-10.0,3.8],[-10.8,3.1],[-12,3.5]]);return c}
+/* 부러진 단면: 어두운 카본 파편 선 */
+function dmEdge(x,pts){x.save();x.strokeStyle='#0a0b0e';x.lineWidth=.22;x.lineJoin='round';x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke();x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=.06;x.stroke();x.restore()}
+function dmFrontEdge(x,D){if(D&4)return;if(D&1)dmEdge(x,[[7.9,-3.3],[8.3,-3.7],[8.9,-3.1],[9.5,-3.9],[10.2,-3.0],[10.6,-3.35]]);if(D&2)dmEdge(x,[[7.9,3.3],[8.3,3.7],[8.9,3.1],[9.5,3.9],[10.2,3.0],[10.6,3.35]])}
+function dmRearEdge(x,D){if(D&32)return;if(D&8)dmEdge(x,[[-7.9,-3.3],[-8.6,-3.9],[-9.3,-3.0],[-10.0,-3.8],[-10.8,-3.1]]);if(D&16)dmEdge(x,[[-7.9,3.3],[-8.6,3.9],[-9.3,3.0],[-10.0,3.8],[-10.8,3.1]])}
+/* 사이드팟 긁힘·그을음: 윤곽 안쪽에만 그린다 */
+function dmBody(x,D,num){if(!(D&(64|128|4096)))return;const r=dmRng((num|0)*31+D);x.save();x.beginPath();f1Body(x);x.clip();
+ for(const s of[-1,1]){if(!(D&(s<0?64:128)))continue;
+  /* 도장 벗겨져 드러난 카본 */
+  x.fillStyle='rgba(150,155,165,.7)';x.beginPath();let X0_=-6.4+r()*1.5;x.moveTo(X0_,s*2.0);for(let i=0;i<6;i++){X0_+=1+r()*.8;x.lineTo(X0_,s*(3.3+r()*.9))}x.lineTo(X0_,s*2.0);x.closePath();x.fill();/* 도장이 벗겨져 드러난 밑바탕 */
+  x.fillStyle='rgba(18,20,25,.85)';x.beginPath();let X=-5.6+r()*1.5;x.moveTo(X,s*2.2);for(let i=0;i<7;i++){X+=.9+r()*.7;x.lineTo(X,s*(3.1+r()*1.1))}x.lineTo(X,s*2.2);x.closePath();x.fill();
+  /* 긁힌 자국 */
+  x.lineCap='round';for(let i=0;i<9;i++){const X0=-6.5+r()*9,Y0=s*(2.3+r()*1.6),L=.8+r()*2.2;x.strokeStyle=r()<.45?'rgba(0,0,0,.7)':'rgba(240,242,248,.85)';x.lineWidth=.1+r()*.14;x.beginPath();x.moveTo(X0,Y0);x.lineTo(X0-L,Y0+s*(r()*.5-.1));x.stroke()}
+  /* 찌그러진 가장자리 */
+  x.strokeStyle='rgba(0,0,0,.55)';x.lineWidth=.3;x.beginPath();let Z=-5.5;x.moveTo(Z,s*3.5);for(let i=0;i<6;i++){Z+=1.2+r()*.5;x.lineTo(Z,s*(3.1+r()*.7))}x.stroke()}
+ if(D&4096){/* 심한 충돌: 차체 전체가 그을리고 도장이 뭉개진다 */
+  for(let i=0;i<9;i++){x.fillStyle=`rgba(8,8,10,${.2+r()*.3})`;x.beginPath();x.ellipse(-8+r()*15,(r()-.5)*5.2,.8+r()*1.8,.5+r()*1,r()*3,0,7);x.fill()}
+  x.strokeStyle='rgba(0,0,0,.6)';x.lineWidth=.14;x.lineCap='round';for(let i=0;i<10;i++){const X0=-8+r()*15,Y0=(r()-.5)*5;x.beginPath();x.moveTo(X0,Y0);x.lineTo(X0-1-r()*2,Y0+(r()-.5)*1.5);x.stroke()}
+  x.fillStyle='rgba(18,20,25,.8)';x.beginPath();x.moveTo(-4.2,-1.6);x.lineTo(-2.4,-1.3);x.lineTo(-3,.2);x.lineTo(-4.4,-.1);x.closePath();x.fill()}
+ x.restore()}
 /* 경기 화면용: 같은 그림을 한 번만 그려 캐시(차 20대 × 매 프레임 그리지 않도록) */
 const _carCache=new Map();
-function carSprite(L,num){const k=[L.pat,L.b,L.p,L.a,L.fin,L.num?1:0,num].join('|');let s=_carCache.get(k);if(!s){if(_carCache.size>160)_carCache.clear();const S=10,cv=document.createElement('canvas');cv.width=26*S;cv.height=16*S;const g=cv.getContext('2d');g.translate(cv.width/2,cv.height/2);g.scale(S,S);paint(g,L,num,true);s={cv,w:26,h:16};_carCache.set(k,s)}return s}
-function paintFast(x,L,num){const s=carSprite(L,num);x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h)}
+function carSprite(L,num,D){D=(D|0)&DM_BODY;const k=[L.pat,L.b,L.p,L.a,L.fin,L.num?1:0,num,D].join('|');let s=_carCache.get(k);if(!s){if(_carCache.size>160)_carCache.clear();const S=10,cv=document.createElement('canvas');cv.width=26*S;cv.height=16*S;const g=cv.getContext('2d');g.translate(cv.width/2,cv.height/2);g.scale(S,S);paint(g,L,num,true,D);s={cv,w:26,h:16};_carCache.set(k,s)}return s}
+function paintFast(x,L,num,D){const s=carSprite(L,num,D);x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h)}
 /* ---------- 세이프티카: 슈퍼카 (AMG GT R 풍, 탑뷰) ----------
    길이 ≈ 22, 폭 ≈ 12.8(타이어 포함). 앞 +x. 실루엣 · 유리 · 후드 벤트 · 고정 리어윙 · 스플리터 · 지붕 라이트바(앰버 교대 점멸) ·
    헤드라이트/테일라이트 · 앞바퀴 조향. 차체는 한 번 그려 캐시하고, 앞바퀴·라이트만 매 프레임 그린다. */

@@ -8,7 +8,7 @@
    ■ 세이브 변경 없음. 값은 RPL, 기록할 차량 항목은 RPF 에서 조정. */
 const RPL={hz:12,keep:70,pre:8,preSC:12,prePen:12,post:7,maxEv:14,merge:3};
 const RPY={R:null,on:false,buf:[],ev:[],lastT:-9,clip:null,pos:0,rate:1,loop:true,pause:false,save:null,tn:0,drag:false};
-const RPF=['wp','d','off','spin','yaw','v','steer','dirty','slip','xg','thr','brk','bat','wear','otK','inPit','dnf','xm','ot','tire','ps','fin','lap','stopT','leak'];
+const RPF=['wp','dm','d','off','spin','yaw','v','steer','dirty','slip','xg','thr','brk','bat','wear','otK','inPit','dnf','xm','ot','tire','ps','fin','lap','stopT','leak'];
 const RPN=new Set(['d','off','spin','yaw','v','steer','dirty','slip','xg','thr','brk','bat','wear','otK']);
 const RPA=new Set(['spin','yaw']);
 const RP_IC={'race:penalty':'🚩','race:spin':'🌀','race:dnf':'💥','race:sc':'🚨','race:msg':'⚠️','race:inc':'💥'};
