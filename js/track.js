@@ -10,24 +10,12 @@ const TK=()=>trk(G.cal[G.race%RACES]);
    코스 모양(TR)을 가로·세로 GS 배로 키운다. 도로 폭·차량 크기·피트 건물은 그대로라서 '코스가 GS 배 길어진' 비율이 된다.
    게임 거리(s, TL=3600)와 속도·랩타임·타이어·경제 같은 시뮬레이션 값은 그대로 두었다 → 밸런스 변화 없음.
    화면에서는 s 1이 GS 만큼의 길이로 그려진다. s 를 '월드 길이'로 쓰는 그리기 코드는 s = 월드길이/GS 로 바꿔 쓸 것. */
-let GS=3;/* 코스 배율 — 트랙의 실제 길이(km)에 비례해 buildTrack 이 트랙마다 다시 정한다 (아래 '실제 길이 배율' 참고) */
-/* ---------- 실제 길이 배율 (2026-12-18, 같은 날 2차 수정: 더 크게) ----------
-   모든 코스의 게임 거리(s)는 TL≈3500 으로 비슷하지만, 화면에 그려지는 월드 길이는 GS×TL 이다. GS 를 실제 km 에 비례시키면
-   도로 폭·차량 크기는 그대로인 채 스파(7.0km)는 모나코(3.3km)보다 약 2.1배 길게 보인다. 속도·랩타임·타이어·경제 같은 시뮬레이션 값(s 기준)은 그대로 → 밸런스 변화 없음.
-   GS = GS0 × km ÷ KREF  (KREF = 기본 33개 서킷의 평균 길이 ≈ 5km). km 가 없거나 이상하면 GS0.
-   [1차 문제] GS0=2 로 두면 4.3km 이하 서킷이 예전(GS=2 고정)보다 작아져(모나코 약 70%) 건물·도로 배치가 좁았다.
-   [2차 수정] 차량 크기를 기준(F1 머신 약 5.6m ≈ 월드 28)으로 도로 폭 66 ≈ 13m·차고 1칸 64 ≈ 13m 는 이미 실제 비율에 가까우므로 그대로 두고,
-   코스 길이만 키웠다: 평균 서킷 GS 3 (예전의 1.5배), 가장 짧은 서킷(하라마 3.3km)도 예전과 같은 GS≈2, 가장 긴 서킷(아인 디아브 7.6km)은 GS≈4.6.
-   [3차 확인 2026-12-19] 33개 서킷 모두 패치 전 월드 길이(GS=2) 이상이 되도록 GS_MIN 을 1.5→2 로 올렸다(하라마·모나코 같은 3.3km대가 예전보다 작아지지 않게).
-   더 키우지 않은 이유: 바닥·관중석을 미리 굽는 텍스처(render.js bakeG)는 픽셀 예산(16e6)이 고정이라 월드가 커질수록 해상도 Z 가 떨어진다(아인 디아브 Z 1.36→0.74, 1.25배 더 키우면 0.61). 지금 값이 길이 비례와 화질의 균형점.
-   실제 1km 가 월드에서 차지하는 길이 KW = 3500 × GS0 ÷ KREF = 2100 (차량 길이 약 75대분 — 실제는 약 180대분이라 아직 압축된 값이지만 화면·메모리 한계 안에서 가장 가까운 값). */
-const GS0=3,KREF=5,GS_MIN=2,GS_MAX=5,KW=2100;/* GS_MIN=2: 패치 전(GS=2 고정)보다 작아지는 코스가 없게 하는 하한 *//* KW: 실제 1km 가 월드에서 차지하는 길이 (= 3500 × GS0 ÷ KREF) */
-const gsFor=km=>{km=Number(km);return km>0&&isFinite(km)?Math.max(GS_MIN,Math.min(GS_MAX,GS0*km/KREF)):GS0};
+const GS=2;
 /* ---------- 코너 충실도 (2026-12-17) ----------
    설계한 도로 모양(찍은 점)이 헤어핀·급코너에서 밋밋하게 퍼지던 문제 수정. 원인은 ① 점을 미리 두 번 평균내는 스무딩(선명도<.4), ② 코너 반경을 60(3600 기준)으로 억지로 벌리는 완화,
    ③ 다른 도로와 96 안으로 가까우면 밀어내는 간격, ④ 마지막 ±3칸 90회 스무딩이었다. 선명도(sharp)가 없는 트랙은 SHD 를 쓰고, 밀어내기 간격은 PG 로 줄였다(도로 폭 66+연석이면 128(월드)로 충분).
    점 거리 오차: 평균 10.7→3.5, 최악 58.9→25 (36개 트랙 평균). */
-const SHD=.75;let PG=64;/* PG: 도로 사이 최소 간격(게임 거리) — 월드 128 ÷ GS */
+const SHD=.75,PG=64;
 const PS=64;let PH=PS*3.5;/* 피트 차고 간격 / 차고 줄 반길이 */
 let TNF=1;/* 점 좌표 → 코스 좌표(TR) 배율. 에디터 미리보기가 쓴다 (게임 동작에는 영향 없음) */
 let TR=[],TL=0,S0=0,KN=[],CORN=[],BB={},XZONE=[],BR=[];/* BR: 다리(입체교차) 구간 [{a,b}] — 게임 거리(s) 기준. 데이터의 bridges 로 만든다 */
@@ -43,8 +31,8 @@ function twCalc(ab){const n=KN.length;let k=0;for(const v of KN)if(Math.abs(v)>T
  return{w:Math.max(TWR.lo,Math.min(TWR.hi,geo*a)),geo,ab:a,cn,hi}}
 /* 지금 코스 상태(TR, TL …)를 건드리지 않고 트랙 1개의 마모 계수만 계산 (90ms 안팎이라 필요할 때만, 결과는 보관) */
 const _tw=new WeakMap();
-function trackWear(t){let v=_tw.get(t);if(v)return v;const keep=[CIRC,K,WK,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH];
- try{CIRC=[t];buildTrack(0);v=TW}catch(e){v={w:1,geo:1,ab:1,cn:0,hi:0}}finally{[CIRC,K,WK,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH]=keep}
+function trackWear(t){let v=_tw.get(t);if(v)return v;const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR];
+ try{CIRC=[t];buildTrack(0);v=TW}catch(e){v={w:1,geo:1,ab:1,cn:0,hi:0}}finally{[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR]=keep}
  _tw.set(t,v);return v}
 const RMIN=48;/* 바깥 연석(46.5)까지 접히지 않는 값 */
 function roundTight(d,r){const M=d.length,h=r*.5,len=(i,j)=>Math.hypot(d[j][0]-d[i][0],d[j][1]-d[i][1]);
@@ -56,7 +44,7 @@ function roundTight(d,r){const M=d.length,h=r*.5,len=(i,j)=>Math.hypot(d[j][0]-d
   if(!bad)return;
   for(let i=0;i<M;i++)if(mark[i]){const a=d[(i+M-1)%M],p=d[i],b=d[(i+1)%M];d[i]=[(a[0]+2*p[0]+b[0])/4,(a[1]+2*p[1]+b[1])/4]}}}
 const seeded=s=>()=>{s=(s*16807)%2147483647;return(s-1)/2147483646};
-function buildTrackGS(ti,g){GS=g;PG=128/GS;try{if(G&&G.teams&&G.teams.length)PH=PS*(G.teams.length-1)/2/GS}catch(e){}/* 트랙마다 GS 가 달라 피트 차고 줄 반길이(PH)도 다시 계산 */const P=CIRC[ti].p;let d=[];for(let i=0;i<P.length;i+=2)d.push([P[i],P[i+1]]);
+function buildTrack(ti){const P=CIRC[ti].p;let d=[];for(let i=0;i<P.length;i+=2)d.push([P[i],P[i+1]]);
 const SH=Math.max(0,Math.min(1,CIRC[ti].sh||SHD)),n=d.length;/* SH: 코너 선명도(0=기존 동작). 올리면 스무딩을 줄이고 최소 회전 반경을 낮춰 찍은 점의 모양에 가깝게 */for(let k=0;k<(SH>=.75?0:SH>=.4?1:2);k++)d=d.map((p,i)=>[0,1].map(j=>(d[(i+n-1)%n][j]+2*p[j]+d[(i+1)%n][j])/4));
 const len=d.reduce((s,p,i)=>s+Math.hypot(p[0]-d[(i+1)%n][0],p[1]-d[(i+1)%n][1]),0),f=3600/len;TNF=f*GS;d=d.map(p=>[p[0]*f,p[1]*f]);
 if(SH>0){/* 선명도>0: 구간 길이에 맞춘 접선(Hermite). 기본 Catmull-Rom 은 접선을 양옆 점 간격의 평균으로 잡아서, 코너 옆의 긴 직선이 코너 쪽으로 부풀어 휘었다.
@@ -117,12 +105,6 @@ TW=twCalc(CIRC[ti].ab);TW.pit=CIRC[ti].pit||null;TW.stands=CIRC[ti].stands||null
 /* ---------- 피트 레인 위치 ----------
    값은 시작선 기준 게임 거리(s). a=입구(레인 시작, 음수) · z=출구(레인 끝, 양수) · c=차고 줄 중심. 트랙 데이터 pit:{in,out,box} 가 없으면 기존 위치 */
 const PITM=50;/* 차고 줄 끝과 입구·출구 사이 최소 여유 */
-/* 코스 길이(TL)는 스무딩·코너 완화 때문에 트랙마다 조금씩 달라서, GS 만 km 에 비례시키면 월드 길이(GS×TL)가 어긋난다.
-   처음 한 번 만들어 보고 GS×TL 이 KW×km 에서 2% 넘게 벗어나면 GS 를 고쳐 한 번 더 만든다. 보정값은 트랙별로 기억해 둔다. */
-const _gsK=new Map();
-function buildTrack(ti){const T=CIRC[ti],km=Number(T.km),ok=km>0&&isFinite(km),key=T.id+'|'+km+'|'+T.p.length+'|'+T.p.reduce((a,v)=>a+v,0).toFixed(1);
- const g=_gsK.get(key)??gsFor(km);buildTrackGS(ti,g);
- if(ok&&!_gsK.has(key)){const g2=Math.max(GS_MIN,Math.min(GS_MAX,g*KW*km/(TL*GS)));_gsK.set(key,g2);if(Math.abs(g2/g-1)>.02)buildTrackGS(ti,g2)}}
 function pitCalc(raw,tl,ph){const dz=ph+136/GS,max=Math.max(dz,tl/2-90),need=2*(ph+PITM);
  let a=Math.max(-max,Math.min(-60,raw?.in??-dz)),z=Math.min(max,Math.max(60,raw?.out??dz));
  if(z-a<need){const m=(a+z)/2;a=m-need/2;z=m+need/2}

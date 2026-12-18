@@ -77,7 +77,7 @@ function raceCar(c,i,plan){const lane=i%2?-1:1,ai=c.pl?null:aiInit(c,plan);retur
 function startRace(){releaseRace();const ti=TI(G.cal[G.race%RACES]),T=CIRC[ti];buildTrack(ti);LAPS=T.l;const wr=wxRace(G.plan.map(v=>Math.random()<.2?pick([0,.4,.9]):v)),plan=wr.plan,tt0=trkTemp(wr.air,wr.sun,plan[0],WXL[wr.lv[0]].c);
 const cars=G.grid.map((c,i)=>raceCar(c,i,plan));uniqCodes(cars);
 R={cars,t:0,cd:6.4,speed:1,plan,rain:plan[0],rt:plan[0],air:wr.air,sun:wr.sun,tt:tt0,twf:twFactor(tt0),tth:[],rubH:[],mmL:[],lv:wr.lv,cl:WXL[wr.lv[0]].c,ct:WXL[wr.lv[0]].c,lead:1,gtab:'lap',grOn:false,dnf:[],fin:[],done:false,acc:0,lastMon:0,pl:cars.filter(c=>c.pl),flag:0,scT:0,gb:[1e9,1e9,1e9],gm:0,sig:'',msg:'',msgT:0,rcl:[],
-dec:Array.from({length:Math.min(1200,150*GS*GS)},()=>({x:BB.x-120+Math.random()*(BB.w+240),y:BB.y-120+Math.random()*(BB.h+240),r:rnd(4,12),c:Math.random()<.5?'#527f42':'#4b7a3d'}))};
+dec:Array.from({length:150*GS*GS},()=>({x:BB.x-120+Math.random()*(BB.w+240),y:BB.y-120+Math.random()*(BB.h+240),r:rnd(4,12),c:Math.random()<.5?'#527f42':'#4b7a3d'}))};
 R.sel=R.pl[0];R.cd+=Math.random()*1.2;R.cd0=R.cd;
 const raw=[...Array(800)].map((_,i)=>{const s=i*TL/800,a=head(s+12)-head(s-12);return Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))/24});
 R.cur=raw.map((_,i)=>{let t=0;for(let k=-5;k<=5;k++)t+=raw[(i+k+800)%800];return t/11});document.body.classList.add('rc');
@@ -342,8 +342,6 @@ const boxS=c=>pitG().c+(G.teams.findIndex(t=>t.name===c.team.name)-(G.teams.leng
    yawMax·yawRate = 피트 안 차체 방향의 최대 각·변화 속도, stopA = 박스 앞 정지 감속도 */
 const PITX={ent:190/GS,line:55/GS,brake:300,/* 리미터 라인까지 감속도 150 의 2배 (v²=lim²+2·a·거리) */curve:96/GS,xs:8,lean:260/GS,ramp:112/GS,slope:.55,yawMax:.85,yawRate:6,stopA:160,queue:24,acc:80,exitLine:61/GS,end:136/GS,yield:55};
 /* 피트 레인 교통: 작업 레인 차가 패스트 레인에 합류해도 되는지(뒤에서 오는 피트 차가 충분히 멀리 있나) · 앞차와 간격 */
-/* 피트 레인 길이는 월드 길이 ÷ GS(게임 거리). GS 가 트랙마다 달라지므로 값을 고정하지 않고 읽을 때마다 계산한다 */
-for(const[k,v]of Object.entries({ent:190,line:55,curve:96,lean:260,ramp:112,exitLine:61,end:136}))Object.defineProperty(PITX,k,{get:()=>v/GS,enumerable:true,configurable:true});
 PITX.safe=14;PITX.safeT=.95;PITX.gap=18;PITX.look=64;PITX.maxWait=8;PITX.xc=26;PITX.slopeX=1;PITX.wqv=30;
 function pitBehind(c){const P=pitG();let w=null,wg=1e9;for(const a of R.cars){if(a===c||a.dnf||!(a.ps==1||a.ps==3)||a.box===c.box||a.off*P.side>82)continue;
  const g=((c.d-a.d)%TL+TL)%TL;if(g>TL/2)continue;const need=PITX.safe+Math.max(a.v,30)*PITX.safeT;if(g<need&&g<wg){w=a;wg=g}}return w}

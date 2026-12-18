@@ -3,9 +3,9 @@ const TEV={ro:true,stand:true,hit:true,auto:{k:'',v:null}};
 try{Object.assign(TEV,JSON.parse(localStorage.getItem('teView')||'{}'))}catch(e){}
 function tevSet(k,v){TEV[k]=v;try{localStorage.setItem('teView',JSON.stringify({ro:TEV.ro,stand:TEV.stand,hit:TEV.hit}))}catch(e){}teDraw()}
 /* 게임이 실제로 만들 안전지대 폭을 구해 온다 (게임 상태는 잠시 바꿨다가 되돌림) */
-function tevAuto(){const k=TE.id+':'+TE.ver;if(TEV.auto.k===k||TE.drag)return TEV.auto.v;const keep=[CIRC,K,WK,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH,G.cal];let v=null;
+function tevAuto(){const k=TE.id+':'+TE.ver;if(TEV.auto.k===k||TE.drag)return TEV.auto.v;const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,G.cal];let v=null;
  try{const c=teCheck();CIRC=[trackToLegacy(teBtTrack(c))];buildTrack(0);G.cal=G.cal.slice();G.cal[G.race%RACES]='te-preview';v={TL,b:[-1,1].map(sd=>Array.from({length:241},(_,i)=>roB(i*TL/240,sd)))}}catch(e){}
- finally{[CIRC,K,WK,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH,G.cal]=keep;RO.key=null}TEV.auto={k,v};return v}
+ finally{[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,G.cal]=keep;RO.key=null}TEV.auto={k,v};return v}
 {const f=teRoSvg;teRoSvg=function(B,k){if(!B.pit||(!TEV.ro&&TE.tool!=='ro'))return'';let o='';const a=tevAuto(),T=B.pit;
  if(a)[-1,1].forEach((sd,j)=>{const L=roLoopCut(a.b[j].map((d,i)=>tePitAt(T,sWrap(i*a.TL/240,T.TL),sd*d)),72).map(q=>q[0]+' '+q[1]);o+=`<path d="M${L.join('L')}" fill="none" stroke="#e0c27a" stroke-opacity=".55" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" style="pointer-events:none"/>`});
  return o+f(B,k)}}
@@ -19,7 +19,7 @@ function tevHits(){const T=TE.build?.pit;if(!T)return[];const out=[],road=[];
    if(onRoad(p,s,120,40))add(p,'관중석↔도로');else if(stand.some(v=>v.n!==n&&Math.hypot(v.p[0]-p[0],v.p[1]-p[1])<14))add(p,'관중석끼리');stand.push({p,n})}});
  for(const z of TE.runoff||[]){const P=z.pts;for(let i=1;i<P.length;i++)for(let j=0;j<=8;j++){const t=j/8,s=P[i-1][0]+(P[i][0]-P[i-1][0])*t,d=P[i-1][1]+(P[i][1]-P[i-1][1])*t,p=at(s,z.side*d);
    if(onRoad(p,s,150,40))add(p,'안전지대↔도로');else if(stand.some(v=>Math.hypot(v.p[0]-p[0],v.p[1]-p[1])<16))add(p,'안전지대↔관중석')}}
- const P=tePitPos(),h=T.nT*PS/teGsOf(T)/2;for(let s=P.c-h;s<=P.c+h;s+=14)for(const o of[78,112,145]){const p=at(s,P.side*o);if(onRoad(p,s,150,40))add(p,'차고↔도로');else if(stand.some(v=>Math.hypot(v.p[0]-p[0],v.p[1]-p[1])<16))add(p,'차고↔관중석')}
+ const P=tePitPos(),h=T.nT*PS/GS/2;for(let s=P.c-h;s<=P.c+h;s+=14)for(const o of[78,112,145]){const p=at(s,P.side*o);if(onRoad(p,s,150,40))add(p,'차고↔도로');else if(stand.some(v=>Math.hypot(v.p[0]-p[0],v.p[1]-p[1])<16))add(p,'차고↔관중석')}
  return out}
 {const draw=teDraw;teDraw=function(){draw();const sv=$('#teSv');if(!sv||!teAlive())return;const H=TEV.hit?tevHits():[],k=TE.vb.k;
  sv.insertAdjacentHTML('beforeend',H.map(h=>`<circle cx="${h.p[0]}" cy="${h.p[1]}" r="${6*k}" fill="#ff2d2d" fill-opacity=".75" style="pointer-events:none"/>`).join(''));

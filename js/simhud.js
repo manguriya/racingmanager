@@ -11,15 +11,15 @@ function teSimOpen(){if(!teAlive())return;if(!G?.teams?.length){alert('게임 �
 function teSimStart(){const num=(id,a,b,v)=>{const x=parseFloat($(id).value);return isFinite(x)?Math.max(a,Math.min(b,x)):v};
  const laps=Math.round(num('#smL',1,80,5)),nt=Math.round(num('#smT',1,G.teams.length,G.teams.length)),air=num('#smA',-5,45,22),[rain,sun]=$('#smW').value.split(',');
  $('#simDlg').remove();const c=teCheck();
- TSIM={keep:[CIRC,K,WK,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,R,G,LAPS]};
- try{const T=trackToLegacy(teBtTrack(c));T.l=laps;T.km=Number(TE.m.km)>0?Number(TE.m.km):4;/* 편집기 미리보기 트랙은 km:1 이라 K·코스 배율이 1km 기준으로 잡혔다 → 실제 코스 길이로 */CIRC=[T];G=structuredClone(G);G.teams=G.teams.slice(0,nt);G.cal=G.cal.slice();G.cal[G.race%RACES]='te-preview';
+ TSIM={keep:[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,R,G,LAPS]};
+ try{const T=trackToLegacy(teBtTrack(c));T.l=laps;CIRC=[T];G=structuredClone(G);G.teams=G.teams.slice(0,nt);G.cal=G.cal.slice();G.cal[G.race%RACES]='te-preview';
   const plan=Array.from({length:laps},(_,i)=>rain==='v'?(i<laps/2?0:.6):+rain);G.plan=plan;G.wx={act:plan,air,sun:+sun};G.pick=['M','M'];
   G.grid=G.teams.flatMap((tm,ti)=>tm.drivers.map((drv,di)=>({team:tm,drv,num:ti*2+di+1,str:0,pl:!ti,di}))).sort(()=>Math.random()-.5);
   startRace();$('#hd').insertAdjacentHTML('beforeend','<span class="hg"><button onclick="teSimExit()">✕ 편집기로</button></span>')}
  catch(e){teSimExit();alert('모의 경기를 시작하지 못했어요: '+e.message)}}
 function teSimExit(){if(!TSIM)return;cancelAnimationFrame(raf);if(R&&R!==TSIM.keep[10]){R.ro?.disconnect();releaseRace()}
  ['#intro','#pod','#sig'].forEach(s=>$(s)?.remove());document.body.classList.remove('rc','notw','noside','nost');
- [CIRC,K,WK,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,R,G,LAPS]=TSIM.keep;TSIM=null;teMount(false)}
+ [CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,R,G,LAPS]=TSIM.keep;TSIM=null;teMount(false)}
 /* ---------- 세이프티카 복귀 → 선두가 정하는 재출발 ---------- */
 const scLeadSp=()=>BASE*(R.scPh==='lead'?.34:SCR.lead);
 function scRun(dt,o){const L=o.find(c=>!c.dnf&&!c.fin&&!c.ps&&!c.ix);if(!L)return;const rel=d=>((d%TL)+TL)%TL,P=pitG();

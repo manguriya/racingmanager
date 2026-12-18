@@ -99,12 +99,12 @@ function trkNorm(r){
 
 /* 실제로 코스를 만들어 본다. 게임이 쓰는 코스 상태(TR, TL …)는 그대로 되돌려 놓는다. */
 function trkBuildCheck(t){
- const keep=[CIRC,K,WK,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH];let out;
+ const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR];let out;
  try{CIRC=[trackToLegacy(t)];buildTrack(0);
   const fin=TR.length>=100&&TR.every(p=>isFinite(p[0])&&isFinite(p[1]))&&isFinite(TL)&&TL>0&&KN.every(isFinite)&&XZONE.length>0&&XZONE.every(z=>isFinite(z.a)&&isFinite(z.b));
   out=fin?{ok:true,corners:CORN.length,drs:XZONE.length,wear:TW.w}:{ok:false,err:'코스를 계산하지 못했어요 — 점 배치를 확인해 주세요'}}
  catch(e){out={ok:false,err:'코스를 만드는 중 오류가 났어요: '+e.message}}
- finally{[CIRC,K,WK,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,GS,TNF,PH]=keep}
+ finally{[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR]=keep}
  return out}
 
 /* 파일 내용 전체를 분석한다 → {fatal} 또는 {items}. 코스 계산이 무거워서 트랙 사이마다 화면에 숨 쉴 틈을 준다. */

@@ -39,10 +39,10 @@ const HM_TIPS=[
  '기록실에서는 트랙·드라이버·구단의 역대 기록을 볼 수 있어요.',
  '트랙 편집기로 나만의 서킷을 만들고, 트랙 도감에서 가져오기·내보내기를 할 수 있어요.',
  '저장 슬롯은 3개예요. 다른 기기로 옮길 때는 JSON으로 내보내고 불러오면 돼요.'];
-function hmSand(S,fn){const k={GS,K,WK,TNF,PH,G,R,LAPS,RACES,save,emit:EV.emit,hm:PERF.hm};G=S.G;R=S.R;LAPS=HM_LAPS;save=()=>{};EV.emit=()=>{};PERF.hm=HM_Q;
- try{fn();S.sv=hmGrab()}finally{S.R=R;GS=k.GS;K=k.K;WK=k.WK;TNF=k.TNF;PH=k.PH;G=k.G;R=k.R;LAPS=k.LAPS;RACES=k.RACES;save=k.save;EV.emit=k.emit;PERF.hm=k.hm}}
-const hmGrab=()=>({GS,TNF,PH,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,CROWD,CROWD_ATLAS,ro:[RO.key,RO.b,RO.c],rl:[RLN.tr,RLN.off],pc:_pitC,mx:_mx,vn:Object.assign({},VN_C),sun:SUN.k,sh:S3.sh});
-function hmPut(v){({GS,TNF,PH,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,CROWD,CROWD_ATLAS}=v);if(CROWD_ATLAS&&!CROWD_ATLAS.width)CROWD_ATLAS=null;
+function hmSand(S,fn){const k={G,R,LAPS,RACES,save,emit:EV.emit,hm:PERF.hm};G=S.G;R=S.R;LAPS=HM_LAPS;save=()=>{};EV.emit=()=>{};PERF.hm=HM_Q;
+ try{fn();S.sv=hmGrab()}finally{S.R=R;G=k.G;R=k.R;LAPS=k.LAPS;RACES=k.RACES;save=k.save;EV.emit=k.emit;PERF.hm=k.hm}}
+const hmGrab=()=>({TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,CROWD,CROWD_ATLAS,ro:[RO.key,RO.b,RO.c],rl:[RLN.tr,RLN.off],pc:_pitC,mx:_mx,vn:Object.assign({},VN_C),sun:SUN.k,sh:S3.sh});
+function hmPut(v){({TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,CROWD,CROWD_ATLAS}=v);if(CROWD_ATLAS&&!CROWD_ATLAS.width)CROWD_ATLAS=null;
  [RO.key,RO.b,RO.c]=v.ro;[RLN.tr,RLN.off]=v.rl;_pitC=v.pc;_mx=v.mx;for(const k in VN_C)delete VN_C[k];Object.assign(VN_C,v.vn);SUN.k=v.sun;S3.sh=v.sh}
 /* 쓰지 않는 장면은 고무 자국·젖은 노면 캔버스를 놓아 준다 (구운 배경만 남긴다) */
 function hmSlim(S){const r=S&&S.R;if(!r)return;const M=r.mk;if(M){[M.cv,M.mcv,M.gcv,M.full].forEach(cvFree);r.mk=null}
@@ -64,7 +64,7 @@ function* hmBuild(S,stg){const sb=fn=>hmSand(S,fn),{track,wx}=S;
   G.plan=plan;G.grid=G.teams.flatMap((tm,ti)=>tm.drivers.map((drv,di)=>({team:tm,drv,num:ti*2+di+1,str:0,pl:false,di}))).map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);
   const cars=G.grid.map((c,i)=>raceCar(c,i,plan)),tt=trkTemp(air,sun,rain,wx.cl);
   R={cars,t:0,cd:0,intro:null,speed:1,plan,rain,rt:rain,air,sun,tt,twf:twFactor(tt),tth:[],rubH:[],mmL:[],lv:Array(HM_LAPS).fill(wx.lv),cl:wx.cl,ct:wx.cl,lead:1,gtab:'lap',grOn:false,dnf:[],fin:[],done:false,acc:0,lastMon:0,pl:[],flag:0,scT:0,gb:[1e9,1e9,1e9],gm:0,sig:'',msg:'',msgT:0,rcl:[],
-   dec:Array.from({length:Math.min(1200,150*GS*GS)},()=>({x:BB.x-120+Math.random()*(BB.w+240),y:BB.y-120+Math.random()*(BB.h+240),r:rnd(4,12),c:Math.random()<.5?'#527f42':'#4b7a3d'}))};
+   dec:Array.from({length:150*GS*GS},()=>({x:BB.x-120+Math.random()*(BB.w+240),y:BB.y-120+Math.random()*(BB.h+240),r:rnd(4,12),c:Math.random()<.5?'#527f42':'#4b7a3d'}))};
   R.sel=cars[0];R.cd0=0;
   const raw=[...Array(800)].map((_,i)=>{const s=i*TL/800,a=head(s+12)-head(s-12);return Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))/24});
   R.cur=raw.map((_,i)=>{let v=0;for(let k=-5;k<=5;k++)v+=raw[(i+k+800)%800];return v/11});
