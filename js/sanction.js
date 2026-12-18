@@ -71,6 +71,10 @@ function flagLimit(c,near){let cap=Infinity;c.noPass=false;
  return cap}
 
 /* ---- 트랙 리미트 · 얻은 이득 ---- */
+/* 트랙 리미트 판정선: 흰 선 바깥 끝(38) + 안쪽 바퀴의 안쪽 가장자리(차 중심에서 4.2) = 네 바퀴가 모두 선 밖.
+   aim = 숏컷 시도 때 향하는 목표 오프셋(연석 바깥 끝 46.5 너머). 선 위에 걸친 바퀴는 위반이 아니다 */
+const TLIM={line:38,wheel:4.2,aim:50};
+const limitCross=c=>Math.abs(c.off)>=TLIM.line+TLIM.wheel&&!c.inPit&&!c.wp;
 function limitCut(c){
  if(c.sqT>0){rcEv(c,'트랙 이탈 — 밀려남·충돌 회피로 면제',0);return}
  c.cut++;

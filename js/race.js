@@ -175,7 +175,7 @@ const ins=kC>=0?1:-1;
 if(ak<.2)c.cutArm=true;
 else if(act&&c.cutArm&&ak>.5){c.cutArm=false;
 const p=.005*(c.drv.tr=='공격형'?1.8:c.drv.tr=='안정형'?.4:1)*(1.5-(c.drv.cor??50)/100)*(c.mode=='push'?1.5:1)*((c.passT>0||(near&&near.d-c.d<30))?1.8:1)*(1+R.rain*.4)*(1+RFX.cut*c.vis);
-if(Math.random()<p){c.cutT=.9;c.cutTo=ins*47;limitCut(c)}}
+if(Math.random()<p){/* 시도만 건다 — 경고·페널티는 차가 실제로 흰 선을 넘는 프레임에 판정(아래 cutChk, js/sanction.js limitCross). 멀리 있으면 도달할 시간을 더 준다 */c.cutTo=ins*TLIM.aim;c.cutT=Math.max(.9,Math.min(2,.35+Math.abs(c.cutTo-c.off)/26));c.cutChk=true}}
 if(c.cutT>0){c.cutT-=dt;to=c.cutTo;c.sm*=1.02}
 advStep(c);
 /* 4) 코너 휠투휠: 공간의 의무 / 다이브봄 / 시케인 */
@@ -215,6 +215,7 @@ if(c.pit&&!c.fin&&c.d>0&&!(c.cutT>0)){const P=pitG(),ah=(((P.a-c.d)%TL)+TL)%TL,k
 if(c.d>0)vd=Math.min(vd,fcap);
 to=incAvoid(c,to);
 mvs(c,c.cutT>0?to:Math.max(-30,Math.min(30,to)));
+if(c.cutChk){if(c.dnf||c.ps||c.fin||neu)c.cutChk=false;else if(limitCross(c)){c.cutChk=false;limitCut(c)}else if(!(c.cutT>0))c.cutChk=false}/* 끝내 선을 못 넘으면 위반 아님 */
 if(blk)vd=Math.min(vd,blk.v);
 if(!neu&&c.d>0&&Math.abs(kC)>.55&&Math.random()<dt*.0009*(1+RFX.spin*c.vis)*(1+SLD.spin*Math.abs(c.sl||0))*(1-PRO.spin*proEff(c.team,c.drv)/100)*(1+R.rain*(c.tire=='W'?.5:c.tire=='I'?(R.rain>.65?2:.6):8))*(1.4-c.drv.tm/100)*cmpX(c,1.45,.8)*(c.wear>80?3:1)*(c.mode=='push'?1.6:1)*(c.drv.tr=='공격형'?1.4:c.drv.tr=='안정형'?.6:1)){incStart(c,'spin',R.rain>.3?'노면 미끄러움':'코너 이탈');return}
 if(!neu&&c.d>0&&c.v>BASE*.55&&kA<.3&&Math.abs(ks(c.d+85))>.5&&Math.random()<dt*INC.pLock*(1+R.rain*3)*(c.wear>70?2:1)*(c.mode=='push'?1.5:1)*(1.6-(c.drv.brk??c.drv.pace)/100)*cmpX(c,1.3,.8)){if(incStart(c,'lock','브레이킹 실수'))return}
