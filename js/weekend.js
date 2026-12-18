@@ -5,13 +5,13 @@ const lifeCol=v=>`hsl(${Math.round(Math.max(0,Math.min(100,v))*1.25)},80%,${v<25
 const lifeBar=(v,w=60)=>`<span class="bar" style="width:${w}px"><i style="width:${Math.max(0,Math.min(100,v))}%;background:${lifeCol(v)}"></i></span>`;
 const lifeTx=(v,p=1)=>`<b style="color:${lifeCol(v)}">${v<15?'⚠':''}${Math.round(v)}${p?'%':''}</b>`;
 const FQ=s=>Math.floor(s/60)+':'+(s%60).toFixed(3).padStart(6,'0');
-const wx0=()=>G.plan[0]||0,qRef=()=>TK().km*25.5;
+const wx0=()=>G.plan[0]||0,qRef=()=>realRec().pl*1.0;
 const PUSH={safe:['안전',-1.5,.015,2.2],norm:['보통',0,.05,3.2],att:['공격',2.2,.13,4.6]};
 const entTag=x=>{const t=G.teams[x.ti];return{t,d:t.drivers[x.di],num:x.ti*2+x.di+1}};
 function qCalc(t,d,o){const wt=wetTyre(o.rain),wet=!!wt,tire=wt||o.tire,con=(d.con??50)/100,cm=cmpOf(d)/100,P=PUSH[o.push];
 const sc=t.car*.6+d.pace+(d.cor??d.pace)*.08+(d.brk??d.pace)*.04+(o.set||0)*.1+(o.qb||0)*.8-famQ(t,d)+P[1]-(o.used?TSC.usedQ:0)+({S:2.5,M:0,H:-2.5,I:0,W:0}[tire])+(wet?((d.wet??50)-50)*.12:0)+proEff(t,d)*PRO.quali+rnd(-1,1)*(1.5-con)*P[3];
 const err=Math.random()<P[2]*(1-PRO.err*proEff(t,d)/100)*(1.5-cm)*(1-(o.qb||0)*.12),e=err?rnd(5,12):0;
-const lap=qRef()*(1+(118-(sc-e))*.0011)*(1+o.rain*.1)/Math.pow((1-tyrePen(tire,o.rain,d.wet))*(tire=='I'||tire=='W'?TIRE[tire].g:1),LEXP)/Math.pow(1-tempPen(tire,wxFore(1)),LEXP);return{...qLimit(d,o.push,lap),err,tire}}
+const lap=qRef()*(1+(118-(sc-e))*.0011)*(1+o.rain*.1)/Math.pow((1-tyrePen(tire,o.rain,d.wet))*(tire=='I'||tire=='W'?TIRE[tire].g:1),LEXP)/Math.pow(1-tempPen(tire,wxFore(1)),LEXP)*qTempNorm();return{...qLimit(d,o.push,lap),err,tire}}
 function newWk(){const n=TK().l;wxNew(TK(),n);
 const q={seg:0,ps:[['S','norm'],['S','norm']],e:[]};G.teams.forEach((t,ti)=>t.drivers.forEach((d,di)=>q.e.push({ti,di,t:[null,null,null],er:[false,false,false],tr:['','','']})));
 const b=()=>rnd(-.25,.25);G.wk={race:G.race,ph:'fp',fp:0,fpp:['set','set'],fpRes:null,set:[0,0],qb:[0,0],kn:proStartKn(),bias:{S:b(),M:b(),H:b(),I:b(),W:b()},sp:[[],[]],spInit:false,q};G.pick=['M','M'];save()}

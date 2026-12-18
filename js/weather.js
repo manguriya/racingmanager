@@ -55,7 +55,7 @@ const wxNameLive=(r,c)=>{const L=WXL[r<.03?lvOf(0,c==null?.05:c):WXN_R(r)];retur
 const wxLvF=l=>{const i=Math.min((G.plan||[]).length,l)-1;return(G.wl&&G.wl[i]!=null)?G.wl[i]:lvOf((G.plan||[])[i]||0,(G.wx&&G.wx.fs!=null)?(G.wx.fs>.6?.05:G.wx.fs>.4?.35:.85):.05)};
 const wxCloudF=l=>WXL[wxLvF(l)].c;
 /* 경기 중 예상 강수량 합계(mm): 랩별 mm/h × 랩 시간 */
-function wxTotalMM(){const lapH=TK().km*25.5/3600;return(G.plan||[]).reduce((a,r)=>a+wxMM(r)*lapH,0)}
+function wxTotalMM(){const lapH=realLap(TK())/3600;return(G.plan||[]).reduce((a,r)=>a+wxMM(r)*lapH,0)}
 
 /* 한 랩씩 단계가 바뀌는 과정으로 주말 실제 날씨(단계 번호 배열)를 뽑는다
    맑음·구름 조금·흐림 사이를 천천히 오가다가, 흐림에서 비가 시작되기 쉽고, 비가 그치면 대개 흐림으로 돌아온다 */

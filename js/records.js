@@ -14,7 +14,7 @@ SP.push(['한빛 베이커리',35,'fin',0,28,0],['퀵런 택배',40,'top',10,36,
  ['노바 반도체',118,'pts',22,110,63],['스카이라인 호텔',135,'top',4,128,67],['아틀라스 중공업',142,'pts',28,135,68],['크라운 워치',165,'top',3,165,72],['오비탈 우주항공',178,'pts',35,180,74],['갤럭시 홀딩스',215,'top',2,230,78]);
 const SPT=[0,0,2,5,7,5,7,9,12,15, 0,0,1,3,4,6,8,10,11,13,14,17];
 
-function dbInit(){G.db||={v:1};const d=G.db;['trk','drv','team'].forEach(k=>d[k]||={});['seasons','races','awards'].forEach(k=>d[k]||=[]);G.repLog||=[]}
+function dbInit(){G.db||={v:1};const d=G.db;['trk','drv','team'].forEach(k=>d[k]||={});['seasons','races','awards'].forEach(k=>d[k]||=[]);G.repLog||=[];Object.values(d.trk).forEach(x=>{if(x.v!==2){x.v=2;x.bl=x.pt=x.bw=null;x.tr=null;(x.w||[]).forEach(q=>q.t=null)}if(x.tr===undefined)x.tr=null})}
 function repInit(){G.teams.forEach(t=>{if(t.rep==null)t.rep=Math.round(t.me?40+t.pts*1.5+(G.season-1)*50:30+Math.max(0,(t.car||50)-40)*4+t.pts*1.5+(G.season-1)*20);t.rep=Math.max(0,Math.min(REP_MAX,t.rep))})}
 const _ensure=ensure;ensure=function(){_ensure();dbInit();repInit()};
 function repAdd(t,v,why){const o=t.rep||0;if(v>0)v=Math.max(1,Math.round(v*Math.max(.5,1-.03*repTier(o))));t.rep=Math.max(0,Math.min(REP_MAX,o+v));if(t.me&&v&&why){G.repLog.unshift({s:G.season,r:G.race+1,d:Math.round(v),why});G.repLog.length=Math.min(G.repLog.length,80)}return t.rep-o}
@@ -23,20 +23,29 @@ function repAdd(t,v,why){const o=t.rep||0;if(v>0)v=Math.max(1,Math.round(v*Math.
 function getDrv(d,t){const db=G.db.drv,x=db[d.name]||(db[d.name]={n:d.name,team:t.name,teams:[t.name],deb:G.season,age:d.age||0,r:0,w:0,p:0,pl:0,fl:0,pts:0,dnf:0,ch:0,dotd:0,best:99,aw:[],sea:{}});if(x.team!==t.name){x.team=t.name;if(!x.teams.includes(t.name))x.teams.push(t.name)}x.age=d.age||x.age;return x}
 function getTeam(t){const db=G.db.team,x=db[t.name]||(db[t.name]={n:t.name,c:t.color,me:!!t.me,gp:0,w:0,p:0,pl:0,fl:0,pts:0,ch:0,dch:0,best:99,sea:{}});x.c=t.color;x.me=!!t.me;return x}
 /* 서킷 기록은 트랙 id 가 키 (cv6~). n 은 마지막으로 본 표시 이름 */
-function getTrk(T){const db=G.db.trk,x=db[T.id]||(db[T.id]={id:T.id,n:T.n,g:0,bl:null,pt:null,bw:null,w:[]});x.n=T.n;return x}
+/* 기록 v2: 모든 시간은 '표시 초'(실제 시간 환산) — 공식 랩 레코드(bl, 결승 패스티스트 랩만) · 폴 레코드(pt, 예선 1위 랩) · 트랙 레코드(tr, 연습·예선·결승 통틀어 최속) · 최단 레이스 시간(bw, 우승자의 총 레이스 시간 — 랩타임이 아님) */
+function getTrk(T){const db=G.db.trk,x=db[T.id]||(db[T.id]={id:T.id,v:2,n:T.n,g:0,bl:null,pt:null,tr:null,bw:null,w:[]});x.n=T.n;
+ if(x.v!==2){/* 예전 세이브: 이전 시간 배율로 저장된 기록은 지금 기준과 맞지 않아 초기화 (우승자 명단은 유지) */x.v=2;x.bl=x.pt=x.bw=null;x.tr=null;(x.w||[]).forEach(q=>q.t=null)}
+ if(x.tr===undefined)x.tr=null;return x}
 
 /* 레이스 1회가 끝날 때 호출 (settle 안) — 기록 저장 + 명성 변동 */
 function recordRace(tp){
  dbInit();repInit();
  const db=G.db,T=TK(),tn=T.n,s=G.season,rn=G.race+1,nf=R.fin.length,o=R.fin.concat([...R.dnf].reverse()),all=R.cars;
  const rate=c=>(c.team.car||50)*.6+(c.drv.pace||50)*.4,exp=new Map([...all].sort((a,b)=>rate(b)-rate(a)).map((c,i)=>[c,i+1]));
- const pole=all[0],fl=o.filter(c=>c.best).sort((a,b)=>a.best-b.best)[0],win=R.fin[0],wt=win?win.finT+win.pen/K:0;
+ const pole=all[0],fl=o.filter(c=>c.best).sort((a,b)=>a.best-b.best)[0],win=R.fin[0],wt=win?(win.finT+win.pen/K)*K:0,flD=fl?fl.best*K:null;/* 표시 초 */
  const trk=getTrk(T);trk.g++;
  const info=(c,t)=>({t,d:c.drv.name,tm:c.team.name,c:c.team.color,s,me:!!c.team.me});
- if(fl&&(!trk.bl||fl.best<trk.bl.t))trk.bl=info(fl,fl.best);
+ if(fl&&(!trk.bl||flD<trk.bl.t))trk.bl=info(fl,flD);/* 공식 랩 레코드: 결승 중 기록만 */
  let pt=null;try{const e=qGrid()[0];if(e&&e.t&&e.t[2]!=null)pt=e.t[2]}catch(x){}
  if(pt!=null&&pole&&(!trk.pt||pt<trk.pt.t))trk.pt=info(pole,pt);
  if(win&&(!trk.bw||wt<trk.bw.t))trk.bw=info(win,wt);
+  /* 트랙 레코드: 연습·예선(모든 세그먼트)·결승 중 가장 빠른 랩 */
+  try{const cand=[];if(fl)cand.push({...info(fl,flD),src:'결승'});
+   const eInfo=(ti,di,tm,src)=>{const T0=G.teams[ti],D0=T0&&T0.drivers[di];return D0?{t:tm,d:D0.name,tm:T0.name,c:T0.color,s,me:!!T0.me,src}:null};
+   ((G.wk&&G.wk.q&&G.wk.q.e)||[]).forEach(x=>(x.t||[]).forEach(v=>{if(v!=null){const q=eInfo(x.ti,x.di,v,'예선');if(q)cand.push(q)}}));
+   ((G.wk&&G.wk.fpRes)||[]).forEach(x=>{if(x&&x.t!=null){const q=eInfo(x.ti,x.di,x.t,'연습');if(q)cand.push(q)}});
+   const bt=cand.sort((a,b)=>a.t-b.t)[0];if(bt&&(!trk.tr||bt.t<trk.tr.t))trk.tr=bt}catch(x){}
  if(win)trk.w.push({s,r:rn,d:win.drv.name,tm:win.team.name,c:win.team.color,me:!!win.team.me,t:wt,pole:pole?pole.drv.name:''});
  let star=null,bx=-99;
  o.forEach((c,i)=>{
@@ -56,7 +65,7 @@ function recordRace(tp){
  if(pole)repAdd(pole.team,RP.pole,pole.drv.name+' 폴 포지션');
  if(fl)repAdd(fl.team,RP.fl,fl.drv.name+' 패스트 랩');
  if(star)getDrv(star.drv,star.team).dotd++;
- db.races.push({s,r:rn,tn,tid:T.id,w:win?win.drv.name:'',wt:win?win.team.name:'',wc:win?win.team.color:'#888',wtm:wt,pod:R.fin.slice(0,3).map(c=>c.drv.name),podT:R.fin.slice(0,3).map(c=>c.team.name),pole:pole?pole.drv.name:'',pt,fl:fl?fl.drv.name:'',flt:fl?fl.best:null,flT:fl?fl.team.name:'',dotd:star?star.drv.name:'',dn:R.dnf.length,my:R.pl.map(c=>{const i=o.indexOf(c);return i<nf?i+1:0}),mp:tp});
+ db.races.push({s,r:rn,tn,tid:T.id,w:win?win.drv.name:'',wt:win?win.team.name:'',wc:win?win.team.color:'#888',wtm:wt,u:1,pod:R.fin.slice(0,3).map(c=>c.drv.name),podT:R.fin.slice(0,3).map(c=>c.team.name),pole:pole?pole.drv.name:'',pt,fl:fl?fl.drv.name:'',flt:fl?flD:null,flT:fl?fl.team.name:'',dotd:star?star.drv.name:'',dn:R.dnf.length,my:R.pl.map(c=>{const i=o.indexOf(c);return i<nf?i+1:0}),mp:tp});
  if(db.races.length>400)db.races.splice(0,db.races.length-400);
 }
 
@@ -127,7 +136,7 @@ function hub(){ensure();
  viewSeason('ov')}
 
 /* 공용 표 조각 */
-const raceTable=L=>L.length?`<table class="rt rt2"><tr><th>R<th>서킷<th>우승<th>포디움<th>폴<th>패스트랩<th>MVP<th>내 결과</tr>${L.map(x=>`<tr><td class="pos">${x.r}<td>${E(x.tn)}<td style="box-shadow:inset 4px 0 0 ${CL(x.wc)}"><b>${E(x.w)}</b><div class="mut" style="font-size:12px">${tNm(x.wt)}</div><td class="mut" style="font-size:12px">${x.pod.map((n,i)=>(i+1)+' '+E(n)).join('<br>')}<td>${E(x.pole)}<td>${E(x.fl)}${x.flt?`<div class="mut" style="font-size:12px">${ft(x.flt)}</div>`:''}<td>${E(x.dotd)}<td>${(x.my||[]).map(p=>p?'P'+p:'DNF').join(' · ')}${x.mp?` <b>+${x.mp}</b>`:''}</tr>`).join('')}</table>`:'<p class="mut">아직 기록된 레이스가 없습니다. 첫 레이스를 마치면 쌓이기 시작합니다.</p>';
+const raceTable=L=>L.length?`<table class="rt rt2"><tr><th>R<th>서킷<th>우승<th>포디움<th>폴<th>패스트랩<th>MVP<th>내 결과</tr>${L.map(x=>`<tr><td class="pos">${x.r}<td>${E(x.tn)}<td style="box-shadow:inset 4px 0 0 ${CL(x.wc)}"><b>${E(x.w)}</b><div class="mut" style="font-size:12px">${tNm(x.wt)}</div><td class="mut" style="font-size:12px">${x.pod.map((n,i)=>(i+1)+' '+E(n)).join('<br>')}<td>${E(x.pole)}<td>${E(x.fl)}${x.flt?`<div class="mut" style="font-size:12px">${FQ(x.u?x.flt:x.flt*3)}</div>`:''}<td>${E(x.dotd)}<td>${(x.my||[]).map(p=>p?'P'+p:'DNF').join(' · ')}${x.mp?` <b>+${x.mp}</b>`:''}</tr>`).join('')}</table>`:'<p class="mut">아직 기록된 레이스가 없습니다. 첫 레이스를 마치면 쌓이기 시작합니다.</p>';
 const chip=(a,b,c)=>`<div class="chip"><span class="mut">${a}</span><b>${b}</b><span class="mut">${c||''}</span></div>`;
 
 /* ---------- 시즌 ---------- */
@@ -170,7 +179,7 @@ function nxCard(T){const c=T.cl||(T.climate?{a:T.climate.air,s:T.climate.sun,r:T
  <div class="nxmap">${atlMap(T,280,160,14)}</div>
  <div class="nxg">${tile('코스 길이',T.km,'km')}${tile('랩 수',T.l,'랩')}${tile('총 거리',(T.km*T.l).toFixed(1),'km')}${tile('코너',T.t,'개')}</div>
  <div class="nxcs">${chips}</div>
- ${r&&r.bl?`<div class="nxbl"><span class="mut">🏆 베스트 랩</span><b>${ft(r.bl.t)}</b><span class="mut">${E(r.bl.d)}</span></div>`:''}</div>`}
+ ${r&&r.bl?`<div class="nxbl"><span class="mut">🏆 베스트 랩</span><b>${FQ(r.bl.t)}</b><span class="mut">${E(r.bl.d)}</span></div>`:''}</div>`}
 function calStrip(rs){return`<div class="card"><h3>시즌 ${G.season} 일정</h3><div class="cstrip" style="--cc:${Math.ceil(G.cal.length/Math.ceil(G.cal.length/8))}">${G.cal.map((c,i)=>{const x=rs.find(q=>q.r==i+1),st=i<G.race?'dn':i==G.race?'nx':'';return`<button class="${st}" onclick="calendar(${i})"><span class="mut">R${i+1}</span><b>${E(trk(c).n)}</b><span class="mut">${x?E(x.w):i==G.race?'다음 경기':trk(c).l+'랩'}</span></button>`}).join('')}</div></div>`}
 
 /* ---------- 구단 (명성) ---------- */
@@ -235,8 +244,8 @@ const recLine=(x,f)=>x?`<span class="${x.me?'up':''}">${f(x.t)}</span><div class
 function recTrk(){const db=G.db,L=CIRC.map(c=>({c,r:db.trk[c.id]})),done=L.filter(x=>x.r).sort((a,b)=>b.r.g-a.r.g||a.c.n.localeCompare(b.c.n,'ko')),none=L.filter(x=>!x.r);
  const king=r=>{const m={};r.w.forEach(x=>m[x.d]=(m[x.d]||0)+1);const e=Object.entries(m).sort((a,b)=>b[1]-a[1])[0];return e?E(e[0])+' <span class="mut">('+e[1]+'승)</span>':'–'};
  if(!done.length)return`<div class="card"><p class="mut">아직 서킷 기록이 없습니다. 레이스를 치르면 서킷별 베스트 랩·폴 기록·우승 기록이 자동으로 저장됩니다. (⭐ 초록색 기록 = 내 팀)</p></div>`+`<div class="card"><h3>시즌 일정 서킷</h3><p class="mut">${G.cal.map(c=>trk(c).n).join(', ')}</p></div>`;
- return`<div class="card"><h3>서킷별 베스트 기록</h3><div style="overflow:auto"><table class="rt rt2"><tr><th>서킷<th>개최<th>베스트 랩 (레이스)<th>폴 포지션 기록 (예선)<th>최단 우승 기록<th>최다 우승자</tr>${done.map(({c,r})=>`<tr><td><b>${c.n}</b><div class="mut" style="font-size:12px">${c.km}km · ${c.l}랩</div><td>${r.g}회<td>${recLine(r.bl,ft)}<td>${recLine(r.pt,FQ)}<td>${recLine(r.bw,ft)}<td>${king(r)}</tr>`).join('')}</table></div>${none.length?`<p class="mut" style="font-size:12px">미개최 서킷 ${none.length}곳: ${none.map(x=>x.c.n).join(', ')}</p>`:''}</div>
- <div class="card"><h3>서킷별 역대 우승자</h3>${done.map(({c,r})=>`<details class="rr"><summary><b>${c.n}</b> <span class="mut">— ${r.w.length}회 개최</span></summary><table class="rt rt2"><tr><th>시즌<th>R<th>우승<th>팀<th>기록<th>폴</tr>${[...r.w].reverse().map(x=>`<tr class="${x.me?'me':''}"><td>S${x.s}<td>${x.r}<td><b>${E(x.d)}</b><td>${dotTS(x.c,x.tm)}<td>${ft(x.t)}<td>${E(x.pole)}</tr>`).join('')}</table></details>`).join('')}</div>`}
+ return`<div class="card"><h3>서킷별 베스트 기록</h3><div style="overflow:auto"><table class="rt rt2"><tr><th>서킷<th>개최<th>공식 랩 레코드 (결승)<th>폴 레코드 (예선)<th>트랙 레코드 (전 세션)<th>최단 레이스 시간 (우승)<th>최다 우승자</tr>${done.map(({c,r})=>`<tr><td><b>${c.n}</b><div class="mut" style="font-size:12px">${c.km}km · ${c.l}랩</div><div class="mut" style="font-size:11px">${realLine(c)}</div><td>${r.g}회<td>${recLine(r.bl,FQ)}<td>${recLine(r.pt,FQ)}<td>${r.tr?recLine(r.tr,FQ).replace('</div>',' · '+r.tr.src+'</div>'):'<span class="mut">–</span>'}<td>${recLine(r.bw,FR)}<td>${king(r)}</tr>`).join('')}</table></div>${none.length?`<p class="mut" style="font-size:12px">미개최 서킷 ${none.length}곳: ${none.map(x=>x.c.n).join(', ')}</p>`:''}</div>
+ <div class="card"><h3>서킷별 역대 우승자</h3>${done.map(({c,r})=>`<details class="rr"><summary><b>${c.n}</b> <span class="mut">— ${r.w.length}회 개최</span></summary><table class="rt rt2"><tr><th>시즌<th>R<th>우승<th>팀<th>레이스 시간<th>폴</tr>${[...r.w].reverse().map(x=>`<tr class="${x.me?'me':''}"><td>S${x.s}<td>${x.r}<td><b>${E(x.d)}</b><td>${dotTS(x.c,x.tm)}<td>${x.t?FR(x.t):'<span class="mut">–</span>'}<td>${E(x.pole)}</tr>`).join('')}</table></details>`).join('')}</div>`}
 function recPick(k,i){REC[k]=(k=='sd'?REC.dl:REC.tl)[i];viewRec(k=='sd'?'drv':'team')}
 function recDrv(){const db=G.db,me=ME();let L=Object.values(db.drv).sort((a,b)=>b.ch-a.ch||b.w-a.w||b.p-a.p||b.pts-a.pts);if(REC.f=='me')L=L.filter(x=>x.teams.includes(me.name));REC.dl=L.map(x=>x.n);
  const bt=`<div class="msub"><button class="${REC.f=='all'?'on':''}" onclick="REC.f='all';viewRec('drv')">전체 드라이버</button><button class="${REC.f=='me'?'on':''}" onclick="REC.f='me';viewRec('drv')">내 팀 출신</button></div>`;
@@ -263,7 +272,7 @@ function recHis(){const db=G.db,ss=[...new Set([...db.races.map(x=>x.s),...db.se
 
 /* ---------- 일정 화면에 서킷 기록 추가 ---------- */
 function trkCard(sel){sel=sel==null?Math.min(G.race,RACES-1):sel;const T=trk(G.cal[sel]),r=G.db.trk[T.id];
- const h=r?`<div class="card"><h3>${T.n} · 서킷 기록 <span class="mut" style="font-size:12px;text-transform:none">${r.g}회 개최</span></h3><div class="chips" style="margin:0 0 8px">${chip('베스트 랩',r.bl?ft(r.bl.t):'–',r.bl?E(r.bl.d)+' · S'+r.bl.s:'')}${chip('폴 포지션 기록',r.pt?FQ(r.pt.t):'–',r.pt?E(r.pt.d)+' · S'+r.pt.s:'')}${chip('최단 우승 기록',r.bw?ft(r.bw.t):'–',r.bw?E(r.bw.d)+' · S'+r.bw.s:'')}</div><p class="mut" style="font-size:12px">역대 우승: ${[...r.w].reverse().slice(0,8).map(x=>'S'+x.s+' '+E(x.d)).join(' · ')}</p></div>`
+ const h=r?`<div class="card"><h3>${T.n} · 서킷 기록 <span class="mut" style="font-size:12px;text-transform:none">${r.g}회 개최</span></h3><div class="chips" style="margin:0 0 8px">${recChips(r)}</div><p class="mut" style="font-size:12px;margin:0 0 6px">${realLine(T)}</p><p class="mut" style="font-size:12px">역대 우승: ${[...r.w].reverse().slice(0,8).map(x=>'S'+x.s+' '+E(x.d)).join(' · ')}</p></div>`
   :`<div class="card"><h3>${T.n} · 서킷 기록</h3><p class="mut">아직 이 서킷에서 치른 레이스가 없습니다. 첫 레이스가 끝나면 베스트 랩·폴·우승 기록이 저장됩니다.</p></div>`;
  const a=$('#app');if(a)a.insertAdjacentHTML('beforeend',h)}
 

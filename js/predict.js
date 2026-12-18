@@ -6,7 +6,7 @@
 const PRD={lapsAvg:3,limit:25};   /* 마모율 평균에 쓸 최근 랩 수 · 타이어 한계(잔량 %) */
 
 /* 지금까지 랩 평균 시간(시뮬 초). 예측의 마모·세척 계산용 */
-function prdLapT(){const a=R.cars.filter(c=>!c.dnf&&c.last).map(c=>c.last);return a.length?a.reduce((x,y)=>x+y,0)/a.length:TK().km*25.5/K}
+function prdLapT(){const a=R.cars.filter(c=>!c.dnf&&c.last).map(c=>c.last);return a.length?a.reduce((x,y)=>x+y,0)/a.length:realLap(TK())/K}
 /* 랩 l 의 마모 조건 계수: 노면 온도 × 비 (실제 마모식 race.js 와 같은 항) */
 const prdCond=(tire,tt,rain)=>twFactor(tt)*tyreWearK(tire,rain);
 

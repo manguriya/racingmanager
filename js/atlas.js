@@ -85,7 +85,7 @@ function atlCard(t){const rd=atlRound(t),r=atlRec(t),done=rd>=0&&rd<G.race,cur=r
   <div class="atf mut">${t.dir==1?'↻ 시계':'↺ 반시계'} · ${r?r.g+'회 개최':'미개최'}</div></button>`}
 function atlDetail(){const t=CIRC.find(x=>x.id==ATL.sel);if(!t)return'';
  const rd=atlRound(t),r=atlRec(t);
- const rec=r?`<div class="chips" style="margin:0 0 8px">${chip('베스트 랩',r.bl?ft(r.bl.t):'–',r.bl?E(r.bl.d)+' · S'+r.bl.s:'')}${chip('폴 포지션 기록',r.pt?FQ(r.pt.t):'–',r.pt?E(r.pt.d)+' · S'+r.pt.s:'')}${chip('최단 우승 기록',r.bw?ft(r.bw.t):'–',r.bw?E(r.bw.d)+' · S'+r.bw.s:'')}</div><p class="mut" style="font-size:12px;margin:0">역대 우승: ${r.w.length?[...r.w].reverse().slice(0,8).map(x=>'S'+x.s+' '+E(x.d)).join(' · '):'–'}</p>`
+ const rec=r?`<div class="chips" style="margin:0 0 8px">${recChips(r)}</div><p class="mut" style="font-size:12px;margin:0 0 6px">${realLine(t)}</p><p class="mut" style="font-size:12px;margin:0">역대 우승: ${r.w.length?[...r.w].reverse().slice(0,8).map(x=>'S'+x.s+' '+E(x.d)).join(' · '):'–'}</p>`
   :`<p class="mut">아직 이 서킷에서 치른 레이스가 없습니다. 첫 레이스가 끝나면 베스트 랩·폴·우승 기록이 저장됩니다.</p>`;
  return`<div class="card atd"><div class="atdm">${atlMap(t,400,280,22,true)}</div><div class="atdi">
   <div class="top" style="padding:0 0 8px;margin:0 0 8px"><h2 style="margin:0">${E(t.n)}</h2><button onclick="atlPick(null)" title="상세 닫기">✕ 닫기</button></div>

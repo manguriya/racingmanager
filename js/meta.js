@@ -344,7 +344,7 @@ if(m){const a=[];if(c.stops<RULES.pit.min&&!c.fin)a.push('<b style="color:#ff9a4
 /* 자동 오버테이크가 지금 쓰는 모드를 점선으로 표시 */
 R.pl.forEach((c,i)=>document.querySelectorAll('#ctl .cd:nth-child('+(i+1)+') button[data-k]').forEach(b=>{if(['atk','str','off'].includes(b.dataset.k))b.classList.toggle('au',c.em=='auto'&&!c.fin&&!c.dnf&&b.dataset.k==c.am)}));
 const B2=(v,col)=>`<span class="bar"><i style="width:${Math.max(0,Math.min(100,v))}%;background:${col}"></i></span>`;
-if(!noTel)setH($('#tel'),R.pl.map((s,i)=>{const kmh=Math.round(s.v*1.8),gear=Math.max(1,Math.min(8,Math.ceil(s.v/24))),
+if(!noTel)setH($('#tel'),R.pl.map((s,i)=>{const kmh=Math.round(kmhOf(s.v)),gear=Math.max(1,Math.min(8,Math.ceil(s.v/24))),
  chg=s.ot?`<span class="cp2" style="color:#6fd3ff">${s.otK<1?'부스트':'오버테이크'}</span>`:s.brk>0?'<span class="cp2" style="color:#4cc38a">충전</span>':'',
  aero=`<span class="cp2" style="color:${s.xm?'#4cc38a':'#9fb0c8'}">${s.xm?'X-모드':'Z-모드'}</span>`,
  det=s.tl!=null&&s.tlT>0?'<span class="cp2" style="color:#c792ff">우회 경로</span>':'',
@@ -438,7 +438,7 @@ function camUi(){R.pl.forEach((c,i)=>{const on=!!(R.cam&&R.sel===c);['#cam','#mc
  e.classList.toggle('op',R.op==='s');if(!w){setH(e,'');return}
  const st=(n,v)=>`<span><i>${n}</i><b>${v}</b></span>`,out=c.dnf?(c.dsq?'DSQ':'DNF'):c.fin?'완주':c.ps||c.inPit?'피트':'';
  setH(e,`<div class="spc" style="border-top-color:${c.team.color}"><div class="sph"><b>📷 P${order().indexOf(c)+1} #${c.num} ${c.code}</b><span>${E(c.drv.name)} · ${E(c.team.name)}</span><button onclick="setCam(false)" title="전체 화면으로">✕</button></div><div class="spg">`
- +st('속도',Math.round(c.v*1.8)+'km/h')+st('타이어',tg(c)+' '+lifeTx(life(c))+' '+c.age+'랩')+st('배터리',Math.round(c.bat)+'%')+st('주행',MODE[c.mode]?MODE[c.mode].n:'–')+`<span class="st gpc"><i>간격</i>${gapTx(c)}</span>`+st('직전 랩',c.last?ft(c.last):'–')+st('피트',c.stops+'회')+(c.pen?st('페널티','+'+c.pen+'초'):'')+(out?st('상태',out):'')+'</div></div>')}
+ +st('속도',Math.round(kmhOf(c.v))+'km/h')+st('타이어',tg(c)+' '+lifeTx(life(c))+' '+c.age+'랩')+st('배터리',Math.round(c.bat)+'%')+st('주행',MODE[c.mode]?MODE[c.mode].n:'–')+`<span class="st gpc"><i>간격</i>${gapTx(c)}</span>`+st('직전 랩',c.last?ft(c.last):'–')+st('피트',c.stops+'회')+(c.pen?st('페널티','+'+c.pen+'초'):'')+(out?st('상태',out):'')+'</div></div>')}
 
 function gapTx(c){if(c.dnf||c.fin||c.ps)return'–';const o=order().filter(a=>!a.dnf&&!a.fin&&!a.ps||a===c),i=o.indexOf(c),g=a=>Math.abs(a.d-c.d)/Math.max(80,c.v)*K,f=(a,sg)=>a&&Math.abs(a.d-c.d)<TL*.9?`${a.code} <b>${sg}${g(a).toFixed(1)}</b>`:'–';
  return`<span class="gp"><span class="mut">앞</span> ${f(o[i-1],'+')}</span> <span class="gp"><span class="mut">뒤</span> ${f(o[i+1],'−')}</span>`}

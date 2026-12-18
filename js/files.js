@@ -11,6 +11,7 @@ window.APP_FILES=[
   'js/trackio.js',
   'js/migrate.js',
   'js/game.js',
+  'js/realrec.js',
   'js/weekend.js',
   'js/qlive.js',
   'js/race.js',
