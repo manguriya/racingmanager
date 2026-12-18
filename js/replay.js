@@ -8,7 +8,7 @@
    ■ 세이브 변경 없음. 값은 RPL, 기록할 차량 항목은 RPF 에서 조정. */
 const RPL={hz:12,keep:70,pre:8,preSC:12,prePen:12,post:7,maxEv:14,merge:3};
 const RPY={R:null,on:false,buf:[],ev:[],lastT:-9,clip:null,pos:0,rate:1,loop:true,pause:false,save:null,tn:0,drag:false};
-const RPF=['d','off','spin','yaw','v','steer','dirty','slip','xg','thr','brk','bat','wear','otK','inPit','dnf','xm','ot','tire','ps','fin','lap','stopT','leak'];
+const RPF=['wp','d','off','spin','yaw','v','steer','dirty','slip','xg','thr','brk','bat','wear','otK','inPit','dnf','xm','ot','tire','ps','fin','lap','stopT','leak'];
 const RPN=new Set(['d','off','spin','yaw','v','steer','dirty','slip','xg','thr','brk','bat','wear','otK']);
 const RPA=new Set(['spin','yaw']);
 const RP_IC={'race:penalty':'🚩','race:spin':'🌀','race:dnf':'💥','race:sc':'🚨','race:msg':'⚠️','race:inc':'💥'};
@@ -62,6 +62,7 @@ function rpApply(pos){
  R.flag=A.flag;R.scPh=A.scPh;R.scD=(A.scD!=null&&B.scD!=null)?A.scD+(B.scD-A.scD)*u:A.scD;R.scOff=A.scOff;
  R.cars.forEach((c,i)=>{const a=A.cs[i],b=B.cs[i];if(!a)return;const ok=b&&Math.abs(b.d-a.d)<TL*.3;
   for(const k of RPF){let v=a[k];if(ok&&RPN.has(k)&&typeof v==='number'&&typeof b[k]==='number')v=RPA.has(k)?rpAng(v,b[k],u):v+(b[k]-v)*u;c[k]=v}
+  if(ok&&a.wp&&b.wp)c.wp=[a.wp[0]+(b.wp[0]-a.wp[0])*u,a.wp[1]+(b.wp[1]-a.wp[1])*u];
   const x=a.ix;if(!x){c.ix=null;return}const y=ok&&b.ix?b.ix:null;
   c.ix={st:x.st,hot:x.hot,hook:x.hook,crew:{men:rpL(x.men,y&&y.men,u,2).map(rpMen),truck:rpEnt(rpE2(x.tr,y&&y.tr,u)),med:rpEnt(rpE2(x.md,y&&y.md,u))}}});
  const W={deb:rpL(A.deb,B.deb,u,2).map(r=>({d:r[0],off:r[1],a:r[2],w:r[3],h:r[4],col:r[5],wh:!!r[6],live:true})),

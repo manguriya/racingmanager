@@ -36,16 +36,20 @@ function incSlide(c,kind){
   om=spin?(Math.random()<.5?-1:1)*INC.spinW*(V/GS)*(.7+.5*Math.random()):0;
  let dd=c.d;const P=[],imp=[];let gEntry=0,sfEnd='trk',surf0=null;
  for(let tt=0;tt<INC.tmax;tt+=dt){
-  for(let i=0;i<3;i++){const q=pos(dd),h=head(dd);dd+=((x-q[0])*Math.cos(h)+(y-q[1])*Math.sin(h))/GS}
+  /* 코스 좌표 찾기: 코너 안쪽·코스에서 멀리 떨어진 곳에서는 한 번에 크게 움직이면 엉뚱한 구간(맞은편·교차 구간)으로 튀므로
+     한 걸음에 움직이는 양을 차의 이동 거리 안으로 제한하고 여러 번 나눠 맞춘다 */
+  {let bud=(V*dt*1.5+6)/GS;for(let i=0;i<6;i++){const q=pos(dd),h=head(dd);let dl=((x-q[0])*Math.cos(h)+(y-q[1])*Math.sin(h))/GS;dl=Math.max(-bud,Math.min(bud,dl));dd+=dl;bud-=Math.abs(dl);if(Math.abs(dl)<.01||bud<=0)break}}
   const q=pos(dd),h=head(dd),ex=x-q[0],ey=y-q[1],off=-ex*Math.sin(h)+ey*Math.cos(h),sf=incSurf(dd,off);
   let rel=b-h;if(P.length){const pr=P[P.length-1].b;rel=pr+incAng(rel-pr)}
-  P.push({d:dd,off,b:rel,V,sf});sfEnd=sf;
+  P.push({d:dd,off,b:rel,V,sf,x,y,ang:b});sfEnd=sf;/* x,y,ang = 실제 월드 위치·방향. 코너 안쪽 바깥에서는 (d,off) 좌표가 접혀 튀므로 미끄러지는 동안은 이쪽으로 그린다 (c.wp) */
   if(sf==='grav'&&!gEntry)gEntry=incKmh(V);
-  if(sf==='wall'&&imp.length<3){const sg=off<0?-1:1,nx=-Math.sin(h)*sg,ny=Math.cos(h)*sg,vx=V*Math.cos(ph),vy=V*Math.sin(ph),vn=vx*nx+vy*ny;
-   if(vn>0){const tx=vx-vn*nx,ty=vy-vn*ny;imp.push({t:tt,vn:incKmh(vn),vt:incKmh(Math.hypot(tx,ty)),i:P.length-1});
+  if(sf==='wall'){/* 방호벽: 충돌 기록은 3번까지만 남기지만, 벽 밖으로 빠져나가지 않도록 몇 번째 접촉이든 안쪽으로 되돌리고 튕긴다 */
+   const sg=off<0?-1:1,nx=-Math.sin(h)*sg,ny=Math.cos(h)*sg,vx=V*Math.cos(ph),vy=V*Math.sin(ph),vn=vx*nx+vy*ny;
+   if(vn>0){const tx=vx-vn*nx,ty=vy-vn*ny;if(imp.length<3)imp.push({t:tt,vn:incKmh(vn),vt:incKmh(Math.hypot(tx,ty)),i:P.length-1});
     const nvx=tx*.72-.22*vn*nx,nvy=ty*.72-.22*vn*ny;V=Math.hypot(nvx,nvy);ph=Math.atan2(nvy,nvx);
-    const push=Math.abs(off)-(roB(dd,sg)-4);if(push>0){x-=nx*push;y-=ny*push}
-    om+=(Math.random()-.5)*7*Math.min(1,vn/300)}}
+    om+=(Math.random()-.5)*7*Math.min(1,vn/300)}
+   else V=Math.max(0,V-INC.mu.grav*gA*dt);
+   const push=Math.abs(off)-(roB(dd,sg)-4);if(push>0){x-=nx*push;y-=ny*push}}
   else{let mu=INC.mu[sf==='wall'?'grav':sf];if(sf==='trk'||sf==='curb'){mu*=1-INC.wetK*Math.min(1,R.rain||0);if(kind==='lock')mu*=INC.lock}
    V=Math.max(0,V-mu*gA*dt)}
   x+=V*Math.cos(ph)*dt;y+=V*Math.sin(ph)*dt;
@@ -82,7 +86,7 @@ function incStart(c,kind,why){
  return true}
 /* ⑤ 충돌 순간 */
 function incImpact(c,m,n){
- const x=c.ix,O=x.O,T='#'+c.num+' '+c.code,p=pt(c.d,c.off);
+ const x=c.ix,O=x.O,T='#'+c.num+' '+c.code,p=c.wp||pt(c.d,c.off);
  incSparks(p[0],p[1],6+O.sev*4);
  if(n===0){
   incDeb(c,O.sev>=1?2+O.sev*3:1,O.sev>=3,x);
@@ -148,7 +152,9 @@ function incTick(c,dt){
  if(x.callAt!=null&&!x.called&&x.t>=x.callAt)incCall(c);
  if(x.st==='slide'){
   const f=x.t/INC.dt,i=Math.min(P.length-1,Math.floor(f)),j=Math.min(P.length-1,i+1),u=Math.min(1,f-i),A=P[i],B=P[j];
-  c.d=A.d+(B.d-A.d)*u;c.off=A.off+(B.off-A.off)*u;c.spin=A.b+(B.b-A.b)*u;c.yaw=0;c.v=(A.V+(B.V-A.V)*u)/GS;
+  c.d=A.d+(B.d-A.d)*u;c.off=A.off+(B.off-A.off)*u;c.yaw=0;c.v=(A.V+(B.V-A.V)*u)/GS;
+  if(A.x!==undefined){c.wp=[A.x+(B.x-A.x)*u,A.y+(B.y-A.y)*u];c.spin=incAng(A.ang+(B.ang-A.ang)*u-head(c.d))}
+  else{c.wp=null;c.spin=A.b+(B.b-A.b)*u}
   if(A.sf==='grav'&&c.v>20&&Math.random()<.7){const q=pt(c.d,c.off);incPuff('dust',q[0],q[1],rnd(-30,30),rnd(-30,30),rnd(3,6),rnd(.5,.9))}
   while(x.hit<S.imp.length&&S.imp[x.hit].i<=i){incImpact(c,S.imp[x.hit],x.hit);x.hit++}
   /* 미끄러지는 차가 다른 차와 겹치면 연쇄 접촉 */
@@ -164,6 +170,11 @@ function incTick(c,dt){
  if(x.age>INC.age&&x.st!=='gone'&&x.st!=='slide')incFinish(c)}
 function incRest(c){
  const x=c.ix,O=x.O,T='#'+c.num+' '+c.code;x.st='rest';c.v=0;
+ if(c.wp){/* 멈춘 자리의 (d,off) 를 월드 위치에서 다시 정확히 구한다 (작업조·견인은 이 좌표를 쓴다) */
+  const L0=x.S.P[x.S.P.length-1];let d=L0&&L0.d!==undefined?L0.d:c.d;/* 슬라이드가 마지막으로 추적한 코스 위치에서 시작 (엉뚱한 구간으로 수렴 방지) */
+  for(let i=0;i<14;i++){const q=pos(d),h=head(d);let dl=((c.wp[0]-q[0])*Math.cos(h)+(c.wp[1]-q[1])*Math.sin(h))/GS;dl=Math.max(-40/GS,Math.min(40/GS,dl));d+=dl;if(Math.abs(dl)<.001)break}
+  const q=pos(d),h=head(d);c.off=-(c.wp[0]-q[0])*Math.sin(h)+(c.wp[1]-q[1])*Math.cos(h);c.d=d;
+  const L=x.S.P[x.S.P.length-1];if(L&&L.ang!==undefined)c.spin=incAng(L.ang-h);c.wp=null}
  if(!c.dnf&&O.beach){c.dnf=true;R.dnf.push(c);rEv('race:dnf',c,{why:'beach',lap:c.lap},T+' 자갈에 박힘 — 자력 복귀 불가, 리타이어',6)}
  if(!x.called&&x.callAt==null)x.callAt=x.t;
  if(c.dnf){x.st='crew';x.crew={st:'react',t:0,men:[],truck:null,med:null,fireOut:!O.fire}}
@@ -175,12 +186,12 @@ function incWait(c,dt){
  if(Math.abs(c.spin)>.12&&x.age<INC.age-20)return;
  const edge=Math.abs(c.off)>50?45:110,clear=R.cars.every(a=>a===c||a.dnf||a.ps||a.fin||a.ix||!(((c.d-a.d)%TL+TL)%TL<edge&&((c.d-a.d)%TL+TL)%TL>-20)||(R.flag>=2&&a.v<40));
  if(clear||x.age>INC.age-20)incFinish(c)}
-function incFinish(c){const x=c.ix;if(!x)return;
+function incFinish(c){const x=c.ix;if(!x)return;c.wp=null;
  if(c.dnf){x.st='gone';x.hot=false;incDebOff(c);return}
  c.ix=null;c.stopT=0;c.spin=0;c.v=0;c.ov=0;c.sl=0}
 /* 차가 치워져도 트랙 위 파편은 남는다(마셜이 수거). 코스 밖으로 튄 조각만 함께 정리 */
 function incDebOff(c){for(const p of incW().deb)if(p.src===c&&Math.abs(p.off)>=INCSW.edge)p.live=false}
-function incClearAll(){if(!R)return;for(const c of R.cars)if(c.ix){if(c.dnf){c.ix.st='gone';c.ix.hot=false}else{c.ix=null;c.stopT=0;c.spin=0}}
+function incClearAll(){if(!R)return;for(const c of R.cars)if(c.ix){c.wp=null;if(c.dnf){c.ix.st='gone';c.ix.hot=false}else{c.ix=null;c.stopT=0;c.spin=0}}
  const W=incW();W.deb=[];W.oil=[];W.fx=[];W.haz=[];W.sw=[];W.neuT=0;W.debT=0;W.swMsg=W.swDone=false}
 function incRepair(c){c.dmgK=1;c.leak=0}
 /* ⑦ SC · VSC · 적기: 사고의 정도로 결정 */
@@ -230,7 +241,9 @@ function incCrewTick(c,dt){
   const tr=Cw.truck,sd=side,ex=sd*(roB(tr.d,sd)+8);
   incDrive(tr,dt,tr.d+26,ex,INC.outV);
   /* 차는 견인차 뒤에 끌려간다 */
-  c.d=tr.d-Math.cos(tr.rel)*14/GS;c.off=tr.off-Math.sin(tr.rel)*14;c.spin=tr.rel+incAng(c.spin-tr.rel)*Math.max(0,1-dt*3);
+  /* 걸이 연결 순간 견인차 위치로 한 프레임에 튀지 않도록, 목표 위치로 빠르게 따라붙게 한다 */
+  {const td=tr.d-Math.cos(tr.rel)*14/GS,to=tr.off-Math.sin(tr.rel)*14,k=Math.min(1,dt*5);c.d+=(td-c.d)*k;c.off+=(to-c.off)*k}
+  c.spin=tr.rel+incAng(c.spin-tr.rel)*Math.max(0,1-dt*3);
   if(Math.abs(tr.off)>=roB(tr.d,sd)+4){Cw.st='out';x.st='gone';x.hot=false;x.hook=false;
    incDebOff(c);
    if(Cw.med){const W=incW();W.leave=(W.leave||[]);Cw.med.st='leave';Cw.med.t=0;Cw.med.c=c}}
