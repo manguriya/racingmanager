@@ -32,19 +32,55 @@ function incSurf(s,off){const a=Math.abs(off);if(a<=34)return'trk';if(a<=39)retu
  const st=TK().roStyle||RO_AUTO[TK().id]||'classic',F=RO_STYLE[st]?RO_STYLE[st].f:.5,sp=39+(f-39)*F;
  return roGravAt(s,sd)?(a<sp?'pave':'grav'):(a<sp+(f-sp)*.5?'pave':'grass')}
 /* ① 미끄러짐 경로 (스핀 · 브레이킹 실수) */
+/* 스핀 차체 동역학 (2026-12-19): 차를 앞·뒤 두 축의 '자전거 모델'로 본다.
+   · 상태: 속도 벡터(vx,vy) · 차체 각 b · 요 각속도 om · 앞바퀴 조향각 dl. 진행 방향(속도 벡터)과 차체 방향이 따로 움직인다.
+   · 타이어: 축별 옆 미끄럼 속도에 따라 포화하는 옆 마찰력 Fy = −N·μ·tanh(옆속도/vs). 앞뒤 방향은 굴러가며 제동하는 정도(lam)만큼.
+     마찰 원(앞뒤+옆 합력 ≤ μg)을 넘지 않게 줄인다. 옆으로 미끄러지는 차는 속도 벡터가 차체 축 쪽으로 휘며(곡선 궤적), 옆 마찰의 모멘트는
+     앞뒤 축에서 거의 상쇄돼 고속에서는 회전이 오래 가고, 속도가 떨어지면 회전이 급히 죽는다(실제 스핀의 모습).
+   · 단위: 길이는 실제 미터 × (GS/md) 픽셀, 시간은 게임 초(실제 × 1/K). gA 가 이미 K² 를 포함하므로 각가속도도 실제 × K² 가 된다.
+   · 방향: 코너를 도는 방향(오버스티어 = 코너 안쪽으로 감김)이 대부분, 일부는 반대로 감김(카운터스티어 과다).
+     처음 어긋남(c.sl)·차체 각(c.yaw)이 코너 안쪽이면 그쪽으로 감길 확률이 높아진다. 비·마모·공격적 모드일수록 거칠다. 값은 INCSP. */
+const INCSP={wb:3.6,fa:.55,k2:.85,lam:.75,vs0:1.2,vsK:.035,react:.3,steerRate:5,steerMax:.45,
+ into:.72,intoSl:.18,intoYaw:.1,om:[.4,1],slipB:[.05,.19]};
+function incSpinStep(S,Q,h){
+ const fx=Math.cos(S.b),fy=Math.sin(S.b),u=S.vx*fx+S.vy*fy,wl=-S.vx*fy+S.vy*fx,Vn=Math.hypot(S.vx,S.vy),vs=Math.max(Q.vs0,Q.vsK*Vn);
+ let Fx=-Q.lam*Math.tanh(u/vs),Ff=-Q.nf*Math.tanh((wl+Q.A*S.om-u*Math.tan(S.dl))/vs),Fr=-(1-Q.nf)*Math.tanh((wl-Q.B*S.om)/vs);
+ const tot=Math.hypot(Fx,Ff+Fr);if(tot>1){Fx/=tot;Ff/=tot;Fr/=tot}
+ const Fy=Ff+Fr,m=Q.m;
+ S.vx+=m*(Fx*fx-Fy*fy)*h;S.vy+=m*(Fx*fy+Fy*fx)*h;
+ S.om+=m*(Q.A*Ff-Q.B*Fr)/Q.k2*h;S.b+=S.om*h}
+/* 운전자: 처음 잠깐은 조향을 그대로 두고, 그 뒤 앞바퀴를 진행 방향 쪽으로 돌린다(카운터스티어). 뒤로 미끄러질 땐 손을 뗀다 */
+function incSpinSteer(S,Q,t,dt){
+ const fx=Math.cos(S.b),fy=Math.sin(S.b),u=S.vx*fx+S.vy*fy,wl=-S.vx*fy+S.vy*fx,Vn=Math.hypot(S.vx,S.vy);let tg=0;
+ if(t<Q.react)tg=S.dl0;
+ else if(u>.2*Vn)tg=Math.max(-Q.sm,Math.min(Q.sm,Math.atan2(wl+Q.A*S.om,Math.max(u,.25*Vn))*Q.skill));
+ const d=tg-S.dl,r=Q.sr*dt;S.dl+=Math.max(-r,Math.min(r,d))}
 function incSlide(c,kind){
  const md=incMD(),gA=9.8*K*K/md*GS,dt=INC.dt,k0=ks(c.d),sd=k0>0?-1:1,a0=head(c.d),p0=pt(c.d,c.off),spin=kind==='spin';
  let x=p0[0],y=p0[1],V=c.v*GS,w=Math.min(1,Math.abs(k0)/.6),
-  ph=a0+Math.atan2(c.ov||0,Math.max(60,V))+(spin?sd*(.03+.09*Math.random()*w):0),b=a0+(c.yaw||0),
-  om=spin?(Math.random()<.5?-1:1)*INC.spinW*(V/GS)*(.7+.5*Math.random()):0;
+  ph=a0+Math.atan2(c.ov||0,Math.max(60,V))+(spin?sd*(.03+.09*Math.random()*w):0),b=a0+(c.yaw||0),om=0;
  let dd=c.d;const P=[],imp=[];let gEntry=0,sfEnd='trk',surf0=null;
+ /* 스핀: 동역학 상태와 초기 조건 */
+ let S=null,Q=null;
+ if(spin){
+  const SP=INCSP,s=GS/md,Lw=SP.wb*s,A=SP.fa*Lw,B=(1-SP.fa)*Lw,
+   kr=incAng(head(c.d+8)-head(c.d-8))/(16*GS)/* 지금 코너의 곡률(rad/px) */,cd=Math.sign(kr)||(Math.random()<.5?-1:1),
+   into=Math.max(.5,Math.min(.95,SP.into+SP.intoSl*Math.sign(c.sl||0)*cd*Math.min(1,Math.abs(c.sl||0)/.15)+SP.intoYaw*Math.sign(c.yaw||0)*cd*Math.min(1,Math.abs(c.yaw||0)/.2))),
+   dir=Math.random()<into?cd:-cd,/* 감기는 방향: 코너 안쪽(오버스티어)이 대부분 */
+   agg=.75+.5*Math.random()+.25*Math.min(1,R.rain||0)+(c.mode=='push'?.12:0);
+  b+=dir*(SP.slipB[0]+(SP.slipB[1]-SP.slipB[0])*Math.random())*(.4+.6*w);/* 꼬리가 먼저 빠지며 생기는 처음 어긋남 */
+  om=V*kr*(dir===cd?1:.35)/* 코너를 돌던 각속도 */+dir*INC.spinW*(V/GS)*(SP.om[0]+(SP.om[1]-SP.om[0])*Math.random())*agg;
+  Q={A,B,nf:1-SP.fa,k2:SP.k2*A*B,lam:SP.lam,vs0:SP.vs0*s*K,vsK:SP.vsK,m:gA,react:SP.react/K,sr:SP.steerRate*K,sm:SP.steerMax,
+   skill:.45+.4*(((c.drv&&c.drv.cmp!=null)?c.drv.cmp:60)/100)};
+  S={vx:V*Math.cos(ph),vy:V*Math.sin(ph),b,om,dl:c.steer||0,dl0:c.steer||0}}
  for(let tt=0;tt<INC.tmax;tt+=dt){
+  if(spin){V=Math.hypot(S.vx,S.vy);ph=Math.atan2(S.vy,S.vx);b=S.b;om=S.om}
   /* 코스 좌표 찾기: 코너 안쪽·코스에서 멀리 떨어진 곳에서는 한 번에 크게 움직이면 엉뚱한 구간(맞은편·교차 구간)으로 튀므로
      한 걸음에 움직이는 양을 차의 이동 거리 안으로 제한하고 여러 번 나눠 맞춘다 */
   {let bud=(V*dt*1.5+6)/GS;for(let i=0;i<6;i++){const q=pos(dd),h=head(dd);let dl=((x-q[0])*Math.cos(h)+(y-q[1])*Math.sin(h))/GS;dl=Math.max(-bud,Math.min(bud,dl));dd+=dl;bud-=Math.abs(dl);if(Math.abs(dl)<.01||bud<=0)break}}
   const q=pos(dd),h=head(dd),ex=x-q[0],ey=y-q[1],off=-ex*Math.sin(h)+ey*Math.cos(h),sf=incSurf(dd,off);
   let rel=b-h;if(P.length){const pr=P[P.length-1].b;rel=pr+incAng(rel-pr)}
-  P.push({d:dd,off,b:rel,V,sf,x,y,ang:b});sfEnd=sf;/* x,y,ang = 실제 월드 위치·방향. 코너 안쪽 바깥에서는 (d,off) 좌표가 접혀 튀므로 미끄러지는 동안은 이쪽으로 그린다 (c.wp) */
+  P.push({d:dd,off,b:rel,V,sf,x,y,ang:b,st:spin?S.dl:undefined});sfEnd=sf;/* x,y,ang = 실제 월드 위치·방향. 코너 안쪽 바깥에서는 (d,off) 좌표가 접혀 튀므로 미끄러지는 동안은 이쪽으로 그린다 (c.wp). st = 앞바퀴 조향각 */
   if(sf==='grav'&&!gEntry)gEntry=incKmh(V);
   if(sf==='wall'){/* 방호벽: 충돌 기록은 3번까지만 남기지만, 벽 밖으로 빠져나가지 않도록 몇 번째 접촉이든 안쪽으로 되돌리고 튕긴다 */
    const sg=off<0?-1:1,nx=-Math.sin(h)*sg,ny=Math.cos(h)*sg,vx=V*Math.cos(ph),vy=V*Math.sin(ph),vn=vx*nx+vy*ny;
@@ -53,11 +89,15 @@ function incSlide(c,kind){
     const nvx=tx*(ty_?.6:.72)-(ty_?.07:.22)*vn*nx,nvy=ty*(ty_?.6:.72)-(ty_?.07:.22)*vn*ny;V=Math.hypot(nvx,nvy);ph=Math.atan2(nvy,nvx);
     om+=(Math.random()-.5)*7*Math.min(1,vn/300)}
    else V=Math.max(0,V-INC.mu.grav*gA*dt);
-   let push=Math.abs(off)-(roF(dd,sg)-4);if(push>0){push=Math.min(push,V*dt*1.2+4);/* 타이어 구간 시작점에서 한 번에 튀지 않도록 한 걸음 이동 거리 안으로 제한 */x-=nx*push;y-=ny*push}}
+   let push=Math.abs(off)-(roF(dd,sg)-4);if(push>0){push=Math.min(push,V*dt*1.2+4);/* 타이어 구간 시작점에서 한 번에 튀지 않도록 한 걸음 이동 거리 안으로 제한 */x-=nx*push;y-=ny*push}
+   if(spin){S.vx=V*Math.cos(ph);S.vy=V*Math.sin(ph);S.om=om}}
   else{let mu=INC.mu[sf==='wall'?'grav':sf];if(sf==='trk'||sf==='curb'){mu*=1-INC.wetK*Math.min(1,R.rain||0);if(kind==='lock')mu*=INC.lock}
-   V=Math.max(0,V-mu*gA*dt)}
+   if(spin)Q.m=mu*gA;else V=Math.max(0,V-mu*gA*dt)}
+  if(spin){/* 동역학 두 걸음(안정성) */
+   incSpinSteer(S,Q,tt,dt);incSpinStep(S,Q,dt/2);incSpinStep(S,Q,dt/2);
+   x+=S.vx*dt;y+=S.vy*dt;V=Math.hypot(S.vx,S.vy);if(V<3)break;continue}
   x+=V*Math.cos(ph)*dt;y+=V*Math.sin(ph)*dt;
-  if(spin||om){b+=om*dt;om*=Math.exp(-dt*(.5+(V<90?5:0)))}else b+=incAng(ph-b)*Math.min(1,dt*4);
+  if(om){b+=om*dt;om*=Math.exp(-dt*(.5+(V<90?5:0)))}else b+=incAng(ph-b)*Math.min(1,dt*4);
   if(V<3)break}
  return{P,imp,gEntry,sfEnd,rest:P[P.length-1]}}
 /* ② 고장: 서서히 속도가 줄며 코스 바깥으로 비켜 선다 */
@@ -185,14 +225,15 @@ function incTick(c,dt){
   c.d=A.d+(B.d-A.d)*u;c.off=A.off+(B.off-A.off)*u;c.yaw=0;c.v=(A.V+(B.V-A.V)*u)/GS;
   if(A.x!==undefined){c.wp=[A.x+(B.x-A.x)*u,A.y+(B.y-A.y)*u];c.spin=incAng(A.ang+(B.ang-A.ang)*u-head(c.d))}
   else{c.wp=null;c.spin=A.b+(B.b-A.b)*u}
-  if(A.sf==='grav'&&c.v>20&&Math.random()<.7){const q=pt(c.d,c.off);incPuff('dust',q[0],q[1],rnd(-30,30),rnd(-30,30),rnd(3,6),rnd(.5,.9))}
+  if(A.st!==undefined)c.steer=A.st+(B.st-A.st)*u;/* 스핀 중 앞바퀴 조향각(카운터스티어) */
+   if(A.sf==='grav'&&c.v>20&&Math.random()<.7){const q=pt(c.d,c.off);incPuff('dust',q[0],q[1],rnd(-30,30),rnd(-30,30),rnd(3,6),rnd(.5,.9))}
   while(x.hit<S.imp.length&&S.imp[x.hit].i<=i){incImpact(c,S.imp[x.hit],x.hit);x.hit++}
   /* 미끄러지는 차가 다른 차와 겹치면 연쇄 접촉 */
   if(c.v>30)for(const a of R.cars){if(a===c||a.ix||a.dnf||a.ps||a.fin||x.hs.has(a))continue;
    if(Math.abs(sWrap(a.d-c.d,TL))*GS<22&&Math.abs(a.off-c.off)<10){x.hs.add(a);
     a.v*=.8;if(Math.random()<.28)incStart(a,'spin','사고 연루');else{incDeb(a,2,false,null);incDamage(a,1,'#'+a.num+' '+a.code+' 사고 파편과 접촉')}}}
   if(f>=P.length-1)incRest(c);return}
- c.v=0;c.stopT=99;
+ c.v=0;c.stopT=99;c.steer=(c.steer||0)*(1-Math.min(1,dt*5));/* 멈춘 뒤 앞바퀴는 서서히 바로 */
  if(O.fire&&x.fire!==false){const q=pt(c.d,c.off);if(Math.random()<dt*14)incPuff('fire',q[0]+rnd(-4,4),q[1]+rnd(-4,4),rnd(-8,8),rnd(-14,-4),rnd(3,6),rnd(.3,.6));
   if(Math.random()<dt*7)incPuff('smoke',q[0],q[1],rnd(-8,8),rnd(-8,8),rnd(5,9),rnd(1.2,2.2))}
  else if(x.O.dnf&&(O.sev>=2||O.mech)&&Math.random()<dt*3){const q=pt(c.d,c.off);incPuff('smoke',q[0],q[1],rnd(-6,6),rnd(-6,6),rnd(4,7),rnd(1,1.8))}
