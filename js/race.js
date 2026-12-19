@@ -327,7 +327,7 @@ const PED={brkUp:9,brkOff:7,thrUp:2.2,thrSk:2,thrOff:12,lo:.8,df:.45,drag:14,acc
 /* 휠락: 제동을 시작해 강하게 밟는 순간, 속도·접지에 비해 과한 제동이면 바퀴가 잠긴다 */
 function lockCheck(c,dt,sc){if((c.lkR||0)>0)c.lkR-=dt;if((c.lkT||0)>0){c.lkT-=dt;if(c.lkT<=0){c.lkT=0;c.lkR=LOCK.rec;}return}
  const hard=c.brk>=LOCK.brk;if(!hard){if(c.brk<20)c.lkArm=true;return}
- if(c.lkArm===false||sc||c.d<=0||c.v<60||(c.lkR||0)>0)return;c.lkArm=false;
+ if(c.lkArm===false||sc||c.d<=0||c.v<60||(c.lkR||0)>0||Math.abs(c.off)>LOCK.edge)return;/* 이미 가장자리 밖(런오프에서 복귀 중)이면 휠락을 걸지 않는다 — 걸리면 |off| 가 46 으로 한 번에 끌려와 순간이동한다 */c.lkArm=false;
  const p=LOCK.p*(1.6-(c.drv.brk??50)/100)*(1+R.rain*2.2)*(c.wear>60?1.6:1)*(c.mode=='push'?1.4:1)*(c.dive>0?3:1)*(1.3-.6*Math.min(1,c.v/200))*(1+FAT.lock*fatigue(c))*(1+.8*Math.max(0,1/massK(c)-1));/* 연료가 무거울수록(초반) 제동 부담↑ */
  if(Math.random()<p){c.lkT=LOCK.t0+Math.random()*LOCK.t1;c.lkA=Math.atan2(c.ov||0,Math.max(c.v,20)*GS);c.lkD=c.d;c.wear=Math.min(100,c.wear+LOCK.wear);if(c.pl)rEv('race:msg',c,{kind:'lock'},'#'+c.num+' '+c.code+' 휠락! 앞바퀴가 잠겨 코너 바깥으로 밀립니다',5)}}
 /* 세이프티카: 선두는 SC 속도, 뒤차는 앞차와 간격(SCR.gap)까지 빠르게 따라붙고 추월은 하지 않는다 */

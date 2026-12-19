@@ -100,11 +100,11 @@ function wideStep(c,dt,kC){
   wob=Math.sin(c.d*.0123+c.num*3.1+c.lap*1.9)*Math.sin(c.d*.0047+c.num*1.3+c.lap*.7),
   ex=stress+WIDE.wob*wob*(1.1-sk)-(WIDE.base+WIDE.sk*sk+WIDE.care*Math.min(3,c.cut||0));
  if(ex<=0)return;
- c.wideT=R.t;c.off-=(kC>=0?1:-1)*WIDE.k*ex*g*dt}
+ c.wideT=R.t;const sh=WIDE.k*ex*g,cap=(c.lkR||0)>0?30:1e9;/* 휠락 직후엔 프레임마다 2px 씩(초속 120px) 바깥으로 밀려 곧 복귀하는 고무줄 움직임이 되므로 옆 이동 속도에 한도(30px/s)를 둔다 */c.off-=(kC>=0?1:-1)*Math.min(sh,cap)*dt}
 /* 옆 차 압박: 내가 옆 차 쪽으로 가려는데(to) 간격이 gap 이하면 상대를 밀어낸다. 누가 밀었는지 기록 */
 function pushStep(c,to){
  const e=to-c.off;if(Math.abs(e)<3)return;const dir=Math.sign(e);
- for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin||a.ix||a.stopT>0||Math.abs(a.d-c.d)>14)continue;
+ for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin||a.ix||a.stopT>0||(a.lkT||0)>0||(a.lkR||0)>0||Math.abs(a.d-c.d)>14)continue;/* 휠락·회복 중인 차는 옆 차가 밀어내지 못한다(프레임마다 ±2px 씩 번갈아 밀려 고무줄처럼 늘었다 줄던 문제) */
   const g=(a.off-c.off)*dir;if(g<=0||g>=TLIM.gap)continue;
   a.off=Math.max(-54,Math.min(54,a.off+dir*(TLIM.gap-g)));a.pushBy=c;a.pushT=R.t;if(a.ov*dir<0)a.ov*=.5}}
 const limitCross=c=>Math.abs(c.off)>=TLIM.line+TLIM.wheel&&!c.inPit&&!c.wp;

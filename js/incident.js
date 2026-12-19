@@ -126,7 +126,7 @@ function incCoast(c){
  for(let tt=0;tt<INC.tmax;tt+=dt){/* 옆으로 비키는 속도는 앞으로 가는 속도에 묶인다(차는 게걸음을 못 친다): 느려질수록 거의 직진 · 조향은 서서히 */
   const lim=Math.min(26,.22*V),want=Math.max(-lim,Math.min(lim,(tg-off)*1.6));vo+=(want-vo)*Math.min(1,dt*3);off+=vo*dt;
   /* 코너 바깥쪽 라인은 같은 d 간격이 더 먼 거리라서, d 로 속도를 주면 바깥에서 실제보다 빨리 달린다 → 지금 위치에서 d 1칸이 월드 몇 px 인지로 나눈다 */
-  {const q1=pt(d,off),q2=pt(d+.5,off),ppd=Math.max(.35*GS,Math.hypot(q2[0]-q1[0],q2[1]-q1[1])/.5);d+=V*dt/ppd}
+  {/* 한 걸음에 월드에서 실제로 V·dt(앞으로 가는 성분) 만큼만 가도록 d 를 구한다. 출발점의 ppd 만 쓰면 코너 시작처럼 ppd 가 급히 변하는 곳에서 한 걸음 어긋나 화면 속도가 늘었다 줄었다(고무줄) 했다 */const q1=pt(d,off),q2=pt(d+.5,off),ppd=Math.max(.35*GS,Math.hypot(q2[0]-q1[0],q2[1]-q1[1])/.5),Vf=Math.sqrt(Math.max(0,V*V-vo*vo)),want=Vf*dt;let d2=d+want/ppd;for(let it=0;it<4;it++){const q=pt(d2,off),w=Math.hypot(q[0]-q1[0],q[1]-q1[1]);if(w<1e-6)break;d2=d+(d2-d)*Math.max(.5,Math.min(2,want/w))}d=d2}
   V=Math.max(0,V-INC.coast*gA*dt*(Math.abs(off)>39?2.2:1));P.push({d,off,b:Math.atan2(vo,Math.max(V,40)),V,sf:incSurf(d,off)});if(V<3)break}
  return{P,imp:[],gEntry:0,sfEnd:P[P.length-1].sf,rest:P[P.length-1]}}
 /* ③ 결과 판정 */
@@ -143,7 +143,7 @@ function incStart(c,kind,why){
  if(!R||c.ix||c.dnf||c.fin||c.ps||!(c.d>0))return false;
  const S=(kind==='mech'||kind==='engine')?incCoast(c):incSlide(c,kind),O=incOutcome(c,kind,S),X=incW(),T='#'+c.num+' '+c.code;
  c.ix={kind,why,S,O,t:0,st:'slide',hot:true,age:0,hit:0,called:false,callAt:null,timer:0,crew:null,hs:new Set()};
- c.stopT=99;c.ov=0;c.dirty=c.slip=0;c.xm=c.ot=false;X.n++;
+ c.stopT=99;c.ov=0;c.lkT=c.lkR=0;/* 휠락 중에 사고로 넘어가면 타이머가 남아, 코스에 복귀한 뒤 휠락이 되살아나 옆으로 크게 튀었다 */c.dirty=c.slip=0;c.xm=c.ot=false;X.n++;
  if(kind==='spin')rEv('race:spin',c,{sc:false,lap:c.lap,why},T+' 스핀 ('+why+')',6);
  else if(kind==='lock')rEv('race:msg',c,{kind:'off'},T+' 코스 이탈 ('+why+')',5);
  else{c.dnf=true;R.dnf.push(c);
