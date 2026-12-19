@@ -107,7 +107,7 @@ function incSlide(c,kind){
     const nvx=tx*(ty_?.6:.72)-(ty_?.07:.22)*vn*nx,nvy=ty*(ty_?.6:.72)-(ty_?.07:.22)*vn*ny;V=Math.hypot(nvx,nvy);ph=Math.atan2(nvy,nvx);
     om+=(Math.random()-.5)*7*Math.min(1,vn/300)}
    else V=Math.max(0,V-(INCSF.grav.mu*gA+INCSF.grav.drag*V)*dt);
-   let push=Math.abs(off)-(roF(dd,sg)-4);if(push>0){push=Math.min(push,V*dt*1.2+4);/* 타이어 구간 시작점에서 한 번에 튀지 않도록 한 걸음 이동 거리 안으로 제한 */x-=nx*push;y-=ny*push}
+   let push=Math.abs(off)-(roF(dd,sg)-4);if(push>0){push=Math.min(push,V*dt*1.2+1);/* 이동 거리 안으로만 밀어낸다 *//* 타이어 구간 시작점에서 한 번에 튀지 않도록 한 걸음 이동 거리 안으로 제한 */x-=nx*push;y-=ny*push}
    if(spin){S.vx=V*Math.cos(ph);S.vy=V*Math.sin(ph);S.om=om}}
   else{const sk=sf==='wall'?'grav':sf,F=INCSF[sk],mu=incMu(sk,kind);
    if(spin){Q.m=mu*gA;Q.lat=F.lat;Q.lam=INCSP.lam*F.lon;Q.drag=F.drag}else V=Math.max(0,V-(mu*gA*F.lon+F.drag*V)*dt)}
@@ -261,7 +261,7 @@ function incTick(c,dt){
     a.v*=.8;if(Math.random()<.28)incStart(a,'spin','사고 연루');else{incDeb(a,2,false,null);incDamage(a,1,'#'+a.num+' '+a.code+' 사고 파편과 접촉')}}}
   if(f>=P.length-1)incRest(c);return}
  c.v=0;c.stopT=99;c.steer=(c.steer||0)*(1-Math.min(1,dt*5));/* 멈춘 뒤 앞바퀴는 서서히 바로 */
- if(O.fire&&x.fire!==false){const q=pt(c.d,c.off);if(Math.random()<dt*14)incPuff('fire',q[0]+rnd(-4,4),q[1]+rnd(-4,4),rnd(-8,8),rnd(-14,-4),rnd(3,6),rnd(.3,.6));
+ if(x.st==='gone');/* 견인·철거된 차는 연기·불꽃을 더 내지 않는다 */else if(O.fire&&x.fire!==false){const q=pt(c.d,c.off);if(Math.random()<dt*14)incPuff('fire',q[0]+rnd(-4,4),q[1]+rnd(-4,4),rnd(-8,8),rnd(-14,-4),rnd(3,6),rnd(.3,.6));
   if(Math.random()<dt*7)incPuff('smoke',q[0],q[1],rnd(-8,8),rnd(-8,8),rnd(5,9),rnd(1.2,2.2))}
  else if(x.O.dnf&&(O.sev>=2||O.mech)&&Math.random()<dt*3){const q=pt(c.d,c.off);incPuff('smoke',q[0],q[1],rnd(-6,6),rnd(-6,6),rnd(4,7),rnd(1,1.8))}
  if(x.st==='wait')incWait(c,dt);else if(x.st==='crew')incCrewTick(c,dt);
