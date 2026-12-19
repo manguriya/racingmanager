@@ -122,8 +122,11 @@ function incSlide(c,kind){
 /* ② 고장: 서서히 속도가 줄며 코스 바깥으로 비켜 선다 */
 function incCoast(c){
  const gA=9.8*K*K/incMD()*GS,dt=INC.dt,sd=(Math.abs(c.off)>8?Math.sign(c.off):(ks(c.d)>0?-1:1)),tg=sd*(46+Math.random()*10);
- let V=c.v*GS,d=c.d,off=c.off;const P=[];
- for(let tt=0;tt<INC.tmax;tt+=dt){const vo=Math.max(-26,Math.min(26,(tg-off)*1.6));off+=vo*dt;d+=V/GS*dt;
+ let V=c.v*GS,d=c.d,off=c.off,vo=Math.max(-12,Math.min(12,c.ov||0));const P=[{d,off,b:Math.atan2(vo,Math.max(V,40)),V,sf:incSurf(d,off)}];/* 출발 지점부터 기록 — 첫 프레임에 한 칸 건너뛰지 않게 */
+ for(let tt=0;tt<INC.tmax;tt+=dt){/* 옆으로 비키는 속도는 앞으로 가는 속도에 묶인다(차는 게걸음을 못 친다): 느려질수록 거의 직진 · 조향은 서서히 */
+  const lim=Math.min(26,.22*V),want=Math.max(-lim,Math.min(lim,(tg-off)*1.6));vo+=(want-vo)*Math.min(1,dt*3);off+=vo*dt;
+  /* 코너 바깥쪽 라인은 같은 d 간격이 더 먼 거리라서, d 로 속도를 주면 바깥에서 실제보다 빨리 달린다 → 지금 위치에서 d 1칸이 월드 몇 px 인지로 나눈다 */
+  {const q1=pt(d,off),q2=pt(d+.5,off),ppd=Math.max(.35*GS,Math.hypot(q2[0]-q1[0],q2[1]-q1[1])/.5);d+=V*dt/ppd}
   V=Math.max(0,V-INC.coast*gA*dt*(Math.abs(off)>39?2.2:1));P.push({d,off,b:Math.atan2(vo,Math.max(V,40)),V,sf:incSurf(d,off)});if(V<3)break}
  return{P,imp:[],gEntry:0,sfEnd:P[P.length-1].sf,rest:P[P.length-1]}}
 /* ③ 결과 판정 */
@@ -278,11 +281,14 @@ function incRest(c){
 /* 자력 복귀: 시동을 다시 걸고 방향을 돌린 뒤, 뒤에서 오는 차가 없을 때 합류 */
 function incWait(c,dt){
  const x=c.ix;x.timer-=dt;if(x.timer>0)return;
- c.spin+=incAng(0-c.spin)*Math.min(1,dt*4);c.spin=incAng(c.spin);
+ {const e=incAng(0-c.spin),mx=2.5*dt;/* 멈춘 차가 방향을 바로잡는 속도에 한도(약 2.5rad/s) — 순식간에 도는 것처럼 보이지 않게 */c.spin=incAng(c.spin+Math.max(-mx,Math.min(mx,e*Math.min(1,dt*4))))}
  if(Math.abs(c.spin)>.12&&x.age<INC.age-20)return;
  const edge=Math.abs(c.off)>50?45:110,clear=R.cars.every(a=>a===c||a.dnf||a.ps||a.fin||a.ix||!(((c.d-a.d)%TL+TL)%TL<edge&&((c.d-a.d)%TL+TL)%TL>-20)||(R.flag>=2&&a.v<40));
  if(clear||x.age>INC.age-20)incFinish(c)}
-function incFinish(c){const x=c.ix;if(!x)return;c.wp=null;
+function incFinish(c){const x=c.ix;if(!x)return;
+ /* 코스 복귀: 실제 월드 위치(wp) 와 (d,off) 로 다시 그린 위치가 어긋나 있으면 한 번에 튀지 않도록 차이(wpB)를 0.9초 동안 서서히 풀어 준다 (render.js) */
+ if(!c.dnf&&c.wp){const q=pt(c.d,c.off),dx=c.wp[0]-q[0],dy=c.wp[1]-q[1];if(Math.hypot(dx,dy)>.8)c.wpB={dx,dy,t0:R.t}}
+ c.wp=null;
  if(c.dnf){x.st='gone';x.hot=false;incDebOff(c);return}
  c.ix=null;c.stopT=0;c.spin=0;c.v=0;c.ov=0;c.sl=0}
 /* 차가 치워져도 트랙 위 파편은 남는다(마셜이 수거). 코스 밖으로 튄 조각만 함께 정리 */
@@ -338,10 +344,12 @@ function incCrewTick(c,dt){
   incDrive(tr,dt,tr.d+26,ex,INC.outV);
   /* 차는 견인차 뒤에 끌려간다 */
   /* 걸이 연결 순간 견인차 위치로 한 프레임에 튀지 않도록, 목표 위치로 빠르게 따라붙게 한다 */
-  {const td=tr.d-Math.cos(tr.rel)*14/GS,to=tr.off-Math.sin(tr.rel)*14,k=Math.min(1,dt*5);
-   if(c.wp){const tp=pt(td,to);c.wp=[c.wp[0]+(tp[0]-c.wp[0])*k,c.wp[1]+(tp[1]-c.wp[1])*k];if(Math.hypot(tp[0]-c.wp[0],tp[1]-c.wp[1])<1.5)c.wp=null;c.d=td;c.off=to}
-   else{c.d+=(td-c.d)*k;c.off+=(to-c.off)*k}}
-  c.spin=tr.rel+incAng(c.spin-tr.rel)*Math.max(0,1-dt*3);
+  {const td=tr.d-Math.cos(tr.rel)*14/GS,to=tr.off-Math.sin(tr.rel)*14,k=Math.min(1,dt*5),
+    cap=(tr.v*GS+36)*dt;/* 끌려 올라가는 속도 한도: 견인차 속도 + 크레인이 당기는 속도(약 36px/s) — 한 프레임에 꼬리로 튀지 않는다 */
+   if(c.wp){const tp=pt(td,to),dx=tp[0]-c.wp[0],dy=tp[1]-c.wp[1],r=Math.hypot(dx,dy),s=r>1e-6?Math.min(r*k,cap)/r:0;
+    c.wp=[c.wp[0]+dx*s,c.wp[1]+dy*s];if(Math.hypot(tp[0]-c.wp[0],tp[1]-c.wp[1])<1.5)c.wp=null;c.d=td;c.off=to}
+   else{const dx=(td-c.d)*GS,dy=to-c.off,r=Math.hypot(dx,dy),s=r>1e-6?Math.min(r*k,cap)/r:0;c.d+=dx*s/GS;c.off+=dy*s}}
+  {const e=incAng(c.spin-tr.rel),mx=2.2*dt;/* 차 방향도 서서히(약 2.2rad/s) 견인차 방향으로 */c.spin=tr.rel+(Math.abs(e)<=mx?0:e-Math.sign(e)*mx)}
   if(Math.abs(tr.off)>=roB(tr.d,sd)+4){Cw.st='out';x.st='gone';x.hot=false;x.hook=false;
    incDebOff(c);
    if(Cw.med){const W=incW();W.leave=(W.leave||[]);Cw.med.st='leave';Cw.med.t=0;Cw.med.c=c}}
