@@ -177,7 +177,7 @@ if(c.sqT>0){c.sqT-=dt;c.sm*=.93}
 const cin=ak>.35?(kC>=0?1:-1):(kU>=0?1:-1),inC=ak>.35||bz;
 let rv=null;if(act&&inC)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;if(Math.abs(a.d-c.d)<14&&Math.abs(a.off-c.off)<26&&(!rv||Math.abs(a.off-c.off)<Math.abs(rv.off-c.off)))rv=a}
 if(act&&bz&&blk&&!c.noPass&&c.passT<=0&&near&&near.d-c.d<26&&Math.random()<dt*1.3*(c.drv.tr=='공격형'?1.5:c.drv.tr=='안정형'?.6:1)*(.5+(c.drv.ovt??50)/100)){c.passT=2.5;c.pa=blk;c.psgn=cin;if(Math.random()<.12*(c.drv.tr=='공격형'?1.6:c.drv.tr=='안정형'?.4:1)*(1.5-(c.drv.brk??50)/100)){c.dive=1.6;c.dvX=false}}
-if(rv){const gap=Math.abs(c.off-rv.off),inside=c.off*cin>rv.off*cin,away=c.off>=rv.off?1:-1;c.w2w=R.t+.6;c.sm*=.992;
+if(rv){const gap=Math.abs(c.off-rv.off),inside=c.off*cin>rv.off*cin,away=c.off>=rv.off?1:-1;c.w2w=R.t+.6;c.w2wR=rv;/* 휠투휠 상대(순위표 아이콘 테두리 색) */c.sm*=.992;
 if(bz&&inside&&c.d>rv.d-8&&!(c.ent===rv&&c.entU>R.t)){c.ent=rv;c.entU=R.t+1.8;c.entC=cin;if(c.pl||rv.pl){rEv('race:msg',c,{kind:'battle',vs:rv.code},'#'+c.num+' '+c.code+' vs #'+rv.num+' '+rv.code+' 휠 투 휠',4)}}
 const rEnt=rv.ent===c&&rv.entU>R.t,cEnt=c.ent===rv&&c.entU>R.t,chain=(cEnt&&c.entC!==cin)||(rEnt&&rv.entC!==cin);
 if(rEnt||cEnt){

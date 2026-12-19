@@ -786,4 +786,4 @@ body.rc #ctl{container:ctl/inline-size}
 #st .stc.out{background:#b3261e!important;border-color:#ff7a6e!important;color:#fff!important}
 #st td{position:relative;overflow:visible}
 #st,body.rc #st{width:124px!important}
-#st .w2w{position:absolute;right:3px;top:0;line-height:inherit;font-size:14px;text-shadow:0 1px 3px #000;pointer-events:none}
+#st .w2w{display:inline-block;vertical-align:middle;margin-left:3px;padding:0 3px;border:2px solid #ff7a7a;border-radius:6px;background:var(--hudc,#0f1628);font-size:11px;line-height:17px;pointer-events:none;box-shadow:0 1px 5px rgba(0,0,0,.35)}
