@@ -776,3 +776,14 @@ body.rc #ctl{container:ctl/inline-size}
  #ctl{display:flex;flex-direction:column}
  #ctl .ctb{order:2;margin-left:34px}
 }
+
+/* 2026-12-19 아웃(DNF·DSQ) 차량 표시 · 휠투휠 아이콘 (js/meta.js mon) */
+#tw tr.out{opacity:.55;filter:grayscale(.85)}
+#tw tr.out td:nth-child(3) b{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:#e5604d}
+#tw tr.out td:nth-child(4){text-align:right}
+#tw .dnfx{display:inline-block;background:#b3261e;color:#fff;border-radius:4px;padding:0 5px;font:800 10.5px/16px system-ui,sans-serif;letter-spacing:.4px;text-decoration:none}
+#tw tr.ofst td{border-top:2px solid #e5604d}
+#st .stc.out{background:#b3261e!important;border-color:#ff7a6e!important;color:#fff!important}
+#st td{position:relative;overflow:visible}
+#st,body.rc #st{width:124px!important}
+#st .w2w{position:absolute;right:3px;top:0;line-height:inherit;font-size:14px;text-shadow:0 1px 3px #000;pointer-events:none}
