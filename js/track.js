@@ -165,7 +165,10 @@ function pos(s){s=(((s+S0)%TL)+TL)%TL;const x=s/TL*TR.length,i=Math.floor(x),f=x
    실제 도로 모양 위에서 '가장 덜 휘는 길'을 찾는다: 점마다 도로 폭(±RLN.w) 안에서 좌우로 옮겨 앞뒤 점과 이어지는 곡선이 가장 완만해지게 한다.
    넓은 간격(긴 코너·연속 코너의 큰 흐름)부터 좁은 간격 순으로 다듬으면 아웃-인-아웃, 시케인 가로지르기가 코스 모양대로 나온다.
    값은 중심선에서의 거리(+ = 진행 방향 오른쪽) */
-const RLN={n:800,w:26,tr:null,off:null,steps:[[24,300],[12,300],[6,300],[3,200],[1,60]]};
+const RLN={n:800,w:26,tr:null,off:null,steps:[[24,300],[12,300],[6,300],[3,200],[1,60]],
+ /* 2단계(횡G 최적화) 물리값 — race.js 의 drive() 와 같은 기준(게임 단위). lat 횡G 한계 · top 최고속 · acc 가속 · brk 제동(=drive 의 brake×.85) · vmin 하한 ·
+    G 마디 간격(점) · M 평가 창(±마디) · S 반복 횟수 · d0→d1 마디 이동 폭(코스 단위) · sm 반복마다 섞는 이웃 비율. 다운포스(ak·ref·amin·amax)는 race.js 의 AEROG 가 있으면 그 값을 쓴다 */
+ p:{lat:128,ak:.22,ref:100,amin:.82,amax:1.3,top:195,acc:90,brk:125,vmin:25,G:4,M:14,S:24,d0:4,d1:.5,sm:0},lt:null};
 function buildLine(){const n=RLN.n,ds=TL/n,C=[],N=[],H=[];
  for(let i=0;i<n;i++){const s=i*ds,p=pos(s),a=head(s);C.push(p);H.push(a);N.push([-Math.sin(a),Math.cos(a)])}
  const o=new Float64Array(n),X=C.map(p=>p[0]),Y=C.map(p=>p[1]),W=RLN.w;
@@ -173,6 +176,42 @@ function buildLine(){const n=RLN.n,ds=TL/n,C=[],N=[],H=[];
   const a=(i-2*h+2*n)%n,b=(i-h+n)%n,c=(i+h)%n,e=(i+2*h)%n,
    q=((4*(X[b]+X[c])-X[a]-X[e])/6-C[i][0])*N[i][0]+((4*(Y[b]+Y[c])-Y[a]-Y[e])/6-C[i][1])*N[i][1];
   o[i]=Math.max(-W,Math.min(W,o[i]+1.5*(q-o[i])));X[i]=C[i][0]+N[i][0]*o[i];Y[i]=C[i][1]+N[i][1]*o[i]}
+ /* ---- 2단계: 횡G 한계로 랩타임을 직접 줄인다 ----
+    위의 '가장 덜 휘는 길'은 출발점일 뿐이다. 실제로 빠른 길은 ① 코너 한계 속도 v=√(횡G 한계(v)/곡률) — 다운포스 때문에 빠를수록 한계가 커진다 ② 제동·가속 한계(마찰원)로 정해진다.
+    점을 G 개마다 하나씩(마디) 좌우로 옮겨 보고, 그 점 앞뒤 ±M 마디 구간의 '속도 프로파일 → 주행 시간'이 줄어드는 쪽으로 이동한다(제동·가속이 이어지는 구간만 따로 계산해 빠르다).
+    결과: 긴 직선 앞 코너는 탈출을 위해 늦은 에이펙스, 연속 코너·시케인은 가로질러 속도를 유지, 헤어핀은 깊게 진입해 늦게 돌아 나온다.
+    마디 사이는 부드럽게(Catmull-Rom) 이어 800점으로 되돌린다 → 촘촘한 점에서 생기는 지그재그(곡률 계산의 빈틈)가 원천적으로 없다. */
+ {const P=RLN.p,G=P.G,m=n/G,A=typeof AEROG!=='undefined'?{ak:AEROG.k,ref:AEROG.ref,amin:AEROG.min,amax:AEROG.max}:P,R2=A.ref*A.ref,aa=P.lat*(1-A.ak),bb=P.lat*A.ak/R2,
+  vL=k=>{if(k<1e-7)return P.top;let v=k>bb*1.001?Math.sqrt(aa/(k-bb)):P.top;v=Math.min(v,P.top);const f=Math.max(A.amin,Math.min(A.amax,1+A.ak*(v*v/R2-1)));return Math.max(P.vmin,Math.min(P.top,Math.sqrt(P.lat*f/k)))},
+  acc=v=>P.acc*Math.max(.12,1-.9*(v/P.top)**3),ix=i=>(i+m)%m,
+  C2=[],N2=[],x2=new Float64Array(m),y2=new Float64Array(m),o2=new Float64Array(m);
+  for(let i=0;i<m;i++){C2.push(C[i*G]);N2.push(N[i*G]);o2[i]=o[i*G]}
+  const K=new Float64Array(m),L=new Float64Array(m),VL=new Float64Array(m),V=new Float64Array(m),
+  len=i=>{const j=ix(i+1);return Math.hypot(x2[j]-x2[i],y2[j]-y2[i])/GS},
+  cv=i=>{const a=ix(i-1),c=ix(i+1),ax=x2[i]-x2[a],ay=y2[i]-y2[a],bx=x2[c]-x2[i],by=y2[c]-y2[i],d=Math.hypot(ax,ay)*Math.hypot(bx,by)*Math.hypot(x2[c]-x2[a],y2[c]-y2[a]);return d>1e-9?2*Math.abs(ax*by-ay*bx)/d*GS:0},/* 세 점을 지나는 원의 곡률(rad/코스 단위) */
+  upd=i=>{for(let j=i-1;j<=i+1;j++){const q=ix(j);K[q]=cv(q);VL[q]=vL(K[q])}L[ix(i-1)]=len(ix(i-1));L[ix(i)]=len(ix(i))},
+  all=()=>{for(let i=0;i<m;i++){K[i]=cv(i);VL[i]=vL(K[i]);L[i]=len(i)}},
+  prof=()=>{let s=0;for(let i=1;i<m;i++)if(VL[i]<VL[s])s=i;V.set(VL);/* 가장 느린 점에서 시작하면 한 바퀴 이어 붙이기가 맞는다 */
+   for(let t=1;t<=m;t++){const j=ix(s+t),p=ix(s+t-1);V[j]=Math.min(V[j],Math.sqrt(V[p]*V[p]+2*acc(V[p])*L[p]))}
+   for(let t=1;t<=m;t++){const j=ix(s-t),q=ix(s-t+1);V[j]=Math.min(V[j],Math.sqrt(V[q]*V[q]+2*P.brk*L[j]))}},
+  lap=()=>{let t=0;for(let i=0;i<m;i++)t+=2*L[i]/(V[i]+V[ix(i+1)]);return t},
+  M=P.M,W2=2*M+1,vf=new Float64Array(W2),vb=new Float64Array(W2),
+  wt=i=>{const a=ix(i-M);vf[0]=V[a];for(let k=1;k<W2;k++){const j=ix(a+k),p=ix(a+k-1);vf[k]=Math.min(VL[j],Math.sqrt(vf[k-1]*vf[k-1]+2*acc(vf[k-1])*L[p]))}
+   vb[W2-1]=V[ix(a+W2-1)];for(let k=W2-2;k>=0;k--){const j=ix(a+k);vb[k]=Math.min(VL[j],Math.sqrt(vb[k+1]*vb[k+1]+2*P.brk*L[j]))}
+   let t=0;for(let k=0;k<W2-1;k++)t+=2*L[ix(a+k)]/(Math.min(vf[k],vb[k])+Math.min(vf[k+1],vb[k+1]));return t},
+  put=(i,v)=>{o2[i]=v;x2[i]=C2[i][0]+N2[i][0]*v;y2[i]=C2[i][1]+N2[i][1]*v;upd(i)};
+  for(let i=0;i<m;i++){x2[i]=C2[i][0]+N2[i][0]*o2[i];y2[i]=C2[i][1]+N2[i][1]*o2[i]}
+  all();prof();const t0=lap();
+  for(let sw=0;sw<P.S;sw++){const d=P.d0+(P.d1-P.d0)*sw/(P.S-1);
+   for(let i=0;i<m;i++){const o0=o2[i];let best=o0,bt=wt(i);
+    for(const sg of[-d,d]){const v=Math.max(-W,Math.min(W,o0+sg));if(v===o0)continue;put(i,v);const t=wt(i);if(t<bt-1e-9){bt=t;best=v}}
+    put(i,best)}
+   const q=Float64Array.from(o2);for(let i=0;i<m;i++){const v=(1-2*P.sm)*q[i]+P.sm*(q[ix(i-1)]+q[ix(i+1)]);o2[i]=v;x2[i]=C2[i][0]+N2[i][0]*v;y2[i]=C2[i][1]+N2[i][1]*v}
+   all();prof()}
+  RLN.lt=[t0,lap()];
+  /* 마디 → 800점: Catmull-Rom 보간 */
+  for(let i=0;i<n;i++){const f=i/G,k=Math.floor(f),t=f-k,p0=o2[ix(k-1)],p1=o2[ix(k)],p2=o2[ix(k+1)],p3=o2[ix(k+2)];
+   const v=.5*(2*p1+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t*t*t);o[i]=Math.max(-W,Math.min(W,v));X[i]=C[i][0]+N[i][0]*o[i];Y[i]=C[i][1]+N[i][1]*o[i]}}
  /* 헤어핀 표시(0~1): 같은 방향으로 크게 도는 구간. 여기서는 능력치가 낮아도 라인 폭이 크게 줄지 않는다 (RL·RLH) */
  const wr=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
  const kap=new Float64Array(n);for(let i=0;i<n;i++)kap[i]=wr(H[(i+1)%n]-H[(i-1+n)%n])/(2*ds)/.022;

@@ -1,4 +1,4 @@
-[현실성 개선 - G-포스 자료 반영]  수정 파일: js/race.js, js/meta.js, js/tips.js, index.html(APP_VER 20261219g→h), README.txt, 개발 계획.txt, 개발목표261218기준.txt
+[현실성 개선 - G-포스 자료 반영]  수정 파일: js/race.js, js/meta.js, js/tips.js, js/track.js, index.html(APP_VER 20261219g→i), README.txt, 개발 계획.txt, 개발목표261218기준.txt
 (압축을 풀어 같은 경로에 덮어쓰기)
 
 1) 연료 무게 (race.js FUEL)
@@ -13,3 +13,7 @@
 
 문서: README 11-55(상세 기록) · 개발 계획 P5-16·K-16·S1-4 점검항목·개정 이력 · 개발목표261218기준 상단 주석.
 index.html 의 APP_VER 를 올렸으므로 서비스 워커가 새 js 를 받습니다(안 올리면 옛 race.js 가 캐시에서 쓰임).
+
+5) 레코드라인(레이싱 라인) 최적화 — js/track.js buildLine 2단계 (README 11-56)
+ - 곡률 최소 라인을 시작점으로, 횡G(다운포스 포함)·제동·가속 한계로 한 바퀴 시간을 직접 줄이는 라인으로 개선. 검은 레코드라인·AI 주행선·마블이 모두 이 라인을 씀.
+ - 33개 서킷 모두 계산 OK, 모델 기준 -0.4~-5.7%, 실제 레이스 랩타임 중앙값 약 -2%. 조정값: RLN.p
