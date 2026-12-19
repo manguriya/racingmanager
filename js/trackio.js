@@ -50,11 +50,11 @@ function trkNorm(r){
  /* 시작선 위치(start: 점 순서 비율 0~1 미만, 생략=자동) · 코너 위치(cornerAt: 같은 비율 배열, 생략=자동 감지) */
  if(r.start!=null){if(typeof r.start!=='number'||!isFinite(r.start)||r.start<0||r.start>=1)er.push('start: 0 이상 1 미만의 숫자여야 해요 (점 순서 비율, 생략하면 자동)');else t.start=Math.round(r.start*1e4)/1e4%1}
  if(r.cornerAt!=null){if(!Array.isArray(r.cornerAt)||r.cornerAt.length>L.corners[1]||!r.cornerAt.every(v=>typeof v==='number'&&isFinite(v)&&v>=0&&v<1))er.push(`cornerAt: 0 이상 1 미만 숫자 배열이어야 해요 (코너 위치, 최대 ${L.corners[1]}개)`);else t.cornerAt=[...new Set(r.cornerAt.map(v=>Math.round(v*1e4)/1e4%1))].sort((a,b)=>a-b)}
-   /* 피트 위치(pit: {in, out, box}, 시작선 기준 게임 거리, 생략=기본) */
+   /* 피트 위치(pit: {in, out, box, lin?, lout?}, 시작선 기준 게임 거리, 생략=기본). lin·lout = 속도 제한 구간 시작선·끝선 */
   if(r.pit!=null){const p=r.pit,K=['in','out','box'],obj=p&&typeof p==='object',none=obj&&K.every(k=>p[k]==null),
     ok=obj&&(p.side==null||p.side===1||p.side===-1)&&(none||(K.every(k=>typeof p[k]==='number'&&isFinite(p[k])&&Math.abs(p[k])<=5000)&&p.in<0&&p.out>0));
    if(!ok)er.push('pit: {in, out, box, side} 형식이어야 해요 (시작선 기준 거리, in<0<out, side 는 1=오른쪽·-1=왼쪽)');
-   else if(!none||p.side===-1)t.pit={...(none?{}:{in:Math.round(p.in),out:Math.round(p.out),box:Math.round(p.box)}),...(p.side===-1?{side:-1}:{}),...(!none&&Array.isArray(p.path)&&p.path.length?{path:p.path.filter(q=>Array.isArray(q)&&Number.isFinite(q[0])&&Number.isFinite(q[1])&&Math.abs(q[0])<=5000).slice(0,30).map(q=>[Math.round(q[0]),Math.round(Math.max(48,Math.min(220,q[1])))])}:{})}}
+   else if(!none||p.side===-1)t.pit={...(none?{}:{in:Math.round(p.in),out:Math.round(p.out),box:Math.round(p.box)}),...(p.side===-1?{side:-1}:{}),...(!none&&Number.isFinite(p.lin)?{lin:Math.round(p.lin)}:{}),...(!none&&Number.isFinite(p.lout)?{lout:Math.round(p.lout)}:{}),...(!none&&Array.isArray(p.path)&&p.path.length?{path:p.path.filter(q=>Array.isArray(q)&&Number.isFinite(q[0])&&Number.isFinite(q[1])&&Math.abs(q[0])<=5000).slice(0,30).map(q=>[Math.round(q[0]),Math.round(Math.max(48,Math.min(220,q[1])))])}:{})}}
   /* 관중석 (생략=기본 1개, []=없음) */
   if(r.stands!=null){const ok=Array.isArray(r.stands)&&r.stands.length<=12&&r.stands.every(q=>q&&Number.isFinite(q.at)&&Math.abs(q.at)<=1e4&&Number.isFinite(q.len)&&q.len>=40&&q.len<=1e4&&(q.side===1||q.side===-1)&&(q.kind==null||q.kind==='g'||q.kind==='s')&&(q.rows==null||(Number.isFinite(q.rows)&&q.rows>=1&&q.rows<=14)));
     if(Array.isArray(r.runoff)){const z=r.runoff.filter(q=>q&&Array.isArray(q.pts)&&q.pts.length>1&&q.pts.every(v=>isFinite(v?.[0])&&isFinite(v?.[1]))).slice(0,40);if(z.length)t.runoff=z.map(q=>({side:q.side<0?-1:1,kind:q.kind==='a'?'a':'g',pts:q.pts.map(v=>[Math.round(v[0]),Math.round(v[1])])}))}

@@ -1,3 +1,11 @@
+[트랙 편집기 - 피트 레인 속도 제한선]  수정 파일: js/track.js, js/race.js, js/render.js, js/tracked.js, js/tepit.js, js/trackio.js, js/strategy.js, js/weekend.js, index.html(APP_VER 20261219m→20261220a), CHANGES.txt
+(압축을 풀어 같은 경로에 덮어쓰기)
+
+1) 데이터: 트랙 pit 에 lin(제한 시작선)·lout(제한 끝선) 추가 — 시작선 기준 게임 거리. 생략하면 기존 위치(입구 뒤 81 · 출구 앞 75)라 기존 트랙은 그대로입니다. 차고 줄과 겹치지 않게 자동으로 범위를 제한합니다 (track.js pitCalc 의 la·lz).
+2) 편집기(🏁 시작선·피트 도구): 노란 '제한 시작'·분홍 '제한 끝' 손잡이를 끌어 옮기고, 레인을 가로지르는 선으로 미리 보여 줍니다. 입구·출구를 옮기면 직접 정하지 않은 제한선은 기본 위치를 따라갑니다. '제한선 기본 위치로' 버튼 추가. 패널에 제한 구간 길이 표시, 예상 피트 손실(pitEst)에도 반영.
+3) 게임 화면: 제한 시작·끝선을 레인 폭만큼 흰 선(+ 붉은 보조선)으로 칠하고, 시작선 앞에 제한속도(80/60) 표지, 끝선 앞에 해제 표지를 그립니다 (render.js).
+4) 레이스: 차가 제한선 위치에 맞춰 감속·가속합니다 (race.js pitRun·pitEst). 불러오기 검증은 trackio.js.
+
 [현실성 개선 - G-포스 자료 반영]  수정 파일: js/race.js, js/meta.js, js/tips.js, js/track.js, index.html(APP_VER 20261219g→i), README.txt, 개발 계획.txt, 개발목표261218기준.txt
 (압축을 풀어 같은 경로에 덮어쓰기)
 

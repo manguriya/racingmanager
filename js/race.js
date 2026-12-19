@@ -371,13 +371,14 @@ const pitLimV=sc=>pitV2G(pitKmh()*(sc?.77:1),K,TL,Number(TK().km));
    a·z·c = 입구·출구·차고(게임 거리), tl·gs·k·km = 코스 길이·배율·시간 배율·실제 km, stop = 정차 작업(표시 초) */
 const PIT_AX=28;/* 출구 뒤 일반 주행 가속(게임 속도/초, 실측 보정) */
 const PIT_VN=1.05;/* 평소 직선 속도 = BASE × 이 값 (실측: 레이스 중 이 구간 평균 ≈ BASE×1.05) */
-function pitEst(a,z,c,tl,gs,k,km,kmh,stop){
+function pitEst(a,z,c,tl,gs,k,km,kmh,stop,la,lz){
+ la=la??a+81/gs;lz=lz??z-75/gs;/* 제한 구간 시작·끝선 (생략=기본 위치) */
  const lim=pitV2G(kmh,k,tl,km),vn=BASE*PIT_VN,dt=1/120,x0=a-54/gs,x1=z+330/gs,boxX=c,sD=stop/k;
  let x=x0,v=vn,t=0,st=0,done=false;
  while(x<x1&&t<200){let pv;
-  if(!done&&x<boxX){const tlD=a+81/gs-x,dist=Math.max(0,boxX-x);pv=Math.min(tlD>0?Math.sqrt(lim*lim+PITX.brake*tlD):lim,dist>.15?Math.max(8,Math.sqrt(2*PITX.stopA*dist)):8);v+=Math.max(-170*dt,Math.min(70*dt,pv-v));x+=v*dt;if(x>=boxX){x=boxX;v=0}}
+  if(!done&&x<boxX){const tlD=la-x,dist=Math.max(0,boxX-x);pv=Math.min(tlD>0?Math.sqrt(lim*lim+PITX.brake*tlD):lim,dist>.15?Math.max(8,Math.sqrt(2*PITX.stopA*dist)):8);v+=Math.max(-170*dt,Math.min(70*dt,pv-v));x+=v*dt;if(x>=boxX){x=boxX;v=0}}
   else if(!done){st+=dt;v=0;if(st>=sD)done=true}
-  else{const out=x>=z;pv=x<z-75/gs?lim:out?vn:BASE*.92;v+=Math.max(-170*dt,Math.min((out?PIT_AX:PITX.acc)*dt,pv-v));x+=v*dt}/* 출구를 지나면 일반 주행 가속(PIT_AX)으로 평소 속도까지 */
+  else{const out=x>=z;pv=x<lz?lim:out?vn:BASE*.92;v+=Math.max(-170*dt,Math.min((out?PIT_AX:PITX.acc)*dt,pv-v));x+=v*dt}/* 출구를 지나면 일반 주행 가속(PIT_AX)으로 평소 속도까지 */
   t+=dt}
  const lane=(z-a)/tl*km*1000;
  return{loss:(t-(x1-x0)/vn)*k,total:t*k,lane,limit:kmh,laneT:lane/(kmh/3.6)}}
@@ -397,11 +398,11 @@ const dtv=c.serve&&c.serve.k=='DT';
 if(c.ps==1){
  /* 같은 팀 차가 내 박스에 있으면 곡선이 시작되는 자리(패스트 레인)에서 기다린다 */
  const occ=!dtv&&R.cars.some(a=>a!==c&&a.box===c.box&&(a.ps==2||(a.ps==3&&(a.d-a.box)*GS<48))),ce=occ?c.box-PITX.queue:c.box,stop=ce,dist=Math.max(0,stop-c.d);/* 수리 중인 팀 차가 있으면 그 바로 뒤(작업 레인)까지만 들어가 기다린다. ce = 곡선이 끝나는 자리 */
- c.wq=occ&&dist<=.5;const tl=P.a+81/GS-rel;pv=Math.min(tl>0?Math.sqrt(lim*lim+PITX.brake*tl):lim,dtv?lim:dist>.15?Math.max(8,Math.sqrt(2*PITX.stopA*dist)):occ?0:8);/* 박스 앞에서 속도를 거의 0 으로 줄이고 살짝 기어 들어간다 */
+ c.wq=occ&&dist<=.5;const tl=P.la-rel;pv=Math.min(tl>0?Math.sqrt(lim*lim+PITX.brake*tl):lim,dtv?lim:dist>.15?Math.max(8,Math.sqrt(2*PITX.stopA*dist)):occ?0:8);/* 박스 앞에서 속도를 거의 0 으로 줄이고 살짝 기어 들어간다 */
  /* 길 = 진입로(트랙 → 패스트 레인) + 진입 때 남은 옆 간격을 서서히 푸는 항 + 박스 앞 곡선(패스트 레인 → 작업 레인) */
  const dev=c.eo-pitLn(c.pr0,P),Lm=Math.max(60/GS,Math.min(Math.abs(dev)*4.7/GS,Math.max(20,c.box-PITX.curve-c.pk*TL-c.pr0-8)));
  T=pitLn(rel,P)+dev*(1-q5((rel-c.pr0)/Lm))+(dtv?0:P.side*26*(c.t3=Math.max(c.t3||0,q5(1-(ce-c.d)/PITX.curve))));c.thr=c.v<pv?60:15}
-else{const x=c.d-c.box;pv=rel<P.z-75/GS?lim:BASE*.92;
+else{const x=c.d-c.box;pv=rel<P.lz?lim:BASE*.92;
  if(rel>P.z-106/GS&&R.cars.some(a=>a!==c&&!a.dnf&&!a.ps&&((c.d-a.d)%TL+TL)%TL<PITX.yield&&a.v>c.v-10))pv=Math.min(pv,c.v);
  T=pitLn(rel,P)+(dtv?0:P.side*26*(1-sm01(x/PITX.xc)));c.thr=100}/* 출발: 직진 없이 바로 패스트 레인 쪽으로 꺾는다 (옆 박스 침범 방지) */
 {let g0=PITX.look;for(const a of R.cars){if(a===c||a.dnf||!(a.ps==1||a.ps==3||(c.ps==1&&!a.ps&&!a.fin))||Math.abs(a.off-c.off)>20)continue;const g=((a.d-c.d)%TL+TL)%TL;if(g>PITX.look||g>=g0||(g<3&&a.num<c.num))continue;g0=g;pv=Math.min(pv,Math.max(0,a.v+(g-PITX.gap)*3))}}/* 레인 안 앞차와 겹치지 않게 간격 유지 */

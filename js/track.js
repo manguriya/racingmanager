@@ -108,7 +108,9 @@ const PITM=50;/* 차고 줄 끝과 입구·출구 사이 최소 여유 */
 function pitCalc(raw,tl,ph){const dz=ph+136/GS,max=Math.max(dz,tl/2-90),need=2*(ph+PITM);
  let a=Math.max(-max,Math.min(-60,raw?.in??-dz)),z=Math.min(max,Math.max(60,raw?.out??dz));
  if(z-a<need){const m=(a+z)/2;a=m-need/2;z=m+need/2}
- return{a,z,c:Math.max(a+ph+PITM,Math.min(z-ph-PITM,raw?.box??0)),side:raw?.side===-1?-1:1,...pitPts(raw,a,z,Math.max(a+ph+PITM,Math.min(z-ph-PITM,raw?.box??0)),ph)}}/* side: 진행 방향 1=오른쪽, -1=왼쪽 */
+ const c=Math.max(a+ph+PITM,Math.min(z-ph-PITM,raw?.box??0));
+ /* la·lz = 속도 제한 구간의 시작선·끝선(시작선 기준 게임 거리). 데이터 pit.lin·pit.lout, 없으면 기존 위치(입구 뒤 81·출구 앞 75). 차고 줄과 겹치지 않게 제한 */
+ return{a,z,c,side:raw?.side===-1?-1:1,la:Math.max(a,Math.min(c-ph-12,raw?.lin??a+81/GS)),lz:Math.min(z,Math.max(c+ph+12,raw?.lout??z-75/GS)),...pitPts(raw,a,z,c,ph)}}/* side: 진행 방향 1=오른쪽, -1=왼쪽 */
 /* 피트 길 노드: raw.path=[[s, 도로 중심에서 거리],…]. 노드가 있을 때만 기준점 목록(pts)을 만든다. 차고 구간은 66 으로 고정,
    차가 따라갈 수 있게 노드 사이 기울기를 제한한다. */
 const PITN={min:48,max:220,slope:.42};

@@ -2,7 +2,7 @@
    '시작선·피트' 도구에서 피트 길을 누르면 노드가 생기고, 끌어서 모양을 바꾼다. 우클릭하면 삭제.
    노드 = [시작선 기준 거리 s, 도로 중심에서 옆 거리]. 차고 앞 구간은 차가 서야 해서 고정이다. */
 const tePitPath=()=>TE.pit?.path||[];
-function tePitOwn(){const P=tePitPos();if(!TE.pit?.path||TE.pit.in==null)TE.pit={in:Math.round(P.a),out:Math.round(P.z),box:Math.round(P.c),...(P.side<0?{side:-1}:{}),path:[...tePitPath()]};return TE.pit.path}
+function tePitOwn(){const P=tePitPos();if(!TE.pit?.path||TE.pit.in==null)TE.pit={...TE.pit,in:Math.round(P.a),out:Math.round(P.z),box:Math.round(P.c),...(P.side<0?{side:-1}:{}),path:[...tePitPath()]};return TE.pit.path}
 /* 화면 점 w → 가장 가까운 [s, 옆 거리] */
 function tePitNodeAt(w){const T=TE.build.pit,P=tePitPos();let best=null,bd=1e18;
  for(let i=0;i<T.S.length;i++){const s=-T.TL/2+i*T.step;if(s<P.a||s>P.z)continue;const[x,y,nx,ny]=T.S[i],

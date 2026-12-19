@@ -286,7 +286,14 @@ const free=(a,b,r,h=0)=>{for(let z=0;;z+=12){const y=b-Math.min(z,h);if(!clear([
 for(let i=0;i<14;i++)for(let k=0;k<2;k++)box(k*5-2.5,-35+i*5+2.5,5,5,(i+k)%2?'#15171b':'#f6f6f6');
 box(0,0,4,94,'rgba(25,30,42,.3)');
 T(PL.a+36/GS,66*PSD,'PIT IN','#f2f2f2',9);T(PL.z-16/GS,66*PSD,'PIT OUT','#f2f2f2',9);
-ground(PL.a+81/GS,66*PSD,()=>{if(Math.cos(pt(PL.a+81/GS,66*PSD)[2])<0)x.rotate(Math.PI);x.fillStyle='#d8412f';x.beginPath();x.arc(0,0,8,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(0,0,5.8,0,7);x.fill();x.fillStyle='#111';x.font='bold 7px sans-serif';x.textAlign='center';x.fillText('80',0,2.4)});
+/* 피트 레인 속도 제한 구간: 시작선·끝선(PL.la·PL.lz)을 레인 폭만큼 가로질러 칠하고, 시작 앞에는 제한속도 표지, 끝 앞에는 해제 표지를 그린다 (실제 F1 피트 레인처럼) */
+{const kmh=String(Math.round(pitKmh())),LW=11.5,o=s=>pitLn(s,PL),
+ pg=(s,fn)=>{const p=pitPt(s,o(s));x.save();x.translate(p[0],p[1]);x.rotate(p[2]);if(Math.cos(p[2])<0)x.rotate(Math.PI);fn();x.restore()},
+ band=(s,u,col)=>{const A=pitPt(s,o(s)-LW),B=pitPt(s+u,o(s+u)-LW),C=pitPt(s+u,o(s+u)+LW),D=pitPt(s,o(s)+LW);x.fillStyle=col;x.beginPath();x.moveTo(A[0],A[1]);x.lineTo(B[0],B[1]);x.lineTo(C[0],C[1]);x.lineTo(D[0],D[1]);x.closePath();x.fill()};
+ band(PL.la,3.4/GS,'#f4f4ef');band(PL.lz,3.4/GS,'#f4f4ef');
+ band(PL.la-4.6/GS,1/GS,'#d8412f');band(PL.lz+4.6/GS,1/GS,'#d8412f');/* 선 옆의 가는 붉은 줄: 멀리서도 눈에 띄게 */
+ pg(PL.la-15/GS,()=>{x.fillStyle='#d8412f';x.beginPath();x.arc(0,0,8,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(0,0,5.8,0,7);x.fill();x.fillStyle='#111';x.font='bold 7px sans-serif';x.textAlign='center';x.fillText(kmh,0,2.4)});
+ pg(PL.lz-15/GS,()=>{x.fillStyle='#8d9096';x.beginPath();x.arc(0,0,8,0,7);x.fill();x.fillStyle='#e9e9e4';x.beginPath();x.arc(0,0,5.8,0,7);x.fill();x.strokeStyle='#8d9096';x.lineWidth=.9;for(let i=-2;i<=2;i++){x.beginPath();x.moveTo(i*2.1-3,5);x.lineTo(i*2.1+3,-5);x.stroke()}})}
 for(let s=60;s<TL-60;s+=380/GS)for(const sd of[-1,1]){if(pit(s)&&sd===PSD)continue;const p=pt(s,sd*104);if(roB(s,sd)>90||!free(p[0],p[1],6,10))continue;take(p[0],p[1],6);sc.add(p[1],x=>{const[a,b]=p;x.fillStyle=shC(.26);x.beginPath();x.ellipse(a+2.7,b+2,5,2.6,.64,0,7);x.fill();x.fillStyle='#c75f1c';x.fillRect(a-4.5,b-1.5,9,3);s3Poly(x,[[a-3,b-1],[a+3,b-1],[a,b-11]],'#f07e2c');x.fillStyle='#fff';x.fillRect(a-1.7,b-6,3.4,1.8)})}
 for(let s=100;s<TL-100;s+=140/GS){const q=Math.floor(s/(140/GS)),sd=q%2?1:-1;if(pit(s)||Math.abs(ks(s))>.08||roB(s,sd)>100)continue;const p=pt(s,sd*118);if(!free(p[0],p[1],14,10))continue;take(p[0],p[1],14);const B=s3Quad(s3Frame(p[0],p[1],p[2]),-13,-2,13,2),col=G.teams[q%G.teams.length].color;sc.shadow(B,9);sc.add(p[1],x=>s3Prism(x,B,0,9,'#2a3044','#596177',(i,at)=>{if(i===0||i===2)s3Poly(x,[at(.05,.18),at(.95,.18),at(.95,.86),at(.05,.86)],col)}))}
 /* 런오프(자갈·아스팔트)와 펜스 안쪽에는 나무를 심지 않는다: 나무 밑동과 잎 높이 두 점을 실제 펜스 거리로 검사 */

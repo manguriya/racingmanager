@@ -171,7 +171,7 @@ function teDown(e){if(!teAlive())return;const sv=e.currentTarget;teVB();
   if(TE.tool==='draw'){TE.stroke=[teSn(w)];TE.drag={type:'stroke'};teDraw();return}
  if(TE.tool==='bg'&&TE.bg){TE.drag={type:'bg',w,cx:TE.bg.cx,cy:TE.bg.cy};return}
  const pk=TE.tool==='start'&&e.target&&e.target.getAttribute&&e.target.getAttribute('data-p');
- if(pk&&TE.build&&TE.build.ok){const s0=teNearS(w,null),P=tePitPos();TE.drag={type:'pit',key:pk,prev:s0,d:{in:P.a,out:P.z,box:P.c}[pk]-s0,sx:e.clientX,sy:e.clientY,moved:false,pre:teSS()};return}
+ if(pk&&TE.build&&TE.build.ok){const s0=teNearS(w,null),P=tePitPos();TE.drag={type:'pit',key:pk,prev:s0,d:{in:P.a,out:P.z,box:P.c,la:P.la,lz:P.lz}[pk]-s0,sx:e.clientX,sy:e.clientY,moved:false,pre:teSS()};return}
  const sk=TE.tool==='stand'&&e.target.getAttribute('data-s');
   if(sk&&TE.build&&TE.build.ok){const i=+e.target.getAttribute('data-n'),q=teStands()[i];TE.stSel=i;const s0=teNearS(w,null,standMid(q)*q.side);
    TE.drag={type:'stand',key:sk,i,prev:s0,d:sWrap(q.at-s0,TE.build.pit.TL),fix:sk==='a'?q.at+q.len/2:q.at-q.len/2,sx:e.clientX,sy:e.clientY,moved:false,pre:teSS()};teSpRender();return}
@@ -416,12 +416,16 @@ function tePitAt(T,s,o){const u=Math.max(0,Math.min(T.S.length-1.001,(s+T.TL/2)/
 function tePitInfo(T){const P=pitCalc(TE.pit,T.TL,T.ph);let K=0;for(let i=0;i<T.S.length;i++){const s=-T.TL/2+i*T.step;if(s>=P.a-15&&s<=P.z+15)K=Math.max(K,T.S[i][4])}return{...P,K,frac:(P.z-P.a)/T.TL}}
 /* 피트 레인 예상 시간 손실 (실제 레이스와 같은 가감속 규칙, race.js pitEst). 레인 길이·제한속도(시가지 60/그 외 80km/h)·정차 2.7초(평균 팀) 기준 */
 function tePitLoss(T){try{const P=pitCalc(TE.pit,T.TL,T.ph),km=+TE.m.km||5,id=String(TE.m.id||''),tm={id,km,st:!!TE.m.street},kmh=pitKmh(tm),k=trackK(tm);
- const e=pitEst(P.a,P.z,P.c,T.TL,GS,k,km,kmh,2.7);return{...e,kmh}}catch(x){return null}}
+ const e=pitEst(P.a,P.z,P.c,T.TL,GS,k,km,kmh,2.7,P.la,P.lz);return{...e,kmh}}catch(x){return null}}
 /* 화면 좌표 w 에서 가장 가까운 레인 위치(s). prev 가 있으면 그 주변만 찾아 코스 반대편으로 튀지 않게 */
 function teNearS(w,prev,off=66*tePitPos().side){const T=TE.build.pit;let best=0,bd=1e18;for(let i=0;i<T.S.length;i++){const s=-T.TL/2+i*T.step;if(prev!=null&&Math.abs(sWrap(s-prev,T.TL))>300)continue;const p=T.S[i],d=(p[0]+p[2]*off-w[0])**2+(p[1]+p[3]*off-w[1])**2;if(d<bd){bd=d;best=s}}return best}
-function tePitMove(key,v){const T=TE.build.pit,P=tePitPos(),m=T.ph+PITM,o={in:P.a,out:P.z,box:P.c};
- if(key==='in')o.in=Math.min(v,o.box-m,-60);else if(key==='out')o.out=Math.max(v,o.box+m,60);else o.box=Math.max(o.in+m,Math.min(o.out-m,v));
- const q=pitCalc(o,T.TL,T.ph);TE.pit={...(TE.pit?.path?{path:TE.pit.path}:{}),in:Math.round(q.a),out:Math.round(q.z),box:Math.round(q.c),...(P.side<0?{side:-1}:{})}}
+function tePitMove(key,v){const T=TE.build.pit,P=tePitPos(),m=T.ph+PITM,o={in:P.a,out:P.z,box:P.c},cur=TE.pit||{};
+ if(key==='in')o.in=Math.min(v,o.box-m,-60);else if(key==='out')o.out=Math.max(v,o.box+m,60);else if(key==='box')o.box=Math.max(o.in+m,Math.min(o.out-m,v));
+ /* 속도 제한 시작선·끝선: 손잡이로 옮기기 전에는 저장하지 않아 입구·출구를 옮기면 기본 위치가 따라간다 */
+ const lim={};if(key==='la')lim.lin=v;else if(cur.lin!=null)lim.lin=cur.lin;if(key==='lz')lim.lout=v;else if(cur.lout!=null)lim.lout=cur.lout;
+ const q=pitCalc({...o,...lim},T.TL,T.ph);TE.pit={...(TE.pit?.path?{path:TE.pit.path}:{}),in:Math.round(q.a),out:Math.round(q.z),box:Math.round(q.c),...(lim.lin!=null?{lin:Math.round(q.la)}:{}),...(lim.lout!=null?{lout:Math.round(q.lz)}:{}),...(P.side<0?{side:-1}:{})}}
+/* 속도 제한선만 기본 위치로 */
+function tePitLimReset(){if(TE.pit?.lin==null&&TE.pit?.lout==null)return;tePush();const p={...TE.pit};delete p.lin;delete p.lout;TE.pit=p;teAfter(false)}
 function tePitReset(){if(!TE.pit)return;tePush();TE.pit=TE.pit.side===-1?{side:-1}:null;teAfter(false)}
 function tePitFlip(){tePush();const p={...(TE.pit||{})};if(p.side===-1)delete p.side;else p.side=-1;TE.pit=Object.keys(p).length?p:null;teAfter(false)}
 
@@ -471,6 +475,11 @@ function tePitSvg(B,k){const T=B.pit;if(!T)return'';const P=tePitPos(),ed=TE.too
   for(let i=0;i<T.nT;i++){const c=P.c+(i-(T.nT-1)/2)*PS/GS,col=(G&&G.teams&&G.teams[i]&&G.teams[i].color)||'#9aa4b5',fl=i%2?-1:1,a=-24*fl,b=16*fl,c0=16.6*fl,c1=26*fl;
    o+=poly(c,Math.min(a,b),Math.max(a,b),168,-6,6,col,.9)+poly(c,Math.min(c0,c1),Math.max(c0,c1),168,-5,5,'#2c3138',.85)+poly(c,-14,14,191,-5.4,5.4,col,.65)+poly(c,-11,11,211,-5.5,5.5,col,.45)}
   const[tx,ty]=tePitAt(T,P.c+T.ph*.85,P.side*238);o+=`<text x="${tx}" y="${ty}" font-size="${10*k}" fill="#e6d08a" text-anchor="middle" style="pointer-events:none">팀 트럭·모터홈·천막</text>`}
+ /* 속도 제한 구간: 시작선·끝선을 레인 폭만큼 가로지르는 선 (게임 화면에 칠해지는 선과 같은 위치) */
+ {const f=pitCurve((s,o)=>tePitAt(T,s,o),P,T.ph,TE.pit?.path,s=>pitLn(s,P)),at=(s,d)=>{const c=f(s);if(c)return[c[0]-Math.sin(c[2])*d,c[1]+Math.cos(c[2])*d];const l=pitLn(s,P);return tePitAt(T,s,l+d)};
+  for(const[key,s,nm,col]of[['la',P.la,'제한 시작','#ffd23f'],['lz',P.lz,'제한 끝','#ff5ca8']]){const A=at(s,-11.5),B=at(s,11.5),M=at(s,0);
+   o+=`<path d="M${A[0]} ${A[1]}L${B[0]} ${B[1]}" stroke="${col}" stroke-width="3.5" stroke-linecap="butt" fill="none" ${nx} style="pointer-events:none"/>`;
+   if(ed)o+=`<g data-p="${key}" style="cursor:grab"><circle data-p="${key}" cx="${M[0]}" cy="${M[1]}" r="${6*k}" fill="${col}" stroke="#fff" stroke-width="1.5" ${nx}/><circle data-p="${key}" cx="${M[0]}" cy="${M[1]}" r="${13*k}" fill="#000" fill-opacity="0"/><text x="${M[0]}" y="${M[1]+19*k}" font-size="${10*k}" fill="${col}" text-anchor="middle" style="pointer-events:none">${nm}</text></g>`}}
  if(ed)for(const[key,s,nm,col]of[['in',P.a,'입구','#4cc38a'],['out',P.z,'출구','#ff7a59'],['box',P.c,'차고','#2fb7c9']]){const[x,y]=tePitAt(T,s,P.side*(key==='box'?170:36));
   o+=`<g data-p="${key}" style="cursor:grab"><circle data-p="${key}" cx="${x}" cy="${y}" r="${7*k}" fill="${col}" stroke="#fff" stroke-width="1.5" ${nx}/><circle data-p="${key}" cx="${x}" cy="${y}" r="${13*k}" fill="#000" fill-opacity="0"/><text x="${x}" y="${y-11*k}" font-size="${11*k}" fill="#fff" text-anchor="middle" style="pointer-events:none">${nm}</text></g>`}
  return o}
@@ -479,7 +488,7 @@ function teSpRender(){const el=$('#teSp');if(!el)return;const n=TE.pts.length,B=
  pi=ok&&B.pit?tePitInfo(B.pit):null,pl=ok&&B.pit?tePitLoss(B.pit):null,mt=v=>Math.round(Math.abs(v)*(+TE.m.km||0)*1000/B.pit.TL),
   pit=pi?(pi.K>.3?'<span class="wr">· 피트 구역에 코너가 있어요</span>':'<span class="ok">· 직선 위예요</span>'):'';
  el.innerHTML=`<div class="tesp"><b>🏁 시작선</b> <span class="mut">${stT}</span><div class="tetb"><button onclick="teTool('start')">🏁 도구로 지정</button><button onclick="teStartAuto()" ${TE.st==null?'disabled':''}>자동으로</button></div></div>
- <div class="tesp"><b>🛠 피트 레인 · 차고</b> ${pit}<p class="mut">${pi?`입구: 시작선 ${mt(pi.a)}m 앞 · 출구: ${mt(pi.z)}m 뒤 · 차고: 시작선 ${Math.abs(pi.c)<1?'중앙':mt(pi.c)+'m '+(pi.c<0?'앞':'뒤')}<br>`:''}${pl?`<b style="color:${pl.loss>30?'#ff9a4d':pl.loss<14?'#f5d142':'#4cc38a'}">예상 피트 손실 약 ${pl.loss.toFixed(1)}초</b> <span class="mut">(레인 ${Math.round(pl.lane)}m · 제한 ${pl.kmh}km/h · 정차 2.7초 포함 · 실제 서킷은 대개 18~28초)${pl.loss>30?'<br>레인이 너무 길어서 손실이 커요. 입구·출구를 차고 쪽으로 줄여 보세요':pl.loss<14?'<br>레인이 짧아서 현실보다 손실이 작아요':''}</span><br>`:''}'🏁 도구'에서 <b>입구·출구</b> 손잡이와 <b>차고</b>를 끌어 옮겨요. 차고는 입구와 출구 사이에서만 움직이니 더 멀리 보내려면 입구나 출구를 먼저 늘려 주세요. 지금 피트는 진행 방향의 <b>${pi&&pi.side<0?'왼쪽':'오른쪽'}</b>이에요.</p><div class="tetb"><button onclick="tePitFlip()">⇄ 도로 반대편으로</button><button onclick="teTool('start')">🏁 도구로 지정</button><button onclick="tePitReset()" ${TE.pit?'':'disabled'}>피트 기본 위치로</button></div></div>
+ <div class="tesp"><b>🛠 피트 레인 · 차고</b> ${pit}<p class="mut">${pi?`입구: 시작선 ${mt(pi.a)}m 앞 · 출구: ${mt(pi.z)}m 뒤 · 차고: 시작선 ${Math.abs(pi.c)<1?'중앙':mt(pi.c)+'m '+(pi.c<0?'앞':'뒤')}<br>속도 제한 구간: ${mt(pi.lz-pi.la)}m (입구에서 ${mt(pi.la-pi.a)}m 지점 ~ 출구 앞 ${mt(pi.z-pi.lz)}m)<br>`:''}${pl?`<b style="color:${pl.loss>30?'#ff9a4d':pl.loss<14?'#f5d142':'#4cc38a'}">예상 피트 손실 약 ${pl.loss.toFixed(1)}초</b> <span class="mut">(레인 ${Math.round(pl.lane)}m · 제한 ${pl.kmh}km/h · 정차 2.7초 포함 · 실제 서킷은 대개 18~28초)${pl.loss>30?'<br>레인이 너무 길어서 손실이 커요. 입구·출구를 차고 쪽으로 줄여 보세요':pl.loss<14?'<br>레인이 짧아서 현실보다 손실이 작아요':''}</span><br>`:''}'🏁 도구'에서 <b>입구·출구</b> 손잡이와 <b>차고</b>를 끌어 옮겨요. 노란 <b>제한 시작</b>·분홍 <b>제한 끝</b> 손잡이로 속도 제한 구간(레인에 흰 선으로 칠해져요)의 시작선과 끝선을 정해요. 차고는 입구와 출구 사이에서만 움직이니 더 멀리 보내려면 입구나 출구를 먼저 늘려 주세요. 지금 피트는 진행 방향의 <b>${pi&&pi.side<0?'왼쪽':'오른쪽'}</b>이에요.</p><div class="tetb"><button onclick="tePitFlip()">⇄ 도로 반대편으로</button><button onclick="teTool('start')">🏁 도구로 지정</button><button onclick="tePitReset()" ${TE.pit?'':'disabled'}>피트 기본 위치로</button><button onclick="tePitLimReset()" ${TE.pit&&(TE.pit.lin!=null||TE.pit.lout!=null)?'':'disabled'}>제한선 기본 위치로</button></div></div>
  <div class="tesp"><b>🏟 관중석 · 노면 관람</b>${teStandPanel(ok,B)}</div>
   <div class="tesp"><b>🔶 코너</b> <span class="mut">${TE.cr?`직접 표시 ${TE.cr.length}개`:`자동 감지 ${ok?B.cn:'-'}개`}</span><div class="tetb"><button onclick="teTool('corner')">🔶 도구로 고치기</button><button onclick="teCorAuto()" ${TE.cr?'':'disabled'}>↺ 자동 감지로</button><button onclick="teCorClear()" ${(TE.cr?TE.cr.length:ok&&B.cn)?'':'disabled'}>🗑 전체 삭제</button></div><div class="tetb" style="flex-wrap:wrap">${teCorBtns()}</div></div>`}
 
