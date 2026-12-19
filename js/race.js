@@ -219,7 +219,7 @@ for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin||!a.yld)continue;const L=c.d
 }
 /* 피트에 들어갈 차는 입구 앞에서 미리 피트 쪽 가장자리로 붙는다 (반대편에서 가로질러 꺾어 들어가지 않도록) */
 if(c.pit&&!c.fin&&c.d>0){const P=pitG(),ah=(((P.a-c.d)%TL)+TL)%TL,kk=Math.round((c.d+ah)/TL);
- if(ah<PITX.lean&&kk>0&&kk<endL(c))to+=(P.side*28-to)*sm01(1.6*(1-ah/PITX.lean))}
+ if(ah<PITX.lean&&kk>0&&kk<endL(c))to+=(P.side*PITX.edge-to)*q5(Math.min(1,(1-ah/PITX.lean)/.72))}/* 입구 훨씬 앞(lean)부터 q5 곡선으로 천천히 피트 쪽 가장자리에 붙고, 입구 앞 28% 지점에서 완전히 붙는다 */
 if(c.d>0)vd=Math.min(vd,fcap);
 to=incAvoid(c,to);
 {const tl=c.sq>0?44:30;mvs(c,Math.max(-tl,Math.min(tl,to)))}/* 압박(c.sq) 중에는 상대 쪽으로 더 파고들 수 있다 */
@@ -353,7 +353,7 @@ const boxS=c=>pitG().c+(G.teams.findIndex(t=>t.name===c.team.name)-(G.teams.leng
 /* curve = 작업 레인(박스)으로 들어가고 나오는 곡선 길이, xs = 박스에서 출발해 곡선을 시작하는 거리, lean = 입구 앞에서 피트 쪽으로 붙기 시작하는 거리,
    ramp = 진입·탈출로가 트랙에서 패스트 레인으로 벌어지는 길이, slope = 앞으로 간 거리 대비 옆으로 갈 수 있는 최대 비(≈ yawMax 각),
    yawMax·yawRate = 피트 안 차체 방향의 최대 각·변화 속도, stopA = 박스 앞 정지 감속도 */
-const PITX={ent:190/GS,line:55/GS,brake:300,/* 리미터 라인까지 감속도 150 의 2배 (v²=lim²+2·a·거리) */curve:96/GS,xs:8,lean:260/GS,ramp:112/GS,slope:.55,yawMax:.85,yawRate:6,stopA:160,queue:24,acc:80,exitLine:61/GS,end:136/GS,yield:55};
+const PITX={ent:190/GS,line:55/GS,brake:300,/* 리미터 라인까지 감속도 150 의 2배 (v²=lim²+2·a·거리) */curve:96/GS,xs:8,lean:620/GS,edge:30,ramp:170/GS,slope:.55,yawMax:.85,yawRate:6,stopA:160,queue:24,acc:80,exitLine:61/GS,end:136/GS,yield:55};
 /* 피트 레인 교통: 작업 레인 차가 패스트 레인에 합류해도 되는지(뒤에서 오는 피트 차가 충분히 멀리 있나) · 앞차와 간격 */
 PITX.safe=14;PITX.safeT=.95;PITX.gap=18;PITX.look=64;PITX.maxWait=8;PITX.xc=26;PITX.slopeX=1;PITX.wqv=30;
 function pitBehind(c){const P=pitG();let w=null,wg=1e9;for(const a of R.cars){if(a===c||a.dnf||!(a.ps==1||a.ps==3)||a.box===c.box||a.off*P.side>82)continue;
@@ -400,7 +400,7 @@ if(c.ps==1){
  const occ=!dtv&&R.cars.some(a=>a!==c&&a.box===c.box&&(a.ps==2||(a.ps==3&&(a.d-a.box)*GS<48))),ce=occ?c.box-PITX.queue:c.box,stop=ce,dist=Math.max(0,stop-c.d);/* 수리 중인 팀 차가 있으면 그 바로 뒤(작업 레인)까지만 들어가 기다린다. ce = 곡선이 끝나는 자리 */
  c.wq=occ&&dist<=.5;const tl=P.la-rel;pv=Math.min(tl>0?Math.sqrt(lim*lim+PITX.brake*tl):lim,dtv?lim:dist>.15?Math.max(8,Math.sqrt(2*PITX.stopA*dist)):occ?0:8);/* 박스 앞에서 속도를 거의 0 으로 줄이고 살짝 기어 들어간다 */
  /* 길 = 진입로(트랙 → 패스트 레인) + 진입 때 남은 옆 간격을 서서히 푸는 항 + 박스 앞 곡선(패스트 레인 → 작업 레인) */
- const dev=c.eo-pitLn(c.pr0,P),Lm=Math.max(60/GS,Math.min(Math.abs(dev)*4.7/GS,Math.max(20,c.box-PITX.curve-c.pk*TL-c.pr0-8)));
+ const dev=c.eo-pitLn(c.pr0,P),Lm=Math.max(60/GS,Math.min(Math.abs(dev)*6.5/GS,Math.max(20,c.box-PITX.curve-c.pk*TL-c.pr0-8)));
  T=pitLn(rel,P)+dev*(1-q5((rel-c.pr0)/Lm))+(dtv?0:P.side*26*(c.t3=Math.max(c.t3||0,q5(1-(ce-c.d)/PITX.curve))));c.thr=c.v<pv?60:15}
 else{const x=c.d-c.box;pv=rel<P.lz?lim:BASE*.92;
  if(rel>P.z-106/GS&&R.cars.some(a=>a!==c&&!a.dnf&&!a.ps&&((c.d-a.d)%TL+TL)%TL<PITX.yield&&a.v>c.v-10))pv=Math.min(pv,c.v);
