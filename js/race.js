@@ -172,7 +172,7 @@ const fcap=flagLimit(c,near);vd=Math.min(vd,fcap);if(c.noPass||neu)c.passT=0;
 if(c.passT>0){c.passT-=dt;if(!c.pa||c.d>c.pa.d+24||c.passT<=0)c.passT=0}
 else if(blk&&!neu&&!c.noPass&&vd>blk.v*1.008&&Math.random()<(1-RFX.pass*c.vis)*1.6*dt*(c.drv.tr=='공격형'?1.5:c.drv.tr=='안정형'?.7:1)*(.6+.8*(c.drv.ovt??50)/100)*(1.35-.7*(blk.drv.def??50)/100)*(1+2.5*(c.tow||0)*(kA<.25?1:.3))*(c.tuck>R.t?0:vd<blk.v*1.025&&LAPS-c.lap>1&&c.drv.tr!='공격형'?1-.7*awOf(c):1)){c.passT=2.5;c.pa=blk;c.psgn=blk.off>8?-1:blk.off<-8?1:(Math.random()<.5?1:-1);{const aw=awOf(c),f=x=>laneScore(c,Math.max(-30,Math.min(30,x)),vd,90);if(Math.random()<.25+.75*aw){const A=f(blk.off+18),B=f(blk.off-18);if(A!=B)c.psgn=A>B?1:-1}}}
 const rl=RL(c.d+c.v*.3*(1-.7*RLH(c.d)),.45+.55*(c.drv.cor??c.drv.pace)/100);/* 조금 앞을 보고 라인을 잡는다 */c.tlT-=dt;c.lt-=dt;if(c.passT<=0&&c.lt<=0)laneFind(c,vd,kA,rl,blk,sc);
-let to=rl+(near&&near.d-c.d<30?c.lane*7*(1-Math.min(1,Math.abs(kC)*1.5)):0)+Math.sin(c.d*.011+c.num)*4*(1-(c.drv.con??50)/100);if(c.tl!=null&&c.tlT>0&&c.passT<=0)to=c.tl;
+let to=Math.max(-33.5,Math.min(33.5,rl+(near&&near.d-c.d<30?c.lane*7*(1-Math.min(1,Math.abs(kC)*1.5)):0)+Math.sin(c.d*.011+c.num)*4*(1-(c.drv.con??50)/100)));/* 라인이 연석 직전(±31)까지 가므로, 흔들림·옆차 간격이 더해져도 흰 선(트랙 리미트) 밖으로 나가지 않게 ±33.5 로 제한 */if(c.tl!=null&&c.tlT>0&&c.passT<=0)to=c.tl;
 /* 슬립스트림 활용: 직선에서 앞차 뒤로 정렬해 바람막이를 받고, 가까워지면 옆으로 빠지며 추월 (판단력 높을수록 정확하게 붙음) */
 if(c.passT<=0&&near&&!neu&&!c.noPass&&kA<.22&&!(near.stopT>0)&&near.d-c.d>24&&near.d-c.d<SLP.see+15&&Math.abs(near.off-c.off)<26&&!(c.tl!=null&&c.tlT>0)){const aw=awOf(c);to=near.off+(1-aw)*rnd(-1,1)*8}
 if(c.passT>0){to=c.pa.off+c.psgn*18;if(Math.abs(to)>30){c.psgn*=-1;to=c.pa.off+c.psgn*18}}
@@ -266,7 +266,7 @@ if(!th||(sc&&!(th.stopT>0))){if(c.tlT<=0)c.tl=null;return}
 /* 헤어핀 안에서는 '내 직선 최고속(vd)보다 느림'만으로 비켜 가지 않는다(앞차도 코너라 느린 것). 정말 느리거나 바로 앞일 때만 회피 */
 if(RLH(c.d+c.v*.3)>.35&&!(th.stopT>0)&&th.v>c.v*.85&&tg>28){c.tl=null;return}
 const lc=x=>14*Math.min(1,kA*2.5)*Math.abs(x-rl)/30;
-const xs=aw>.72?[-27,-18,-9,0,9,18,27]:aw>.45?[-26,-13,0,13,26]:[-24,0,24];xs.push(Math.max(-27,Math.min(27,rl)));
+const xs=aw>.72?[-27,-18,-9,0,9,18,27]:aw>.45?[-26,-13,0,13,26]:[-24,0,24];xs.push(Math.max(-31,Math.min(31,rl)));
 let bx=null,bs=-1e9;
 for(const x of xs){if(Math.abs(x-c.off)<6)continue;const s=laneScore(c,x,vd,L)-.08*Math.abs(x-c.off)-lc(x)+rnd(-1,1)*(1-aw)*9;if(s>bs){bs=s;bx=x}}
 const cur=laneScore(c,c.off,vd,L)-lc(c.off);

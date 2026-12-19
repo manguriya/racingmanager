@@ -165,13 +165,13 @@ function pos(s){s=(((s+S0)%TL)+TL)%TL;const x=s/TL*TR.length,i=Math.floor(x),f=x
    실제 도로 모양 위에서 '가장 덜 휘는 길'을 찾는다: 점마다 도로 폭(±RLN.w) 안에서 좌우로 옮겨 앞뒤 점과 이어지는 곡선이 가장 완만해지게 한다.
    넓은 간격(긴 코너·연속 코너의 큰 흐름)부터 좁은 간격 순으로 다듬으면 아웃-인-아웃, 시케인 가로지르기가 코스 모양대로 나온다.
    값은 중심선에서의 거리(+ = 진행 방향 오른쪽) */
-const RLN={n:800,w:26,tr:null,off:null,steps:[[24,300],[12,300],[6,300],[3,200],[1,60]],
+const RLN={n:800,w:31,w1:26,tr:null,off:null,steps:[[24,300],[12,300],[6,300],[3,200],[1,60]],
  /* 2단계(횡G 최적화) 물리값 — race.js 의 drive() 와 같은 기준(게임 단위). lat 횡G 한계 · top 최고속 · acc 가속 · brk 제동(=drive 의 brake×.85) · vmin 하한 ·
     G 마디 간격(점) · M 평가 창(±마디) · S 반복 횟수 · d0→d1 마디 이동 폭(코스 단위) · sm 반복마다 섞는 이웃 비율. 다운포스(ak·ref·amin·amax)는 race.js 의 AEROG 가 있으면 그 값을 쓴다 */
- p:{lat:128,ak:.22,ref:100,amin:.82,amax:1.3,top:195,acc:90,brk:125,vmin:25,G:4,M:14,S:24,d0:4,d1:.5,sm:0},lt:null};
+ p:{lat:128,ak:.22,ref:100,amin:.82,amax:1.3,top:195,acc:90,brk:125,vmin:25,G:4,M:14,S:40,d0:4,d1:.5,sm:0,shape:.012,R:7},lt:null};
 function buildLine(){const n=RLN.n,ds=TL/n,C=[],N=[],H=[];
  for(let i=0;i<n;i++){const s=i*ds,p=pos(s),a=head(s);C.push(p);H.push(a);N.push([-Math.sin(a),Math.cos(a)])}
- const o=new Float64Array(n),X=C.map(p=>p[0]),Y=C.map(p=>p[1]),W=RLN.w;
+ const o=new Float64Array(n),X=C.map(p=>p[0]),Y=C.map(p=>p[1]),W=RLN.w1;/* 1단계(곡률 최소)는 w1, 2단계는 w(연석 직전)까지 */
  for(const[h,its]of RLN.steps)for(let it=0;it<its;it++)for(let i=0;i<n;i++){
   const a=(i-2*h+2*n)%n,b=(i-h+n)%n,c=(i+h)%n,e=(i+2*h)%n,
    q=((4*(X[b]+X[c])-X[a]-X[e])/6-C[i][0])*N[i][0]+((4*(Y[b]+Y[c])-Y[a]-Y[e])/6-C[i][1])*N[i][1];
@@ -181,11 +181,19 @@ function buildLine(){const n=RLN.n,ds=TL/n,C=[],N=[],H=[];
     점을 G 개마다 하나씩(마디) 좌우로 옮겨 보고, 그 점 앞뒤 ±M 마디 구간의 '속도 프로파일 → 주행 시간'이 줄어드는 쪽으로 이동한다(제동·가속이 이어지는 구간만 따로 계산해 빠르다).
     결과: 긴 직선 앞 코너는 탈출을 위해 늦은 에이펙스, 연속 코너·시케인은 가로질러 속도를 유지, 헤어핀은 깊게 진입해 늦게 돌아 나온다.
     마디 사이는 부드럽게(Catmull-Rom) 이어 800점으로 되돌린다 → 촘촘한 점에서 생기는 지그재그(곡률 계산의 빈틈)가 원천적으로 없다. */
- {const P=RLN.p,G=P.G,m=n/G,A=typeof AEROG!=='undefined'?{ak:AEROG.k,ref:AEROG.ref,amin:AEROG.min,amax:AEROG.max}:P,R2=A.ref*A.ref,aa=P.lat*(1-A.ak),bb=P.lat*A.ak/R2,
+ {const W=RLN.w,P=RLN.p,G=P.G,m=n/G,A=typeof AEROG!=='undefined'?{ak:AEROG.k,ref:AEROG.ref,amin:AEROG.min,amax:AEROG.max}:P,R2=A.ref*A.ref,aa=P.lat*(1-A.ak),bb=P.lat*A.ak/R2,
   vL=k=>{if(k<1e-7)return P.top;let v=k>bb*1.001?Math.sqrt(aa/(k-bb)):P.top;v=Math.min(v,P.top);const f=Math.max(A.amin,Math.min(A.amax,1+A.ak*(v*v/R2-1)));return Math.max(P.vmin,Math.min(P.top,Math.sqrt(P.lat*f/k)))},
   acc=v=>P.acc*Math.max(.12,1-.9*(v/P.top)**3),ix=i=>(i+m)%m,
-  C2=[],N2=[],x2=new Float64Array(m),y2=new Float64Array(m),o2=new Float64Array(m);
+  C2=[],N2=[],x2=new Float64Array(m),y2=new Float64Array(m),o2=new Float64Array(m),tgt=new Float64Array(m);
   for(let i=0;i<m;i++){C2.push(C[i*G]);N2.push(N[i*G]);o2[i]=o[i*G]}
+   /* ---- 아웃-인-아웃 유도 목표 tgt(-1~1) ----
+      점질량 모델은 정점이 연석에서 몇 px 떨어져도 시간이 거의 같아서 '온건한' 선이 나온다. 시간이 거의 같을 때만 작용하는 작은 보너스로 실제 레이싱 라인 모양을 고르게 한다:
+      코너 안(정점)은 안쪽(+), 코너 앞·뒤(입구·출구)는 그 코너의 바깥쪽(−). 중심선의 방향 변화로 코너 세기(st)와 방향(sg)을 구한다 */
+   {const a2=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a},sm2=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},
+    st=new Float64Array(m),sg=new Float64Array(m),Rr=P.R;
+    for(let i=0;i<m;i++){const d=a2(H[ix(i+1)*G]-H[ix(i-1)*G]),k=Math.abs(d)/(2*G*ds)/.022;st[i]=sm2((k-.15)/.6);sg[i]=Math.sign(d)}
+    for(let i=0;i<m;i++){let bw=0,bs=0;for(let j=-Rr;j<=Rr;j++){const q=ix(i+j),w=st[q]*(1-Math.abs(j)/(Rr+1));if(w>bw){bw=w;bs=sg[q]}}
+     tgt[i]=sg[i]*st[i]-bs*bw*(1-st[i])}}
   const K=new Float64Array(m),L=new Float64Array(m),VL=new Float64Array(m),V=new Float64Array(m),
   len=i=>{const j=ix(i+1);return Math.hypot(x2[j]-x2[i],y2[j]-y2[i])/GS},
   cv=i=>{const a=ix(i-1),c=ix(i+1),ax=x2[i]-x2[a],ay=y2[i]-y2[a],bx=x2[c]-x2[i],by=y2[c]-y2[i],d=Math.hypot(ax,ay)*Math.hypot(bx,by)*Math.hypot(x2[c]-x2[a],y2[c]-y2[a]);return d>1e-9?2*Math.abs(ax*by-ay*bx)/d*GS:0},/* 세 점을 지나는 원의 곡률(rad/코스 단위) */
@@ -203,8 +211,8 @@ function buildLine(){const n=RLN.n,ds=TL/n,C=[],N=[],H=[];
   for(let i=0;i<m;i++){x2[i]=C2[i][0]+N2[i][0]*o2[i];y2[i]=C2[i][1]+N2[i][1]*o2[i]}
   all();prof();const t0=lap();
   for(let sw=0;sw<P.S;sw++){const d=P.d0+(P.d1-P.d0)*sw/(P.S-1);
-   for(let i=0;i<m;i++){const o0=o2[i];let best=o0,bt=wt(i);
-    for(const sg of[-d,d]){const v=Math.max(-W,Math.min(W,o0+sg));if(v===o0)continue;put(i,v);const t=wt(i);if(t<bt-1e-9){bt=t;best=v}}
+   for(let i=0;i<m;i++){const o0=o2[i],bn=v=>-P.shape*tgt[i]*v/W;let best=o0,bt=wt(i)+bn(o0);
+    for(const sg of[-d,d]){const v=Math.max(-W,Math.min(W,o0+sg));if(v===o0)continue;put(i,v);const t=wt(i)+bn(v);if(t<bt-1e-9){bt=t;best=v}}
     put(i,best)}
    const q=Float64Array.from(o2);for(let i=0;i<m;i++){const v=(1-2*P.sm)*q[i]+P.sm*(q[ix(i-1)]+q[ix(i+1)]);o2[i]=v;x2[i]=C2[i][0]+N2[i][0]*v;y2[i]=C2[i][1]+N2[i][1]*v}
    all();prof()}
