@@ -70,6 +70,20 @@ function flagLimit(c,near){let cap=Infinity;c.noPass=false;
  if(c.noPass&&near&&!near.yld&&!(near.stopT>0)&&!near.ps&&near.d-c.d<32)cap=Math.min(cap,Math.max(near.v*.99,BASE*.3));
  return cap}
 
+/* ---- 겹침 해소: 차체가 실제로 포개진 두 차(앞뒤 SEP.len 이내, 옆 간격 SEP.gap 미만)는 속도와 무관하게 옆으로 벌어진다.
+   steerTo 는 '간격이 줄어드는' 이동만 막을 뿐, 이미 겹쳐 있거나 속도 0 이라 못 움직이는 차는 풀어 주지 못했다. 서 있는 차(stopT)는 움직이지 않고 상대만 비킨다 ---- */
+const SEP={len:15,gap:9,rate:26,edge:34};
+function sepStep(dt){const C=R.cars.filter(c=>!c.dnf&&!c.ps&&!c.ix&&c.d>0&&!c.fin);
+ for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){const a=C[i],b=C[j];
+  let L=b.d-a.d;L-=Math.round(L/TL)*TL;if(Math.abs(L)>SEP.len)continue;
+  const e=b.off-a.off,ae=Math.abs(e);if(ae>=SEP.gap)continue;
+  const dir=e?Math.sign(e):(a.num<b.num?1:-1),mv=Math.min(SEP.gap-ae,SEP.rate*dt),fa=a.stopT>0?0:1,fb=b.stopT>0?0:1,s=fa+fb;if(!s)continue;
+  const ma=mv*fa/s,mb=mv*fb/s,lm=x=>Math.max(SEP.edge,Math.abs(x.off)),cl=(v,x)=>Math.max(-lm(x),Math.min(lm(x),v));/* 이미 가장자리 밖인 차를 안쪽으로 끌어오지는 않는다 */
+  let na=a.off-dir*ma,nb=b.off+dir*mb;
+  if(fa&&fb){const la=Math.abs(na-cl(na,a)),lb=Math.abs(nb-cl(nb,b));/* 가장자리에 막힌 만큼은 상대가 더 비켜 준다 */nb=cl(nb+dir*la,b);na=cl(na-dir*lb,a)}
+  else{na=fa?cl(na,a):a.off;nb=fb?cl(nb,b):b.off}
+  if(fa)a.off=na;if(fb)b.off=nb}}
+
 /* ---- 트랙 리미트 · 얻은 이득 ---- */
 /* 트랙 리미트 판정선: 흰 선 바깥 끝(38) + 안쪽 바퀴의 안쪽 가장자리(차 중심에서 4.2) = 네 바퀴가 모두 선 밖.
    선 위에 걸친 바퀴는 위반이 아니다. gap = 옆 차를 밀어내기 시작하는 간격 */

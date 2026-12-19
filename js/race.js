@@ -131,8 +131,8 @@ const pE=.93+(t.rd.eng+engPow(t))*.0014,pA=.93+t.rd.aero*.0014,cB=t.rd.chs,bB=t.
 let vd=BASE*((pE+pA)/2)*(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise*(1-kA*(.2-.12*(.25*q+.15*c.drv.tm/100+.35*(c.drv.cor??c.drv.pace)/100+.25*(c.drv.brk??c.drv.pace)/100)));
 const scv=sc?scSpeed(c,o):0;if(sc)vd=Math.min(vd,scv);if(R.t<4)vd*=1+((c.drv.st??50)-50)*.0006*(1-R.t/4);
 let near=null,blk=null;
-for(let j=i-1;j>=0;j--){const a=o[j],g=a.d-c.d;if(g>SLP.see)break;if(a.ps==2||a.fin||a.dnf)continue;if(!near)near=a;if(!blk&&g<(sc?40:32)&&Math.abs(c.off-a.off)<12)blk=a}
-if(!blk)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin||a.yld)continue;const L=c.d-a.d,k=Math.round(L/TL),ph=a.d+k*TL-c.d;if(k>=1&&ph>0&&ph<(sc?40:32)&&Math.abs(c.off-a.off)<12){blk=Object.create(a,{d:{get:()=>a.d+k*TL}});break}}
+for(let j=i-1;j>=0;j--){const a=o[j],g=a.d-c.d;if(g>SLP.see)break;if(a.ps==2||a.fin||a.dnf)continue;if(!near)near=a;if(!blk&&g<(sc?40:32)&&Math.abs(c.off-a.off)<(a.v<BLKG.slow?BLKG.pass:12))blk=a}
+if(!blk)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin||a.yld)continue;const L=c.d-a.d,k=Math.round(L/TL),ph=a.d+k*TL-c.d;if(k>=1&&ph>0&&ph<(sc?40:32)&&Math.abs(c.off-a.off)<(a.v<BLKG.slow?BLKG.pass:12)){blk=Object.create(a,{d:{get:()=>a.d+k*TL}});break}}
 let atk=!!near&&near.d-c.d<45;if(!atk)atk=R.cars.some(a=>a!==c&&!a.dnf&&!a.ps&&c.d>a.d&&c.d-a.d<35);
 c.vis=sprayBlind(c,near);vd*=1-RFX.pace*c.vis;/* 앞차 물보라에 가린 시야 */
 const straight=kA<.2&&!neu&&c.d>0;
@@ -223,6 +223,7 @@ drive(c,dt,top,135*pa**3*(1+.25*(.4*q+.6*c.drv.tm/100-.6))*(1-.18*c.dirty),(c.di
 lockCheck(c,dt,sc);
 c.wear=Math.min(100,c.wear+(c.drv.tr=='공격형'?1.1:c.drv.tr=='안정형'?.9:1)*(TL/1900)*WK*TW.w*(R.twf||1)*chTyre(c)*TIRE[c.tire].w*m.w*tyreWearK(c.tire,R.rain)*(1+.5*c.dirty)*(1-SLP.wear*(c.tow||0))*(1.25-c.drv.tm*.005)*(1.1-cB*.002)*(c.w2w>R.t?1.15:1)*c.v*dt/TL);
 book(c,o,neu)});
+sepStep(dt);
 for(const c of R.cars)pose(c,dt);
 R.flag=R.flag>=2?R.flag:(yel?1:0);
 if(R.fin.length+R.dnf.length==R.cars.length){R.fin.sort((a,b)=>endL(b)-endL(a)||a.finT+a.pen/K-(b.finT+b.pen/K));if(R.cars.some(c=>c.pen))rEv('race:msg',null,{kind:'final'},'페널티 반영 최종 순위 확정',8);R.done=true;lpApply();$('#done').innerHTML='<div class="card"><button class="big" onclick="podium()">🏆 시상식</button> <button onclick="results()">결과 보기</button></div>';setTimeout(podium,1500)}}
@@ -259,10 +260,12 @@ if(bx!=null&&bs>cur+2+(1-aw)*8){c.tl=bx;c.tlT=1+1.2*aw}else if(c.tlT<=0)c.tl=nul
 const inX=d=>{const p=((d%TL)+TL)%TL;return XZONE.some(z=>z.a<=z.b?p>=z.a&&p<=z.b:p>=z.a||p<=z.b)};
 /* 이상 라인에서 벗어날수록 코너 한계 속도가 낮아진다(추월·방어 라인의 대가). 직선에는 영향 없음 */
 const OFFL={bonus:.02,loss:.08,w:30};
-const BLKG={k:1.5,floor:.6};/* 앞차 간격 유지: k = 간격 부족 1당 줄이는 속도, floor = 앞차 속도 대비 최소 목표 */
+const BLKG={k:1.5,floor:.6,slow:25,nose:14,creep:32,lat:9,pass:9.5};/* slow = 이 속도 미만이면 '서 있는 차' · nose = 서 있는 차에 이만큼까지 기어서 접근 · creep = 그때의 기어가는 속도 · lat = 정차 직전에도 보장하는 옆 이동 속도 · pass = 서 있는 차는 옆 간격이 이 이상이면 막는 차가 아니다(비켜 갈 수 있음) *//* 앞차 간격 유지: k = 간격 부족 1당 줄이는 속도, floor = 앞차 속도 대비 최소 목표 */
 function drive(c,dt,top,lat,brake,power,blk){let vt=top;lat*=1+OFFL.bonus-OFFL.loss*Math.min(1,Math.abs(c.off-RL(c.d,1))/OFFL.w);
 for(let x=0;x<=170;x+=10){const k=curAt(c.d+x);if(k>1e-4)vt=Math.min(vt,Math.sqrt(lat/k+2*brake*.85*x))}
-if(blk){const g=blk.d-c.d;vt=Math.min(vt,Math.max(blk.v*BLKG.floor,blk.v+(g-27)*BLKG.k))}/* 앞차와의 간격 유지: 간격이 좁아도 앞차가 달리고 있으면 그 속도의 floor 배 밑으로는 요구하지 않는다(예전엔 목표가 0 이 돼 코너에서 연쇄로 정차) */
+if(blk){const g=blk.d-c.d;let f=Math.max(blk.v*BLKG.floor,blk.v+(g-27)*BLKG.k);
+ if(blk.v<BLKG.slow){c.crp=R.t;if(g>BLKG.nose)f=Math.max(f,BLKG.creep)}/* 서 있는 차 뒤에서 영원히 서지 않는다: 천천히 다가가 옆으로 비켜 지나간다 (뒤차들이 막아 사고 차가 복귀하지 못하던 교착) */
+ vt=Math.min(vt,f)}/* 앞차와의 간격 유지: 간격이 좁아도 앞차가 달리고 있으면 그 속도의 floor 배 밑으로는 요구하지 않는다(예전엔 목표가 0 이 돼 코너에서 연쇄로 정차) */
 /* 페달: 브레이크는 빠르게, 스로틀은 코너 탈출에서 서서히 밟는다. c.thr / c.brk 가 실제 밟는 양(%) */
 const e=vt-c.v,lock=(c.lkT||0)>0,braking=e<-1.2,near=(a,b,up,dn)=>a+Math.max(-dn*dt,Math.min(up*dt,b-a));
 const bt=braking?Math.min(1,.2-e/16):0,tt=braking||lock?0:Math.min(1,.45+Math.max(0,e)/28);
@@ -286,7 +289,7 @@ function slideTarget(c){const k=ks(c.d),g=c.gLat||0,sg=Math.sign(k);if(!sg||c.v<
  return sg*lim(os*SLD.os-us*SLD.us,SLD.max)}
 const MOV={slip:.17,acc:110,yawMax:.35,yawRate:2.2,wb:15.8,steerMax:.45,steerRate:3};
 const lim=(v,m)=>Math.max(-m,Math.min(m,v));
-function steerTo(c,t,dt){if((c.lkT||0)>0)return;if((c.lkR||0)>0&&Math.abs(c.ov)>LOCK.exitOv)c.ov*=Math.exp(-LOCK.exitK*dt);/* 풀린 뒤 남은 옆 속도는 서서히 줄인다(한 번에 깎으면 차체가 휙 돌아감) */const h=RLH(c.d+c.v*.2),/* 헤어핀: 라인을 늦게 따라가지 않도록 조향 반응을 높인다 */e=t-c.off,top=Math.min(c.yld?40:30,c.v*GS*MOV.slip)*((c.lkR||0)>0?LOCK.recTop+(1-LOCK.recTop)*(1-c.lkR/LOCK.rec):1),
+function steerTo(c,t,dt){if((c.lkT||0)>0)return;if((c.lkR||0)>0&&Math.abs(c.ov)>LOCK.exitOv)c.ov*=Math.exp(-LOCK.exitK*dt);/* 풀린 뒤 남은 옆 속도는 서서히 줄인다(한 번에 깎으면 차체가 휙 돌아감) */const h=RLH(c.d+c.v*.2),/* 헤어핀: 라인을 늦게 따라가지 않도록 조향 반응을 높인다 */e=t-c.off,top=Math.max(R.t-(c.crp??-9)<.4?BLKG.lat:0,Math.min(c.yld?40:30,c.v*GS*MOV.slip))*((c.lkR||0)>0?LOCK.recTop+(1-LOCK.recTop)*(1-c.lkR/LOCK.rec):1),
  want=Math.sign(e)*Math.min(top,Math.abs(e)*(2.5+2.5*h),Math.sqrt(1.4*MOV.acc*(1+h)*Math.abs(e)));
  c.ov+=lim(want-c.ov,MOV.acc*(1+h)*dt);let n=c.off+c.ov*dt;
  for(const a of R.cars){if(a===c||a.dnf||a.ps)continue;
