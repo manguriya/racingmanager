@@ -2,7 +2,7 @@
 const STG={loss:20,col:{S:'#e5484d',M:'#f5d142',H:'#d8dee9',I:'#3fbf6a',W:'#3b82f6'},timer:0,tab:'plan',h:''};
 /* 실제 피트 손실(초): 인·아웃랩 − 직전 랩×2 의 중앙값. 표본이 없으면 기본 추정값 */
 function stPitLoss(){const a=[];R.cars.forEach(c=>(c.pits||[]).forEach(p=>{const t=l=>{const h=c.hist.find(h=>h.l==l);return h&&h.t},x=t(p.l-1),y=t(p.l),z=t(p.l+1);
-  if(x&&y&&z){const v=(y+z-2*x)*K;if(v>3&&v<60)a.push(v)}}));a.sort((m,n)=>m-n);return a.length?{s:a[a.length>>1],n:a.length}:{s:STG.loss,n:0}}
+  if(x&&y&&z){const v=(y+z-2*x)*K;if(v>3&&v<60)a.push(v)}}));a.sort((m,n)=>m-n);return a.length?{s:a[a.length>>1],n:a.length}:{s:(()=>{try{const P=pitG(),T=TK();return pitEst(P.a,P.z,P.c,TL,GS,K,Number(T.km)||5,pitKmh(T),2.7).loss}catch(e){return STG.loss}})(),n:0}}
 /* 뒤차 b 가 앞차 a 를 따라가는 데 걸리는 시간(초) */
 const secGap=(a,b)=>(a.d-b.d)*(b.last?b.last/TL:1/Math.max(80,b.v))*K;
 function stPit(o){const L=stPitLoss();return R.pl.map(c=>{if(c.dnf||c.fin)return`<p><b>${c.code}</b> ${c.dnf?'리타이어':'완주'}</p>`;if(c.ps)return`<p><b>${c.code}</b> 피트 작업 중</p>`;

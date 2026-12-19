@@ -412,6 +412,9 @@ function tePit(sc){const nT=(G&&G.teams&&G.teams.length)||10,ph=(typeof PH==='nu
 const tePitPos=()=>pitCalc(TE.pit,TE.build.pit.TL,TE.build.pit.ph);
 function tePitAt(T,s,o){const u=Math.max(0,Math.min(T.S.length-1.001,(s+T.TL/2)/T.step)),i=Math.floor(u),f=u-i,a=T.S[i],b=T.S[i+1],v=j=>a[j]+(b[j]-a[j])*f;return[v(0)+v(2)*o,v(1)+v(3)*o]}
 function tePitInfo(T){const P=pitCalc(TE.pit,T.TL,T.ph);let K=0;for(let i=0;i<T.S.length;i++){const s=-T.TL/2+i*T.step;if(s>=P.a-15&&s<=P.z+15)K=Math.max(K,T.S[i][4])}return{...P,K,frac:(P.z-P.a)/T.TL}}
+/* 피트 레인 예상 시간 손실 (실제 레이스와 같은 가감속 규칙, race.js pitEst). 레인 길이·제한속도(시가지 60/그 외 80km/h)·정차 2.7초(평균 팀) 기준 */
+function tePitLoss(T){try{const P=pitCalc(TE.pit,T.TL,T.ph),km=+TE.m.km||5,id=String(TE.m.id||''),tm={id,km,st:!!TE.m.street},kmh=pitKmh(tm),k=trackK(tm);
+ const e=pitEst(P.a,P.z,P.c,T.TL,GS,k,km,kmh,2.7);return{...e,kmh}}catch(x){return null}}
 /* 화면 좌표 w 에서 가장 가까운 레인 위치(s). prev 가 있으면 그 주변만 찾아 코스 반대편으로 튀지 않게 */
 function teNearS(w,prev,off=66*tePitPos().side){const T=TE.build.pit;let best=0,bd=1e18;for(let i=0;i<T.S.length;i++){const s=-T.TL/2+i*T.step;if(prev!=null&&Math.abs(sWrap(s-prev,T.TL))>300)continue;const p=T.S[i],d=(p[0]+p[2]*off-w[0])**2+(p[1]+p[3]*off-w[1])**2;if(d<bd){bd=d;best=s}}return best}
 function tePitMove(key,v){const T=TE.build.pit,P=tePitPos(),m=T.ph+PITM,o={in:P.a,out:P.z,box:P.c};
@@ -466,10 +469,10 @@ function tePitSvg(B,k){const T=B.pit;if(!T)return'';const P=tePitPos(),ed=TE.too
  return o}
 function teSpRender(){const el=$('#teSp');if(!el)return;const n=TE.pts.length,B=TE.build,ok=!!(B&&B.ok&&B.key===teKey()),
  stT=TE.st!=null&&n?`직접 지정 (점 ${(((TE.st%n)+n)%n+1).toFixed(1)} 근처)`:'자동 (가장 곧은 구간)',
- pi=ok&&B.pit?tePitInfo(B.pit):null,mt=v=>Math.round(Math.abs(v)*(+TE.m.km||0)*1000/B.pit.TL),
+ pi=ok&&B.pit?tePitInfo(B.pit):null,pl=ok&&B.pit?tePitLoss(B.pit):null,mt=v=>Math.round(Math.abs(v)*(+TE.m.km||0)*1000/B.pit.TL),
   pit=pi?(pi.K>.3?'<span class="wr">· 피트 구역에 코너가 있어요</span>':'<span class="ok">· 직선 위예요</span>'):'';
  el.innerHTML=`<div class="tesp"><b>🏁 시작선</b> <span class="mut">${stT}</span><div class="tetb"><button onclick="teTool('start')">🏁 도구로 지정</button><button onclick="teStartAuto()" ${TE.st==null?'disabled':''}>자동으로</button></div></div>
- <div class="tesp"><b>🛠 피트 레인 · 차고</b> ${pit}<p class="mut">${pi?`입구: 시작선 ${mt(pi.a)}m 앞 · 출구: ${mt(pi.z)}m 뒤 · 차고: 시작선 ${Math.abs(pi.c)<1?'중앙':mt(pi.c)+'m '+(pi.c<0?'앞':'뒤')}<br>`:''}'🏁 도구'에서 <b>입구·출구</b> 손잡이와 <b>차고</b>를 끌어 옮겨요. 차고는 입구와 출구 사이에서만 움직이니 더 멀리 보내려면 입구나 출구를 먼저 늘려 주세요. 지금 피트는 진행 방향의 <b>${pi&&pi.side<0?'왼쪽':'오른쪽'}</b>이에요.</p><div class="tetb"><button onclick="tePitFlip()">⇄ 도로 반대편으로</button><button onclick="teTool('start')">🏁 도구로 지정</button><button onclick="tePitReset()" ${TE.pit?'':'disabled'}>피트 기본 위치로</button></div></div>
+ <div class="tesp"><b>🛠 피트 레인 · 차고</b> ${pit}<p class="mut">${pi?`입구: 시작선 ${mt(pi.a)}m 앞 · 출구: ${mt(pi.z)}m 뒤 · 차고: 시작선 ${Math.abs(pi.c)<1?'중앙':mt(pi.c)+'m '+(pi.c<0?'앞':'뒤')}<br>`:''}${pl?`<b style="color:${pl.loss>30?'#ff9a4d':pl.loss<14?'#f5d142':'#4cc38a'}">예상 피트 손실 약 ${pl.loss.toFixed(1)}초</b> <span class="mut">(레인 ${Math.round(pl.lane)}m · 제한 ${pl.kmh}km/h · 정차 2.7초 포함 · 실제 서킷은 대개 18~28초)${pl.loss>30?'<br>레인이 너무 길어서 손실이 커요. 입구·출구를 차고 쪽으로 줄여 보세요':pl.loss<14?'<br>레인이 짧아서 현실보다 손실이 작아요':''}</span><br>`:''}'🏁 도구'에서 <b>입구·출구</b> 손잡이와 <b>차고</b>를 끌어 옮겨요. 차고는 입구와 출구 사이에서만 움직이니 더 멀리 보내려면 입구나 출구를 먼저 늘려 주세요. 지금 피트는 진행 방향의 <b>${pi&&pi.side<0?'왼쪽':'오른쪽'}</b>이에요.</p><div class="tetb"><button onclick="tePitFlip()">⇄ 도로 반대편으로</button><button onclick="teTool('start')">🏁 도구로 지정</button><button onclick="tePitReset()" ${TE.pit?'':'disabled'}>피트 기본 위치로</button></div></div>
  <div class="tesp"><b>🏟 관중석 · 노면 관람</b>${teStandPanel(ok,B)}</div>
   <div class="tesp"><b>🔶 코너</b> <span class="mut">${TE.cr?`직접 표시 ${TE.cr.length}개`:`자동 감지 ${ok?B.cn:'-'}개`}</span><div class="tetb"><button onclick="teTool('corner')">🔶 도구로 고치기</button><button onclick="teCorAuto()" ${TE.cr?'':'disabled'}>↺ 자동 감지로</button><button onclick="teCorClear()" ${(TE.cr?TE.cr.length:ok&&B.cn)?'':'disabled'}>🗑 전체 삭제</button></div><div class="tetb" style="flex-wrap:wrap">${teCorBtns()}</div></div>`}
 

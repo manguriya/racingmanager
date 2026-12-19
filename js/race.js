@@ -359,13 +359,28 @@ PITX.safe=14;PITX.safeT=.95;PITX.gap=18;PITX.look=64;PITX.maxWait=8;PITX.xc=26;P
 function pitBehind(c){const P=pitG();let w=null,wg=1e9;for(const a of R.cars){if(a===c||a.dnf||!(a.ps==1||a.ps==3)||a.box===c.box||a.off*P.side>82)continue;
  const g=((c.d-a.d)%TL+TL)%TL;if(g>TL/2)continue;const need=PITX.safe+Math.max(a.v,30)*PITX.safeT;if(g<need&&g<wg){w=a;wg=g}}return w}
 const pitClear=c=>!pitBehind(c);
-/* 피트 레인 길이(차고 줄·진입·탈출 거리)를 GS 만큼 줄였으므로, 레인에서 쓰는 시간이 예전과 같도록 리미터 속도를 보정한다.
-   예전 거리(PH0·진입 190·탈출 136 …)로 진입→탈출 시간을 계산해 두고, 지금 거리에서 같은 시간이 되는 리미터 속도 비율을 이분법으로 구한다 (GS=1 이면 1). */
-const pitK=(()=>{let key='',k=1;const trip=(P,A,lim)=>{const dt=1/120;let rel=-(P+A.ent),v=BASE*.9,t=0;
- while(rel<0){const tl=-(P+A.line)-rel,pv=Math.min(tl>0?Math.sqrt(lim*lim+PITX.brake*tl):lim,Math.sqrt(240*Math.max(0,-rel))+10);v+=Math.max(-170*dt,Math.min(70*dt,pv-v));rel+=v*dt;t+=dt}
- v=0;rel=0;while(rel<=P+A.end){const pv=rel<P+A.exitLine?lim:BASE*.92;v+=Math.max(-170*dt,Math.min(PITX.acc*dt,pv-v));rel+=v*dt;t+=dt}return t};
- return()=>{if(GS==1)return 1;const n=G.teams.length,kk=n+','+GS;if(kk===key)return k;key=kk;const P0=PS*(n-1)/2,L=BASE*.65,t0=trip(P0,{ent:190,line:55,exitLine:61,end:136},L);
- let lo=BASE*.2,hi=L;for(let i=0;i<24;i++){const m=(lo+hi)/2;trip(P0/GS,PITX,m)>t0?lo=m:hi=m}return k=Math.min(1,(lo+hi)/2/L)}})();
+/* 피트 레인 제한속도 (2026-12-19): 예전에는 레인이 짧아진 만큼 리미터 속도를 깎아(pitK) 레인 통과 시간을 억지로 맞췄다 → 몬자처럼 레인이 길면 약 56km/h 까지 느려져
+   피트 손실이 50초대가 나왔다. 이제 제한속도는 실제 규정(보통 80km/h, 시가지 등 60km/h)을 게임 속도로 환산해 쓰고, 레인 길이에 상관없이 같은 속도로 달린다.
+   km/h → 게임 속도: v = km/h ÷ 3.6 × K × TL ÷ (km × 1000)  (kmhOf 의 역). 사용자 트랙은 데이터의 pitKmh 로 지정할 수 있다. */
+const PIT60=new Set(['monaco','albert-park','zandvoort','singapore','detroit','baku','imola','jarama','dijon','aintree']);
+const pitKmh=T=>{T=T||TK();const v=Number(T&&T.pitKmh);return v>0?v:(T&&(T.st||PIT60.has(T.id))?60:80)};
+const pitV2G=(kmh,k,tl,km)=>kmh/3.6*k*tl/((km>0?km:5)*1000);
+const pitLimV=sc=>pitV2G(pitKmh()*(sc?.77:1),K,TL,Number(TK().km));
+/* 피트 손실 추정 (편집기·전략 화면 공용): 실제 레이스와 같은 가감속 규칙(브레이크 PITX.brake·최대 감속 170·출발 가속 PITX.acc)으로 1차원 시뮬레이션.
+   입구 54(월드)부터 출구 뒤 330(월드)까지의 통과 시간 + 정차 시간 − 같은 구간을 평소 속도로 달렸을 때의 시간 = 손실(표시 초).
+   a·z·c = 입구·출구·차고(게임 거리), tl·gs·k·km = 코스 길이·배율·시간 배율·실제 km, stop = 정차 작업(표시 초) */
+const PIT_AX=28;/* 출구 뒤 일반 주행 가속(게임 속도/초, 실측 보정) */
+const PIT_VN=1.05;/* 평소 직선 속도 = BASE × 이 값 (실측: 레이스 중 이 구간 평균 ≈ BASE×1.05) */
+function pitEst(a,z,c,tl,gs,k,km,kmh,stop){
+ const lim=pitV2G(kmh,k,tl,km),vn=BASE*PIT_VN,dt=1/120,x0=a-54/gs,x1=z+330/gs,boxX=c,sD=stop/k;
+ let x=x0,v=vn,t=0,st=0,done=false;
+ while(x<x1&&t<200){let pv;
+  if(!done&&x<boxX){const tlD=a+81/gs-x,dist=Math.max(0,boxX-x);pv=Math.min(tlD>0?Math.sqrt(lim*lim+PITX.brake*tlD):lim,dist>.15?Math.max(8,Math.sqrt(2*PITX.stopA*dist)):8);v+=Math.max(-170*dt,Math.min(70*dt,pv-v));x+=v*dt;if(x>=boxX){x=boxX;v=0}}
+  else if(!done){st+=dt;v=0;if(st>=sD)done=true}
+  else{const out=x>=z;pv=x<z-75/gs?lim:out?vn:BASE*.92;v+=Math.max(-170*dt,Math.min((out?PIT_AX:PITX.acc)*dt,pv-v));x+=v*dt}/* 출구를 지나면 일반 주행 가속(PIT_AX)으로 평소 속도까지 */
+  t+=dt}
+ const lane=(z-a)/tl*km*1000;
+ return{loss:(t-(x1-x0)/vn)*k,total:t*k,lane,limit:kmh,laneT:lane/(kmh/3.6)}}
 const sm01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 const q5=x=>{x=Math.max(0,Math.min(1,x));return x*x*x*(x*(6*x-15)+10)};/* 5차 보간: 양 끝에서 기울기·곡률이 0 → 꺾임 없는 S자 */
 const pitLn=(s,P=pitG())=>P.side*(P.pts?pitInterp(P.pts,s):36+30*sm01(Math.min(s-P.a,P.z-s)/PITX.ramp));/* 양 끝에서 트랙 쪽으로 부드럽게 합류 (render.js 가 같은 함수로 도로를 그린다) */
@@ -376,8 +391,8 @@ function pitRun(c,dt,sc,mv,o){c.brk=0;c.thr=40;
 if(c.fin&&c.ps==1)c.ps=3;
 if(c.ps==2){c.v=0;c.ov=0;mv(c,92*pitG().side,90);if(c.pw>0){c.pw-=dt;return}if((c.pitT-=dt)<=0){c.pitT=0;const busy=pitBehind(c);if(busy&&(c.rw=(c.rw||0)+dt)<PITX.maxWait)return;c.rw=0;
  if(c.serve){c.ps=3;return}/* 스톱 앤 고: 작업 없이 출발 */
- if(busy||(c.pitErr&&Math.random()<STW.unsafe*8)||Math.random()<STW.unsafe/4)c.pitQ.push(['pen',RULES.unsafe.s,'언세이프 릴리스']);c.nt=tsPitTyre(c);c.tire=c.nt;c.wear=tsTake(c);c.age=0;c.ps=3;famPit(c);partRepair(c);incRepair(c);c.lastPit=c.pitT0;c.pitShow=R.t+4;c.pits.push({from:c.oldT,l:c.pk,t:c.pitT0,err:!!c.pitErr,a:c.oldT,b:c.tire})}return}
-const P=pitG(),rel=c.d-c.pk*TL,lim=BASE*(sc?.5:.65)*pitK(),d0=c.d;let pv,T;
+ if(busy||(c.pitErr&&Math.random()<STW.unsafe*8)||Math.random()<STW.unsafe/4)c.pitQ.push(['pen',RULES.unsafe.s,'언세이프 릴리스']);c.nt=tsPitTyre(c);c.tire=c.nt;c.wear=tsTake(c);c.age=0;c.ps=3;famPit(c);partRepair(c);incRepair(c);c.lastPit=c.pitT0*K;c.pitShow=R.t+4;c.pits.push({from:c.oldT,l:c.pk,t:c.pitT0*K,err:!!c.pitErr,a:c.oldT,b:c.tire})}return}
+const P=pitG(),rel=c.d-c.pk*TL,lim=pitLimV(sc),d0=c.d;let pv,T;
 const dtv=c.serve&&c.serve.k=='DT';
 if(c.ps==1){
  /* 같은 팀 차가 내 박스에 있으면 곡선이 시작되는 자리(패스트 레인)에서 기다린다 */
@@ -393,6 +408,6 @@ else{const x=c.d-c.box;pv=rel<P.z-75/GS?lim:BASE*.92;
 c.v+=Math.max(-170*dt,Math.min((c.ps==3?PITX.acc:70)*dt,pv-c.v));c.d+=c.v*dt;pitSet(c,dt,T,d0);
 if(c.ps==1&&c.d>=c.box&&dtv){c.ps=3}
 else if(c.ps==1&&c.d>=c.box&&c.serve){c.d=c.box;c.ps=2;c.wq=false;c.pitT=c.pitT0=0;c.pitErr=false;c.pw=c.pw0=RULES.sg.stop/K}
-else if(c.ps==1&&c.d>=c.box){c.d=c.box;c.ps=2;c.wq=false;const pp=pitPlan(c.team,c.di||0);c.pitT=c.pitT0=pp.t+partPitExtra(c);c.pitErr=pp.err;c.oldT=c.tire;c.stops++;c.pw=c.pw0=c.pen/K;if(c.pen>0){c.srv+=c.pen;if(c.pl)rEv('race:pit',c,{kind:'pen',s:c.pen},'#'+c.num+' '+c.code+' 피트에서 페널티 +'+c.pen+'초 이행',6);c.pen=0}if(pp.err)rEv('race:pit',c,{kind:'err'},'#'+c.num+' '+c.code+' 피트 실수 (휠 너트)',6);sancBox(c)}
+else if(c.ps==1&&c.d>=c.box){c.d=c.box;c.ps=2;c.wq=false;const pp=pitPlan(c.team,c.di||0);c.pitT=c.pitT0=(pp.t+partPitExtra(c))/K;/* 정차 작업은 실제 초 → 게임 시간(÷K). 기록·표시는 ×K */c.pitErr=pp.err;c.oldT=c.tire;c.stops++;c.pw=c.pw0=c.pen/K;if(c.pen>0){c.srv+=c.pen;if(c.pl)rEv('race:pit',c,{kind:'pen',s:c.pen},'#'+c.num+' '+c.code+' 피트에서 페널티 +'+c.pen+'초 이행',6);c.pen=0}if(pp.err)rEv('race:pit',c,{kind:'err'},'#'+c.num+' '+c.code+' 피트 실수 (휠 너트)',6);sancBox(c)}
 if(c.ps==3&&c.d>c.pk*TL+P.z){c.ps=0;c.inPit=false;c.pslope=null;c.sl=0;c.off=36*P.side;c.ov=0;sancExit(c)}
 book(c,o,sc)}
