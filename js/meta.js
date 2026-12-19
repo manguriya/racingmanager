@@ -396,6 +396,7 @@ if(!noTel)setH($('#tel'),R.pl.map((s,i)=>{const kmh=Math.round(kmhOf(s.v)),gear=
 <div class="t2-r"><i>THR</i>${B2(s.thr,'#4cc38a')}<b>${Math.round(s.thr)}</b></div>
 <div class="t2-r"><i>BRK</i>${B2(s.brk,'#e5604d')}<b>${Math.round(s.brk)}</b></div>
 <div class="t2-c">${chg}${aero}${det}${air}</div>
+<div class="mut t2-s">횡 ${(s.gLatG||0).toFixed(1)}G · 종 ${(s.gLon||0).toFixed(1)}G · 연료 ${Math.round(s.fuelKg||0)}kg${(s.fat||0)>.25?' · 피로':''}</div>
 <div class="mut t2-s">직전 ${s.last?ft(s.last):'–'} · 베스트 ${s.best?ft(s.best):'–'}</div></div>`}).join(''))}
 /* ---------- graphs ---------- */
 const GT=[['lap','랩타임'],['wear','타이어 잔량'],['pos','순위'],['gap','리더와 격차'],['wx','날씨·강수량'],['tmp','노면 온도'],['evo','트랙 에볼루션']];

@@ -105,6 +105,20 @@ function rcLoad(R0,go){
 
 function setSp(s){if(!s&&R.speed)R.sp0=R.speed;R.speed=s;const p=$('#sp0');p.textContent=s?'⏸':'▶';p.className=s?'':'on';[1,2,4,8].forEach(x=>$('#sp'+x).className=x==s?'on':'')}
 const LOCK={brk:75,p:.02,t0:.6,t1:.9,wear:1,grip:.5,rec:1.2,recTop:.4,steer:.32,max:.2,edge:46,exitOv:30,exitK:3,damp:6,yawRate:1,recAcc:.45};/* 휠락: 제동 페달 문턱(%) · 제동 구간당 확률 · 지속(초) · 마모 증가 · 남는 제동력 · 잠긴 동안 조향이 듣지 않아 차는 직진 관성으로 코너 바깥으로 밀린다(lkA = 트랙 방향 대비 차체 각) · rec 풀린 뒤 접지 회복까지(초) · recTop 회복 중 조향 한계 배율 · steer 잠긴 채 꺾어 둔 앞바퀴 각 · max 최대 어긋남(rad) · edge 잠긴 채 밀려도 넘지 않는 |off| (트랙 가장자리 34 + 연석 조금) · exitOv·exitK 풀린 뒤 이 옆 속도 위로는 초당 exitK 비율로 서서히 감쇠 · damp 가장자리에서 바깥 옆 속도 감쇠율 · yawRate 휠락·회복 중 차체 회전 속도 상한(rad/s) · recAcc 접지 회복 시작 때 가속 배율(회복되며 1 로) */
+/* ---------- 현실성: 연료 무게 · 공력 그립 · 드라이버 피로 (G-포스 자료 반영) ----------
+   연료: 레이스 시작 약 100kg → 완주 때 0 (2026 규정 최소 차체 768kg 은 연료 제외). 질량 m = 768+연료.
+     횡G·제동 한계는 질량에 반비례(mu·m·g / m 은 같지만 다운포스·하중 이동 때문에 무거울수록 한계가 낮다 → 지수로 반영), 가속은 출력/질량.
+     기준 연료량(ref)에서 1.0 이 되도록 정규화해 기존 밸런스(평균 랩타임)는 유지하고, 초반은 느리고 후반은 빨라지는 경향만 더한다.
+   공력: 횡 접지 한계 = 기계 그립 + 다운포스(속도²). 저속 코너는 한계가 낮고 고속 코너(실버스톤 Copse·스즈카 130R)는 높다. ref 속도에서 1.0.
+   피로: 5g 안팎의 하중이 반복되며 목·시야 피로가 누적 → 후반 락업·스핀 확률 증가(컨시스턴시 능력치가 높을수록 완만). */
+const FUEL={max:100,mass:768,ref:50,lat:.6,brk:.8,pwr:1,top:.05,wear:.2};
+const AEROG={ref:100,k:.22,min:.82,max:1.3,gLat0:1.6,gLat1:3.9,gBrk0:2.2,gBrk1:3.4,gAcc:1.7};
+const FAT={lock:.4,spin:.3,lat:.02,from:.35};
+const raceProg=c=>Math.max(0,Math.min(1,Math.max(0,c.d)/(TL*(c.endL||LAPS))));
+const fuelKg=c=>FUEL.max*(1-raceProg(c));
+const massK=c=>(FUEL.mass+FUEL.ref)/(FUEL.mass+fuelKg(c));
+const fatigue=c=>{const p=Math.max(0,(raceProg(c)-FAT.from)/(1-FAT.from));return p*p*(1.5-(c.drv.con??50)/100)};
+const latV=(lat,v)=>lat*Math.max(AEROG.min,Math.min(AEROG.max,1+AEROG.k*((v/AEROG.ref)**2-1)));
 const grip=c=>{const w=c.wear,u=w/100,r=R.rain||0,pen=tyrePen(c.tire,r,c.drv.wet);return TIRE[c.tire].g*(1-tempPen(c.tire,R.tt))*rubGrip(c.tire)*(c.gvK||1)*partPerf(c)*famK(c)*(1+(c.sup||0)*.00012)*(1-pen)*(1-Math.min(.45,.06*u+.22*u*u*u+(w>75?(w-75)*.006:0)))};
 /* 체커기(F1 방식): 선두가 결승선을 통과하면 나머지 차량은 다음 결승선 통과가 마지막이다.
    endL = 그 차가 마치게 되는 랩 수. 순위는 완주 랩 수 → 통과 순서(끝난 차) / 주행 거리(달리는 차) */
@@ -211,17 +225,18 @@ to=incAvoid(c,to);
 {const tl=c.sq>0?44:30;mvs(c,Math.max(-tl,Math.min(tl,to)))}/* 압박(c.sq) 중에는 상대 쪽으로 더 파고들 수 있다 */
 tlStep(c,dt,kC,neu,to);
 if(blk)vd=Math.min(vd,blk.v);
-if(!neu&&c.d>0&&Math.abs(kC)>.55&&Math.random()<dt*.0009*(1+RFX.spin*c.vis)*(1+SLD.spin*Math.abs(c.sl||0))*(1-PRO.spin*proEff(c.team,c.drv)/100)*(1+R.rain*(c.tire=='W'?.5:c.tire=='I'?(R.rain>.65?2:.6):8))*(1.4-c.drv.tm/100)*cmpX(c,1.45,.8)*(c.wear>80?3:1)*(c.mode=='push'?1.6:1)*(c.drv.tr=='공격형'?1.4:c.drv.tr=='안정형'?.6:1)){incStart(c,'spin',R.rain>.3?'노면 미끄러움':'코너 이탈');return}
-if(!neu&&c.d>0&&c.v>BASE*.55&&kA<.3&&Math.abs(ks(c.d+85))>.5&&Math.random()<dt*INC.pLock*(1+R.rain*3)*(c.wear>70?2:1)*(c.mode=='push'?1.5:1)*(1.6-(c.drv.brk??c.drv.pace)/100)*cmpX(c,1.3,.8)){if(incStart(c,'lock','브레이킹 실수'))return}
+if(!neu&&c.d>0&&Math.abs(kC)>.55&&Math.random()<dt*.0009*(1+RFX.spin*c.vis)*(1+SLD.spin*Math.abs(c.sl||0))*(1-PRO.spin*proEff(c.team,c.drv)/100)*(1+R.rain*(c.tire=='W'?.5:c.tire=='I'?(R.rain>.65?2:.6):8))*(1.4-c.drv.tm/100)*(1+FAT.spin*fatigue(c))*cmpX(c,1.45,.8)*(c.wear>80?3:1)*(c.mode=='push'?1.6:1)*(c.drv.tr=='공격형'?1.4:c.drv.tr=='안정형'?.6:1)){incStart(c,'spin',R.rain>.3?'노면 미끄러움':'코너 이탈');return}
+if(!neu&&c.d>0&&c.v>BASE*.55&&kA<.3&&Math.abs(ks(c.d+85))>.5&&Math.random()<dt*INC.pLock*(1+R.rain*3)*(c.wear>70?2:1)*(c.mode=='push'?1.5:1)*(1.6-(c.drv.brk??c.drv.pace)/100)*(1+FAT.lock*fatigue(c))*cmpX(c,1.3,.8)){if(incStart(c,'lock','브레이킹 실수'))return}
 if(!c.fin&&c.d>0&&Math.random()<dt*.00012*(1.4-t.car/100)*(1.3-t.st.mech*.006)){if(incStart(c,'mech'))return;c.dnf=true;c.v=0;R.dnf.push(c);rEv('race:dnf',c,{why:'mech',lap:c.lap},'#'+c.num+' '+c.code+' 리타이어',6);rcCaution(c.code,'dnf',0,.6);return}
 if(!c.ot&&!(c.fl&&c.fl.bat))c.bat=Math.min(100,c.bat+dt*(c.brk>0?7+c.brk*.1:.8)*(.8+bB*.004)*puRegen(c)*batRegen(c)*((c.em=='auto'?c.am:c.em)=='off'?1.35:1));
 const dq=(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise,perf=pE*dq,pa=pA*dq;
 let top=195*perf*(1+.085*(c.tow||0))*(c.xm?1+.015*c.xg:.985)*(c.ot?1+.05*c.otK:1)*(c.sm||1);c.pot=top/((1+.085*(c.tow||0))*(c.sm||1));/* 순수 주행 능력(슬립스트림·교통·양보 제한 전) — 블루 플래그에서 선두보다 확실히 빠른지 비교 */if(sc)top=Math.min(top,scv);top=Math.min(top,fcap);if(c.bfC&&c.yld)top=Math.min(top,Math.max(c.bfC.v*.85,BASE*.4));
 if(i&&R.t-R.greenAt<.9)top=Math.min(top,Math.max(c.v,BASE*.35));/* 재출발: 뒤차는 반응이 한 박자 늦다 */
-drive(c,dt,top,135*pa**3*(1+.25*(.4*q+.6*c.drv.tm/100-.6))*(1-.18*c.dirty),(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+((c.drv.brk??c.drv.pace)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*perf*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
+const mK=massK(c),ft=fatigue(c);c.fuelKg=fuelKg(c);c.fat=ft;top*=mK**FUEL.top;
+drive(c,dt,top,135*pa**3*(1+.25*(.4*q+.6*c.drv.tm/100-.6))*(1-.18*c.dirty)*mK**FUEL.lat*(1-FAT.lat*ft),mK**FUEL.brk*(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+((c.drv.brk??c.drv.pace)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*perf*mK**FUEL.pwr*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
 /* 휠락: 아주 강하게 제동하다 가끔 앞바퀴가 잠긴다(제동 능력치 낮음·비·마모된 타이어일수록 잘 걸림). 연기·짙은 자국은 js/fx2.js, 여기서는 타이어 마모만 조금 더한다 */
 lockCheck(c,dt,sc);
-c.wear=Math.min(100,c.wear+(c.drv.tr=='공격형'?1.1:c.drv.tr=='안정형'?.9:1)*(TL/1900)*WK*TW.w*(R.twf||1)*chTyre(c)*TIRE[c.tire].w*m.w*tyreWearK(c.tire,R.rain)*(1+.5*c.dirty)*(1-SLP.wear*(c.tow||0))*(1.25-c.drv.tm*.005)*(1.1-cB*.002)*(c.w2w>R.t?1.15:1)*c.v*dt/TL);
+c.wear=Math.min(100,c.wear+(c.drv.tr=='공격형'?1.1:c.drv.tr=='안정형'?.9:1)*(TL/1900)*WK*TW.w*(R.twf||1)*chTyre(c)*TIRE[c.tire].w*m.w*tyreWearK(c.tire,R.rain)*(1+.5*c.dirty)*(1+FUEL.wear*(fuelKg(c)/FUEL.max-.5))*(1-SLP.wear*(c.tow||0))*(1.25-c.drv.tm*.005)*(1.1-cB*.002)*(c.w2w>R.t?1.15:1)*c.v*dt/TL);
 book(c,o,neu)});
 sepStep(dt);
 for(const c of R.cars)pose(c,dt);
@@ -262,7 +277,7 @@ const inX=d=>{const p=((d%TL)+TL)%TL;return XZONE.some(z=>z.a<=z.b?p>=z.a&&p<=z.
 const OFFL={bonus:.02,loss:.08,w:30};
 const BLKG={k:1.5,floor:.6,slow:25,nose:14,creep:32,lat:9,pass:9.5};/* slow = 이 속도 미만이면 '서 있는 차' · nose = 서 있는 차에 이만큼까지 기어서 접근 · creep = 그때의 기어가는 속도 · lat = 정차 직전에도 보장하는 옆 이동 속도 · pass = 서 있는 차는 옆 간격이 이 이상이면 막는 차가 아니다(비켜 갈 수 있음) *//* 앞차 간격 유지: k = 간격 부족 1당 줄이는 속도, floor = 앞차 속도 대비 최소 목표 */
 function drive(c,dt,top,lat,brake,power,blk){let vt=top;lat*=1+OFFL.bonus-OFFL.loss*Math.min(1,Math.abs(c.off-RL(c.d,1))/OFFL.w);
-for(let x=0;x<=170;x+=10){const k=curAt(c.d+x);if(k>1e-4)vt=Math.min(vt,Math.sqrt(lat/k+2*brake*.85*x))}
+for(let x=0;x<=170;x+=10){const k=curAt(c.d+x);if(k>1e-4){const bz=2*brake*.85*x;let v=Math.sqrt(lat/k+bz);v=Math.sqrt(latV(lat,v)/k+bz);v=Math.sqrt(latV(lat,(v+Math.sqrt(lat/k+bz))/2)/k+bz);vt=Math.min(vt,v)}}/* 다운포스: 코너 한계 속도가 빠를수록 접지 한계가 커진다(공력 그립 AEROG) */
 if(blk){const g=blk.d-c.d;let f=Math.max(blk.v*BLKG.floor,blk.v+(g-27)*BLKG.k);
  if(blk.v<BLKG.slow){c.crp=R.t;if(g>BLKG.nose)f=Math.max(f,BLKG.creep)}/* 서 있는 차 뒤에서 영원히 서지 않는다: 천천히 다가가 옆으로 비켜 지나간다 (뒤차들이 막아 사고 차가 복귀하지 못하던 교착) */
  vt=Math.min(vt,f)}/* 앞차와의 간격 유지: 간격이 좁아도 앞차가 달리고 있으면 그 속도의 floor 배 밑으로는 요구하지 않는다(예전엔 목표가 0 이 돼 코너에서 연쇄로 정차) */
@@ -270,12 +285,12 @@ if(blk){const g=blk.d-c.d;let f=Math.max(blk.v*BLKG.floor,blk.v+(g-27)*BLKG.k);
 const e=vt-c.v,lock=(c.lkT||0)>0,braking=e<-1.2,near=(a,b,up,dn)=>a+Math.max(-dn*dt,Math.min(up*dt,b-a));
 const bt=braking?Math.min(1,.2-e/16):0,tt=braking||lock?0:Math.min(1,.45+Math.max(0,e)/28);
 c.bkp=near(c.bkp||0,bt,PED.brkUp,PED.brkOff);c.thp=near(c.thp??1,tt,PED.thrUp+PED.thrSk*((c.drv.cor??c.drv.pace)/100),PED.thrOff);
-const k0=curAt(c.d),gUse=Math.min(1,c.v*c.v*k0/lat),fc=Math.max(.6,Math.sqrt(1-gUse*gUse));c.gLat=gUse;
+const k0=curAt(c.d),gUse=Math.min(1,c.v*c.v*k0/latV(lat,c.v)),fc=Math.max(.6,Math.sqrt(1-gUse*gUse));c.gLat=gUse;
 let dv;
 if(braking){/* 다운포스: 빠를수록 강하게 설 수 있고, 잠긴 바퀴는 미끄러져 제동이 약해진다 */
  const max=brake*1.15*(PED.lo+PED.df*Math.min(1,(c.v/200)**2))*(lock?LOCK.grip:1)*fc;dv=-Math.min(-e*Math.min(1,dt*30),(max*c.bkp+PED.drag)*dt)}
 else{const acc=power*Math.max(.12,1-.9*(c.v/Math.max(top,1))**3)*PED.acc*((c.lkR||0)>0?LOCK.recAcc+(1-LOCK.recAcc)*(1-c.lkR/LOCK.rec):1);/* 휠락 중엔 가속하지 않고 굴러가며 서서히 줄고, 풀린 뒤에도 접지가 돌아오는 만큼만 가속한다 */dv=lock?-PED.drag*dt:Math.min(Math.max(0,e),acc*c.thp*fc*dt)-(c.thp<.15?PED.drag*dt:0)}
-c.v=Math.max(0,c.v+dv-c.v*SLD.drag*Math.abs(c.sl||0)*dt);c.brk=Math.round(c.bkp*100);c.thr=Math.round(c.thp*100);c.d+=c.v*dt;
+c.v=Math.max(0,c.v+dv-c.v*SLD.drag*Math.abs(c.sl||0)*dt);{/* 표시용 G: 횡G = 접지 사용률 × (기계+다운포스 한계), 종G = 페달 × 한계 (G-G 마찰원: 횡을 많이 쓰면 종 여력↓) */const q2=Math.min(1,(c.v/190)**2),lg=gUse*(AEROG.gLat0+AEROG.gLat1*q2);c.gLatG=lg;c.gLon=braking?-c.bkp*(AEROG.gBrk0+AEROG.gBrk1*q2)*fc*(lock?LOCK.grip:1):lock?0:c.thp*AEROG.gAcc*Math.max(0,1-(c.v/Math.max(top,1))**3)*fc}c.brk=Math.round(c.bkp*100);c.thr=Math.round(c.thp*100);c.d+=c.v*dt;
 if(lock){/* 앞바퀴가 잠기면 조향이 듣지 않는다: 차는 잠기기 직전의 진행 방향 그대로 직진하고, 트랙만 코너로 꺾여 상대적으로 바깥으로 밀려난다 */const dh=_wr(head(c.d)-head(c.lkD??c.d));c.lkD=c.d;c.lkA=lim(_wr((c.lkA||0)-dh),LOCK.max);c.ov=c.v*GS*Math.sin(c.lkA);let n=c.off+c.ov*dt;if(Math.abs(n)>LOCK.edge){n=Math.sign(n)*LOCK.edge;if(c.ov*n>0)c.ov*=Math.exp(-LOCK.damp*dt)}c.off=n;c.d-=c.v*(1-Math.cos(c.lkA))*dt/* 비스듬히 미끄러지는 만큼 트랙 방향 전진은 줄어든다(예전엔 옆으로 밀리면서도 전진은 그대로라 더 빨라 보임) */}}
 /* ---------- 차체 움직임 ----------
    좌우 이동은 타이어가 낼 수 있는 만큼만: 진행 속도에 비례한 최대 진행각(slip), 횡가속도 한계(acc). 서 있으면 옆으로 못 간다 */
@@ -312,7 +327,7 @@ const PED={brkUp:9,brkOff:7,thrUp:2.2,thrSk:2,thrOff:12,lo:.8,df:.45,drag:14,acc
 function lockCheck(c,dt,sc){if((c.lkR||0)>0)c.lkR-=dt;if((c.lkT||0)>0){c.lkT-=dt;if(c.lkT<=0){c.lkT=0;c.lkR=LOCK.rec;}return}
  const hard=c.brk>=LOCK.brk;if(!hard){if(c.brk<20)c.lkArm=true;return}
  if(c.lkArm===false||sc||c.d<=0||c.v<60||(c.lkR||0)>0)return;c.lkArm=false;
- const p=LOCK.p*(1.6-(c.drv.brk??50)/100)*(1+R.rain*2.2)*(c.wear>60?1.6:1)*(c.mode=='push'?1.4:1)*(c.dive>0?3:1)*(1.3-.6*Math.min(1,c.v/200));
+ const p=LOCK.p*(1.6-(c.drv.brk??50)/100)*(1+R.rain*2.2)*(c.wear>60?1.6:1)*(c.mode=='push'?1.4:1)*(c.dive>0?3:1)*(1.3-.6*Math.min(1,c.v/200))*(1+FAT.lock*fatigue(c))*(1+.8*Math.max(0,1/massK(c)-1));/* 연료가 무거울수록(초반) 제동 부담↑ */
  if(Math.random()<p){c.lkT=LOCK.t0+Math.random()*LOCK.t1;c.lkA=Math.atan2(c.ov||0,Math.max(c.v,20)*GS);c.lkD=c.d;c.wear=Math.min(100,c.wear+LOCK.wear);if(c.pl)rEv('race:msg',c,{kind:'lock'},'#'+c.num+' '+c.code+' 휠락! 앞바퀴가 잠겨 코너 바깥으로 밀립니다',5)}}
 /* 세이프티카: 선두는 SC 속도, 뒤차는 앞차와 간격(SCR.gap)까지 빠르게 따라붙고 추월은 하지 않는다 */
 const SCR={lead:.42,max:.72,min:.25,gap:32,k:1.8};
