@@ -72,11 +72,41 @@ function flagLimit(c,near){let cap=Infinity;c.noPass=false;
 
 /* ---- 트랙 리미트 · 얻은 이득 ---- */
 /* 트랙 리미트 판정선: 흰 선 바깥 끝(38) + 안쪽 바퀴의 안쪽 가장자리(차 중심에서 4.2) = 네 바퀴가 모두 선 밖.
-   aim = 숏컷 시도 때 향하는 목표 오프셋(연석 바깥 끝 46.5 너머). 선 위에 걸친 바퀴는 위반이 아니다 */
-const TLIM={line:38,wheel:4.2,aim:50};
+   선 위에 걸친 바퀴는 위반이 아니다. gap = 옆 차를 밀어내기 시작하는 간격 */
+const TLIM={line:38,wheel:4.2,gap:11,rearm:5,scrub:.05};
+/* 한계 코너링으로 바깥으로 밀림(언더스티어): 부하(stress) − 드라이버가 버티는 여유(base+sk×숙련) 가 양수일 때만, 그만큼 코너 바깥으로 흐른다.
+   부하 = 타이어 마모·젖은 노면과 타이어 불일치·더티 에어·푸시 모드·뒤차의 압박·물보라 시야·오버테이크 출력·휠락 직후.
+   wob = 위치·랩·번호에서 나오는 완만한 변동(주사위 아님) */
+const WIDE={k:600,base:.16,sk:.4,wob:.14,care:.05};/* care = 경고를 받을 때마다(최대 3회) 늘어나는 여유 — 드라이버가 그 뒤로는 라인을 조심한다 */
+function wideStep(c,dt,kC){
+ if(Math.abs(kC)<.35||c.v<60||(c.lkT||0)>0||c.spin)return;
+ const g=c.gLat||0;if(g<.5)return;
+ const u=(c.wear||0)/100,sk=((c.drv.cor??c.drv.pace)*.6+(c.drv.con??50)*.4)/100,
+  stress=.2*u+.45*u*u*u+.6*tyrePen(c.tire,R.rain||0,c.drv.wet)+.12*(c.dirty||0)+(c.mode=='push'?.08:0)+(c.cp?.06:0)+.25*(typeof RFX!='undefined'?RFX.cut:0)*(c.vis||0)+(c.ot?.05:0)+((c.lkR||0)>0?.15:0),
+  wob=Math.sin(c.d*.0123+c.num*3.1+c.lap*1.9)*Math.sin(c.d*.0047+c.num*1.3+c.lap*.7),
+  ex=stress+WIDE.wob*wob*(1.1-sk)-(WIDE.base+WIDE.sk*sk+WIDE.care*Math.min(3,c.cut||0));
+ if(ex<=0)return;
+ c.wideT=R.t;c.off-=(kC>=0?1:-1)*WIDE.k*ex*g*dt}
+/* 옆 차 압박: 내가 옆 차 쪽으로 가려는데(to) 간격이 gap 이하면 상대를 밀어낸다. 누가 밀었는지 기록 */
+function pushStep(c,to){
+ const e=to-c.off;if(Math.abs(e)<3)return;const dir=Math.sign(e);
+ for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin||a.ix||a.stopT>0||Math.abs(a.d-c.d)>14)continue;
+  const g=(a.off-c.off)*dir;if(g<=0||g>=TLIM.gap)continue;
+  a.off=Math.max(-54,Math.min(54,a.off+dir*(TLIM.gap-g)));a.pushBy=c;a.pushT=R.t;if(a.ov*dir<0)a.ov*=.5}}
 const limitCross=c=>Math.abs(c.off)>=TLIM.line+TLIM.wheel&&!c.inPit&&!c.wp;
+/* 매 프레임: 원인 반영 → 위치로 판정 */
+function tlStep(c,dt,kC,neu,to){
+ if(c.d<=0||c.fin||c.inPit||neu){c.tlOut=false;return}
+ wideStep(c,dt,kC);pushStep(c,to);
+ if(limitCross(c)){const o=Math.abs(c.off)-TLIM.line;c.sm=(c.sm||1)*(1-TLIM.scrub*Math.min(1,o/8));/* 연석·런오프로 나가면 느려진다 */
+  if(!c.tlOut){c.tlOut=true;limitCut(c)}}
+ else if(Math.abs(c.off)<TLIM.line+TLIM.wheel-TLIM.rearm)c.tlOut=false}
 function limitCut(c){
- if(c.sqT>0){rcEv(c,'트랙 이탈 — 밀려남·충돌 회피로 면제',0);return}
+ const by=c.pushBy&&R.t-c.pushT<1.5&&!c.pushBy.dnf?c.pushBy:null;
+ if(by||c.sqT>0){/* 밀려나서 나간 것: 본인은 면제, 민 차에 공간 미확보 페널티 */
+  if(by&&!(by.pcd>R.t)){rcEv(by,by.sqCh?'시케인 공간 양보 위반 (상대를 트랙 밖으로 밀어냄)':'코너 공간 미확보 (상대를 트랙 밖으로 압박)',RULES.sqz.s,RULES.sqz.pp);by.pcd=R.t+4}
+  rcEv(c,'트랙 이탈 — 밀려남·충돌 회피로 면제',0);return}
+ c.cause=(c.lkT||0)>0?'lock':R.t-(c.wideT||-9)<1.2?'wide':(c.lkR||0)>0?'lock':'other';/* 통계용 원인 */
  c.cut++;
  if(c.cut>RULES.cut.free)rcEv(c,'트랙 리미트 '+c.cut+'회',RULES.cut.s);
  else if(c.cut==RULES.cut.free)rcEv(c,'트랙 리미트 '+c.cut+'/'+RULES.cut.free+' · 흑백기 (최종 경고)',0);
@@ -105,7 +135,7 @@ function banGrid(g){const out=[],back=[];for(const c of g){if(c.drv.ban===raceNo
  return out.concat(back)}
 
 /* ---- 연습·예선: 트랙 리미트 위반 랩은 삭제되고 다른 랩 기록이 남는다 ---- */
-function qLimit(d,push,t){const p=.05*(push=='att'?1.8:push=='safe'?.4:1)*(d.tr=='공격형'?1.5:d.tr=='안정형'?.6:1)*(1.5-(d.cor??50)/100);
+function qLimit(d,push,t,rain){const p=.05*(1+(rain||0)*.8)*(push=='att'?1.8:push=='safe'?.4:1)*(d.tr=='공격형'?1.5:d.tr=='안정형'?.6:1)*(1.5-(d.cor??50)/100);
  if(Math.random()>=p)return{t,tl:0};
  const two=Math.random()<.15;/* 다음 랩까지 연속 삭제 */
  return{t:t+(two?rnd(.9,1.8):rnd(.2,.8)),tl:two?2:1}}

@@ -104,7 +104,7 @@ function rcLoad(R0,go){
  setTimeout(tick,80)}
 
 function setSp(s){if(!s&&R.speed)R.sp0=R.speed;R.speed=s;const p=$('#sp0');p.textContent=s?'⏸':'▶';p.className=s?'':'on';[1,2,4,8].forEach(x=>$('#sp'+x).className=x==s?'on':'')}
-const LOCK={brk:75,p:.02,t0:.6,t1:.9,wear:1,grip:.5,rec:1.2,recTop:.4,steer:.32,max:.5,edge:36,exitOv:30,exitK:3,damp:6,yawRate:1,recAcc:.45};/* 휠락: 제동 페달 문턱(%) · 제동 구간당 확률 · 지속(초) · 마모 증가 · 남는 제동력 · 잠긴 동안 조향이 듣지 않아 차는 직진 관성으로 코너 바깥으로 밀린다(lkA = 트랙 방향 대비 차체 각) · rec 풀린 뒤 접지 회복까지(초) · recTop 회복 중 조향 한계 배율 · steer 잠긴 채 꺾어 둔 앞바퀴 각 · max 최대 어긋남(rad) · edge 잠긴 채 밀려도 넘지 않는 |off| (트랙 가장자리 34 + 연석 조금) · exitOv·exitK 풀린 뒤 이 옆 속도 위로는 초당 exitK 비율로 서서히 감쇠 · damp 가장자리에서 바깥 옆 속도 감쇠율 · yawRate 휠락·회복 중 차체 회전 속도 상한(rad/s) · recAcc 접지 회복 시작 때 가속 배율(회복되며 1 로) */
+const LOCK={brk:75,p:.02,t0:.6,t1:.9,wear:1,grip:.5,rec:1.2,recTop:.4,steer:.32,max:.2,edge:46,exitOv:30,exitK:3,damp:6,yawRate:1,recAcc:.45};/* 휠락: 제동 페달 문턱(%) · 제동 구간당 확률 · 지속(초) · 마모 증가 · 남는 제동력 · 잠긴 동안 조향이 듣지 않아 차는 직진 관성으로 코너 바깥으로 밀린다(lkA = 트랙 방향 대비 차체 각) · rec 풀린 뒤 접지 회복까지(초) · recTop 회복 중 조향 한계 배율 · steer 잠긴 채 꺾어 둔 앞바퀴 각 · max 최대 어긋남(rad) · edge 잠긴 채 밀려도 넘지 않는 |off| (트랙 가장자리 34 + 연석 조금) · exitOv·exitK 풀린 뒤 이 옆 속도 위로는 초당 exitK 비율로 서서히 감쇠 · damp 가장자리에서 바깥 옆 속도 감쇠율 · yawRate 휠락·회복 중 차체 회전 속도 상한(rad/s) · recAcc 접지 회복 시작 때 가속 배율(회복되며 1 로) */
 const grip=c=>{const w=c.wear,u=w/100,r=R.rain||0,pen=tyrePen(c.tire,r,c.drv.wet);return TIRE[c.tire].g*(1-tempPen(c.tire,R.tt))*rubGrip(c.tire)*(c.gvK||1)*partPerf(c)*famK(c)*(1+(c.sup||0)*.00012)*(1-pen)*(1-Math.min(.45,.06*u+.22*u*u*u+(w>75?(w-75)*.006:0)))};
 /* 체커기(F1 방식): 선두가 결승선을 통과하면 나머지 차량은 다음 결승선 통과가 마지막이다.
    endL = 그 차가 마치게 되는 랩 수. 순위는 완주 랩 수 → 통과 순서(끝난 차) / 주행 거리(달리는 차) */
@@ -170,13 +170,7 @@ if(ch&&(kA<.25||bz)){c.dfT=3;if(c.dfAct<=0&&c.dfCd<=0&&Math.random()<dt*.6*(.4+(
 if(bz){if(Math.random()<pb*.7){c.dfAct=.5;c.dfTo=Math.max(-26,Math.min(26,ch.off+rnd(-3,3)));rcEv(c,'브레이킹 중 진로 변경',RU.brk.s);rcBrkHit(c,ch)}}else if(c.df<RU.def.free||Math.random()<pb){c.df++;c.dfAct=.7;c.dfTo=Math.max(-26,Math.min(26,ch.off+rnd(-3,3)));if(c.df>RU.def.free)rcEv(c,'방어 진로 변경 반복',RU.def.s)}}}
 else if((c.dfT-=dt)<=0)c.df=0;
 if(c.dfAct>0){c.dfAct-=dt;to=c.dfTo}
-/* 2) 코너 숏컷: 코너 안쪽 트랙 리밋 이탈 */
-const ins=kC>=0?1:-1;
-if(ak<.2)c.cutArm=true;
-else if(act&&c.cutArm&&ak>.5){c.cutArm=false;
-const p=.005*(c.drv.tr=='공격형'?1.8:c.drv.tr=='안정형'?.4:1)*(1.5-(c.drv.cor??50)/100)*(c.mode=='push'?1.5:1)*((c.passT>0||(near&&near.d-c.d<30))?1.8:1)*(1+R.rain*.4)*(1+RFX.cut*c.vis);
-if(Math.random()<p){/* 시도만 건다 — 경고·페널티는 차가 실제로 흰 선을 넘는 프레임에 판정(아래 cutChk, js/sanction.js limitCross). 멀리 있으면 도달할 시간을 더 준다 */c.cutTo=ins*TLIM.aim;c.cutT=Math.max(.9,Math.min(2,.35+Math.abs(c.cutTo-c.off)/26));c.cutChk=true}}
-if(c.cutT>0){c.cutT-=dt;to=c.cutTo;c.sm*=1.02}
+/* 2) 트랙 리미트는 '시도'가 아니라 결과: 한계 코너링·휠락·옆 차의 압박으로 선 밖에 나가면 tlStep(js/sanction.js)이 위치로 판정 */
 advStep(c);
 /* 4) 코너 휠투휠: 공간의 의무 / 다이브봄 / 시케인 */
 if(c.sqT>0){c.sqT-=dt;c.sm*=.93}
@@ -187,10 +181,10 @@ if(rv){const gap=Math.abs(c.off-rv.off),inside=c.off*cin>rv.off*cin,away=c.off>=
 if(bz&&inside&&c.d>rv.d-8&&!(c.ent===rv&&c.entU>R.t)){c.ent=rv;c.entU=R.t+1.8;c.entC=cin;if(c.pl||rv.pl){rEv('race:msg',c,{kind:'battle',vs:rv.code},'#'+c.num+' '+c.code+' vs #'+rv.num+' '+rv.code+' 휠 투 휠',4)}}
 const rEnt=rv.ent===c&&rv.entU>R.t,cEnt=c.ent===rv&&c.entU>R.t,chain=(cEnt&&c.entC!==cin)||(rEnt&&rv.entC!==cin);
 if(rEnt||cEnt){
-if(!inside||chain){if(c.sq>0){c.sq-=dt;to=rv.off+away*10}else if(gap>=12&&Math.random()<dt*.35*(c.drv.tr=='공격형'?1.6:c.drv.tr=='안정형'?.4:1)*cmpX(c,1.5,1))c.sq=.7;else if(gap<15)to=Math.max(-28,Math.min(28,rv.off+away*15))}
-if(gap<12&&c.pcd<R.t&&(!inside||chain)&&Math.sign(rv.off-c.off)*c.ov>2){if(Math.random()<.15)rcEv(c,chain?'시케인 공간 양보 위반':'코너 공간 미확보 (트랙 밖으로 압박)',RU.sqz.s,RU.sqz.pp);c.pcd=R.t+4;rv.sqT=.9}
+if(!inside||chain){if(c.sq>0){c.sq-=dt;to=Math.max(-44,Math.min(44,rv.off-away*14))}else if(gap>=12&&Math.random()<dt*.35*(c.drv.tr=='공격형'?1.6:c.drv.tr=='안정형'?.4:1)*cmpX(c,1.5,1))c.sq=.7;else if(gap<15)to=Math.max(-28,Math.min(28,rv.off+away*15))}
+c.sqCh=chain/* 페널티는 상대가 실제로 트랙 밖으로 밀려났을 때 limitCut 에서 */
 }}
-else if(c.sq>0)c.sq=0;
+else{if(c.sq>0)c.sq=0;c.sqCh=false}
 if(c.dive>0){c.dive-=dt;if(!bz&&ak>.35){to=-cin*24;c.sm*=.96;if(!c.dvX)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;if(Math.abs(a.d-c.d)<14&&Math.abs(a.off-c.off)<13){c.dvX=true;if(Math.random()<.2+.6*cmpOf(a.drv)/100){a.sqT=.6;break}/* 상대가 침착하게 피해 접촉 없음 */if(Math.abs(a.off-c.off)<9)rcSanction(c,'SG','위험한 다이브봄 (충돌 유발)',RULES.lp.severe);else rcEv(c,'다이브봄 (상대를 코스 밖으로 밀어냄)',RU.dive.s,RU.dive.pp);a.sqT=1.2;partDmg(c,'다이브봄 접촉',3,8);partDmg(a,'접촉',3,8);break}}}}
 to=rcRule(c,to,{act,dt,kA,ak,bz,cin,ch});/* F1 규칙 층 (js/racecraft.js) */
 /* 3) 블루플래그: 1랩 뒤처진(곧 따라잡힐) 차는 무조건 양보한다 — 무시 없음.
@@ -210,12 +204,12 @@ else if(act){/* 양보 중인 주회 차를 추월하는 쪽: 그 차가 비킨 
 for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin||!a.yld)continue;const L=c.d-a.d,k=Math.round(L/TL),ph=a.d+k*TL-c.d;if(k>=1&&ph>-16&&ph<70&&Math.abs(c.off-a.off)<22){to=Math.max(-27,Math.min(27,a.off-a.ys*22));break}}}
 }
 /* 피트에 들어갈 차는 입구 앞에서 미리 피트 쪽 가장자리로 붙는다 (반대편에서 가로질러 꺾어 들어가지 않도록) */
-if(c.pit&&!c.fin&&c.d>0&&!(c.cutT>0)){const P=pitG(),ah=(((P.a-c.d)%TL)+TL)%TL,kk=Math.round((c.d+ah)/TL);
+if(c.pit&&!c.fin&&c.d>0){const P=pitG(),ah=(((P.a-c.d)%TL)+TL)%TL,kk=Math.round((c.d+ah)/TL);
  if(ah<PITX.lean&&kk>0&&kk<endL(c))to+=(P.side*28-to)*sm01(1.6*(1-ah/PITX.lean))}
 if(c.d>0)vd=Math.min(vd,fcap);
 to=incAvoid(c,to);
-mvs(c,c.cutT>0?to:Math.max(-30,Math.min(30,to)));
-if(c.cutChk){if(c.dnf||c.ps||c.fin||neu)c.cutChk=false;else if(limitCross(c)){c.cutChk=false;limitCut(c)}else if(!(c.cutT>0))c.cutChk=false}/* 끝내 선을 못 넘으면 위반 아님 */
+{const tl=c.sq>0?44:30;mvs(c,Math.max(-tl,Math.min(tl,to)))}/* 압박(c.sq) 중에는 상대 쪽으로 더 파고들 수 있다 */
+tlStep(c,dt,kC,neu,to);
 if(blk)vd=Math.min(vd,blk.v);
 if(!neu&&c.d>0&&Math.abs(kC)>.55&&Math.random()<dt*.0009*(1+RFX.spin*c.vis)*(1+SLD.spin*Math.abs(c.sl||0))*(1-PRO.spin*proEff(c.team,c.drv)/100)*(1+R.rain*(c.tire=='W'?.5:c.tire=='I'?(R.rain>.65?2:.6):8))*(1.4-c.drv.tm/100)*cmpX(c,1.45,.8)*(c.wear>80?3:1)*(c.mode=='push'?1.6:1)*(c.drv.tr=='공격형'?1.4:c.drv.tr=='안정형'?.6:1)){incStart(c,'spin',R.rain>.3?'노면 미끄러움':'코너 이탈');return}
 if(!neu&&c.d>0&&c.v>BASE*.55&&kA<.3&&Math.abs(ks(c.d+85))>.5&&Math.random()<dt*INC.pLock*(1+R.rain*3)*(c.wear>70?2:1)*(c.mode=='push'?1.5:1)*(1.6-(c.drv.brk??c.drv.pace)/100)*cmpX(c,1.3,.8)){if(incStart(c,'lock','브레이킹 실수'))return}
@@ -224,7 +218,7 @@ if(!c.ot&&!(c.fl&&c.fl.bat))c.bat=Math.min(100,c.bat+dt*(c.brk>0?7+c.brk*.1:.8)*
 const dq=(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise,perf=pE*dq,pa=pA*dq;
 let top=195*perf*(1+.085*(c.tow||0))*(c.xm?1+.015*c.xg:.985)*(c.ot?1+.05*c.otK:1)*(c.sm||1);c.pot=top/((1+.085*(c.tow||0))*(c.sm||1));/* 순수 주행 능력(슬립스트림·교통·양보 제한 전) — 블루 플래그에서 선두보다 확실히 빠른지 비교 */if(sc)top=Math.min(top,scv);top=Math.min(top,fcap);if(c.bfC&&c.yld)top=Math.min(top,Math.max(c.bfC.v*.85,BASE*.4));
 if(i&&R.t-R.greenAt<.9)top=Math.min(top,Math.max(c.v,BASE*.35));/* 재출발: 뒤차는 반응이 한 박자 늦다 */
-drive(c,dt,top,(c.cutT>0?1.2:1)*135*pa**3*(1+.25*(.4*q+.6*c.drv.tm/100-.6))*(1-.18*c.dirty),(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+((c.drv.brk??c.drv.pace)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*perf*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
+drive(c,dt,top,135*pa**3*(1+.25*(.4*q+.6*c.drv.tm/100-.6))*(1-.18*c.dirty),(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+((c.drv.brk??c.drv.pace)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*perf*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
 /* 휠락: 아주 강하게 제동하다 가끔 앞바퀴가 잠긴다(제동 능력치 낮음·비·마모된 타이어일수록 잘 걸림). 연기·짙은 자국은 js/fx2.js, 여기서는 타이어 마모만 조금 더한다 */
 lockCheck(c,dt,sc);
 c.wear=Math.min(100,c.wear+(c.drv.tr=='공격형'?1.1:c.drv.tr=='안정형'?.9:1)*(TL/1900)*WK*TW.w*(R.twf||1)*chTyre(c)*TIRE[c.tire].w*m.w*tyreWearK(c.tire,R.rain)*(1+.5*c.dirty)*(1-SLP.wear*(c.tow||0))*(1.25-c.drv.tm*.005)*(1.1-cB*.002)*(c.w2w>R.t?1.15:1)*c.v*dt/TL);
