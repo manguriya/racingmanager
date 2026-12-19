@@ -389,6 +389,18 @@ const pitLn=(s,P=pitG())=>P.side*(P.pts?pitInterp(P.pts,s):36+30*sm01(Math.min(s
 /* 옆 이동: 길(T)을 따라가되, 앞으로 간 거리만큼만 옆으로 간다(서 있으면 옆으로 못 감). 실제 기울기를 c.pslope 에 남겨 차체 방향에 쓴다 */
 function pitSet(c,dt,T,d0){const o=c.off,ds=Math.max((c.d-d0)*GS,c.wq?dt*PITX.wqv:0);c.off=o+lim(T-o,ds*(c.ps==3?PITX.slopeX:PITX.slope));/* 대기 중(wq)에도 천천히 작업 레인으로 비켜서서 패스트 레인을 막지 않는다 */
  if(ds>1e-4)c.pslope=(c.off-o)/ds;c.ov=dt>0?(c.off-o)/dt:0}
+/* 피트 길 코너 감속 (2026-12-20): 예전에는 피트 안에서 코너(길 노드로 꺾인 곳·입구/출구 곡선)와 상관없이 제한속도(80/60km/h)로 달려, 반경 25~30m 코너를 약 2g 로 도는 것처럼 보였다.
+   길(pitPt 곡선)의 곡률을 1칸 간격으로 미리 재 두고, 앞쪽 PITX.cLook 안의 코너마다 '횡G PITX.latG 이하로 돌 수 있는 속도 + 거기까지 PITX.cBrake 로 감속하며 닿을 수 있는 속도' 중 가장 낮은 값을 목표 속도의 상한으로 쓴다. */
+PITX.latG=.62;PITX.cBrake=120;PITX.cLook=150;PITX.cStep=4;/* cStep: 앞을 살펴보는 간격 */
+let _pkp=null;
+function pitKapTab(P){const pit=TW.pit;if(_pkp&&_pkp.tr===TR&&_pkp.pit===pit&&_pkp.a===P.a&&_pkp.z===P.z&&_pkp.c===P.c&&_pkp.n===TL)return _pkp;
+ const kMax=incMD()/(GS*22),st=1,s0=P.a-90/GS,n=Math.ceil((P.z+70/GS-s0)/st)+1,arr=new Float32Array(n);
+ for(let i=0;i<n;i++){const s=s0+i*st,a=pitPt(s-8,pitLn(s-8,P)),b=pitPt(s+8,pitLn(s+8,P));/* 길은 짧은 직선 조각(꼭짓점)으로 이어져 있어 짧은 간격으로 재면 값이 들쭉날쭉하므로 앞뒤 8칸으로 잰다 */let dh=b[2]-a[2];while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;
+  const dist=Math.hypot(b[0]-a[0],b[1]-a[1]);arr[i]=dist>1?Math.min(Math.abs(dh)/dist,kMax):0}/* 길이 바뀌는 이음매에서 한두 칸 튀는 값(반경 11m 등)이 급제동으로 이어지지 않도록 반경 22m 를 한도로 */
+ return _pkp={tr:TR,pit,a:P.a,z:P.z,c:P.c,n:TL,s0,arr}}
+function pitCornerV(P,rel){const T=pitKapTab(P),aL=PITX.latG*9.8*K*K/incMD()*GS;let v=1e9;
+ for(let x=0;x<=PITX.cLook;x+=PITX.cStep){const i=Math.round(rel+x-T.s0);if(i<0||i>=T.arr.length)continue;let kp=0;for(let j=Math.max(0,i-2);j<=Math.min(T.arr.length-1,i+2);j++)kp=Math.max(kp,T.arr[j]);/* 표는 1칸 간격, 좁은 코너를 건너뛰지 않게 앞뒤 2칸의 최대값 */if(kp<2e-4)continue;/* 반경 5000px 이상은 직선 */const vc=Math.sqrt(aL/kp)/GS;v=Math.min(v,Math.sqrt(vc*vc+2*PITX.cBrake*x))}
+ return v}
 function pitRun(c,dt,sc,mv,o){c.brk=0;c.thr=40;
 if(c.fin&&c.ps==1)c.ps=3;
 if(c.ps==2){c.v=0;c.ov=0;mv(c,92*pitG().side,90);if(c.pw>0){c.pw-=dt;return}if((c.pitT-=dt)<=0){c.pitT=0;const busy=pitBehind(c);if(busy&&(c.rw=(c.rw||0)+dt)<PITX.maxWait)return;c.rw=0;
@@ -406,6 +418,7 @@ if(c.ps==1){
 else{const x=c.d-c.box;pv=rel<P.lz?lim:BASE*.92;
  if(rel>P.z-106/GS&&R.cars.some(a=>a!==c&&!a.dnf&&!a.ps&&((c.d-a.d)%TL+TL)%TL<PITX.yield&&a.v>c.v-10))pv=Math.min(pv,c.v);
  T=pitLn(rel,P)+(dtv?0:P.side*26*(1-sm01(x/PITX.xc)));c.thr=100}/* 출발: 직진 없이 바로 패스트 레인 쪽으로 꺾는다 (옆 박스 침범 방지) */
+pv=Math.min(pv,Math.max(8,pitCornerV(P,rel)));/* 피트 길 코너: 코너 앞에서 미리 줄이고 코너 속도로 돈다 */
 {let g0=PITX.look;for(const a of R.cars){if(a===c||a.dnf||!(a.ps==1||a.ps==3||(c.ps==1&&!a.ps&&!a.fin))||Math.abs(a.off-c.off)>20)continue;const g=((a.d-c.d)%TL+TL)%TL;if(g>PITX.look||g>=g0||(g<3&&a.num<c.num))continue;g0=g;pv=Math.min(pv,Math.max(0,a.v+(g-PITX.gap)*3))}}/* 레인 안 앞차와 겹치지 않게 간격 유지 */
 c.v+=Math.max(-170*dt,Math.min((c.ps==3?PITX.acc:70)*dt,pv-c.v));c.d+=c.v*dt;pitSet(c,dt,T,d0);
 if(c.ps==1&&c.d>=c.box&&dtv){c.ps=3}
