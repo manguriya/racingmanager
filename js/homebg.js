@@ -49,7 +49,7 @@ function hmSlim(S){const r=S&&S.R;if(!r)return;const M=r.mk;if(M){[M.cv,M.mcv,M.
  if(r.wetArt){[r.wetArt.a,r.wetArt.b,r.wetArt.p].forEach(cvFree);r.wetArt=null}r.tk=null}
 function hmDrop(){for(const S of HMC.sc){if(S.R){bgFree(S.R.bg);S.R.bg=null;nightFree(S.R)}hmSlim(S);if(S.sv&&S.sv.CROWD_ATLAS)cvFree(S.sv.CROWD_ATLAS);S.sv=null}HMC.sc=[]}
 function hmSize(stg){const d=Math.min(1,devicePixelRatio||1),w=stg.clientWidth||innerWidth,h=stg.clientHeight||innerHeight,W=Math.round(w*d),H=Math.round(h*d),cv=$('#cv');
- if(cv.width!==W||cv.height!==H){for(const id of['cvT','cvR','cv','cvU']){const e=$('#'+id);e.width=W;e.height=H}R.tk=null}
+ if(cv.width!==W||cv.height!==H){for(const id of['cvT','cvR','cv','cvU','cvL']){const e=$('#'+id);if(!e)continue;e.width=W;e.height=H}R.tk=null}
  R.dpr=d;R.fs=Math.min(w/(innerWidth<900?1:1.24)/(BB.w+120),h/(BB.h+120))*d}
 const hmNew=track=>({track,wx:pick(HM_WXS),G:null,R:null,sv:null});
 /* 장면 만들기 (제너레이터: yield 마다 한 프레임 쉰다). 트랙 → 차량·날씨 → 미리 달리기 → 배경 굽기 → 고무 캔버스 → 한 프레임 */
@@ -79,7 +79,7 @@ function hmPreload(){return new Promise(res=>{
  try{const pool=hmPool();if(!pool.length||HMC.sc.length)return res();
   const ov=document.createElement('div');ov.id='hmLoad';
   ov.innerHTML='<div class=\"hl-in\"><small>RACING MANAGER</small><h1>게임 로딩 중…</h1><div class=\"hl-bar\"><i></i></div><p class=\"hl-msg\">0%</p><div class=\"hl-tip\"><b>TIP</b><span></span></div></div>';
-  const pre=document.createElement('div');pre.id='hmPre';pre.innerHTML='<canvas id="cvT"></canvas><canvas id="cvR"></canvas><canvas id="cv"></canvas><canvas id="cvU"></canvas><canvas id="mm" width="200" height="130"></canvas>';
+  const pre=document.createElement('div');pre.id='hmPre';pre.innerHTML='<canvas id="cvT"></canvas><canvas id="cvR"></canvas><canvas id="cv"></canvas><canvas id="cvU"></canvas><canvas id="cvL"></canvas><canvas id="mm" width="200" height="130"></canvas>';
   document.body.appendChild(ov);document.body.appendChild(pre);
   const picks=hmShuf(pool).slice(0,Math.min(HM_N,pool.length)),total=picks.length,bar=ov.querySelector('.hl-bar i'),msg=ov.querySelector('.hl-msg'),tipEl=ov.querySelector('.hl-tip'),tipTx=tipEl.querySelector('span'),t0=performance.now(),tips=hmShuf(HM_TIPS);
   let ti=0;const showTip=()=>{tipEl.classList.remove('on');setTimeout(()=>{tipTx.textContent=tips[ti++%tips.length];tipEl.classList.add('on')},280)};
@@ -106,7 +106,7 @@ function hmBg(){const mark=$('#hmBg');if(!mark)return;const home=document.getEle
  HMC.sc=HMC.sc.filter(S=>{const ok=CIRC.includes(S.track);if(!ok){if(S.R)bgFree(S.R.bg);hmSlim(S)}return ok});
  mark.style.visibility='hidden';
  const stage=document.createElement('div');stage.id='hmStage';
- stage.innerHTML='<canvas id="cvT"></canvas><canvas id="cvR"></canvas><canvas id="cv"></canvas><canvas id="cvU"></canvas><canvas id="mm" width="200" height="130"></canvas><div class="hm-wipe on"><div><small>NEXT CIRCUIT</small><b></b><i></i></div></div><div class="hm-dip"></div>';
+ stage.innerHTML='<canvas id="cvT"></canvas><canvas id="cvR"></canvas><canvas id="cv"></canvas><canvas id="cvU"></canvas><canvas id="cvL"></canvas><canvas id="mm" width="200" height="130"></canvas><div class="hm-wipe on"><div><small>NEXT CIRCUIT</small><b></b><i></i></div></div><div class="hm-dip"></div>';
  mark.after(stage);HMC.stage=stage;
  let cap=document.getElementById('hmCap');if(!cap){cap=document.createElement('div');cap.id='hmCap';home.appendChild(cap)}
  let cur=null,bag=[],cut=0,t=0,last=performance.now(),job=null;

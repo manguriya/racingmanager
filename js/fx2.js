@@ -94,12 +94,18 @@ function fxDraw(x){const F=R.fx;if(!F)return;const base=x.globalAlpha;
 /* ---------------- ④ 날씨 분위기 ---------------- */
 const fxLerp=(a,b,t)=>a+(b-a)*t;
 /* 트랙·차 캔버스 색감 (CSS filter, GPU). 구름량 R.cl · 강우 R.rain 에 따라 이어서 변한다 */
-const litBoost=()=>{const F=typeof R!=='undefined'&&R&&R.fx;return F&&F.lb>1?F.lb:1};
+const litBoost=()=>{if(typeof ctxL!=='undefined'&&ctxL)return 1;/* 조명 층(#cvL)은 어두운 필터 위라 보정이 필요 없다 */const F=typeof R!=='undefined'&&R&&R.fx;return F&&F.lb>1?F.lb:1};
 /* 라이트 그리기: fn 을 알파를 키워 여러 번 겹쳐 그린다 (날씨가 어두울수록 라이트는 그대로 밝게) */
 /* 라이트 색 보정: 캔버스 CSS 필터(채도↓·색조 이동)와 비 오버레이가 빛을 칙칙하게 만드는 만큼 반대로 걸어 원래 색을 유지 */
 /* ctx.filter 는 호출마다 CPU 필터라 프레임이 크게 떨어지므로 쓰지 않는다. 대신 라이트 스프라이트의 RGB 를 미리 보정한다(litTone, 스프라이트는 캐시) */
-function litTone(r,g,b){const F=typeof R!=='undefined'&&R&&R.fx,m=F&&F.lm;if(!m)return[r,g,b];const c=v=>v<0?0:v>255?255:Math.round(v);return[c(m[0]*r+m[1]*g+m[2]*b),c(m[3]*r+m[4]*g+m[5]*b),c(m[6]*r+m[7]*g+m[8]*b)]}
+function litTone(r,g,b){if(typeof ctxL!=='undefined'&&ctxL)return[r,g,b];const F=typeof R!=='undefined'&&R&&R.fx,m=F&&F.lm;if(!m)return[r,g,b];const c=v=>v<0?0:v>255?255:Math.round(v);return[c(m[0]*r+m[1]*g+m[2]*b),c(m[3]*r+m[4]*g+m[5]*b),c(m[6]*r+m[7]*g+m[8]*b)]}
 function litPass(x,fn){const a0=x.globalAlpha;let r=litBoost();do{x.globalAlpha=a0*Math.min(1,r);fn();r-=1}while(r>.04);x.globalAlpha=a0}
+/* 흐린 날·비 오는 날 경기장 가로등: 어두워진 만큼 가로등 머리에 빛 번짐을 #cvL 에 올린다 (야간 서킷은 night.js 가 따로 처리). 위치는 venue.js 가 V.lit 에 모아 둔다 */
+function lampGlow(x,V){const F=typeof R!=='undefined'&&R&&R.fx;if(!F||!(F.lb>1.03)||(typeof isNight=='function'&&isNight()))return;
+ const vn=typeof VN_C!=='undefined'?VN_C.vn:null,L=vn&&vn.lit;if(!L||!L.length)return;
+ const b=F.lb,cv=x.canvas,vx=-V.ox/V.z-20,vy=-V.oy/V.z-30,vx2=vx+cv.width/V.z+40,vy2=vy+cv.height/V.z+60;
+ litDefer(x,xl=>{xl.globalCompositeOperation='lighter';xl.globalAlpha=Math.min(.9,.18+(b-1)*.5);const sp=glowSprite(255,226,140);
+  for(const p of L){if(p[0]<vx||p[0]>vx2||p[1]<vy||p[1]>vy2)continue;xl.drawImage(sp,p[0]-8,p[1]-p[2]*S3.tilt-2.2-8,16,16)}})}
 function fxGrade(F){const now=performance.now()/1000;if(now-F.gt<FXC.gradeEvery)return;F.gt=now;
  const cl=clamp01(R.cl||0),i=clamp01((R.rain||0)/.9),k=clamp01(cl/.85);
  let sat=fxLerp(1.16,.78,k),bri=fxLerp(1.05,.93,k),con=fxLerp(1.07,.95,k),sep=.06*(1-k),hue=-4*k;

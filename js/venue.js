@@ -367,7 +367,7 @@ function vnLamp(sc,p,H=15){sc.add(p[1],x=>{x.fillStyle=shC(.22);x.beginPath();x.
 function vnCar(sc,p,ang,col){sc.add(p[1],x=>{x.save();x.translate(p[0],p[1]);x.rotate(ang);x.fillStyle=shC(.26);x.fillRect(-5.6,-2.2,12,5.6);const h=1.6*S3.tilt*3;
   x.fillStyle=col;x.fillRect(-6,-2.8,12,5.6);x.fillStyle=s3Shade(col.length===7?col:'#888888',1.12);x.fillRect(-3.4,-2.5-h*.2,6.4,5-h*.2);x.fillStyle='#2a3342';x.fillRect(1.6,-2.2-h*.2,1.8,4.4-h*.2);x.restore()})}
 function venueProps(B,E){
- const V=B.vn;if(!V||!V.loops.length)return;const{sc}=E,rn=seeded(B.seed*17+9),T=S3.tilt,n=G.teams.length,PL=pitG(),PSD=PL.side;
+ const V=B.vn;if(!V||!V.loops.length)return;V.lit=[];const{sc}=E,rn=seeded(B.seed*17+9),T=S3.tilt,n=G.teams.length,PL=pitG(),PSD=PL.side;
  /* 울타리 (출입구 자리는 열어 둔다) */
  for(const lp of V.loops){const RS=vnWalk(lp,14);for(let i=0;i<RS.length;i++){const p=RS[i],q=RS[(i+1)%RS.length],mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;if(V.gates.some(g=>Math.hypot(g.x-mx,g.y-my)<24))continue;s3Fence(sc,p,q,VN.fence)}}
  /* 출입구: 경비실 둘 + 아치 */
@@ -386,7 +386,7 @@ function venueProps(B,E){
  /* 주차장 · 광장 · 건물 · 헬리패드 */
  for(const s of V.sites){const F=s3Frame(s.x,s.y,s.a);
   if(s.kind==='lot'){const nc=13,x0=-s.w/2+(s.w-nc*7)/2;for(const[ri,ry]of[-25,-11,11,25].entries())for(let c=0;c<nc;c++){if(rn()>(s.role==='vip'?.4:s.role==='staff'?.55:.8))continue;const q=F(x0+(c+.5)*7+(rn()-.5)*.8,ry+(rn()-.5)*1.2);vnCar(sc,q,s.a+Math.PI/2,s.role==='vip'?(rn()<.7?'#1c1f24':'#e8eaee'):VN_CAR[(rn()*VN_CAR.length)|0])}
-   for(const[u,v]of[[-s.w/2,-s.h/2],[s.w/2,-s.h/2],[s.w/2,s.h/2],[-s.w/2,s.h/2]])vnLamp(sc,F(u*.96,v*.96),16)}
+   for(const[u,v]of[[-s.w/2,-s.h/2],[s.w/2,-s.h/2],[s.w/2,s.h/2],[-s.w/2,s.h/2]]){const q=F(u*.96,v*.96);vnLamp(sc,q,16);V.lit.push([q[0],q[1],16])}}
   else if(s.kind==='plaza'){const pk=s.pk;
    if(pk==='fan'){const st=s3Quad(F,-24,-s.h/2+6,24,-s.h/2+18),bk=s3Quad(F,-24,-s.h/2+4,24,-s.h/2+6);sc.shadow(st,5);sc.shadow(bk,22);sc.add(F(0,-s.h/2+12)[1],x=>{s3Prism(x,st,0,5,'#4a505a','#6b7380');s3Prism(x,bk,0,22,'#23262d','#3a3f4a',(i,at)=>{if(i===0||i===2)s3Poly(x,[at(.06,.2),at(.94,.2),at(.94,.9),at(.06,.9)],'#c0453c')})});
     for(let k=0;k<6;k++){const u=-s.w/2+14+k*(s.w-28)/5;vnStall(sc,F,u,s.h/2-11,13,9,VN_AWN[(k+s.seed|0)%VN_AWN.length])}}
@@ -401,7 +401,7 @@ function venueProps(B,E){
    if(h.n==='tower')sc.add(s.y+h.d/2+1,x=>{const cy=s.y-h.H*T;x.strokeStyle='#4a505a';x.lineWidth=1.2;x.beginPath();x.moveTo(s.x,cy);x.lineTo(s.x,cy-14);x.stroke();x.fillStyle='#d8412f';x.fillRect(s.x,cy-14,7,4)})}
   else if(s.kind==='heli'){sc.add(s.y-30,x=>{x.fillStyle=shC(.18);x.beginPath();x.ellipse(s.x+3,s.y+3,6,3,0,0,7);x.fill()})}}
  /* 가로등(서비스 도로) · 나무 */
- for(const p of V.lamps)vnLamp(sc,p,15);
+ for(const p of V.lamps){vnLamp(sc,p,15);V.lit.push([p[0],p[1],15])}
  const pal=['tropical','coast','desert'].includes(B.id),con=B.id==='mountain';
  const A=['#336b36','#4a8a45','#6aab58'],Bc=['#285a31','#397a3f','#55964f'],Dr=['#6e7c3e','#8a9648','#a6ae5c'],Pn=['#1f4a2c','#2a5e38','#3a7447'];
  for(const t of V.trees){const[x,y,r,u]=t;if(pal)bnPalm(sc,x,y,r+1,'#2f8a3c','#58b04e');else if(con)bnConifer(sc,x,y,r,Pn,false);else bnBroad(sc,x,y,r,B.id==='desert'?Dr:u<.5?A:Bc)}}

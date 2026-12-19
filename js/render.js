@@ -333,9 +333,18 @@ function draw(){if(R&&R.loading)return;const t0=performance.now();drawAll();PERF
    #cvR 고무 자국  예약. 트랙 에볼루션에서 쓸 층이라 지금은 만들지만 크기 0 (R.rub 를 켜면 fit 이 크기를 준다)
    #cv  차량·피트 크루  매 프레임. 마우스·터치 입력도 이 층이 받는다
    #cvU 화면 효과  비·깃발 테두리·스타트 라이트. 효과가 있을 때만 그림 (비만 있으면 30Hz)
+   #cvL 조명·라벨  차량·신호등·경기장 조명과 깃발 라벨. 가장 위 층이라 어두운 필터 영향 없음 (litDefer/litFlush)
    네 장 모두 같은 위치·크기이며 fit()(race.js)이 함께 맞춘다. 시간은 PERF 에 track/car/ui/draw 로 남는다. */
-let ctxT=null,ctxU=null,ctxR=null;
-function layersInit(){ctx=$('#cv').getContext('2d');ctxT=$('#cvT').getContext('2d');ctxR=$('#cvR').getContext('2d');ctxU=$('#cvU').getContext('2d')}
+let ctxT=null,ctxU=null,ctxR=null,ctxL=null;
+function layersInit(){ctx=$('#cv').getContext('2d');ctxT=$('#cvT').getContext('2d');ctxR=$('#cvR').getContext('2d');ctxU=$('#cvU').getContext('2d');{const e=$('#cvL');ctxL=e?e.getContext('2d'):null}}
+/* ---------- #cvL 조명·라벨 층 (가장 위, CSS 필터·비 오버레이·야간 어둠의 영향을 받지 않는다) ----------
+   차량 조명(후미등·세이프티카)·마셜 신호등·패널 LED·스타트 라이트·피트 신호·경기장 조명·깃발 라벨(옐로·체커·파이널 랩)은
+   그릴 때 litDefer(x,fn) 으로 보내 둔다. 그 순간의 변환(월드→화면)과 알파를 함께 담아 두었다가 drawAll 끝에서 litFlush() 가 #cvL 에 그대로 다시 그린다.
+   → 날씨로 화면이 어두워져도 색·밝기가 그대로이고, 관중·건물·차량에 가려지지 않는다. #cvL 이 없으면(예: 옛 화면) fn 을 바로 #cv 에 그린다. */
+let _litQ=[],_litOpen=false;
+function litDefer(x,fn){if(!ctxL||!_litOpen||x!==ctx){fn(x);return}_litQ.push([x.getTransform(),x.globalAlpha,fn])}
+function litFlush(){_litOpen=false;const x=ctxL;if(!x){_litQ.length=0;return}const cv=x.canvas;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.clearRect(0,0,cv.width,cv.height);
+ for(const[m,a,fn]of _litQ){x.save();x.setTransform(m);x.globalAlpha=a;try{fn(x)}catch(e){if(window.__errors)window.__errors.push(String(e))}x.restore()}_litQ.length=0}
 /* 캔버스 뒷면 메모리를 바로 돌려준다 (GC 를 기다리면 옛 그림과 새 그림이 잠깐 함께 남아 메모리가 두 배가 된다) */
 const cvFree=c=>{if(c){c.width=c.height=0}};
 const bgFree=B=>{if(B){cvFree(B.cv);if(B.mid&&!(R&&R.tc&&R.tc.B.mid===B.mid))cvFree(B.mid.cv);if(B.brs)B.brs.forEach(b=>cvFree(b.cv))}};
@@ -459,11 +468,11 @@ function tailShow(c,t){const s=tailState(c);let L=c.lamp;
 let _tlg=null;
 function tailGlow(){if(_tlg)return _tlg;const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,60,40,.95)');r.addColorStop(.25,'rgba(255,40,30,.5)');r.addColorStop(1,'rgba(255,20,10,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return _tlg=cv}
 function tailLight(x,c){if(!c||c.dnf)return;if(!tailShow(c,performance.now()/1000))return;
- x.save();x.globalCompositeOperation='lighter';const glow=tailGlow();litPass(x,()=>{const ga=x.globalAlpha;
+ litDefer(x,x=>{x.save();x.globalCompositeOperation='lighter';const glow=tailGlow();litPass(x,()=>{const ga=x.globalAlpha;
  x.globalAlpha=ga*.8;x.drawImage(glow,-17,-5.2,13,10.4);
  x.globalAlpha=ga*.65;for(const y of[-5,5])x.drawImage(glow,-14.5,y-3,8,6);/* 윙 보조등 번짐 */
  x.globalAlpha=ga;x.fillStyle='#ff3a24';x.fillRect(-10.7,-.95,.55,1.9);for(const y of[-5,5])x.fillRect(-10.7,y-.4,1.5,.8);
- x.fillStyle='rgba(255,225,210,.9)';x.fillRect(-10.6,-.45,.35,.9);for(const y of[-5,5])x.fillRect(-10.55,y-.18,1,.36)});x.restore()}
+ x.fillStyle='rgba(255,225,210,.9)';x.fillRect(-10.6,-.45,.35,.9);for(const y of[-5,5])x.fillRect(-10.55,y-.18,1,.36)});x.restore()})}
 /* 조향각: 코스 곡률(앞쪽을 미리 본 방향 변화)에서 구한다. 휠베이스 ≈ 15.8px(차 스케일 포함), 보기 좋게 1.6배 과장.
    스핀하면 반대로 카운터 스티어. 피트·정차 중엔 0. (+ = 시계 방향 = 오른쪽으로 꺾음) */
 const _wr=a=>(((a+Math.PI)%(Math.PI*2))+Math.PI*2)%(Math.PI*2)-Math.PI;
@@ -482,7 +491,7 @@ function carShadow(x,a){if(!_csh)_csh=[.8,4].map(blur=>{const S=5,cv=document.cr
 function drawAll(){const cv=$('#cv'),x=ctx,V=view();let t=performance.now();
 if(t-(R.miniT||0)>66){R.miniT=t;mini();mview()}
 drawTrack(V);rubDraw(V);fxUpdate(V);PERF.rec('track',performance.now()-t);t=performance.now();
-x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(V.z,0,0,V.z,V.ox,V.oy);x.lineJoin='round';
+x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(V.z,0,0,V.z,V.ox,V.oy);x.lineJoin='round';_litQ.length=0;_litOpen=true;
 const car=(d,off,col,pl,c,sc)=>{let p=pos(d),a=head(d),yaw=c?(c.yaw||0)+c.spin:0;x.save();if(c&&c.inPit){const r=sWrap(d,TL),q=pitPt(d,off);x.translate(q[0],q[1]);a=q[2];p=q;yaw-=Math.atan((pitLn(r+4)-pitLn(r-4))/(8*GS))}else if(c&&c.wp)x.translate(c.wp[0],c.wp[1]);/* 사고 미끄러짐 중: 실제 월드 위치 (js/incident.js) */else x.translate(p[0]-Math.sin(a)*off,p[1]+Math.cos(a)*off);
 carShadow(x,a+yaw);
 x.rotate(a+yaw);
@@ -504,7 +513,9 @@ drawPit(x);
 if(R.flag==2&&!R.done&&R.scPh!=='lead')car(R.scPh==='in'?R.scD:o[0].d+75,R.scOff||0,'#ffd400',false,null,true);
 incDraw(x,V);marshDraw(x,V);/* 마셜·신호등·옐로 구역·체커기 (js/marshal.js) */
 crowdDraw(x,V);/* 관중 (아래 '관중 움직임') */
-nightDraw(x,V);/* 야간 서킷: 조명 맵을 덮는다 (js/night.js) */
+lampGlow(x,V);/* 흐린 날·비 오는 날 경기장 가로등 빛 (js/fx2.js) */
+nightDraw(x,V);/* 야간 서킷: 어둠은 #cv, 조명은 #cvL (js/night.js) */
+litFlush();/* 조명·깃발 라벨을 맨 위 층에 그린다 */
 PERF.rec('car',performance.now()-t);t=performance.now();drawUI(V);PERF.rec('ui',performance.now()-t)}
 /* ---------- start lights ---------- */
 function startLights(x,cv){const k=R.dpr||1,u=Math.max(.6,Math.min(1.2,cv.width/k/1100))*k,out=R.cd<=0,n=out?0:Math.max(0,Math.min(5,Math.floor(R.cd0-R.cd))),Y=cv.height*.17;

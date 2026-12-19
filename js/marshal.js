@@ -180,15 +180,15 @@ function marshPanel(x,P,now){
   x.fillStyle='#6b7280';x.fillRect(-2,-.8,4,2);x.strokeStyle='#8b929e';x.lineWidth=1.4;x.beginPath();x.moveTo(0,0);x.lineTo(0,-7);x.stroke();
   x.fillStyle='#3b414e';x.fillRect(-2.5,-7.2,5,1.4);
   x.fillStyle='#14161b';x.fillRect(-5,-16,10,9.5);x.strokeStyle='#8b929e';x.lineWidth=.6;x.strokeRect(-5,-16,10,9.5);
-  const half=(y,h,c)=>{if(c){x.fillStyle=c;x.globalAlpha=.25;x.fillRect(-6.5,y-1.5,13,h+3);x.globalAlpha=1}
-   for(let r=0;r<2;r++)for(let k=0;k<5;k++){x.fillStyle=c?(slip&&k%2?'#e8232a':c):'#2a2e37';x.fillRect(-4.2+k*1.75,y+.5+r*1.9,1.2,1.3)}};
+  const half=(y,h,c)=>{if(c)litDefer(x,x=>{const ga=x.globalAlpha;x.fillStyle=c;x.globalAlpha=ga*.25;x.fillRect(-6.5,y-1.5,13,h+3);x.globalAlpha=ga;for(let r=0;r<2;r++)for(let k=0;k<5;k++){x.fillStyle=slip&&k%2?'#e8232a':c;x.fillRect(-4.2+k*1.75,y+.5+r*1.9,1.2,1.3)}});
+   for(let r=0;r<2;r++)for(let k=0;k<5;k++){x.fillStyle='#2a2e37';x.fillRect(-4.2+k*1.75,y+.5+r*1.9,1.2,1.3)}};
   half(-15.4,4,t);half(-11.3,4,b);
-  if(st=='sc'||st=='rd'){x.fillStyle='#15171b';x.fillRect(-3.6,-13.8,7.2,5);x.fillStyle=st=='rd'?'#ff3b3b':'#ffb000';x.font='bold 5px sans-serif';x.textAlign='center';x.fillText(st=='rd'?'RED':R.flag==3?'VSC':'SC',0,-9.6)}
+  if(st=='sc'||st=='rd'){const tx=st=='rd'?'RED':R.flag==3?'VSC':'SC',col2=st=='rd'?'#ff3b3b':'#ffb000';litDefer(x,x=>{x.fillStyle='#15171b';x.fillRect(-3.6,-13.8,7.2,5);x.fillStyle=col2;x.font='bold 5px sans-serif';x.textAlign='center';x.fillText(tx,0,-9.6)})}
   x.restore()}
 /* 출발 라이트 거더: HUD 출발 라이트(startLights)와 같은 식으로 켜진다 */
-function marshLamp(x,px,py,r,on,col){x.fillStyle=on?col:'#2c2024';x.beginPath();x.arc(px,py,r,0,7);x.fill();
- if(on){x.fillStyle=col;x.globalAlpha=.28;x.beginPath();x.arc(px,py,r*2.6,0,7);x.fill();x.globalAlpha=1;x.fillStyle='rgba(255,255,255,.65)';x.beginPath();x.arc(px-r*.3,py-r*.3,r*.3,0,7);x.fill()}
- x.strokeStyle='#05060a';x.lineWidth=.8;x.beginPath();x.arc(px,py-.2,r+.35,3.5,5.9);x.stroke()}/* 차양 */
+function marshLamp(x,px,py,r,on,col){x.fillStyle='#2c2024';x.beginPath();x.arc(px,py,r,0,7);x.fill();
+ x.strokeStyle='#05060a';x.lineWidth=.8;x.beginPath();x.arc(px,py-.2,r+.35,3.5,5.9);x.stroke();/* 차양 */
+ if(on)litDefer(x,x=>{x.fillStyle=col;x.beginPath();x.arc(px,py,r,0,7);x.fill();const ga=x.globalAlpha;x.globalAlpha=ga*.28;x.beginPath();x.arc(px,py,r*2.6,0,7);x.fill();x.globalAlpha=ga;x.fillStyle='rgba(255,255,255,.65)';x.beginPath();x.arc(px-r*.3,py-r*.3,r*.3,0,7);x.fill();x.strokeStyle='#05060a';x.lineWidth=.8;x.beginPath();x.arc(px,py-.2,r+.35,3.5,5.9);x.stroke()})}
 /* RM 출발 신호판 (정면 모습): 로고판 + 매달린 램프 박스 5개. 위 렌즈는 소등, 아래 렌즈가 적색.
    (cx, top) = 로고판 위 가운데, s = 배율, n = 켜진 개수. 크기는 가로 68s · 세로 41s. 트랙 거더와 화면 상단(render.js startLights)이 같이 쓴다 */
 function rmSignal(x,cx,top,s,n){x.save();x.translate(cx,top);x.scale(s,s);x.lineCap='butt';
@@ -202,9 +202,9 @@ function rmSignal(x,cx,top,s,n){x.save();x.translate(cx,top);x.scale(s,s);x.line
  for(let i=0;i<5;i++){const a=(i-2)*12.8,on=i<n;
   rc(a-1.5,17,3,2.5,'#3b414e');rc(a-5,19,10,21,'#0c0d11');rc(a-5,19,1,21,'#2a2e37');rc(a-4,40,8,1.2,'#1b1e25');
   for(const[y,lit]of[[24.3,false],[34,on]]){
-   dot(a,y,4,'#20232a');dot(a,y,3.3,lit?'#e81f38':'#15161b');
-   if(lit){dot(a,y,2.3,'#ff6274');x.fillStyle='rgba(150,0,20,.35)';for(let u=-2;u<=2;u+=1.3)for(let v=-2;v<=2;v+=1.3)if(u*u+v*v<6)x.fillRect(a+u-.25,y+v-.25,.5,.5);
-    x.globalAlpha=.22;dot(a,y,6.8,'#ff2a40');x.globalAlpha=1}
+   dot(a,y,4,'#20232a');dot(a,y,3.3,'#15161b');
+   if(lit)litDefer(x,x=>{const d2=(p,q,r,c)=>{x.fillStyle=c;x.beginPath();x.arc(p,q,r,0,7);x.fill()};d2(a,y,3.3,'#e81f38');d2(a,y,2.3,'#ff6274');x.fillStyle='rgba(150,0,20,.35)';for(let u=-2;u<=2;u+=1.3)for(let v=-2;v<=2;v+=1.3)if(u*u+v*v<6)x.fillRect(a+u-.25,y+v-.25,.5,.5);
+    const ga=x.globalAlpha;x.globalAlpha=ga*.22;d2(a,y,6.8,'#ff2a40');x.globalAlpha=ga;x.strokeStyle='#000';x.lineWidth=1.3;x.beginPath();x.arc(a,y-.3,3.9,3.45,5.98);x.stroke()});
    x.strokeStyle='#000';x.lineWidth=1.3;x.beginPath();x.arc(a,y-.3,3.9,3.45,5.98);x.stroke()}}/* 차양 */
  x.restore()}
 function marshGantry(x,now,kz){
@@ -235,8 +235,8 @@ function marshGantry(x,now,kz){
    x.strokeStyle='#2a2e37';x.lineWidth=.6;x.beginPath();x.moveTo(c[0]-ex*hw-qx*hd,c[1]-ey*hw-qy*hd);x.lineTo(c[0]-ex*hw+qx*hd,c[1]-ey*hw+qy*hd);x.stroke();
    for(const d of[-1,1]){const lx=c[0]+qx*lo*d,ly=c[1]+qy*lo*d;
     x.fillStyle='#20232a';x.beginPath();x.arc(lx,ly,r+.5,0,7);x.fill();
-    x.fillStyle=on?'#ff4256':'#15161b';x.beginPath();x.arc(lx,ly,r,0,7);x.fill();
-    if(on){x.fillStyle='rgba(255,180,188,.85)';x.beginPath();x.arc(lx-r*.25,ly-r*.25,r*.35,0,7);x.fill();x.globalAlpha=.2;x.fillStyle='#ff2a40';x.beginPath();x.arc(lx,ly,r*1.5,0,7);x.fill();x.globalAlpha=1}}}}
+    x.fillStyle='#15161b';x.beginPath();x.arc(lx,ly,r,0,7);x.fill();
+    if(on)litDefer(x,x=>{x.fillStyle='#ff4256';x.beginPath();x.arc(lx,ly,r,0,7);x.fill();x.fillStyle='rgba(255,180,188,.85)';x.beginPath();x.arc(lx-r*.25,ly-r*.25,r*.35,0,7);x.fill();const ga=x.globalAlpha;x.globalAlpha=ga*.2;x.fillStyle='#ff2a40';x.beginPath();x.arc(lx,ly,r*1.5,0,7);x.fill();x.globalAlpha=ga})}}}
  /* 스타트 신호등 바로 옆 보조등: 왼쪽 적색(적기·세션 종료) · 오른쪽 녹색(포메이션 랩 출발) */
  {const ex=Math.cos(th),ey=Math.sin(th),qx=-ey,qy=ex,hw=TH*.62,hd=TH*.8,lo=TH*.4,r=TH*.26,
    redOn=R.red?Math.sin(now*14)>0:!!(R.done||(R.fin&&R.fin.length)),grnOn=!!R.intro&&!R.red;
@@ -245,11 +245,11 @@ function marshGantry(x,now,kz){
    x.strokeStyle='#2a2e37';x.lineWidth=.6;x.beginPath();x.moveTo(c[0]-ex*hw-qx*hd,c[1]-ey*hw-qy*hd);x.lineTo(c[0]-ex*hw+qx*hd,c[1]-ey*hw+qy*hd);x.stroke();
    for(const d of[-1,1]){const lx=c[0]+qx*lo*d,ly=c[1]+qy*lo*d;
     x.fillStyle='#20232a';x.beginPath();x.arc(lx,ly,r+.5,0,7);x.fill();
-    x.fillStyle=on?cOn:'#15161b';x.beginPath();x.arc(lx,ly,r,0,7);x.fill();
-    if(on){x.fillStyle=cHi;x.beginPath();x.arc(lx-r*.25,ly-r*.25,r*.35,0,7);x.fill();x.globalAlpha=.22;x.fillStyle=cOn;x.beginPath();x.arc(lx,ly,r*1.6,0,7);x.fill();x.globalAlpha=1}}}}
+    x.fillStyle='#15161b';x.beginPath();x.arc(lx,ly,r,0,7);x.fill();
+    if(on)litDefer(x,x=>{x.fillStyle=cOn;x.beginPath();x.arc(lx,ly,r,0,7);x.fill();x.fillStyle=cHi;x.beginPath();x.arc(lx-r*.25,ly-r*.25,r*.35,0,7);x.fill();const ga=x.globalAlpha;x.globalAlpha=ga*.22;x.fillStyle=cOn;x.beginPath();x.arc(lx,ly,r*1.6,0,7);x.fill();x.globalAlpha=ga})}}}
  /* 양끝 플래그 신호판 */
  const yl=R.red?(Math.sin(now*14)>0?'#ff2a2a':null):R.flag>=2?'#ffb000':R.flag==1&&Math.sin(now*18.8)>0?'#ffd21f':null;
- for(const u of[.02,.98]){const q=at(u,H+TH+1.5);x.fillStyle='#0d0f13';x.fillRect(q[0]-3,q[1]-3,6,6);x.fillStyle=yl||'#2b2f38';x.fillRect(q[0]-2.1,q[1]-2.1,4.2,4.2);if(yl){x.globalAlpha=.28;x.fillStyle=yl;x.fillRect(q[0]-5,q[1]-5,10,10);x.globalAlpha=1}}
+ for(const u of[.02,.98]){const q=at(u,H+TH+1.5);x.fillStyle='#0d0f13';x.fillRect(q[0]-3,q[1]-3,6,6);x.fillStyle='#2b2f38';x.fillRect(q[0]-2.1,q[1]-2.1,4.2,4.2);if(yl)litDefer(x,x=>{x.fillStyle=yl;x.fillRect(q[0]-2.1,q[1]-2.1,4.2,4.2);const ga=x.globalAlpha;x.globalAlpha=ga*.28;x.fillRect(q[0]-5,q[1]-5,10,10);x.globalAlpha=ga})}
  x.restore()}
 /* 피트 출구 신호: 적색(출발 전) · 청색 점멸(트랙에서 차가 접근) · 녹색(개방) */
 function marshExitOff(s){const P=pitG();return P.side*Math.max(58,Math.abs(pitLn(s,P))+24)}
@@ -298,8 +298,8 @@ function marshGridPanels(x,now,vis){
   x.fillStyle=shC(.22);x.beginPath();x.ellipse(3,2,3.6,1.1,.64,0,7);x.fill();
   x.fillStyle='#a7abb2';x.fillRect(-2,-.8,4,1.6);x.fillStyle='#6b7280';x.fillRect(-.7,-6.4,1.4,6);
   x.fillStyle='#101216';x.fillRect(-4,-11.4,8,5.2);x.strokeStyle='#646c7a';x.lineWidth=.45;x.strokeRect(-4,-11.4,8,5.2);
-  x.fillStyle=col||'#262a33';x.fillRect(-3.1,-10.6,6.2,3.6);
-  if(col){x.globalAlpha=.3;x.fillRect(-5.4,-12.8,10.8,8.4);x.globalAlpha=1}
+  x.fillStyle='#262a33';x.fillRect(-3.1,-10.6,6.2,3.6);if(col)litDefer(x,x=>{x.fillStyle=col;x.fillRect(-3.1,-10.6,6.2,3.6);const ga=x.globalAlpha;x.globalAlpha=ga*.3;x.fillRect(-5.4,-12.8,10.8,8.4);x.globalAlpha=ga});
+  
   x.restore()}}
 /* 리피터 신호등: 가장 가까운 피트월 팀 스탠드 사이 틈에 세운 높은 기둥 */
 function marshRepeaters(x,vis){
@@ -335,10 +335,10 @@ function marshPitEntry(x,now,vis){
  x.fillStyle='#101216';x.fillRect(-9,-34,18,17);x.strokeStyle='#646c7a';x.lineWidth=.8;x.strokeRect(-9,-34,18,17);
  x.fillStyle='#8b929e';x.font='bold 3.8px sans-serif';x.textAlign='center';x.fillText('PIT',0,-30.2);
  const cx=0,cy=-23.3,col=open?'#35e070':'#ff2a2a';
- x.globalAlpha=.25;x.fillStyle=col;x.fillRect(-8,-33,16,15);x.globalAlpha=1;
+ litDefer(x,x=>{const ga=x.globalAlpha;x.globalAlpha=ga*.25;x.fillStyle=col;x.fillRect(-8,-33,16,15);x.globalAlpha=ga;
  x.strokeStyle=col;x.fillStyle=col;x.lineCap='round';
  if(open){x.save();x.translate(cx,cy);x.rotate(ang);x.lineWidth=2;x.beginPath();x.moveTo(-5,0);x.lineTo(2,0);x.stroke();x.beginPath();x.moveTo(1,-4);x.lineTo(6,0);x.lineTo(1,4);x.closePath();x.fill();x.restore()}
- else{x.lineWidth=2.2;x.beginPath();x.moveTo(cx-4.2,cy-4);x.lineTo(cx+4.2,cy+4.4);x.moveTo(cx+4.2,cy-4);x.lineTo(cx-4.2,cy+4.4);x.stroke()}
+ else{x.lineWidth=2.2;x.beginPath();x.moveTo(cx-4.2,cy-4);x.lineTo(cx+4.2,cy+4.4);x.moveTo(cx+4.2,cy-4);x.lineTo(cx-4.2,cy+4.4);x.stroke()}});
  x.restore()}
 /* 옐로 구역을 트랙 위에 표시 */
 function marshZone(x,z,now,V){
@@ -351,11 +351,11 @@ function marshZone(x,z,now,V){
  const cap=(s,col)=>{const a=pt(s,-45),b=pt(s,45);x.strokeStyle=col;x.lineWidth=4;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()};
  cap(z.a,'#ffd21f');cap(z.b,'#35e070');
  const mid=pt(z.a+len*.5,z.side*70),fs=Math.max(7,Math.min(30,12/V.z)),txt='YELLOW · '+z.label;
- x.font='bold '+fs+'px sans-serif';x.textAlign='center';const w=x.measureText(txt).width+fs*1.9,h=fs*1.55;
+ litDefer(x,x=>{x.save();x.font='bold '+fs+'px sans-serif';x.textAlign='center';const w=x.measureText(txt).width+fs*1.9,h=fs*1.55;
  x.fillStyle='rgba(18,20,26,.82)';x.strokeStyle='#ffd21f';x.lineWidth=fs*.1;x.beginPath();x.roundRect?x.roundRect(mid[0]-w/2,mid[1]-h/2,w,h,h*.3):x.rect(mid[0]-w/2,mid[1]-h/2,w,h);x.fill();x.stroke();
  x.fillStyle='#ffd21f';const tx=mid[0]-w/2+fs*.85,ty=mid[1];x.beginPath();x.moveTo(tx,ty-fs*.5);x.lineTo(tx+fs*.5,ty+fs*.42);x.lineTo(tx-fs*.5,ty+fs*.42);x.closePath();x.fill();
  x.fillStyle='#121418';x.fillRect(tx-fs*.05,ty-fs*.2,fs*.1,fs*.34);
- x.fillStyle='#ffd21f';x.textBaseline='middle';x.fillText(txt,mid[0]+fs*.7,mid[1]+fs*.04);x.textBaseline='alphabetic';
+ x.fillStyle='#ffd21f';x.textBaseline='middle';x.fillText(txt,mid[0]+fs*.7,mid[1]+fs*.04);x.textBaseline='alphabetic';x.restore()});
  x.restore()}
 /* 스타터(체커기) 연단 */
 function marshStarter(M,x,now,dt,kz,V){
@@ -370,10 +370,10 @@ function marshStarter(M,x,now,dt,kz,V){
  /* 라벨 */
  const showFin=fin&&R.fin.length&&R.t-R.fin[0].finT<12;
  if(fl||showFin){const lp=pt(0,-92*PSD),fs=Math.max(8,Math.min(26,12/V.z)),txt=fin?'CHEQUERED FLAG':'FINAL LAP';
-  x.save();x.font='bold '+fs+'px sans-serif';x.textAlign='center';const ww=x.measureText(txt).width+fs*1.8,hh=fs*1.6,al=fin?1:.65+.35*Math.sin(now*6);
+  litDefer(x,x=>{x.save();x.font='bold '+fs+'px sans-serif';x.textAlign='center';const ww=x.measureText(txt).width+fs*1.8,hh=fs*1.6,al=fin?1:.65+.35*Math.sin(now*6);
   x.globalAlpha=al;x.fillStyle='rgba(18,20,26,.85)';x.strokeStyle='#f2f2f2';x.lineWidth=fs*.09;x.beginPath();x.roundRect?x.roundRect(lp[0]-ww/2,lp[1]-hh/2,ww,hh,hh*.3):x.rect(lp[0]-ww/2,lp[1]-hh/2,ww,hh);x.fill();x.stroke();
   const cs=fs*.36;for(let i=0;i<2;i++)for(let j=0;j<2;j++){x.fillStyle=(i+j)%2?'#f2f2f2':'#15171b';x.fillRect(lp[0]-ww/2+fs*.5+i*cs,lp[1]-cs+j*cs,cs,cs)}
-  x.fillStyle='#fff';x.textBaseline='middle';x.fillText(txt,lp[0]+fs*.55,lp[1]+fs*.04);x.restore()}}
+  x.fillStyle='#fff';x.textBaseline='middle';x.fillText(txt,lp[0]+fs*.55,lp[1]+fs*.04);x.restore()})}}
 
 /* ---------- 그리기 (render.js drawAll 이 차량 뒤에 부른다) ---------- */
 function marshDraw(x,V){

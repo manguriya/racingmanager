@@ -78,7 +78,7 @@ body:not(.rc) #app:has(.res){max-width:none;margin:0;padding:10px 18px}
 
 /* 시작 화면 배경 = 실제 경기 화면 (homebg.js). 메뉴가 왼쪽이라 화면 중심을 오른쪽으로 민다 */
 #hmBg+#hmStage{position:absolute;top:0;bottom:0;left:0;width:124%}
-#hmStage #cvT,#hmStage #cvR,#hmStage #cv,#hmStage #cvU{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:0;pointer-events:none}
+#hmStage #cvT,#hmStage #cvR,#hmStage #cv,#hmStage #cvU,#hmStage #cvL{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:0;pointer-events:none}
 #hmStage #mm,#hmStage #rubi{display:none}
 @media(max-width:900px){#hmBg+#hmStage{width:100%}}
 /* 배경 장면 전환 */

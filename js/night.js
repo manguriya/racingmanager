@@ -1,4 +1,5 @@
 /* ---------- 야간 경기 · 서킷 조명 ----------
+   (2026-12-19) 어둠(m.cv)은 #cv 에, 투광기 점·빛 번짐(m.lc)은 가장 위 #cvL 에 그린다 — 어두운 필터 아래에 깔리지 않는다
    야간 서킷(싱가포르·라스베이거스·바레인·루사일·야스 마리나)은 화면 전체를 어둡게 덮고,
    트랙 옆 투광기 줄이 비추는 곳만 구멍을 뚫어 밝게 보이게 한다 (F1 야간 경기 느낌).
    - 조명 맵(R.nm): 월드 좌표 한 장. 짙은 남색 바탕에서 도로 중심선·피트 구역·서비스 도로 가로등 둘레를 destination-out 으로 뚫고,
@@ -17,11 +18,13 @@ function nightBuild(){
  const M=330,Z=Math.min(.7,Math.sqrt(NT.maxPx/((BB.w+M*2)*(BB.h+M*2)))),w=BB.w+M*2,h=BB.h+M*2,ox=BB.x-M,oy=BB.y-M,
   cv=document.createElement('canvas');cv.width=Math.ceil(w*Z);cv.height=Math.ceil(h*Z);
  const x=cv.getContext('2d');x.scale(Z,Z);x.translate(-ox,-oy);
+ /* 조명 전용 캔버스(lc): 투광기 점·따뜻한 빛 번짐. 어둠(cv)은 #cv 에, 조명(lc)은 #cvL 에 그려서 어둠 아래에 깔리지 않게 한다 */
+ const lc=document.createElement('canvas');lc.width=cv.width;lc.height=cv.height;const y2=lc.getContext('2d');y2.scale(Z,Z);y2.translate(-ox,-oy);
  x.fillStyle=NT.dark;x.fillRect(ox,oy,w,h);
  /* 구멍 뚫기: 중심에서 core 까지는 완전히, pool 까지 부드럽게 */
  const hole=(r0,r1,a)=>{const g=x.createRadialGradient(0,0,0,0,0,r1);g.addColorStop(0,'rgba(0,0,0,'+a+')');g.addColorStop(r0/r1,'rgba(0,0,0,'+a+')');g.addColorStop(1,'rgba(0,0,0,0)');return g},
   big=hole(NT.core,NT.pool,1),pit=hole(46,100,1),lamp=hole(8,46,.85),warm=(()=>{const g=x.createRadialGradient(0,0,0,0,0,NT.pool*.85);g.addColorStop(0,'rgba('+NT.glow+',.085)');g.addColorStop(1,'rgba('+NT.glow+',0)');return g})();
- const stamp=(g,p,r)=>{x.save();x.translate(p[0],p[1]);x.fillStyle=g;x.fillRect(-r,-r,r*2,r*2);x.restore()};
+ const stamp=(g,p,r,c=x)=>{c.save();c.translate(p[0],p[1]);c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2);c.restore()};
  const PL=pitG(),PSD=PL.side,pitS=s=>{const r=((s+TL/2)%TL+TL)%TL-TL/2;return r>PL.a-30/GS&&r<PL.z+30/GS};
  x.globalCompositeOperation='destination-out';
  const ds=NT.step/GS;
@@ -33,11 +36,11 @@ function nightBuild(){
  const V=typeof VN_C!=='undefined'?VN_C.vn:null;if(V&&V.lamps)for(const p of V.lamps)stamp(lamp,p,46);
  x.globalCompositeOperation='source-over';
  /* 따뜻한 빛 번짐 */
- for(let s=0;s<TL;s+=ds*2)stamp(warm,pt(s,0),NT.pool*.85);
+ for(let s=0;s<TL;s+=ds*2)stamp(warm,pt(s,0),NT.pool*.85,y2);
  /* 투광기 점 하나 (r: 번짐 반지름) */
- const head=(p,r,dot)=>{const g=x.createRadialGradient(p[0],p[1],0,p[0],p[1],r);
+ const head=(p,r,dot)=>{const g=y2.createRadialGradient(p[0],p[1],0,p[0],p[1],r);
   g.addColorStop(0,'rgba(255,250,236,.95)');g.addColorStop(.3,'rgba(255,236,196,.45)');g.addColorStop(1,'rgba(255,226,170,0)');
-  x.fillStyle=g;x.fillRect(p[0]-r,p[1]-r,r*2,r*2);x.fillStyle='#fffdf4';x.beginPath();x.arc(p[0],p[1],dot,0,7);x.fill()};
+  y2.fillStyle=g;y2.fillRect(p[0]-r,p[1]-r,r*2,r*2);y2.fillStyle='#fffdf4';y2.beginPath();y2.arc(p[0],p[1],dot,0,7);y2.fill()};
  /* 투광기 줄: 트랙 양옆. 피트월 구간과 관중석 앞은 건너뛴다 (관중석은 아래에서 지붕 끝 조명으로 비춘다) */
  const gap=NT.poleGap/GS;
  for(let s=0;s<TL;s+=gap)for(const sd of[-1,1]){if(sd===PSD&&pitS(s))continue;
@@ -49,7 +52,7 @@ function nightBuild(){
   for(let s=a;s<=e;s+=ds){const p=pt(s,sd*(o0+o1)/2),big2=pt(s,sd*(o0+o1)/2);stamp(pit,p,100)}
   x.globalCompositeOperation='source-over';
   for(let s=a;s<=e;s+=SG){if(pitS(s)&&sd===PSD)continue;head(pt(s,sd*(o1+4)),16,2.2)}}
- return{cv,x:ox,y:oy,w,h,Z}}
+ return{cv,lc,x:ox,y:oy,w,h,Z}}
 function nightDraw(x,V){
  if(!R||!isNight())return;
  const cv=x.canvas,m=R.nm||(R.nm=nightBuild()),z=V.z;
@@ -64,6 +67,8 @@ function nightDraw(x,V){
  /* 화면에 보이는 부분만 복사 */
  const sx=Math.max(0,-L/z),sy=Math.max(0,-T/z),ex=Math.min(m.w,(W-L)/z),ey=Math.min(m.h,(H-T)/z);
  if(ex>sx&&ey>sy){x.imageSmoothingEnabled=true;x.imageSmoothingQuality='low';
-  x.drawImage(m.cv,sx*m.Z,sy*m.Z,(ex-sx)*m.Z,(ey-sy)*m.Z,L+sx*z,T+sy*z,(ex-sx)*z,(ey-sy)*z)}
+  x.drawImage(m.cv,sx*m.Z,sy*m.Z,(ex-sx)*m.Z,(ey-sy)*m.Z,L+sx*z,T+sy*z,(ex-sx)*z,(ey-sy)*z);
+  /* 투광기·빛 번짐은 어둠 위(#cvL)에 */
+  litDefer(x,xl=>{xl.setTransform(1,0,0,1,0,0);xl.imageSmoothingEnabled=true;xl.imageSmoothingQuality='low';xl.drawImage(m.lc,sx*m.Z,sy*m.Z,(ex-sx)*m.Z,(ey-sy)*m.Z,L+sx*z,T+sy*z,(ex-sx)*z,(ey-sy)*z)})}
  x.restore()}
-function nightFree(Rn){if(Rn&&Rn.nm){cvFree(Rn.nm.cv);Rn.nm=null}}
+function nightFree(Rn){if(Rn&&Rn.nm){cvFree(Rn.nm.cv);cvFree(Rn.nm.lc);Rn.nm=null}}
