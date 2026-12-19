@@ -14,6 +14,22 @@ const INC={dt:.05,tmax:14,
  hit:[14,40,78,125],/* 법선 속도 환산(km/h) 경계: 경·중·대·심각 */
  hitK:.7,react:1.6,towV:34,outV:16,men:58,age:110,debLife:70,
  pLock:.0012};
+/* 노면별 타이어 특성 (2026-12-19) — 실제 F1 의 노면 차이를 흉내 낸다
+   mu   건조 마찰계수(타이어 한계, ×gA)        wet  강수 1 일 때 마찰이 줄어드는 비율
+   lat  옆 마찰 배율 · lon 앞뒤(제동·구동) 배율   drag 속도에 비례하는 저항(1/초) — 자갈이 파고들어 세게 잡는 정도
+   kick 이 노면으로 바뀔 때 차체를 흔드는 정도(요 각속도 충격)
+   · trk  아스팔트 트랙: 가장 높은 접지. 비에 크게 떨어짐
+   · curb 연석(페인트): 마른 날엔 조금 낮고, 젖으면 매우 미끄러움. 올라서면 차체가 튐
+   · pave 포장 런오프: 트랙보다 약간 낮음. 젖으면 트랙과 비슷하게 미끄러움
+   · grass 잔디: 마른 날도 낮고, 젖으면 거의 얼음. 제동이 거의 듣지 않아 길게 미끄러짐
+   · grav 자갈 트랩: 파고드는 저항으로 속도가 높을수록 세게 잡음(제동력 증가). 비 영향은 작음.
+         다만 빠른 속도로 들어가면 하부·서스펜션이 손상된다(incOutcome 의 gdm), 너무 빠르면 박힘 */
+const INCSF={trk:{mu:1.05,wet:.45,lat:1,lon:1,drag:0,kick:0},
+ curb:{mu:.95,wet:.62,lat:.95,lon:.95,drag:0,kick:.5},
+ pave:{mu:.9,wet:.42,lat:.95,lon:.9,drag:0,kick:.06},
+ grass:{mu:.65,wet:.5,lat:.95,lon:.7,drag:.01,kick:.14},
+ grav:{mu:1.5,wet:.1,lat:1.1,lon:1.25,drag:.1,kick:.3}};
+function incMu(sf,kind){const F=INCSF[sf]||INCSF.grav;let m=F.mu*(1-F.wet*Math.min(1,R.rain||0));if(kind==='lock'&&(sf==='trk'||sf==='curb'))m*=INC.lock;return m}
 /* 파편 수거: n 동시 작업 마셜 수 · v 달리는 속도(px/s) · pick 줍는 시간(바퀴는 pickW) · react SC 선언 뒤 출동까지(초) · edge 이 안쪽(|off|)이 트랙 위
    · limit 이 시간(초)을 넘기면 강제 정리 · vscAfter/vscN 중립화 없이 트랙 위 파편이 이만큼 남으면 VSC 로 치운다 */
 const INCSW={n:5,v:66,pick:1.1,pickW:2.6,react:5,edge:41,limit:170,vscAfter:6,vscN:3};
@@ -44,7 +60,7 @@ const INCSP={wb:3.6,fa:.55,k2:.85,lam:.75,vs0:1.2,vsK:.035,react:.3,steerRate:5,
  into:.72,intoSl:.18,intoYaw:.1,om:[.4,1],slipB:[.05,.19]};
 function incSpinStep(S,Q,h){
  const fx=Math.cos(S.b),fy=Math.sin(S.b),u=S.vx*fx+S.vy*fy,wl=-S.vx*fy+S.vy*fx,Vn=Math.hypot(S.vx,S.vy),vs=Math.max(Q.vs0,Q.vsK*Vn);
- let Fx=-Q.lam*Math.tanh(u/vs),Ff=-Q.nf*Math.tanh((wl+Q.A*S.om-u*Math.tan(S.dl))/vs),Fr=-(1-Q.nf)*Math.tanh((wl-Q.B*S.om)/vs);
+ let Fx=-Q.lam*Math.tanh(u/vs),Ff=-Q.lat*Q.nf*Math.tanh((wl+Q.A*S.om-u*Math.tan(S.dl))/vs),Fr=-Q.lat*(1-Q.nf)*Math.tanh((wl-Q.B*S.om)/vs);
  const tot=Math.hypot(Fx,Ff+Fr);if(tot>1){Fx/=tot;Ff/=tot;Fr/=tot}
  const Fy=Ff+Fr,m=Q.m;
  S.vx+=m*(Fx*fx-Fy*fy)*h;S.vy+=m*(Fx*fy+Fy*fx)*h;
@@ -59,7 +75,7 @@ function incSlide(c,kind){
  const md=incMD(),gA=9.8*K*K/md*GS,dt=INC.dt,k0=ks(c.d),sd=k0>0?-1:1,a0=head(c.d),p0=pt(c.d,c.off),spin=kind==='spin';
  let x=p0[0],y=p0[1],V=c.v*GS,w=Math.min(1,Math.abs(k0)/.6),
   ph=a0+Math.atan2(c.ov||0,Math.max(60,V))+(spin?sd*(.03+.09*Math.random()*w):0),b=a0+(c.yaw||0),om=0;
- let dd=c.d;const P=[],imp=[];let gEntry=0,sfEnd='trk',surf0=null;
+ let dd=c.d;const P=[],imp=[];let gEntry=0,sfEnd='trk',surf0=null,psf=null;
  /* 스핀: 동역학 상태와 초기 조건 */
  let S=null,Q=null;
  if(spin){
@@ -70,7 +86,7 @@ function incSlide(c,kind){
    agg=.75+.5*Math.random()+.25*Math.min(1,R.rain||0)+(c.mode=='push'?.12:0);
   b+=dir*(SP.slipB[0]+(SP.slipB[1]-SP.slipB[0])*Math.random())*(.4+.6*w);/* 꼬리가 먼저 빠지며 생기는 처음 어긋남 */
   om=V*kr*(dir===cd?1:.35)/* 코너를 돌던 각속도 */+dir*INC.spinW*(V/GS)*(SP.om[0]+(SP.om[1]-SP.om[0])*Math.random())*agg;
-  Q={A,B,nf:1-SP.fa,k2:SP.k2*A*B,lam:SP.lam,vs0:SP.vs0*s*K,vsK:SP.vsK,m:gA,react:SP.react/K,sr:SP.steerRate*K,sm:SP.steerMax,
+  Q={lat:1,drag:0,A,B,nf:1-SP.fa,k2:SP.k2*A*B,lam:SP.lam,vs0:SP.vs0*s*K,vsK:SP.vsK,m:gA,react:SP.react/K,sr:SP.steerRate*K,sm:SP.steerMax,
    skill:.45+.4*(((c.drv&&c.drv.cmp!=null)?c.drv.cmp:60)/100)};
   S={vx:V*Math.cos(ph),vy:V*Math.sin(ph),b,om,dl:c.steer||0,dl0:c.steer||0}}
  for(let tt=0;tt<INC.tmax;tt+=dt){
@@ -80,7 +96,9 @@ function incSlide(c,kind){
   {let bud=(V*dt*1.5+6)/GS;for(let i=0;i<6;i++){const q=pos(dd),h=head(dd);let dl=((x-q[0])*Math.cos(h)+(y-q[1])*Math.sin(h))/GS;dl=Math.max(-bud,Math.min(bud,dl));dd+=dl;bud-=Math.abs(dl);if(Math.abs(dl)<.01||bud<=0)break}}
   const q=pos(dd),h=head(dd),ex=x-q[0],ey=y-q[1],off=-ex*Math.sin(h)+ey*Math.cos(h),sf=incSurf(dd,off);
   let rel=b-h;if(P.length){const pr=P[P.length-1].b;rel=pr+incAng(rel-pr)}
-  P.push({d:dd,off,b:rel,V,sf,x,y,ang:b,st:spin?S.dl:undefined});sfEnd=sf;/* x,y,ang = 실제 월드 위치·방향. 코너 안쪽 바깥에서는 (d,off) 좌표가 접혀 튀므로 미끄러지는 동안은 이쪽으로 그린다 (c.wp). st = 앞바퀴 조향각 */
+  P.push({d:dd,off,b:rel,V,sf,x,y,ang:b,st:spin?S.dl:undefined});sfEnd=sf;
+  /* 노면이 바뀌는 순간(연석·잔디·자갈에 올라설 때) 차체가 튄다 */
+  if(spin&&psf&&sf!==psf&&sf!=='wall'){const F=INCSF[sf];if(F&&F.kick)S.om+=(Math.random()*2-1)*F.kick*(.4+.6*Math.min(1,V/(330*GS/2)))}psf=sf;/* x,y,ang = 실제 월드 위치·방향. 코너 안쪽 바깥에서는 (d,off) 좌표가 접혀 튀므로 미끄러지는 동안은 이쪽으로 그린다 (c.wp). st = 앞바퀴 조향각 */
   if(sf==='grav'&&!gEntry)gEntry=incKmh(V);
   if(sf==='wall'){/* 방호벽: 충돌 기록은 3번까지만 남기지만, 벽 밖으로 빠져나가지 않도록 몇 번째 접촉이든 안쪽으로 되돌리고 튕긴다 */
    const sg=off<0?-1:1,nx=-Math.sin(h)*sg,ny=Math.cos(h)*sg,vx=V*Math.cos(ph),vy=V*Math.sin(ph),vn=vx*nx+vy*ny;
@@ -88,13 +106,14 @@ function incSlide(c,kind){
     if(imp.length<3)imp.push({t:tt,vn:incKmh(vn),vt:incKmh(Math.hypot(tx,ty)),i:P.length-1,ty:ty_});
     const nvx=tx*(ty_?.6:.72)-(ty_?.07:.22)*vn*nx,nvy=ty*(ty_?.6:.72)-(ty_?.07:.22)*vn*ny;V=Math.hypot(nvx,nvy);ph=Math.atan2(nvy,nvx);
     om+=(Math.random()-.5)*7*Math.min(1,vn/300)}
-   else V=Math.max(0,V-INC.mu.grav*gA*dt);
+   else V=Math.max(0,V-(INCSF.grav.mu*gA+INCSF.grav.drag*V)*dt);
    let push=Math.abs(off)-(roF(dd,sg)-4);if(push>0){push=Math.min(push,V*dt*1.2+4);/* 타이어 구간 시작점에서 한 번에 튀지 않도록 한 걸음 이동 거리 안으로 제한 */x-=nx*push;y-=ny*push}
    if(spin){S.vx=V*Math.cos(ph);S.vy=V*Math.sin(ph);S.om=om}}
-  else{let mu=INC.mu[sf==='wall'?'grav':sf];if(sf==='trk'||sf==='curb'){mu*=1-INC.wetK*Math.min(1,R.rain||0);if(kind==='lock')mu*=INC.lock}
-   if(spin)Q.m=mu*gA;else V=Math.max(0,V-mu*gA*dt)}
+  else{const sk=sf==='wall'?'grav':sf,F=INCSF[sk],mu=incMu(sk,kind);
+   if(spin){Q.m=mu*gA;Q.lat=F.lat;Q.lam=INCSP.lam*F.lon;Q.drag=F.drag}else V=Math.max(0,V-(mu*gA*F.lon+F.drag*V)*dt)}
   if(spin){/* 동역학 두 걸음(안정성) */
    incSpinSteer(S,Q,tt,dt);incSpinStep(S,Q,dt/2);incSpinStep(S,Q,dt/2);
+   if(Q.drag){const kd=Math.max(0,1-Q.drag*dt);S.vx*=kd;S.vy*=kd}
    x+=S.vx*dt;y+=S.vy*dt;V=Math.hypot(S.vx,S.vy);if(V<3)break;continue}
   x+=V*Math.cos(ph)*dt;y+=V*Math.sin(ph)*dt;
   if(om){b+=om*dt;om*=Math.exp(-dt*(.5+(V<90?5:0)))}else b+=incAng(ph-b)*Math.min(1,dt*4);
@@ -114,7 +133,8 @@ function incOutcome(c,kind,S){
  const wall=!!m,beach=!wall&&S.sfEnd==='grav'&&Math.random()<Math.min(.9,Math.max(0,(S.gEntry-70)/130)),
   mech=kind==='mech'||kind==='engine',dnf=mech||beach||(wall&&(sev>=3||(sev==2&&Math.random()<.5))),
   fire=(wall&&sev>=3&&Math.random()<.22*(sev-2))||(kind==='engine'&&Math.random()<.3);
- return{sev,wall,beach,mech,dnf,fire,onTrk:Math.abs(S.rest.off)<39,kmh:m?Math.round(m.vn):0}}
+ const gdm=(!wall&&!mech&&S.gEntry>0)?(Math.random()<Math.min(.85,Math.max(0,(S.gEntry-90)/170))?(S.gEntry>200?2:1):0):0;/* 자갈 트랩에 빠른 속도로 들어가면 하부·서스펜션 손상 */
+ return{gdm,sev,wall,beach,mech,dnf,fire,onTrk:Math.abs(S.rest.off)<39,kmh:m?Math.round(m.vn):0}}
 /* ④ 시작 */
 function incStart(c,kind,why){
  if(!R||c.ix||c.dnf||c.fin||c.ps||!(c.d>0))return false;
@@ -226,7 +246,11 @@ function incTick(c,dt){
   if(A.x!==undefined){c.wp=[A.x+(B.x-A.x)*u,A.y+(B.y-A.y)*u];c.spin=incAng(A.ang+(B.ang-A.ang)*u-head(c.d))}
   else{c.wp=null;c.spin=A.b+(B.b-A.b)*u}
   if(A.st!==undefined)c.steer=A.st+(B.st-A.st)*u;/* 스핀 중 앞바퀴 조향각(카운터스티어) */
-   if(A.sf==='grav'&&c.v>20&&Math.random()<.7){const q=pt(c.d,c.off);incPuff('dust',q[0],q[1],rnd(-30,30),rnd(-30,30),rnd(3,6),rnd(.5,.9))}
+   /* 노면별 효과: 자갈 먼지 · 잔디 조각 · 아스팔트 타이어 연기(젖었으면 물보라) */
+   if(c.v>20){const sf=A.sf,q=c.wp||pt(c.d,c.off),r=Math.random();
+    if(sf==='grav'){if(r<.9)incPuff('dust',q[0],q[1],rnd(-34,34),rnd(-34,34),rnd(3,7),rnd(.6,1.1))}
+    else if(sf==='grass'){if(r<.55)incPuff('turf',q[0],q[1],rnd(-24,24),rnd(-24,24),rnd(2,4.5),rnd(.5,.9))}
+    else if((sf==='trk'||sf==='pave'||sf==='curb')&&c.v>35&&r<.4)incPuff((R.rain||0)>.3?'foam':'tsm',q[0],q[1],rnd(-14,14),rnd(-14,14),rnd(2.5,5),rnd(.5,.9))}
   while(x.hit<S.imp.length&&S.imp[x.hit].i<=i){incImpact(c,S.imp[x.hit],x.hit);x.hit++}
   /* 미끄러지는 차가 다른 차와 겹치면 연쇄 접촉 */
   if(c.v>30)for(const a of R.cars){if(a===c||a.ix||a.dnf||a.ps||a.fin||x.hs.has(a))continue;
@@ -246,6 +270,7 @@ function incRest(c){
   for(let i=0;i<14;i++){const q=pos(d),h=head(d);let dl=((c.wp[0]-q[0])*Math.cos(h)+(c.wp[1]-q[1])*Math.sin(h))/GS;dl=Math.max(-40/GS,Math.min(40/GS,dl));d+=dl;if(Math.abs(dl)<.001)break}
   const q=pos(d),h=head(d);c.off=-(c.wp[0]-q[0])*Math.sin(h)+(c.wp[1]-q[1])*Math.cos(h);c.d=d;
   const L=x.S.P[x.S.P.length-1];if(L&&L.ang!==undefined)c.spin=incAng(L.ang-h)}/* c.wp 는 유지: 멈춘 모습은 실제 위치 그대로 그리고, 견인이 시작될 때 부드럽게 넘긴다 */
+ if(!c.dnf&&O.gdm&&!O.beach)incDamage(c,O.gdm,T+' 자갈 트랩에 고속 진입(약 '+Math.round(x.S.gEntry)+'km/h) — 하부·서스펜션 손상',true);
  if(!c.dnf&&O.beach){c.dnf=true;R.dnf.push(c);rEv('race:dnf',c,{why:'beach',lap:c.lap},T+' 자갈에 박힘 — 자력 복귀 불가, 리타이어',6)}
  if(!x.called&&x.callAt==null)x.callAt=x.t;
  if(c.dnf){x.st='crew';x.crew={st:'react',t:0,men:[],truck:null,med:null,fireOut:!O.fire}}
@@ -381,6 +406,8 @@ function incDraw(x,V){
   if(f.k==='sp'){x.fillStyle=`rgba(255,${190+60*(1-u)|0},90,${1-u})`;x.fillRect(f.x,f.y,1.6,1.6)}
   else if(f.k==='fire'){x.fillStyle=`rgba(255,${120+110*(1-u)|0},30,${.85*(1-u)})`;x.beginPath();x.arc(f.x,f.y,f.r*(1-u*.5),0,7);x.fill()}
   else if(f.k==='foam'){x.fillStyle=`rgba(245,248,250,${.75*(1-u)})`;x.beginPath();x.arc(f.x,f.y,f.r*(1+u),0,7);x.fill()}
+  else if(f.k==='turf'){x.fillStyle=`rgba(${78+40*u|0},${112-14*u|0},50,${.8*(1-u)})`;x.fillRect(f.x,f.y,f.r*.8,f.r*.8)}
+  else if(f.k==='tsm'){x.fillStyle=`rgba(232,232,236,${.34*(1-u)})`;x.beginPath();x.arc(f.x,f.y,f.r*(1+u*2.2),0,7);x.fill()}
   else if(f.k==='dust'){x.fillStyle=`rgba(176,150,108,${.45*(1-u)})`;x.beginPath();x.arc(f.x,f.y,f.r*(1+u*1.6),0,7);x.fill()}
   else{x.fillStyle=`rgba(40,40,44,${.5*(1-u)})`;x.beginPath();x.arc(f.x,f.y,f.r*(1+u*2),0,7);x.fill()}}
  x.restore()}
