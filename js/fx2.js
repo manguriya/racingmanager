@@ -111,7 +111,11 @@ function fxGrade(F){const now=performance.now()/1000;if(now-F.gt<FXC.gradeEvery)
   const need=Math.abs(sat-1)>.04||Math.abs(hue)>.5||i>.02,cs=Math.round(Math.min(3.2,(1/Math.max(.3,sat))*(1+.35*i))*10)/10,th=-Math.round(hue/2)*2*Math.PI/180,key=need?cs+'|'+th.toFixed(3):'';
   if(key!==F.lk){F.lk=key;if(!need)F.lm=null;else{const c=Math.cos(th),s2=Math.sin(th),H=[.213+c*.787-s2*.213,.715-c*.715-s2*.715,.072-c*.072+s2*.928,.213-c*.213+s2*.143,.715+c*.285+s2*.140,.072-c*.072-s2*.283,.213-c*.213-s2*.787,.715-c*.715+s2*.715,.072+c*.928+s2*.072],a=.213*(1-cs),b2=.715*(1-cs),d=.072*(1-cs),S=[a+cs,b2,d,a,b2+cs,d,a,b2,d+cs],M=[];for(let r=0;r<3;r++)for(let q=0;q<3;q++)M.push(S[r*3]*H[q]+S[r*3+1]*H[3+q]+S[r*3+2]*H[6+q]);F.lm=M}}}
  if(s===F.gs&&F.gl===!!R.lite)return;F.gs=s;F.gl=!!R.lite;/* 경량 모드(R.lite): 큰 캔버스 3장에 매 프레임 거는 CSS 필터가 느린 기기에서 가장 비싸므로 트랙 바닥(#cvT)에만 건다 */for(const id of['cvT','cvR','cv']){const e=document.getElementById(id);if(e)e.style.filter=R.lite&&id!=='cvT'?'':s}}
-function fxAtmos(x,cv){const F=R.fx||(R.fx=fxNew()),k=R.dpr||1,W=cv.width,H=cv.height,now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-(F.au||now)));F.au=now;
+/* 땅(월드)에 붙어야 하는 날씨 연출(구름 그림자·비)이 지금 켜져 있는가 — 켜져 있으면 카메라가 움직이는 동안 매 프레임 다시 그린다 (render.js drawUI) */
+function fxAnchored(){const cl=clamp01(R.cl||0),i=clamp01((R.rain||0)/.9);return(R.rain||0)>.03||Math.sin(Math.PI*clamp01(cl/.95))*(1-clamp01(i*5))>.06}
+/* V = 이번 프레임 카메라 {z,ox,oy} (월드→화면: sx=wx·z+ox). 구름 그림자·빗줄기·바닥 파문을 이 카메라에 맞춰 그려서, 카메라를 움직이거나 확대해도 땅에 붙어 있게 한다 */
+function fxAtmos(x,cv,V){const F=R.fx||(R.fx=fxNew()),k=R.dpr||1,W=cv.width,H=cv.height,now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-(F.au||now)));F.au=now;
+ V=V||(typeof view=='function'?view():{z:R.fs||1,ox:0,oy:0});
  const cl=clamp01(R.cl||0),r=R.rain||0,i=clamp01(r/.9);fxGrade(F);
  const sunny=clamp01(1-cl*1.3)*(1-clamp01(i*4));
  /* 맑음: 따뜻한 색 · 왼쪽 위 햇빛 번짐 · 천천히 흔들리는 빛줄기 */
@@ -119,33 +123,46 @@ function fxAtmos(x,cv){const F=R.fx||(R.fx=fxNew()),k=R.dpr||1,W=cv.width,H=cv.h
   const gx=W*.06,gy=-H*.06,g=x.createRadialGradient(gx,gy,0,gx,gy,Math.max(W,H)*.9);g.addColorStop(0,`rgba(255,248,220,${.28*sunny})`);g.addColorStop(.3,`rgba(255,238,196,${.12*sunny})`);g.addColorStop(1,'rgba(255,238,196,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
   for(let j=0;j<4;j++){const ox=W*(.14+j*.2)+Math.sin(now*.17+j*1.7)*W*.025,bw=W*(.05+.02*(j%2)),a=.04*sunny*(.55+.45*Math.sin(now*.45+j*2.1));
    x.fillStyle=`rgba(255,246,214,${a})`;x.beginPath();x.moveTo(ox,0);x.lineTo(ox+bw,0);x.lineTo(ox+bw-H*.6,H);x.lineTo(ox-H*.6,H);x.closePath();x.fill()}}
- /* 구름 조금: 땅 위로 흘러가는 구름 그림자 */
+ /* 구름 조금: 땅 위로 흘러가는 구름 그림자. 구름은 트랙(월드) 좌표에 있고 바람 따라 흐른다 → 카메라를 움직이거나 확대해도 땅에 붙어 있다 */
  const sh=Math.sin(Math.PI*clamp01(cl/.95))*(1-clamp01(i*5));
- if(sh>.06){if(!F.cs){F.cs=[];for(let j=0;j<8;j++)F.cs.push({x:Math.random()*W,y:Math.random()*H,r:fxR(240,520)*k,vx:fxR(16,30),vy:fxR(2,9),a:fxR(.22,.34)})}
-  for(const o of F.cs){o.x+=o.vx*k*dt;o.y+=o.vy*k*dt;if(o.x-o.r>W){o.x=-o.r;o.y=Math.random()*H}if(o.y-o.r>H)o.y=-o.r;
-   const g=x.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r);g.addColorStop(0,`rgba(14,24,44,${o.a*sh})`);g.addColorStop(.55,`rgba(14,24,44,${o.a*sh*.55})`);g.addColorStop(1,'rgba(14,24,44,0)');x.fillStyle=g;x.fillRect(o.x-o.r,o.y-o.r,o.r*2,o.r*2)}}
+ if(sh>.06)fxClouds(x,F,V,W,H,k,dt,sh);
  /* 흐림: 그림자 없이 평평하게 가라앉은 빛 */
  const flat=clamp01((cl-.5)/.4)*(1-i);if(flat>.02){x.fillStyle=`rgba(86,98,116,${.13*flat})`;x.fillRect(0,0,W,H)}
  /* 가장자리 어둠 */
  {const v=.06+.14*cl+.34*i,g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.hypot(W,H)*.55);g.addColorStop(0,'rgba(4,8,20,0)');g.addColorStop(1,`rgba(4,8,20,${v})`);x.fillStyle=g;x.fillRect(0,0,W,H)}
- if(r>.03)fxRain(x,F,W,H,k,dt,i,now)}
+ if(r>.03)fxRain(x,F,W,H,k,dt,i,now,V);else F.pv=null}
+/* 구름 그림자(월드 고정): 구름 8개를 '전체 보기 화면 한 장' 크기의 월드 타일 안에 두고, 타일을 사방으로 이어 붙여 어디를 비춰도 같은 밀도로 채운다.
+   전체 보기에서는 예전과 같은 크기·속도, 확대·추적캠에서는 땅에 붙은 채 함께 커진다. 크기·속도는 월드 단위(화면 px ÷ 기준 배율)로 저장 */
+function fxClouds(x,F,V,W,H,k,dt,sh){
+ if(!F.cs){const ref=R.fs||V.z||1,a=[];for(let j=0;j<8;j++)a.push({x:Math.random(),y:Math.random(),r:fxR(240,520)*k/ref,vx:fxR(16,30)*k/ref,vy:fxR(2,9)*k/ref,a:fxR(.22,.34)});
+  F.cs={tw:W/ref,th:H/ref,a};for(const o of a){o.x*=F.cs.tw;o.y*=F.cs.th}}
+ const C=F.cs,tw=C.tw,th=C.th,vx0=-V.ox/V.z,vx1=(W-V.ox)/V.z,vy0=-V.oy/V.z,vy1=(H-V.oy)/V.z;
+ for(const o of C.a){o.x=(o.x+o.vx*dt)%tw;o.y=(o.y+o.vy*dt)%th;
+  const rs=o.r*V.z,i0=Math.ceil((vx0-o.r-o.x)/tw),i1=Math.floor((vx1+o.r-o.x)/tw),j0=Math.ceil((vy0-o.r-o.y)/th),j1=Math.floor((vy1+o.r-o.y)/th);
+  if(i1-i0>6||j1-j0>6)continue;/* 비정상적으로 멀리 줌아웃했을 때 방어 */
+  for(let a=i0;a<=i1;a++)for(let b=j0;b<=j1;b++){const px=(o.x+a*tw)*V.z+V.ox,py=(o.y+b*th)*V.z+V.oy,
+    g=x.createRadialGradient(px,py,0,px,py,rs);g.addColorStop(0,`rgba(14,24,44,${o.a*sh})`);g.addColorStop(.55,`rgba(14,24,44,${o.a*sh*.55})`);g.addColorStop(1,'rgba(14,24,44,0)');x.fillStyle=g;
+   const l=Math.max(0,px-rs),t=Math.max(0,py-rs),rr=Math.min(W,px+rs),bb=Math.min(H,py+rs);if(rr>l&&bb>t)x.fillRect(l,t,rr-l,bb-t)}}}
 /* 비: 강수량(i=0.13 이슬비 … 1 폭우)에 따라 눈에 띄게 다르다 */
-function fxRain(x,F,W,H,k,dt,i,now){
+function fxRain(x,F,W,H,k,dt,i,now,V){
  x.fillStyle=`rgba(14,24,48,${.05+.2*i})`;x.fillRect(0,0,W,H);
  {const f=.03+.2*i*i,g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,`rgba(168,186,212,${f*1.3})`);g.addColorStop(.55,`rgba(168,186,212,${f*.4})`);g.addColorStop(1,`rgba(168,186,212,${f})`);x.fillStyle=g;x.fillRect(0,0,W,H)}
  const A=(W/k)*(H/k)/1e6,want=Math.min(2600,Math.round(A*(30+1300*Math.pow(i,1.3))));
  while(F.dr.length<want)F.dr.push({x:Math.random()*W*1.2-W*.1,y:Math.random()*H,z:Math.random()});if(F.dr.length>want)F.dr.length=want;
  const spd=(520+1500*i)*k,slant=.12+.26*i+Math.sin(now*.35)*.07*i+Math.sin(now*1.3)*.03*i,len=(7+31*i)*k,lw=(.7+.8*i)*k;
  const far=[],near=[];
- for(const d of F.dr){const sp=spd*(.55+.6*d.z),dy=sp*dt;d.y+=dy;d.x-=slant*dy;if(d.y>H+len||d.x<-len*2){d.y=-Math.random()*len*3;d.x=Math.random()*(W*1.25)-W*.05;d.z=Math.random()}(d.z<.5?far:near).push(d)}
+ /* 카메라가 움직인 만큼 빗줄기도 땅을 따라 밀린다(가까운 줄기일수록 조금 더 — 시차). 화면 밖으로 나가면 반대편으로 이어 붙여 밀도를 유지 */
+ const P=F.pv,mv=!!P&&(P.z!==V.z||P.ox!==V.ox||P.oy!==V.oy),xl=-W*.1,xs=W*1.3,yl=-len*3,ys=H+len*4;F.pv={z:V.z,ox:V.ox,oy:V.oy};
+ for(const d of F.dr){if(mv){const q=.9+.5*d.z,rz=V.z/P.z,gx=V.ox+(d.x-P.ox)*rz,gy=V.oy+(d.y-P.oy)*rz;d.x+=(gx-d.x)*q;d.y+=(gy-d.y)*q;d.x=xl+(((d.x-xl)%xs)+xs)%xs;d.y=yl+(((d.y-yl)%ys)+ys)%ys}
+  const sp=spd*(.55+.6*d.z),dy=sp*dt;d.y+=dy;d.x-=slant*dy;if(d.y>H+len||d.x<-len*2){d.y=-Math.random()*len*3;d.x=Math.random()*(W*1.25)-W*.05;d.z=Math.random()}(d.z<.5?far:near).push(d)}
  for(const[arr,fa,fw,fl,col]of[[far,.55,.65,.6,'rgba(190,208,235,'],[near,1,1.1,1.15,'rgba(214,230,255,']]){if(!arr.length)continue;
   x.strokeStyle=col+((.2+.32*i)*fa).toFixed(3)+')';x.lineWidth=lw*fw;x.lineCap='round';x.beginPath();
   for(const d of arr){const l=len*fl*(.7+.5*d.z);x.moveTo(d.x,d.y);x.lineTo(d.x-slant*l,d.y+l)}x.stroke()}
  /* 바닥에 떨어지는 빗방울 파문 */
  const rate=A*(10+800*Math.pow(i,1.6));F.sa=(F.sa||0)+rate*dt;let n=Math.floor(F.sa);F.sa-=n;
- while(n-->0&&F.sp.length<420)F.sp.push({x:Math.random()*W,y:Math.random()*H,age:0,life:fxR(.22,.38),r1:(2+5*i)*k*fxR(.7,1.2)});
- if(F.sp.length){x.lineWidth=.9*k;x.strokeStyle='rgb(210,228,250)';
-  for(const bk of[0,1,2]){x.beginPath();let ok=false;for(const o of F.sp){if(bk==0)o.age+=dt;const t=o.age/o.life;if(Math.min(2,Math.floor(t*3))!=bk)continue;const rr=1+o.r1*t;x.moveTo(o.x+rr,o.y);x.ellipse(o.x,o.y,rr,rr*.55,0,0,7);ok=true}
+ while(n-->0&&F.sp.length<420)F.sp.push({x:(Math.random()*W-V.ox)/V.z,y:(Math.random()*H-V.oy)/V.z,age:0,life:fxR(.22,.38),r1:(2+5*i)*k*fxR(.7,1.2)});/* 파문은 땅(월드) 좌표에 만든다 */
+ if(F.sp.length){x.lineWidth=.9*k;x.strokeStyle='rgb(210,228,250)';const rsc=Math.max(.7,Math.min(2.5,V.z/(R.fs||V.z)));/* 확대하면 파문도 땅에 붙어 함께 커진다(너무 커지지 않게 제한) */
+  for(const bk of[0,1,2]){x.beginPath();let ok=false;for(const o of F.sp){if(bk==0)o.age+=dt;const t=o.age/o.life;if(Math.min(2,Math.floor(t*3))!=bk)continue;const rr=(1+o.r1*t)*rsc,px=o.x*V.z+V.ox,py=o.y*V.z+V.oy;if(px<-rr||px>W+rr||py<-rr||py>H+rr)continue;x.moveTo(px+rr,py);x.ellipse(px,py,rr,rr*.55,0,0,7);ok=true}
    if(ok){x.globalAlpha=[.5,.32,.15][bk]*(.5+.5*i);x.stroke()}}x.globalAlpha=1;F.sp=F.sp.filter(o=>o.age<o.life)}
  /* 폭우: 번개 */
  if(i>=.8){F.lt-=dt;if(F.lt<=0){F.flash=1;F.lt=fxR(9,20);F.dbl=.14}

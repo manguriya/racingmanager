@@ -355,10 +355,11 @@ const bar=(s,col)=>{const p=pos(s),q=pos(s+4),a=Math.atan2(q[1]-p[1],q[0]-p[0]);
 bar(0,'#fff');bar(TL/3,'#f5d142');bar(TL*2/3,'#f5d142');
 if(!R.lab){R.lab=[];CORN.forEach(c=>{let m=TR[0];for(const p of TR)if(Math.hypot(p[0]-c.x,p[1]-c.y)<Math.hypot(m[0]-c.x,m[1]-c.y))m=p;const d=Math.hypot(c.x-m[0],c.y-m[1])||1,X=m[0]+(c.x-m[0])/d*56,Y=m[1]+(c.y-m[1])/d*56;if(R.lab.some(q=>Math.hypot(q[0]-X,q[1]-Y)<60))return;R.lab.push([X,Y])})}
 x.fillStyle='#fff';x.font='bold 13px sans-serif';x.textAlign='center';R.lab.forEach((q,i)=>x.fillText('T'+(i+1),q[0],q[1]+4))}
-function drawUI(){const cv=$('#cvU'),x=ctxU,lights=(R.cd>0&&!R.intro)||(R.cd<=0&&R.t<1.6),rain=R.rain>.03,flag=R.flag;
-const now=performance.now();if(!lights&&!flag&&now-(R.uiT||0)<(rain?33:66))return;R.uiT=now;R.uiOn=true;
+function drawUI(V){const cv=$('#cvU'),x=ctxU,lights=(R.cd>0&&!R.intro)||(R.cd<=0&&R.t<1.6),rain=R.rain>.03,flag=R.flag;
+/* 구름 그림자·비는 땅(월드)에 붙어 있어야 하므로, 카메라가 움직이는 동안은 스로틀 없이 매 프레임 다시 그린다 (경량 모드는 33ms 간격) */
+const now=performance.now(),vk=V?V.z+','+V.ox+','+V.oy:'',mv=vk!==R.uiVk&&typeof fxAnchored=='function'&&fxAnchored();if(!lights&&!flag&&now-(R.uiT||0)<(mv?(R.lite?33:0):(rain?33:66)))return;R.uiT=now;R.uiVk=vk;R.uiOn=true;
 x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);
-fxAtmos(x,cv);/* 날씨 분위기: 맑음·구름 조금·흐림·비(강수량별) — js/fx2.js */
+fxAtmos(x,cv,V);/* 날씨 분위기: 맑음·구름 조금·흐림·비(강수량별) — js/fx2.js */
 if(flag){x.strokeStyle=flag>=2?'#ffa500':'#f5d142';x.lineWidth=6;x.strokeRect(3,3,cv.width-6,cv.height-6)}
 if(lights)startLights(x,cv)}
 /* ---------- 슬립스트림 (≋) ----------
@@ -504,7 +505,7 @@ if(R.flag==2&&!R.done&&R.scPh!=='lead')car(R.scPh==='in'?R.scD:o[0].d+75,R.scOff
 incDraw(x,V);marshDraw(x,V);/* 마셜·신호등·옐로 구역·체커기 (js/marshal.js) */
 crowdDraw(x,V);/* 관중 (아래 '관중 움직임') */
 nightDraw(x,V);/* 야간 서킷: 조명 맵을 덮는다 (js/night.js) */
-PERF.rec('car',performance.now()-t);t=performance.now();drawUI();PERF.rec('ui',performance.now()-t)}
+PERF.rec('car',performance.now()-t);t=performance.now();drawUI(V);PERF.rec('ui',performance.now()-t)}
 /* ---------- start lights ---------- */
 function startLights(x,cv){const k=R.dpr||1,u=Math.max(.6,Math.min(1.2,cv.width/k/1100))*k,out=R.cd<=0,n=out?0:Math.max(0,Math.min(5,Math.floor(R.cd0-R.cd))),Y=cv.height*.17;
 x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=out?Math.max(0,1-(R.t-.9)/.7):1;
