@@ -464,6 +464,11 @@ function tePitSvg(B,k){const T=B.pit;if(!T)return'';const P=tePitPos(),ed=TE.too
  let o=`<path d="${lane}" fill="none" stroke="#2fb7c9" stroke-width="4" stroke-linecap="round" opacity=".85" ${nx} style="pointer-events:none"/>`;
  const h=(PS-4)/2/GS,ev=ed?'data-p="box" style="cursor:grab"':'style="pointer-events:none"';
  for(let i=0;i<T.nT;i++){const c=P.c+(i-(T.nT-1)/2)*PS/GS;o+=`<path d="M${q(c-h,78*P.side)}L${q(c+h,78*P.side)}L${q(c+h,145*P.side)}L${q(c-h,145*P.side)}Z" fill="#2fb7c9" fill-opacity="${ed?.4:.2}" stroke="#2fb7c9" stroke-width="1" ${nx} ${ev}/>`}
+/* 차고 뒤 패독: 게임(venue.js 패독)과 같은 자리·크기 — 팀 트럭(트레일러+캡) 도로 중심 168 · 모터홈 191 · 천막 211. 설계 때 건물·관중석·도로와 겹치는지 미리 본다 */
+ {const poly=(c,u0,u1,off,v0,v1,col,op)=>`<path d="M${q(c+u0/GS,P.side*(off+v0))}L${q(c+u1/GS,P.side*(off+v0))}L${q(c+u1/GS,P.side*(off+v1))}L${q(c+u0/GS,P.side*(off+v1))}Z" fill="${col}" fill-opacity="${op}" stroke="#1d2330" stroke-opacity=".6" stroke-width=".8" ${nx} style="pointer-events:none"/>`;
+  for(let i=0;i<T.nT;i++){const c=P.c+(i-(T.nT-1)/2)*PS/GS,col=(G&&G.teams&&G.teams[i]&&G.teams[i].color)||'#9aa4b5',fl=i%2?-1:1,a=-24*fl,b=16*fl,c0=16.6*fl,c1=26*fl;
+   o+=poly(c,Math.min(a,b),Math.max(a,b),168,-6,6,col,.9)+poly(c,Math.min(c0,c1),Math.max(c0,c1),168,-5,5,'#2c3138',.85)+poly(c,-14,14,191,-5.4,5.4,col,.65)+poly(c,-11,11,211,-5.5,5.5,col,.45)}
+  const[tx,ty]=tePitAt(T,P.c+T.ph*.85,P.side*238);o+=`<text x="${tx}" y="${ty}" font-size="${10*k}" fill="#e6d08a" text-anchor="middle" style="pointer-events:none">팀 트럭·모터홈·천막</text>`}
  if(ed)for(const[key,s,nm,col]of[['in',P.a,'입구','#4cc38a'],['out',P.z,'출구','#ff7a59'],['box',P.c,'차고','#2fb7c9']]){const[x,y]=tePitAt(T,s,P.side*(key==='box'?170:36));
   o+=`<g data-p="${key}" style="cursor:grab"><circle data-p="${key}" cx="${x}" cy="${y}" r="${7*k}" fill="${col}" stroke="#fff" stroke-width="1.5" ${nx}/><circle data-p="${key}" cx="${x}" cy="${y}" r="${13*k}" fill="#000" fill-opacity="0"/><text x="${x}" y="${y-11*k}" font-size="${11*k}" fill="#fff" text-anchor="middle" style="pointer-events:none">${nm}</text></g>`}
  return o}
