@@ -187,16 +187,16 @@ function teMove(e){const d=TE&&TE.drag;if(!teAlive())return;if(!d){if(TE)teCorHo
   if(d.type==='erase'){teErase(teW(e));teDraw();return}
   if(d.type==='pt'){if(!d.moved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<3)return;
   if(!d.moved){d.moved=true;TE.undo.push(d.pre);if(TE.undo.length>TEC.undo)TE.undo.shift();TE.redo=[]}
-  TE.pts[d.i]=teSn(teW(e));teTouch();teDraw();teRefresh();return}
+  TE.pts[d.i]=teSn(teW(e));teTouch();teDrawSoon();teRefresh();return}
  if(d.type==='group'){if(!d.moved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<3)return;
   if(!d.moved){d.moved=true;TE.undo.push(d.pre);if(TE.undo.length>TEC.undo)TE.undo.shift();TE.redo=[]}
   /* 잡은 점 기준으로 이동량을 구해(스냅 적용) 선택한 점 전체에 똑같이 더한다 — 모양 유지 */
   const w=teW(e),a=d.base[d.i],t=teSn([a[0]+w[0]-d.w[0],a[1]+w[1]-d.w[1]]),dx=t[0]-a[0],dy=t[1]-a[1];
-  for(const i of d.I){const p=TE.pts[i],b=d.base[i];p[0]=teR(b[0]+dx);p[1]=teR(b[1]+dy)}teTouch();teDraw();teRefresh();return}
+  for(const i of d.I){const p=TE.pts[i],b=d.base[i];p[0]=teR(b[0]+dx);p[1]=teR(b[1]+dy)}teTouch();teDrawSoon();teRefresh();return}
  if(d.type==='box'){if(!d.moved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<TEC.mv)return;d.moved=true;d.w2=teW(e);teDraw();return}
  if(d.type==='pit'){if(!d.moved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<3)return;
   if(!d.moved){d.moved=true;TE.undo.push(d.pre);if(TE.undo.length>TEC.undo)TE.undo.shift();TE.redo=[]}
-  d.prev=teNearS(teW(e),d.prev);tePitMove(d.key,d.prev+d.d);teTouch();teDraw();teRefresh();return}
+  d.prev=teNearS(teW(e),d.prev);tePitMove(d.key,d.prev+d.d);teTouch();teDrawSoon();teRefresh();return}
  if(d.type==='stand'){if(!d.moved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<3)return;
    if(!d.moved){d.moved=true;TE.undo.push(d.pre);if(TE.undo.length>TEC.undo)TE.undo.shift();TE.redo=[]}
    teStandDrag(d,teW(e));teTouch();teDraw();return}
@@ -245,6 +245,8 @@ function tePush(){TE.undo.push(teSS());if(TE.undo.length>TEC.undo)TE.undo.shift(
 function teRestore(s){TE.venue=s.venue?JSON.parse(JSON.stringify(s.venue)):null;TE.vsel=-1;TE.m.paint=s.paint.map(a=>a.slice());TE.pts=teClone(s.pts);TE.br=s.br.map(b=>({o:b.o.slice(),u:b.u.slice()}));TE.cr=s.cr?s.cr.slice():null;TE.st=s.st==null?null:s.st;TE.pit=s.pit?{...s.pit}:null;TE.stands=s.stands?teClone2(s.stands):null;TE.runoff=s.runoff?teClone2(s.runoff):null;if(TE.cr)teCorSync();if(TE.sel>=TE.pts.length)TE.sel=TE.pts.length-1}
 function teUndo(){if(!TE.undo.length)return;TE.redo.push(teSS());teRestore(TE.undo.pop());teAfter(true)}
 function teRedo(){if(!TE.redo.length)return;TE.undo.push(teSS());teRestore(TE.redo.pop());teAfter(true)}
+/* 마우스 이동은 프레임보다 자주 오므로 그림은 프레임당 한 번만 다시 그린다 */
+let _teRaf=0;function teDrawSoon(){if(_teRaf)return;_teRaf=requestAnimationFrame(()=>{_teRaf=0;teDraw()})}
 function teTouch(){TE.ver++;TE.dirty=true;TE.saved=''}
 function teAfter(struct){teTouch();teDraw();teRefresh();if(struct)teBrRender();const o=$('#teOk');if(o)o.textContent=''}
 function teBrShift(k,d){TE.br=TE.br.map(b=>{const f=i=>d>0?(i>=k?i+1:i):(i>k?i-1:i);return{o:b.o.map(f),u:b.u.map(f)}}).filter(b=>b.o[0]<b.o[1]&&b.u[0]<b.u[1])}

@@ -3,16 +3,23 @@ const TEV={ro:true,stand:true,hit:true,auto:{k:'',v:null}};
 try{Object.assign(TEV,JSON.parse(localStorage.getItem('teView')||'{}'))}catch(e){}
 function tevSet(k,v){TEV[k]=v;try{localStorage.setItem('teView',JSON.stringify({ro:TEV.ro,stand:TEV.stand,hit:TEV.hit}))}catch(e){}teDraw()}
 /* 게임이 실제로 만들 안전지대 폭을 구해 온다 (게임 상태는 잠시 바꿨다가 되돌림) */
-function tevAuto(){const k=TE.id+':'+TE.ver;if(TEV.auto.k===k||TE.drag)return TEV.auto.v;const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,G.cal];let v=null;
+function tevAuto(){const k=TE.id+':'+TE.ver;if(TEV.auto.k===k||TE.drag)return TEV.auto.v;
+ /* 코스 전체를 다시 만드는 무거운 계산(≈250ms): 먼저 이전 결과로 화면을 그리고, 손을 멈춘 뒤에 계산한다 (그 사이 다시 끌면 건너뜀) */
+ if(!TEV.now){clearTimeout(TEV.t);TEV.t=setTimeout(()=>{if(!teAlive()||TE.drag)return;TEV.now=true;try{teDraw()}finally{TEV.now=false}},220);return TEV.auto.v}
+ const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,G.cal];let v=null;
  try{const c=teCheck();CIRC=[trackToLegacy(teBtTrack(c))];buildTrack(0);G.cal=G.cal.slice();G.cal[G.race%RACES]='te-preview';v={TL,b:[-1,1].map(sd=>Array.from({length:241},(_,i)=>roB(i*TL/240,sd)))}}catch(e){}
  finally{[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,G.cal]=keep;RO.key=null}TEV.auto={k,v};return v}
 {const f=teRoSvg;teRoSvg=function(B,k){if(!B.pit||(!TEV.ro&&TE.tool!=='ro'))return'';let o='';const a=tevAuto(),T=B.pit;
  if(a)[-1,1].forEach((sd,j)=>{const L=roLoopCut(a.b[j].map((d,i)=>tePitAt(T,sWrap(i*a.TL/240,T.TL),sd*d)),72).map(q=>q[0]+' '+q[1]);o+=`<path d="M${L.join('L')}" fill="none" stroke="#e0c27a" stroke-opacity=".55" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" style="pointer-events:none"/>`});
  return o+f(B,k)}}
 {const f=teStandSvg;teStandSvg=function(B,k){return TEV.stand||TE.tool==='stand'?f(B,k):''}}
-function tevHits(){const T=TE.build?.pit;if(!T)return[];const out=[],road=[];
+let _tevH={k:'',v:[]};
+function tevHits(){const T=TE.build?.pit;if(!T)return[];if(TE.drag&&_tevH.v)return _tevH.v;const hk=[TE.ver,TE.build.key,JSON.stringify(TE.stands||0),JSON.stringify(TE.runoff||0),JSON.stringify(TE.pit||0)].join('|');if(_tevH.k===hk)return _tevH.v;return(_tevH={k:hk,v:tevHits0(T)}).v}
+function tevHits0(T){const out=[],road=[];
  const rw=TE.build.rw||40,bridge=TE.br.length&&!teCross().some(c=>!c.br); /* 다리(입체교차)는 겹침이 아님 */for(let i=0;i<T.S.length;i+=1)road.push([-T.TL/2+i*T.step,T.S[i][0],T.S[i][1]]);
- const onRoad=(p,s,skip,r)=>road.some(q=>Math.abs(sWrap(q[0]-s,T.TL))>skip&&Math.hypot(q[1]-p[0],q[2]-p[1])<r);
+ /* 도로 표본을 격자에 넣어 가까운 칸만 검사 — 예전엔 모든 점마다 도로 전체를 훑어 드래그할 때마다 20ms 넘게 걸렸다 */
+ const CS=Math.max(rw,40)+2,grid=new Map(),gk=(x,y)=>Math.floor(x/CS)+','+Math.floor(y/CS);for(const q of road){const key=gk(q[1],q[2]);let a=grid.get(key);if(!a)grid.set(key,a=[]);a.push(q)}
+ const onRoad=(p,s,skip,r)=>{const cx=Math.floor(p[0]/CS),cy=Math.floor(p[1]/CS);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=grid.get((cx+i)+','+(cy+j));if(a)for(const q of a)if(Math.abs(sWrap(q[0]-s,T.TL))>skip&&Math.hypot(q[1]-p[0],q[2]-p[1])<r)return true}return false};
  const add=(p,n)=>out.push({p,n}),at=(s,o)=>tePitAt(T,sWrap(s,T.TL),o);
  for(let s=-T.TL/2;s<T.TL/2;s+=12){const p=at(s,0);if(!bridge&&onRoad(p,s,260,rw))add(p,'도로끼리')}
  const stand=[];teStands().forEach((q,n)=>{const so=standOff(q);for(let s=q.at-q.len/2;s<=q.at+q.len/2;s+=14)for(const o of[so[0],(so[0]+so[1])/2,so[1]]){const p=at(s,q.side*o);
