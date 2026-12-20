@@ -56,7 +56,7 @@ function partForecast(c){
  const p=c.pS||parts(c.di),A=c.pA||{eng:0,gbx:0,chs:0,bat:0},l0=Math.min(LAPS,c.lap),o={slow:null,fail:null};
  for(const n in PRT.list)o[n]=[];
  for(let l=l0;l<=LAPS;l++){
-  const k=partK(c,Math.min(1,l/LAPS),wxFore(l));let mn=100;
-  for(const n in PRT.list){const v=Math.max(0,p[n]-partRate(c.team,n)*k+A[n]);o[n].push([l,v]);mn=Math.min(mn,v)}
+  const tf=wxFore(l),k=partK(c,Math.min(1,l/LAPS),tf);let mn=100;
+  for(const n in PRT.list){const v=Math.max(0,p[n]-partRate(c.team,n,tf)*k+A[n]);o[n].push([l,v]);mn=Math.min(mn,v)}
   if(o.slow==null&&mn<PRT.slow)o.slow=l;if(o.fail==null&&mn<PRT.fail)o.fail=l}
  return o}

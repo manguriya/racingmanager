@@ -3,9 +3,16 @@ const PRT={list:{eng:['엔진',9,.35],gbx:['기어박스',8,.25],chs:['섀시',6
  hz:.0007,repT:9,repTo:60,dmg:[6,14],lmp:.85,hnd:.94,
  swapT:4,buyK:1.6,mkK:.9,mkN:2,mkMax:4,
  cs:[.3,.035,.3,2.5]};/* 부품 값 배율 = 기본 + (차량 수준−50)×증가, 최저~최고. 차량이 좋아질수록 부품도 비싸짐 (econ-sim 재검증 2026-12-11) */
+/* S2-3 냉각: 엔진·배터리 마모 × coolF. 냉각 cool 이 팀 종합 t.car 보다 높으면 고온(노면 34℃ 초과) 레이스에서 마모↓, 낮으면 ↑.
+   효과 = 1 − k × (cool − car) × 열(0~1, = (노면온도−34)÷hot 을 0~1 로 자름) → 34℃ 이하·cool=car 이면 정확히 1(기존과 동일). 범위 lo~hi.
+   on=false 인 동안은 항상 1: 냉각을 올릴 화면·AI 성장이 아직 없어(S2-4·S2-5) 켜면 차량 종합만 오르는 팀이 억울하게 불리해진다. 화면이 들어간 뒤 true 로.
+   조정값: COOL (tools/cool-table.js 로 효과표 확인) */
+const COOL={on:false,k:.0075,hot:30,lo:.8,hi:1.25};
+const coolF=(t,tt)=>{if(!COOL.on)return 1;const r=t.rd;if(!r||r.cool==null)return 1;
+ const h=Math.min(1,Math.max(0,((tt||(typeof R!=='undefined'&&R&&R.tt)||34)-34)/COOL.hot)),d=r.cool-(t.car==null?r.cool:t.car);return Math.max(COOL.lo,Math.min(COOL.hi,1-COOL.k*d*h))};
 const partScale=()=>{const c=PRT.cs,v=c[0]+((ME().car||50)-50)*c[1];return Math.max(c[2],Math.min(c[3],v))};
 /* 스태프 전문성: 50=배율 1.0, 100=0.8, 0=1.2 (파워유닛 엔지니어=엔진·배터리, 섀시 엔지니어=섀시·기어박스) */
-const PSPEC={eng:'pu',bat:'pu',gbx:'ch',chs:'ch'},specF=v=>1.2-.004*(v??50),partRate=(t,n)=>PRT.list[n][1]*specF(t.st[PSPEC[n]])*(n=='eng'||n=='bat'?engWear(t):1);
+const PSPEC={eng:'pu',bat:'pu',gbx:'ch',chs:'ch'},specF=v=>1.2-.004*(v??50),partRate=(t,n,tt)=>PRT.list[n][1]*specF(t.st[PSPEC[n]])*(n=='eng'||n=='bat'?engWear(t)*coolF(t,tt):1);
 /* 엔진 공급 계약 · 사용 횟수 제한 (me.sup, me.engN[드라이버] 이번 시즌 쓴 엔진 수, me.engPen[드라이버] 다음 경기 그리드 후퇴) */
 const ENGS={std:{n:'표준 공급',p:0,w:1,fee:0,d:'무난한 기본 계약'},wk:{n:'워크스 고성능',p:8,w:1.15,fee:40,d:'엔진 출력 +8(R&D 수준 환산, 개발 2회분) · 엔진·배터리 마모 ×1.15 · 경기당 40💰'},dur:{n:'내구 중시',p:-4,w:.8,fee:15,d:'엔진 출력 −4 · 엔진·배터리 마모 ×0.8 · 경기당 15💰'}};
 const ENGLIM={n:3,pen:5};

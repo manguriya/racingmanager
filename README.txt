@@ -1777,3 +1777,15 @@
  - 확인: index-test.html(레이스, 2배속) __errors·__lf 비어 있음 · 위상이 프레임당 .32 칸 상한으로 계속 증가 · 바퀴 60배 확대에서 위상에 따라 띠가 가로로 이동.
  - 미확인: 실제 GPU·모바일 프레임 · 사람 눈으로 본 경기화면 체감(띠가 약하면 wheelBand 의 알파 .48/.42 와 wheelRoll 의 .9 를 올린다) · 리플레이 · 비 오는 날.
  - 수정: js/meta.js · index.html(APP_VER 20261220q) · 개발 계획.txt · README.txt · CHANGES.txt
+
+ 11-77. 냉각 마모 효과 1차 (개발 계획 S2-3 일부 — 켜지 않은 상태로 준비)
+ - 식(js/parts.js): 엔진·배터리 마모 × coolF = 1 − .0075 × (cool − car) × 열. cool = t.rd.cool, car = 팀 종합 t.car(마이그레이션이 cool 을 car 와 같게 채웠으므로 기본은 차이 0),
+   열 = (노면온도 − 34) ÷ 30 을 0~1 로 자른 값. 34℃ 이하이거나 cool=car 이면 정확히 1, 결과는 .8~1.25 로 자른다. 기어박스·섀시는 영향 없음. partK 의 기존 고온 항(+1%/℃)은 그대로 두고 그 위에 곱한다.
+ - 연결: partRate(t,n,tt) 에 온도 인수를 추가. 레이스 중 partLive·정산 partFinish 는 tt 를 생략(지금 R.tt), 예측선 predict.js partForecast 는 랩별 예보 온도(wxFore)를 넘겨 partK 와 같은 온도를 쓴다.
+   부품 화면의 예상 소모(partRate(m,n)*mk)도 같은 함수라 일관된다.
+ - ★ 스위치 COOL.on=false(기본). 이유: 냉각을 올릴 방법(개발실 화면 S2-4)과 AI 의 냉각 성장(S2-5)이 없는 상태에서 켜면, 차량 종합 t.car 만 오르는 팀의 cool−car 가 벌어져 불리해진다. S2-4 에서 켠다.
+ - 효과표: node tools/cool-table.js (난수·교통 없음). 냉각 +20 → 40℃ −3% · 44℃ −5% · 52℃ −9% · 64℃ −15%, −20 이면 같은 크기로 +. 개발 계획 제안 기준(+20 이 고온 레이스 5~15% 감소) 통과. 자체 점검 6개 모두 통과.
+ - 확인: node --check · test-save --no-race 33개 · test-tyreset 11개 통과 · index-test.html 레이스(4배속) __errors·__lf 비어 있음 · 페이지 안에서 COOL.on 켜고 cool=car 동치(배율 1) · cool=car+20 이면 50℃ 에서 엔진·배터리 .92배(기어박스·섀시 1, 30℃ 1) ·
+   partForecast 가 켜기 전·cool=car 에서 같은 값, +20 이면 남는 내구도가 늘고 −20 이면 줄며 기어박스는 그대로.
+ - 미확인: 실제 경기 한 판 전체(정산 partFinish 까지)에서의 켠 상태 · 출력 제한·오버테이크·무전·항력(미구현) · 20시즌 장기 밸런스.
+ - 수정: js/parts.js · js/predict.js · tools/cool-table.js(새 파일) · index.html(APP_VER 20261220r) · 개발 계획.txt · README.txt · CHANGES.txt
