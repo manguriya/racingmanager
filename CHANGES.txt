@@ -1,5 +1,4 @@
-[스타팅 그리드 중계식 소개 연출]  수정 파일: js/render.js, css/ui.css, index.html(APP_VER 20261221f), README.txt, 개발 계획.txt, CHANGES.txt
+[그리드 소개: 확대 상태로 머무는 시간 연장]  수정 파일: js/render.js, index.html(APP_VER 20261221g), README.txt, 개발 계획.txt, CHANGES.txt
 (압축을 풀어 같은 경로에 덮어쓰기. 세이브 호환: 새 저장 필드 없음)
 
-1) 그리드 소개: 맨 뒤 순위부터 카드가 한 장씩 화면 가운데에 크게 나온 뒤 자기 칸으로 날아가 배치됨. 폴 포지션은 금색 강조로 더 오래 보여줌.
-2) 확대해도 선명하도록 차량·배경 그림 해상도 상향, 확대 카드가 잘리지 않도록 패널 overflow 조정.
+- 카드가 정면에 크게 나온 상태로 약 0.9초(폴 포지션은 1.9초) 머문 뒤 칸으로 이동. 조절: js/render.js 의 IG_POP · IG_HOLD · IG_HOLDP · IG_FLY.

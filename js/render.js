@@ -601,7 +601,8 @@ function introShow(){const o=order(),T=TK?.(),dark=h=>{const m=/^#?([0-9a-f]{6})
  e.querySelectorAll('canvas[data-ci]').forEach(cv=>{const c=o[+cv.dataset.ci],x=cv.getContext('2d');if(!c)return;try{x.translate(cv.width/2,cv.height/2);x.scale(10.2,10.2);paintFast(x,carLiv(c,c.team.color),c.num,0);drawCarWheels(x,0,null)}catch(err){console.error(err)}})}
 /* 중계식 소개: 맨 뒤(꼴찌)부터 한 장씩 화면 가운데에 크게 보여준 뒤 자기 그리드 칸으로 날아가 앉는다. 폴 포지션은 더 길게.
    시간은 실제 시간(레이스 배속과 무관)으로 잰다 */
-const IG_T0=.7,IG_SLOT=.95,IG_POLE=2.1,IG_TAIL=.9;
+/* 한 장: 나타남 IG_POP → 확대 상태로 머묾(IG_HOLD / 폴은 IG_HOLDP) → 칸으로 이동 IG_FLY (초) */
+const IG_T0=.7,IG_POP=.22,IG_FLY=.55,IG_HOLD=.9,IG_HOLDP=1.9,IG_SLOT=IG_POP+IG_HOLD+IG_FLY,IG_POLE=IG_POP+IG_HOLDP+IG_FLY,IG_TAIL=.9;
 function igSched(n){const T=[];let t=IG_T0;for(let j=0;j<n;j++){T.push(t);t+=(j==n-1)?IG_POLE:IG_SLOT}return{T,end:t+IG_TAIL}}
 function igReveal(i,pole){const e=$('#intro');if(!e)return;const el=e.querySelector('.igk[data-i="'+i+'"]'),bx=e.querySelector('.igb');if(!el||!bx)return;
  el.classList.remove('pend');el.classList.add('act');bx.classList.add('focus');if(pole)el.classList.add('pole');
@@ -609,7 +610,7 @@ function igReveal(i,pole){const e=$('#intro');if(!e)return;const el=e.querySelec
   sc=Math.max(1,Math.min(2.2,Math.min(innerWidth*.94,b.width+28)/r.width,innerHeight*.5/r.height)),dur=(pole?IG_POLE:IG_SLOT)*1000,
   big='translate('+dx+'px,'+dy+'px) scale('+sc+')',fin=()=>{el.classList.remove('act','pole');bx.classList.remove('focus');el.getAnimations().forEach(a=>a.cancel())};
  if(!el.animate){fin();return}
- const an=el.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+sc*.7+')',opacity:0,offset:0},{transform:big,opacity:1,offset:pole?.05:.14,easing:'ease-out'},{transform:big,opacity:1,offset:pole?.62:.42,easing:'cubic-bezier(.3,0,.2,1)'},{transform:'translate(0,0) scale(1)',opacity:1,offset:1}],{duration:dur,fill:'forwards'});
+ const an=el.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+sc*.7+')',opacity:0,offset:0},{transform:big,opacity:1,offset:IG_POP/(dur/1000),easing:'ease-out'},{transform:big,opacity:1,offset:1-IG_FLY/(dur/1000),easing:'cubic-bezier(.3,0,.2,1)'},{transform:'translate(0,0) scale(1)',opacity:1,offset:1}],{duration:dur,fill:'forwards'});
  an.onfinish=()=>{const nx=e.querySelectorAll('.igk.act');if(nx.length<=1)bx.classList.remove('focus');el.classList.remove('act','pole');an.cancel()};an.oncancel=()=>el.classList.remove('act','pole')}
 function introStep(dt){const I=R.intro;if(!I.sc){const n=order().length;I.sc=igSched(n);I.n=n}
  const el=(performance.now()-I.t0)/1000;I.t=el;
