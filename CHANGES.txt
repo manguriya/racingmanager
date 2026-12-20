@@ -1,3 +1,9 @@
+[그리드 카드 팀 리버리 배경 + 사고 알림 카드 왼쪽 이동]  수정 파일: js/render.js, js/simhud.js, css/ui.css, index.html(APP_VER 20261220j→20261220k), 개발 계획.txt, README.txt, CHANGES.txt
+(압축을 풀어 같은 경로에 덮어쓰기 — 세이브 변화 없음)
+
+1) 그리드 소개 카드 배경을 팀 리버리(본체색·패턴·포인트색)로 만들어 팀마다 다른 느낌이 나게 했습니다.
+2) 사고 알림 카드를 다시보기 목록과 안 겹치게 화면 왼쪽(페널티·STOP 표시 열 오른쪽, 상태 줄 아래)으로 옮겼습니다(README 11-70).
+
 [그리드 카드 다듬기]  수정 파일: js/render.js, css/ui.css, index.html(APP_VER 20261220i→20261220j), 개발 계획.txt, README.txt, CHANGES.txt
 (압축을 풀어 같은 경로에 덮어쓰기 — 세이브 변화 없음)
 

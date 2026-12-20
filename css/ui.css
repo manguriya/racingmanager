@@ -809,7 +809,7 @@ body.rc #ctl{container:ctl/inline-size}
 .igk .igp{flex:none;width:46px;display:flex;align-items:center;justify-content:center;border-radius:9px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);font-size:28px;font-weight:900;font-style:italic;color:#fff;text-shadow:0 1px 3px #000}
 .igk.me .igp{background:#ffcf3a;color:#1a1400;text-shadow:none;box-shadow:none}
 .igk .igcd{position:relative;flex:1 1 auto;min-width:0;height:58px;border-radius:9px;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 4px 0 12px;background:linear-gradient(100deg,var(--tc) 0%,var(--tc) 58%,color-mix(in srgb,var(--tc) 82%,#000) 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:#fff}
-.igk .igcd::before{content:'';position:absolute;top:0;bottom:0;right:-14px;width:52%;transform:skewX(-20deg);background:rgba(0,0,0,.16)}.igk .igcd::after{content:'';position:absolute;top:0;bottom:0;left:0;width:55%;background:linear-gradient(100deg,rgba(255,255,255,.1),transparent)}
+.igk .igcd::before{content:'';position:absolute;top:0;bottom:0;right:0;left:18%;background:var(--ov,none);opacity:.9;-webkit-mask-image:linear-gradient(90deg,transparent 42%,#000 64%);mask-image:linear-gradient(90deg,transparent 42%,#000 64%)}.igk .igcd::after{content:'';position:absolute;top:0;bottom:0;left:0;width:55%;background:linear-gradient(100deg,rgba(255,255,255,.1),transparent)}
 .igk .igcd>*{position:relative;z-index:1}
 .igk.me .igcd{box-shadow:0 0 0 2px #ffcf3a}
 .igk .igtx{min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.45)}

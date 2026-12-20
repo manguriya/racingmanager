@@ -562,9 +562,19 @@ function trainStat(i,k){const m=ME(),d=m.drivers[i];if(d.ene==null)d.ene=eneOf(d
 /* ---------- grid intro & podium ---------- */
 function introStart(){R.intro={t:0};introShow()}
 /* 스타팅 그리드 소개: 실제 그리드처럼 홀수 순위(폴 쪽)는 왼쪽, 짝수 순위는 오른쪽으로 반 칸 내려 엇갈리게. 카드마다 팀 색 · 차량(리버리) · 이름 · 팀 · 번호 */
+/* 그리드 카드 배경: 팀 리버리(본체색 b · 패턴색 p · 포인트색 a · 패턴 종류)로 팀마다 다른 느낌을 낸다 */
+function igLiv(c){const L=livOf(c,c.team.color)||{},H=h=>/^#[0-9a-f]{6}$/i.test(h||'')?h:null,b=H(L.b)||c.team.color,p=H(L.p)||b,a=H(L.a)||p,pt=L.pat|0,
+ base=`linear-gradient(100deg,${b} 0%,${b} 58%,color-mix(in srgb,${b} 80%,#000) 100%)`,sm=(x,y)=>x.toLowerCase()==y.toLowerCase(),P=sm(p,b)?a:p;let ov;
+ if(pt==0)ov=`linear-gradient(112deg,transparent 0 62%,${a} 62% 66%,transparent 66%)`;
+ else if([1,2,14,16].includes(pt))ov=`linear-gradient(0deg,transparent 0 36%,${P} 36% 50%,transparent 50% 56%,${a} 56% 62%,transparent 62%)`;
+ else if([4,5,8,17].includes(pt))ov=`linear-gradient(112deg,transparent 0 60%,${a} 60% 63%,${P} 63%)`;
+ else if(pt==15)ov=`radial-gradient(${P} 24%,transparent 27%) 0 0/9px 9px,linear-gradient(112deg,transparent 0 70%,${a} 70% 73%,transparent 73%)`;
+ else if(pt==11)ov=`repeating-conic-gradient(${P} 0 25%,transparent 0 50%) 0 0/18px 18px,linear-gradient(112deg,transparent 0 70%,${a} 70% 73%,transparent 73%)`;
+ else ov=`linear-gradient(112deg,transparent 0 54%,${P} 54% 69%,transparent 69% 72%,${a} 72% 76%,transparent 76%)`;
+ const n=parseInt(b.slice(1),16),lt=(((n>>16)&255)*299+((n>>8)&255)*587+(n&255)*114)/1000>150;return{base,ov,lt,b}}
 function introShow(){const o=order(),T=TK?.(),dark=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return false;const n=parseInt(m[1],16);return(((n>>16)&255)*299+((n>>8)&255)*587+(n&255)*114)/1000>150},
  card=(c,i)=>{const nm=String(c.drv.name||'').trim().split(/\s+/),last=nm.length>1?nm.pop():nm[0],first=nm.length&&c.drv.name.trim().includes(' ')?nm.join(' '):'';
-  return`<div class="igk${c.pl?' me':''}" style="--tc:${c.team.color};animation-delay:${Math.min(i,15)*.12}s"><span class="igp">${i+1}</span><div class="igcd${dark(c.team.color)?' lt':''}"><div class="igtx"><small>${first||'&nbsp;'}</small><b>${last}</b></div><span class="igtm">${c.team.name}</span><span class="ign">#${c.num}</span><div class="igcv"><canvas width="132" height="50" data-ci="${i}"></canvas></div></div></div>`},
+  const g=igLiv(c);return`<div class="igk${c.pl?' me':''}" style="--tc:${c.team.color};animation-delay:${Math.min(i,15)*.12}s"><span class="igp">${i+1}</span><div class="igcd${g.lt?' lt':''}" style="background:${g.base};--ov:${g.ov}"><div class="igtx"><small>${first||'&nbsp;'}</small><b>${last}</b></div><span class="igtm">${c.team.name}</span><span class="ign">#${c.num}</span><div class="igcv"><canvas width="132" height="50" data-ci="${i}"></canvas></div></div></div>`},
  L=o.filter((c,i)=>i%2==0).map(c=>card(c,o.indexOf(c))).join(''),Rt=o.filter((c,i)=>i%2==1).map(c=>card(c,o.indexOf(c))).join('');
  let e=$('#intro');if(!e){e=document.createElement('div');e.id='intro';document.body.appendChild(e)}
  e.innerHTML=`<div class="ip ig"><div class="iph"><b>STARTING GRID</b><span class="mut">${T&&T.n?T.n+' · ':''}폴 포지션 ${o[0].code}</span><span style="flex:1"></span><button onclick="introEnd()">건너뛰기 ⏭</button></div><div class="igb"><div class="igl">${L}</div><div class="igr">${Rt}</div></div></div>`;

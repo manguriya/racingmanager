@@ -98,8 +98,9 @@ function hudTick(){requestAnimationFrame(hudTick);let e=$('#sig');
  if(k!==HUD.k){HUD.k=k;const st=/^s\d$|^go$/.test(k);e.style.background=st?'none':'rgba(10,14,24,.9)';e.style.padding=st?'0':'8px 16px';e.style.pointerEvents=st?'none':'';e.innerHTML=h;e.style.display=h?'':'none';e.classList.toggle('sigc',!!h&&!st)}
  const cr=$('#cv')?.getBoundingClientRect();if(cr&&cr.width){const lx=Math.round(cr.left+cr.width/2)+'px';
   if(e.classList.contains('sigc')){/* 안내 카드: 넓은 화면은 캔버스 위쪽 오른쪽(줌 버튼 왼쪽), 좁은 화면은 상태 표시줄 아래 가운데 */
-   if(cr.width>=900){const zr=$('#zm')?.getBoundingClientRect(),rt=Math.round(zr&&zr.width?innerWidth-zr.left+10:innerWidth-cr.right+56),tp=Math.round(zr&&zr.width?zr.top:cr.top+10)+'px';
-    if(e.style.left!=='auto')e.style.left='auto';if(e.style.transform!=='none')e.style.transform='none';if(e.style.right!==rt+'px')e.style.right=rt+'px';if(e.style.top!==tp)e.style.top=tp;e.style.maxWidth=Math.min(320,Math.round(cr.width)-96)+'px'}
+   if(cr.width>=900){/* 왼쪽: 페널티·STOP 표시 열(#st) 오른쪽, 상태 줄(#rubi) 아래 — 다시보기 목록(오른쪽 위)·순위표·페널티 수치를 가리지 않는다 */
+    const sr=$('#st')?.getBoundingClientRect(),rb2=$('#rubi')?.getBoundingClientRect(),lf=Math.round(sr&&sr.width&&getComputedStyle($('#st')).display!=='none'?sr.right+8:cr.left+8),tp=Math.round(rb2&&rb2.width?rb2.bottom+8:cr.top+10)+'px';
+    if(e.style.right)e.style.right='';if(e.style.transform!=='none')e.style.transform='none';if(e.style.left!==lf+'px')e.style.left=lf+'px';if(e.style.top!==tp)e.style.top=tp;e.style.maxWidth=Math.min(320,Math.round(cr.right-lf)-96)+'px'}
    else{if(e.style.left!==lx)e.style.left=lx;if(e.style.transform!=='translateX(-50%)')e.style.transform='translateX(-50%)';if(e.style.right)e.style.right='';const tp='calc(var(--ht,48px) + 46px)';if(e.style.top!==tp)e.style.top=tp;e.style.maxWidth=Math.max(200,Math.round(cr.width)-24)+'px'}}
   else{if(e.style.left!==lx)e.style.left=lx;if(e.style.transform!=='translateX(-50%)')e.style.transform='translateX(-50%)';if(e.style.right)e.style.right='';const tp='calc(var(--ht,60px) + 40px)';if(e.style.top!==tp)e.style.top=tp;e.style.maxWidth=Math.max(240,Math.round(cr.width)-24)+'px'}
   const rb=$('#rubi');if(rb&&rb.style.left!==lx)rb.style.left=lx}}
