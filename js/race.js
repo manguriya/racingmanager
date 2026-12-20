@@ -141,7 +141,7 @@ if(sancStep(c))return;
 const k=Math.round(c.d/TL),rel=c.d-k*TL;
 if(c.pit&&!c.fin&&k>0&&k<endL(c)&&rel>=pitG().a-54/GS&&rel<pitG().a+90/GS){c.ps=1;c.lkT=c.lkR=0;/* 피트에 들어가면 휠락 상태 해제(피트 안에서는 lockCheck 가 돌지 않아 타이머가 남던 문제) */sancEnter(c);c.pit=false;c.eo=c.off;c.pr0=rel;c.inPit=true;c.pslope=Math.tan(c.yaw||0);c.t3=0;c.pk=k;c.box=k*TL+boxS(c);c.passT=0;c.xm=c.ot=false;c.xg=0;c.slip=c.dirty=0;return}
 const t=c.team,m=MODE[c.mode],q=c.drv.pace/100,kC=ks(c.d),kA=Math.max(Math.abs(kC),Math.abs(ks(c.d+45)),Math.abs(ks(c.d+90))*.8);
-const pE=.93+(t.rd.eng+engPow(t))*.0014,pA=.93+t.rd.aero*.0014,cB=t.rd.chs,bB=t.rd.bat;
+const pE=.93+(t.rd.eng+engPow(t))*.0014,pA=.93+t.rd.aero*.0014,cB=t.rd.chs,bB=t.rd.bat,AS=aeroSplit(t);
 let vd=BASE*((pE+pA)/2)*(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise*(1-kA*(.2-.12*(.25*q+.15*c.drv.tm/100+.35*(c.drv.cor??c.drv.pace)/100+.25*(c.drv.brk??c.drv.pace)/100)));
 const scv=sc?scSpeed(c,o):0;if(sc)vd=Math.min(vd,scv);if(R.t<4)vd*=1+((c.drv.st??50)-50)*.0006*(1-R.t/4);
 let near=null,blk=null;
@@ -152,7 +152,7 @@ c.vis=sprayBlind(c,near);vd*=1-RFX.pace*c.vis;/* 앞차 물보라에 가린 시�
 const straight=kA<.2&&!neu&&c.d>0;
 /* 2026 규정: ① 액티브 에어로 — 직선은 X-모드(윙을 눕혀 항력↓, 주요 직선 구간 최대·그 밖의 직선 60%), 코너·제동·우천은 Z-모드(다운포스)
    ② 오버테이크 모드 — 앞차와 1초 이내(화면 간격 기준)일 때 추가 전기 출력, 직선 구간 제한 없이 배터리 전략대로 사용 */
-{const xg=straight&&R.rain<.55?(inX(c.d)?1:.6):0;c.xm=xg>0;c.xg=xg;if(c.xm)vd*=1+(.012+t.rd.aero*.00006)*xg}
+{const xg=straight&&R.rain<.55?(inX(c.d)?1:.6):0;c.xm=xg>0;c.xg=xg;if(c.xm)vd*=1+(.012+AS.rw*AEF.xm)*xg}
 {let gT=99;for(let j=i-1,n=0;j>=0&&n<3;j--,n++){const a=o[j];if(a.ps||a.fin||a.dnf)continue;gT=(a.d-c.d)/Math.max(80,c.v)*K;break}
 const on=c.ot,gate=on?1.25:1,em=c.em,okA=!neu&&c.d>0&&c.lap>1&&!(c.fl&&c.fl.bat);
 let w=false,k=1;
@@ -229,14 +229,14 @@ if(!neu&&c.d>0&&Math.abs(kC)>.55&&Math.random()<dt*INC.pSpin*(1+RFX.spin*c.vis)*
 if(!neu&&c.d>0&&c.v>BASE*.55&&kA<.3&&Math.abs(ks(c.d+85))>.5&&Math.random()<dt*INC.pLock*(1+R.rain*3)*(c.wear>70?2:1)*(c.mode=='push'?1.5:1)*(1.6-(c.drv.brk??c.drv.pace)/100)*(1+FAT.lock*fatigue(c))*cmpX(c,1.3,.8)){if(incStart(c,'lock','브레이킹 실수'))return}
 if(!c.fin&&c.d>0&&Math.random()<dt*.00012*(1.4-t.car/100)*(1.3-t.st.mech*.006)){if(incStart(c,'mech'))return;c.dnf=true;c.v=0;R.dnf.push(c);rEv('race:dnf',c,{why:'mech',lap:c.lap},'#'+c.num+' '+c.code+' 리타이어',6);rcCaution(c.code,'dnf',0,.6);return}
 if(!c.ot&&!(c.fl&&c.fl.bat))c.bat=Math.min(100,c.bat+dt*(c.brk>0?7+c.brk*.1:.8)*(.8+bB*.004)*puRegen(c)*batRegen(c)*((c.em=='auto'?c.am:c.em)=='off'?1.35:1));
-const dq=(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise,perf=pE*dq,pa=pA*dq;
-let top=195*perf*(1+.085*(c.tow||0))*(c.xm?1+.015*c.xg:.985)*(c.ot?1+.05*c.otK:1)*(c.sm||1);c.pot=top/((1+.085*(c.tow||0))*(c.sm||1));/* 순수 주행 능력(슬립스트림·교통·양보 제한 전) — 블루 플래그에서 선두보다 확실히 빠른지 비교 */if(sc)top=Math.min(top,scv);top=Math.min(top,fcap);if(c.bfC&&c.yld)top=Math.min(top,Math.max(c.bfC.v*.85,BASE*.4));
+const dq=(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise,perf=pE*dq,pa=AS.df*dq;
+let top=195*perf*AS.drag*(1+.085*(c.tow||0))*(c.xm?1+.015*c.xg:.985)*(c.ot?1+.05*c.otK:1)*(c.sm||1);c.pot=top/((1+.085*(c.tow||0))*(c.sm||1));/* 순수 주행 능력(슬립스트림·교통·양보 제한 전) — 블루 플래그에서 선두보다 확실히 빠른지 비교 */if(sc)top=Math.min(top,scv);top=Math.min(top,fcap);if(c.bfC&&c.yld)top=Math.min(top,Math.max(c.bfC.v*.85,BASE*.4));
 if(i&&R.t-R.greenAt<.9)top=Math.min(top,Math.max(c.v,BASE*.35));/* 재출발: 뒤차는 반응이 한 박자 늦다 */
 const mK=massK(c),ft=fatigue(c);c.fuelKg=fuelKg(c);c.fat=ft;top*=mK**FUEL.top;
-drive(c,dt,top,135*pa**3*(1+.25*(.4*q+.6*c.drv.tm/100-.6))*(1-.18*c.dirty)*mK**FUEL.lat*(1-FAT.lat*ft),mK**FUEL.brk*(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+((c.drv.brk??c.drv.pace)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*perf*mK**FUEL.pwr*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
+drive(c,dt,top,135*pa**3*(1+.25*(.4*q+.6*c.drv.tm/100-.6))*(1-.18*c.dirty*AS.dirty)*mK**FUEL.lat*(1-FAT.lat*ft),mK**FUEL.brk*(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+((c.drv.brk??c.drv.pace)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*perf*mK**FUEL.pwr*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
 /* 휠락: 아주 강하게 제동하다 가끔 앞바퀴가 잠긴다(제동 능력치 낮음·비·마모된 타이어일수록 잘 걸림). 연기·짙은 자국은 js/fx2.js, 여기서는 타이어 마모만 조금 더한다 */
 lockCheck(c,dt,sc);
-c.wear=Math.min(100,c.wear+(c.drv.tr=='공격형'?1.1:c.drv.tr=='안정형'?.9:1)*(TL/1900)*WK*TW.w*(R.twf||1)*chTyre(c)*TIRE[c.tire].w*m.w*tyreWearK(c.tire,R.rain)*(1+.5*c.dirty)*(1+FUEL.wear*(fuelKg(c)/FUEL.max-.5))*(1-SLP.wear*(c.tow||0))*(1.25-c.drv.tm*.005)*(1.1-cB*.002)*(c.w2w>R.t?1.15:1)*c.v*dt/TL);
+c.wear=Math.min(100,c.wear+(c.drv.tr=='공격형'?1.1:c.drv.tr=='안정형'?.9:1)*(TL/1900)*WK*TW.w*(R.twf||1)*chTyre(c)*TIRE[c.tire].w*m.w*tyreWearK(c.tire,R.rain)*AS.wear*(1+.5*c.dirty*AS.dirty)*(1+FUEL.wear*(fuelKg(c)/FUEL.max-.5))*(1-SLP.wear*(c.tow||0))*(1.25-c.drv.tm*.005)*(1.1-cB*.002)*(c.w2w>R.t?1.15:1)*c.v*dt/TL);
 book(c,o,neu)});
 sepStep(dt);
 for(const c of R.cars)pose(c,dt);

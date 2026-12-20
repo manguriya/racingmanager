@@ -8,6 +8,18 @@ const avg=o=>Object.values(o).reduce((a,b)=>a+b,0)/Object.keys(o).length;
 const AERO3=['fw','rw','fl'];
 function rdDerive(t){if(t.rd.fw!=null)t.rd.aero=Math.round(AERO3.reduce((a,k)=>a+t.rd[k],0)/3)}
 function rdAdd(t,p,g){if(p==='aero'&&t.rd.fw!=null)AERO3.forEach(k=>t.rd[k]=Math.min(99,t.rd[k]+g));else t.rd[p]=Math.min(99,t.rd[p]+g);rdDerive(t)}
+
+/* S2-2 윙·플로어 분리 효과 (같은 값 fw=rw=fl=aero 이면 기존과 완전히 같다 — 평균 ae 와의 차이만 작용)
+   fw 프론트윙: 코너 다운포스(가중 .30) · 앞 타이어 마모↑(ae 보다 높으면)
+   rw 리어윙:  코너 안정(가중 .25) · 직선 항력(ae 보다 높으면 최고속↓) · X-모드 효과
+   fl 플로어:  코너 다운포스(가중 .45, 가장 큼) · 더티 에어 손실↓
+   불균형 감점(bal): 세 값이 평균에서 벌어질수록(Σ편차²) 코너 다운포스가 깎여, 한 부품 올인이 항상 최선이 되지 않는다(같은 값이면 0)
+   조정값: AEF */
+const AEF={wF:.30,wR:.25,wL:.45,drag:.0006,wear:.0015,dirty:.015,xm:.00006,bal:.000012};
+function aeroSplit(t){const r=t.rd;if(r.fw==null)return{ae:r.aero,df:.93+r.aero*.0014,rw:r.aero,drag:1,wear:1,dirty:1};
+ const ae=(r.fw+r.rw+r.fl)/3,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const dv=(r.fw-ae)**2+(r.rw-ae)**2+(r.fl-ae)**2;
+ return{ae,df:(.93+(AEF.wF*r.fw+AEF.wR*r.rw+AEF.wL*r.fl)*.0014)*(1-AEF.bal*dv),rw:r.rw,drag:1-AEF.drag*(r.rw-ae),wear:1+AEF.wear*(r.fw-ae),dirty:cl(1-AEF.dirty*(r.fl-ae),.5,1.5)}}
 function sync(t){rdDerive(t);t.car=Math.round((t.rd.eng+t.rd.aero+t.rd.chs+t.rd.bat)/4);t.crew=Math.round(avg(t.pc))}
 const rdCost=(t,p)=>Math.round(55+t.rd[p]*1.6);
 const rdTime=t=>t.st.eng>=70?1:2;
