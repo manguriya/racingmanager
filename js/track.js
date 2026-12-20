@@ -35,14 +35,24 @@ function trackWear(t){let v=_tw.get(t);if(v)return v;const keep=[CIRC,TR,TL,S0,K
  try{CIRC=[t];buildTrack(0);v=TW}catch(e){v={w:1,geo:1,ab:1,cn:0,hi:0}}finally{[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR]=keep}
  _tw.set(t,v);return v}
 const RMIN=48;/* 바깥 연석(46.5)까지 접히지 않는 값 */
-function roundTight(d,r){const M=d.length,h=r*.5,len=(i,j)=>Math.hypot(d[j][0]-d[i][0],d[j][1]-d[i][1]);
- /* i 에서 dir 쪽으로 거리 h 떨어진 점과 그 사이 점 수 */
- const walk=(i,dir)=>{let l=0,k=0,a=i;while(k<M/4){const b=(a+dir+M)%M,g=len(a,b);k++;if(l+g>=h){const f=(h-l)/(g||1);return{p:[d[a][0]+(d[b][0]-d[a][0])*f,d[a][1]+(d[b][1]-d[a][1])*f],k}}l+=g;a=b}return{p:d[a],k}};
- for(let it=0;it<1500;it++){const mark=new Uint8Array(M);let bad=0;
-  for(let i=0;i<M;i++){const A=walk(i,-1),B=walk(i,1),p=d[i],u=[p[0]-A.p[0],p[1]-A.p[1]],v=[B.p[0]-p[0],B.p[1]-p[1]];
-   if(Math.abs(Math.atan2(u[0]*v[1]-u[1]*v[0],u[0]*v[0]+u[1]*v[1]))>h/r){bad++;for(let k=-A.k;k<=B.k;k++)mark[(i+k+M)%M]=1}}
-  if(!bad)return;
-  for(let i=0;i<M;i++)if(mark[i]){const a=d[(i+M-1)%M],p=d[i],b=d[(i+1)%M];d[i]=[(a[0]+2*p[0]+b[0])/4,(a[1]+2*p[1]+b[1])/4]}}}
+function roundTight(d,r){const M=d.length,h=r*.5,lim=h/r,len=(i,j)=>Math.hypot(d[j][0]-d[i][0],d[j][1]-d[i][1]);
+ /* 결과는 예전 구현(전 점을 매 반복 다시 검사)과 완전히 같다. 다만 '이전 반복 이후 값이 바뀐 점이 창(±A.k..B.k) 안에 없는 점'은 판정이 그대로이므로 다시 계산하지 않는다.
+    스즈카·오스틴처럼 급코너가 있어 반복이 많이 도는 트랙이 일정 화면을 열 때·경기 시작 때 ~0.8초 걸리던 것을 줄인다 */
+ let wx=0,wy=0,wk=0;
+ /* i 에서 dir 쪽으로 거리 h 떨어진 점(wx,wy)과 그 사이 점 수(wk) */
+ const walk=(i,dir)=>{let l=0,k=0,a=i;while(k<M/4){const b=(a+dir+M)%M,g=len(a,b);k++;if(l+g>=h){const f=(h-l)/(g||1);wx=d[a][0]+(d[b][0]-d[a][0])*f;wy=d[a][1]+(d[b][1]-d[a][1])*f;wk=k;return}l+=g;a=b}wx=d[a][0];wy=d[a][1];wk=k};
+ const Ak=new Int32Array(M),Bk=new Int32Array(M),bad=new Uint8Array(M),dirty=new Uint8Array(M).fill(1),mark=new Uint8Array(M),diff=new Int32Array(M+1),pc=new Int32Array(M+1);
+ for(let it=0;it<1500;it++){let nb=0;
+  for(let i=0;i<M;i++){if(dirty[i]){walk(i,-1);const ax=wx,ay=wy;Ak[i]=wk;walk(i,1);Bk[i]=wk;const p=d[i],u0=p[0]-ax,u1=p[1]-ay,v0=wx-p[0],v1=wy-p[1];bad[i]=Math.abs(Math.atan2(u0*v1-u1*v0,u0*v0+u1*v1))>lim?1:0}
+   nb+=bad[i]}
+  if(!nb)return;
+  diff.fill(0);
+  for(let i=0;i<M;i++)if(bad[i]){const n=Ak[i]+Bk[i]+1,s=(((i-Ak[i])%M)+M)%M;if(s+n<=M){diff[s]++;diff[s+n]--}else{diff[s]++;diff[M]--;diff[0]++;diff[s+n-M]--}}
+  {let c=0;for(let i=0;i<M;i++){c+=diff[i];mark[i]=c>0?1:0}}
+  for(let i=0;i<M;i++)if(mark[i]){const a=d[(i+M-1)%M],p=d[i],b=d[(i+1)%M];d[i]=[(a[0]+2*p[0]+b[0])/4,(a[1]+2*p[1]+b[1])/4]}
+  /* 값이 바뀐 점(mark)이 창 안에 든 점만 다음 반복에 다시 계산 */
+  pc[0]=0;for(let i=0;i<M;i++)pc[i+1]=pc[i]+mark[i];
+  for(let i=0;i<M;i++){const n=Ak[i]+Bk[i]+1,s=(((i-Ak[i])%M)+M)%M;const e=s+n;dirty[i]=(e<=M?pc[e]-pc[s]:pc[M]-pc[s]+pc[e-M])>0?1:0}}}
 const seeded=s=>()=>{s=(s*16807)%2147483647;return(s-1)/2147483646};
 function buildTrack(ti){const P=CIRC[ti].p;let d=[];for(let i=0;i<P.length;i+=2)d.push([P[i],P[i+1]]);
 const SH=Math.max(0,Math.min(1,CIRC[ti].sh||SHD)),n=d.length;/* SH: 코너 선명도(0=기존 동작). 올리면 스무딩을 줄이고 최소 회전 반경을 낮춰 찍은 점의 모양에 가깝게 */for(let k=0;k<(SH>=.75?0:SH>=.4?1:2);k++)d=d.map((p,i)=>[0,1].map(j=>(d[(i+n-1)%n][j]+2*p[j]+d[(i+1)%n][j])/4));
