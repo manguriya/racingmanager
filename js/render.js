@@ -566,14 +566,14 @@ const sub=d=>'제동 '+(d.brk??'-')+' · 코너 '+(d.cor??'-')+' · 추월 '+(d.
 function statPanel(d,i){if(d.ene==null)d.ene=eneOf(d);return`<div style="margin:4px 0 10px"><h3>세부 능력치</h3>${statGrouped(([k,n])=>{const v=d[k]??50,c=25+Math.round(v/2);return`<div class="pr"${statAttr(k)}><b>${n}</b><span class="bar"><i style="width:${v}%;background:${rateCol(v)}"></i></span><span>${rateTag(v)}</span><button ${ME().money<c||v>=99?'disabled':''} onclick="trainStat(${i},'${k}')">+2 · ${c}💰</button></div>`})}</div>`}
 function trainStat(i,k){const m=ME(),d=m.drivers[i];if(d.ene==null)d.ene=eneOf(d);const c=25+Math.round((d[k]??50)/2);if(m.money<c)return;m.money-=c;d[k]=Math.min(99,(d[k]??50)+2);window.dOpen=i;save();viewDrivers()}
 /* ---------- grid intro & podium ---------- */
-function introStart(){R.intro={t:0};introShow()}
+function introStart(){R.intro={t:0,k:0,t0:performance.now()};introShow()}
 /* 스타팅 그리드 소개: 실제 그리드처럼 홀수 순위(폴 쪽)는 왼쪽, 짝수 순위는 오른쪽으로 반 칸 내려 엇갈리게. 카드마다 팀 색 · 차량(리버리) · 이름 · 팀 · 번호 */
 /* 그리드 카드 배경: 팀 리버리(본체색 b · 패턴색 p · 포인트색 a · 패턴 종류)로 팀마다 다른 느낌을 낸다 */
 const _igBg=new Map();
 function igMix(a,b,t){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=(s)=>Math.round(((A>>s)&255)*(1-t)+((B>>s)&255)*t);return'#'+[16,8,0].map(f).map(v=>v.toString(16).padStart(2,'0')).join('')}
 function igLiv(c){const L=livOf(c,c.team.color)||{},H=h=>/^#[0-9a-f]{6}$/i.test(h||'')?h:null,b=H(L.b)||c.team.color,p=H(L.p)||b,a=H(L.a)||p,pt=L.pat|0,key=[pt,b,p,a].join('|');
  let u=_igBg.get(key);
- if(!u){u='';try{const W=380,Hh=64,cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const x=cv.getContext('2d');const bg=x.createLinearGradient(0,0,W,Hh*.9);bg.addColorStop(0,igMix(b,'#ffffff',.3));bg.addColorStop(.45,b);bg.addColorStop(1,igMix(b,'#000000',.48));x.fillStyle=bg;x.fillRect(0,0,W,Hh);
+ if(!u){u='';try{const W=760,Hh=128,cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const x=cv.getContext('2d');const bg=x.createLinearGradient(0,0,W,Hh*.9);bg.addColorStop(0,igMix(b,'#ffffff',.3));bg.addColorStop(.45,b);bg.addColorStop(1,igMix(b,'#000000',.48));x.fillStyle=bg;x.fillRect(0,0,W,Hh);
   /* 차체와 같은 패턴 함수 · 앞(+x)이 카드 오른쪽 (차 그림이 있는 쪽) */
   x.save();x.translate(W/2,Hh/2);x.scale(W/18,Hh/9);livPatDraw(x,{pat:pt,p,a});x.restore();
   /* 왼쪽(글자 쪽)은 바탕색을 덮어 읽기 쉽게, 오른쪽으로 갈수록 패턴이 또렷하게 */
@@ -594,12 +594,27 @@ function introShow(){const o=order(),T=TK?.(),dark=h=>{const m=/^#?([0-9a-f]{6})
    /* 한국 선수는 '성 이름'(띄어쓰기), 그 밖에는 윗줄 이름 · 아랫줄 성 */
    let last=nm.length>1?nm.pop():nm[0],first=nm.length&&full.includes(' ')?nm.join(' '):'';if(kor){last=full.charAt(0)+' '+full.slice(1);first=''}
    const sp=(typeof tiTitleOf=='function'?tiTitleOf(c.team):'')||'',tn=typeof tShort=='function'?tShort(c.team):c.team.name,tEsc=v=>String(v==null?'':v).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-  const g=igLiv(c);return`<div class="igk${c.pl?' me':''}" style="--tc:${c.team.color};animation-delay:${Math.min(i,15)*.12}s"><span class="igp">${i+1}</span><div class="igcd${g.lt?' lt':''}" style="background:${g.base};--ov:${g.ov};--lg:${g.lg}"><div class="igtx"><small>${first||'&nbsp;'}</small><b>${last}</b></div><span class="igtm" title="${tEsc(c.team.name)}"><small>${sp?tEsc(sp):'&nbsp;'}</small><b>${tEsc(tn)}</b></span><span class="ign">#${c.num}</span><div class="igcv"><canvas width="132" height="50" data-ci="${i}"></canvas></div></div></div>`},
+  const g=igLiv(c);return`<div class="igk pend${c.pl?' me':''}" data-i="${i}" style="--tc:${c.team.color}"><span class="igp">${i+1}</span><div class="igcd${g.lt?' lt':''}" style="background:${g.base};--ov:${g.ov};--lg:${g.lg}"><div class="igtx"><small>${first||'&nbsp;'}</small><b>${last}</b></div><span class="igtm" title="${tEsc(c.team.name)}"><small>${sp?tEsc(sp):'&nbsp;'}</small><b>${tEsc(tn)}</b></span><span class="ign">#${c.num}</span><div class="igcv"><canvas width="396" height="150" data-ci="${i}"></canvas></div></div></div>`},
  L=o.filter((c,i)=>i%2==0).map(c=>card(c,o.indexOf(c))).join(''),Rt=o.filter((c,i)=>i%2==1).map(c=>card(c,o.indexOf(c))).join('');
  let e=$('#intro');if(!e){e=document.createElement('div');e.id='intro';document.body.appendChild(e)}
  e.innerHTML=`<div class="ip ig"><div class="iph"><b>STARTING GRID</b><span class="mut">${T&&T.n?T.n+' · ':''}폴 포지션 ${o[0].code}</span><span style="flex:1"></span><button onclick="introEnd()">건너뛰기 ⏭</button></div><div class="igb"><div class="igl">${L}</div><div class="igr">${Rt}</div></div></div>`;
- e.querySelectorAll('canvas[data-ci]').forEach(cv=>{const c=o[+cv.dataset.ci],x=cv.getContext('2d');if(!c)return;try{x.translate(cv.width/2,cv.height/2);x.scale(3.4,3.4);paintFast(x,carLiv(c,c.team.color),c.num,0);drawCarWheels(x,0,null)}catch(err){console.error(err)}})}
-function introStep(dt){const I=R.intro;I.t+=dt;if(I.t>=9)introEnd()}
+ e.querySelectorAll('canvas[data-ci]').forEach(cv=>{const c=o[+cv.dataset.ci],x=cv.getContext('2d');if(!c)return;try{x.translate(cv.width/2,cv.height/2);x.scale(10.2,10.2);paintFast(x,carLiv(c,c.team.color),c.num,0);drawCarWheels(x,0,null)}catch(err){console.error(err)}})}
+/* 중계식 소개: 맨 뒤(꼴찌)부터 한 장씩 화면 가운데에 크게 보여준 뒤 자기 그리드 칸으로 날아가 앉는다. 폴 포지션은 더 길게.
+   시간은 실제 시간(레이스 배속과 무관)으로 잰다 */
+const IG_T0=.7,IG_SLOT=.95,IG_POLE=2.1,IG_TAIL=.9;
+function igSched(n){const T=[];let t=IG_T0;for(let j=0;j<n;j++){T.push(t);t+=(j==n-1)?IG_POLE:IG_SLOT}return{T,end:t+IG_TAIL}}
+function igReveal(i,pole){const e=$('#intro');if(!e)return;const el=e.querySelector('.igk[data-i="'+i+'"]'),bx=e.querySelector('.igb');if(!el||!bx)return;
+ el.classList.remove('pend');el.classList.add('act');bx.classList.add('focus');if(pole)el.classList.add('pole');
+ const r=el.getBoundingClientRect(),b=bx.getBoundingClientRect(),dx=b.left+b.width/2-(r.left+r.width/2),dy=b.top+b.height/2-(r.top+r.height/2),
+  sc=Math.max(1,Math.min(2.2,Math.min(innerWidth*.94,b.width+28)/r.width,innerHeight*.5/r.height)),dur=(pole?IG_POLE:IG_SLOT)*1000,
+  big='translate('+dx+'px,'+dy+'px) scale('+sc+')',fin=()=>{el.classList.remove('act','pole');bx.classList.remove('focus');el.getAnimations().forEach(a=>a.cancel())};
+ if(!el.animate){fin();return}
+ const an=el.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+sc*.7+')',opacity:0,offset:0},{transform:big,opacity:1,offset:pole?.05:.14,easing:'ease-out'},{transform:big,opacity:1,offset:pole?.62:.42,easing:'cubic-bezier(.3,0,.2,1)'},{transform:'translate(0,0) scale(1)',opacity:1,offset:1}],{duration:dur,fill:'forwards'});
+ an.onfinish=()=>{const nx=e.querySelectorAll('.igk.act');if(nx.length<=1)bx.classList.remove('focus');el.classList.remove('act','pole');an.cancel()};an.oncancel=()=>el.classList.remove('act','pole')}
+function introStep(dt){const I=R.intro;if(!I.sc){const n=order().length;I.sc=igSched(n);I.n=n}
+ const el=(performance.now()-I.t0)/1000;I.t=el;
+ while(I.k<I.n&&el>=I.sc.T[I.k]){const i=I.n-1-I.k;igReveal(i,i==0);I.k++}
+ if(el>=I.sc.end)introEnd()}
 function introEnd(){const I=R&&R.intro;if(!I)return;R.intro=null;const e=$('#intro');if(e)e.remove()}
 function closePod(){const e=$('#pod');if(e)e.remove();results()}
 function podium(){if(!R||!R.done||$('#pod')||!document.body.classList.contains('rc'))return;const f=R.fin.slice(0,3);if(!f.length)return;

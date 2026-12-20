@@ -925,3 +925,14 @@ table.stg td.sgd .sgn{display:inline-block;min-width:20px;text-align:right;margi
 .igk .igtm small{font-size:11px;font-weight:600;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;opacity:.9}
 .igk .igtm b{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .igk .igcd.lt::before{mix-blend-mode:screen;opacity:.3}
+
+/* 그리드 소개 연출: 칸은 비어 있다가(번호만 흐리게) 차례로 카드가 정면에 크게 나온 뒤 자기 칸으로 들어간다 */
+.igk{opacity:1;animation:none;position:relative}
+.igk.pend .igcd{opacity:0}
+.igk.pend .igp{opacity:.32;background:rgba(255,255,255,.05)}
+.igk.act{z-index:30;will-change:transform,opacity}
+.igk.act .igcd{box-shadow:0 14px 40px rgba(0,0,0,.65),0 0 0 2px rgba(255,255,255,.55)}
+.igk.pole .igcd{box-shadow:0 14px 44px rgba(0,0,0,.7),0 0 0 3px #ffcf3a,0 0 34px rgba(255,207,58,.55)}
+.igb.focus .igk:not(.act):not(.pend){filter:brightness(.5);transition:filter .25s}
+.igb .igk{transition:filter .35s}
+#intro .ip.ig{overflow:visible}
