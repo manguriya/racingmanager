@@ -38,9 +38,39 @@ const PTPCT=[.25,.18,.12];
 const ptList=i=>{const g=PTG[(SPX[i]||[])[2]]||PTG.consumer;return[0,2,4].map((o,k)=>({n:g[(i+o)%6][0],s:g[(i+o)%6][1],pct:PTPCT[k]}))};
 const ptSlots=()=>repTier(ME().rep||0)>=10?3:2;
 const ptAmt=(c,k)=>Math.round(spBase(c)*ptList(c.i)[k].pct);
-function spPtPay(c,it){let s=0;if(c.t&&c.pt)c.pt.forEach(k=>{const p=ptList(c.i)[k];if(!p)return;const a=ptAmt(c,k);s+=a;it.push([p.n+' 파트너 후원 ('+SP[c.i][0]+' 계열)',a])});return s}
+/* ---------- 3차 (2026-12-21): 메인 스폰서 전용 목표·갱신 조건, 파트너별 조건 ----------
+   메인 목표: 시즌 동안 n경기에서 조건 달성 → 마지막 경기에 목표 보너스. 달성하면 다음 시즌 메인 재계약 우대(연속 시즌마다 지원금 +5%, 최대 +15%),
+   미달이면 그 스폰서는 다음 시즌 메인이 될 수 없다(일반 계약은 가능). 기록: G.tH[번호]={s,r:'ok'|'fail',n:연속}, 계약 c.tc(달성 경기 수)
+   파트너: 지원금(확정) + 파트너별 조건 보너스(경기마다, 메인보다 작은 규모) + 시즌 보너스(컨스트럭터 순위) */
+const TTG={fin:['두 대 모두 완주',x=>x.f.length==2,.7],pts:['두 대 모두 득점',x=>x.f.filter(p=>PTS[p-1]>0).length==2,.4],top6:['한 대 이상 6위 이내',x=>x.best<=6,.5],pod:['포디움(3위 이내)',x=>x.best<=3,.25],win:['우승',x=>x.best==1,.1]};
+function ttGoal(c){const t=SPT[c.i]||0,L=t<=3?['fin','pts']:t<=9?['pts','top6','pod']:['pod','win','top6'],g=TTG[L[(c.i+G.season)%L.length]];return{n:g[0],f:g[1],need:Math.max(1,Math.min(RACES,Math.round(RACES*g[2])))}}
+const ttBonus=c=>Math.round(spSeason(c)*.6);
+const ttStreak=i=>{const h=(G.tH||{})[i];return h&&h.s==G.season-1&&h.r=='ok'?(h.n||1):0};
+const ttMult=c=>SPC.title+.05*Math.min(3,ttStreak(c.i));
+const spTtRefused=i=>{const h=(G.tH||{})[i];return!!(h&&h.s==G.season-1&&h.r=='fail')};
+function spTtRace(c,x,it,last){if(!c.t)return 0;spFill(c);const g=ttGoal(c),n=SP[c.i][0];let s=0;if(g.f(x))c.tc=(c.tc||0)+1;
+ if(last){const ok=(c.tc||0)>=g.need,h=(G.tH||={})[c.i],st=ok?(h&&h.s==G.season-1&&h.r=='ok'?(h.n||1)+1:1):0;G.tH[c.i]={s:G.season,r:ok?'ok':'fail',n:st};
+  if(ok){const b=ttBonus(c);s+=b;it.push([n+' 메인 목표 보너스 ('+g.n+' '+c.tc+'/'+g.need+'경기)',b])}else it.push([n+' 메인 목표 미달 ('+g.n+' '+(c.tc||0)+'/'+g.need+'경기) — 다음 시즌 메인 재계약 불가',0])}
+ return s}
+const ptHome=(c,k)=>G.cal[(c.i*3+k*2+G.season)%RACES];
+const PTC=[{n:'홈 서킷',m:6,d:(c,k)=>trk(ptHome(c,k)).n+'에서 한 대 이상 8위 이내',t:(x,c,k)=>TK().id==ptHome(c,k)&&x.best<=8},
+ {n:'예선',m:1.2,d:()=>'예선 6위 이내',t:x=>x.q<=6},
+ {n:'완주',m:.8,d:()=>'두 대 모두 완주',t:x=>x.f.length==2}];
+const ptSeasonAmt=(c,k)=>Math.round(spSeason(spFill(c))*ptList(c.i)[k].pct*.5),ptSeasonRank=c=>Math.min(G.teams.length,spFill(c).g+2);
+function spPtPay(c,it,x,last){let s=0;if(c.t&&c.pt)c.pt.forEach(k=>{const p=ptList(c.i)[k];if(!p)return;const a=ptAmt(c,k),q=PTC[k];s+=a;it.push([p.n+' 파트너 후원 ('+SP[c.i][0]+' 계열)',a]);
+ if(x&&q.t(x,c,k)){const b=Math.round(a*q.m);s+=b;it.push([p.n+' '+q.n+' 보너스',b])}
+ if(last&&x){const pos=econPos();if(pos<=ptSeasonRank(c)){const b=ptSeasonAmt(c,k);s+=b;it.push([p.n+' 시즌 보너스 (컨스트럭터 '+pos+'위)',b])}}});return s}
 function tiPartner(k){const c=G.sp.find(c=>c.t);if(!c||G.race>=RACES)return;c.pt||=[];const j=c.pt.indexOf(k);if(j>=0)c.pt.splice(j,1);else if(c.pt.length<ptSlots())c.pt.push(k);save();viewSpon('ct')}
-function tiPartnerHTML(){const c=G.sp.find(c=>c.t);if(!c)return'<div class="card"><h3>🤝 파트너 후원사</h3><p class="mut">메인 스폰서(👑)를 정하면 그 기업의 계열·협력 파트너 후원사 3곳이 열려요. 파트너와 계약하면 경기마다 메인 스폰서 지원금의 일부를 추가로 받아요.</p></div>';
- const L=ptList(c.i),end=G.race>=RACES,have=(c.pt||[]).length,sl=ptSlots();
- return`<div class="card"><h3>🤝 파트너 후원사 · ${E(SP[c.i][0])} 계열 (${have}/${sl})</h3><p class="mut" style="font-size:12px">메인 스폰서를 바꾸면 파트너도 새로 정해져요. 경기마다 메인 스폰서 지원금 대비 추가 보너스를 받아요 (확정 수입).</p><div class="spg">${L.map((p,k)=>{const on=(c.pt||[]).includes(k),full=!on&&have>=sl;
-  return`<div class="card spc ${on?'on':''}" style="--sc:#7bc96f"><div class="sph"><b>${E(p.n)}</b><span class="spb ${on?'on':'ok'}">${on?'계약 중':'계약 가능'}</span></div><div class="mut sps">약칭 ${E(p.s)} · 경기당 +${Math.round(p.pct*100)}% (${ptAmt(c,k)}💰)</div><button class="spbtn" ${end||full?'disabled':''} onclick="tiPartner(${k})">${on?'해지':full?'슬롯 부족':'계약'}</button></div>`}).join('')}</div></div>`}
+function ptCard(c,k,on){const p=ptList(c.i)[k],q=PTC[k],a=ptAmt(c,k),end=G.race>=RACES,full=!on&&(c.pt||[]).length>=ptSlots();
+ return`<div class="card spc ${on?'on':''}" style="--sc:#7bc96f"><div class="sph"><b>🤝 ${E(p.n)}</b><span class="spb ${on?'on':'ok'}">${on?'계약 중':'계약 가능'}</span></div><div class="mut sps">${E(SP[c.i][0])} 계열 · 약칭 ${E(p.s)}</div>
+ <div class="spq"><div class="spt g h1"><span class="mut">경기당 지원금<em>확정</em></span><b>+${a}</b></div><div class="spt c h1"><span class="mut">${q.n} 보너스<em>조건부</em></span><b>+${Math.round(a*q.m)}</b><span class="mut">${E(q.d(c,k))}</span></div><div class="spt c h1"><span class="mut">시즌 보너스<em>조건부</em></span><b>+${ptSeasonAmt(c,k)}</b><span class="mut">컨스트럭터 ${ptSeasonRank(c)}위 이내</span></div></div>
+ <button class="spbtn" ${end||full?'disabled':''} onclick="tiPartner(${k})">${on?'해지':full?'슬롯 부족':'계약'}</button></div>`}
+function tiGoalHTML(c){if(!c.t)return'';const g=ttGoal(c),st=ttStreak(c.i);return`<div class="mut" style="font-size:12px;margin-top:6px">👑 <b>메인 목표</b> ${g.n} ${c.tc||0}/${g.need}경기 · 달성 시 +${ttBonus(c)}💰 · 미달이면 다음 시즌 메인 재계약 불가<br>메인 지원금 ×${ttMult(c).toFixed(2)}${st?' · 연속 '+st+'시즌 달성 우대':' · 달성하면 다음 시즌 재계약 우대 (+5%)'}</div>`}
+/* 스폰서 화면 상단: 계약 중인 스폰서 + 파트너를 한곳에 */
+function tiMyHTML(on,m,sl){const c=G.sp.find(c=>c.t),ps=c&&c.pt?c.pt:[];
+ return`<div class="card"><h3>스폰서 계약 (${G.sp.length}/${sl}, 시즌 단위)</h3><p class="mut">시즌 팀 이름: <b>${E(tDisp(m,2))}</b> · 👑 메인 스폰서는 지원금 +${Math.round((SPC.title-1)*100)}% 이고 팀 이름 앞에 붙어요.</p>
+ ${on?`<div class="spg">${on}</div>`:'<p class="mut">계약 중인 스폰서가 없어요. 아래 시장에서 고르세요.</p>'}
+ ${ps.length?`<h3 style="margin-top:12px">🤝 계약 중인 파트너 후원사 (${ps.length}/${ptSlots()})</h3><div class="spg">${ps.map(k=>ptCard(c,k,1)).join('')}</div>`:''}</div>`}
+function tiPartnerHTML(){const c=G.sp.find(c=>c.t);if(!c)return'<div class="card"><h3>🤝 파트너 후원사</h3><p class="mut">메인 스폰서(👑)를 정하면 그 기업의 계열·협력 파트너 후원사 3곳이 열려요. 파트너마다 지원금 · 조건 보너스(홈 서킷·예선·완주) · 시즌 보너스가 있어요.</p></div>';
+ const off=[0,1,2].filter(k=>!(c.pt||[]).includes(k));
+ return`<div class="card"><h3>🤝 파트너 후원사 후보 · ${E(SP[c.i][0])} 계열 (${(c.pt||[]).length}/${ptSlots()})</h3><p class="mut" style="font-size:12px">메인 스폰서를 바꾸면 파트너도 새로 정해져요. 메인보다 작은 규모의 경기·시즌 보너스가 붙어요.</p>${off.length?`<div class="spg">${off.map(k=>ptCard(c,k,0)).join('')}</div>`:'<p class="mut">후보를 모두 계약했어요.</p>'}</div>`}
