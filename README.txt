@@ -1642,3 +1642,16 @@
  - 한계: 보통 난이도·같은 설정의 새 게임만 측정(어려움·우천·야간 미측정) · 시드 1000~1099 고정 · 사건 종류는 rEv 로 알림이 나가는 것만(블루 플래그·팀 오더 등 미포함) · 화면 연출은 확인 대상 아님.
  - 신규 파일: tools/race-stat.py. 수정: 개발 계획.txt · README.txt · CHANGES.txt
 
+■ 11-63. 레이스 사건 빈도 조정 — S1-8 C안(사고 확률 낮추기)  [밸런스 · 2026-12-20 · APP_VER 20261220e · 세이브 영향 없음]
+ - 수정: js/incident.js — INC.pLock .0012 → .0009(브레이킹 실수 -25%), INC.pSpin 신설 .00072(코너 이탈 스핀). js/race.js 228행의 스핀 확률 .0009 를 INC.pSpin 으로 바꿈(-20%). 기계 고장 확률은 그대로(리타이어가 기준 0.5 아래로 안 내려가게).
+ - 재측정(같은 100레이스, 시드 1000~1099, 오류 0): 사고 3.62 → 3.04 · 스핀 3.19 → 2.71 · SC 0.19 → 0.29 · VSC 1.40 → 1.05 · 적기 0 · 리타이어 0.75 → 0.58 · 피트 이벤트 6.59 · 페널티 알림 20.4.
+ - 판정: SC+VSC 1.34(기준 0.3~1.2) 약간 초과(전 1.59) · 적기 ✓ · 리타이어 0.58 ✓. 트랙별 SC+VSC: 모나코 2.10 · 스파 1.35 · 몬차 1.10 · 실버스톤 1.10 · 스즈카 1.05.
+ - 한계: 보통 난이도만 측정(어려움·우천·야간 미측정). 100회 평균의 표준오차가 SC+VSC 에서 약 ±0.12. 이 표가 S3·S7 의 '악화 없음' 비교 기준. 더 줄일지는 개발 계획 S1-8 '남은 선택' ⓐⓑⓒ.
+
+■ 11-64. R&D 모델 확장 — S2-1 (프론트윙·리어윙·플로어·냉각 데이터, 세이브 cv9)  [기능 · 2026-12-20 · APP_VER 20261220e · SAVE_VERSION 8 → 9]
+ - 데이터: t.rd 에 fw(프론트윙)·rw(리어윙)·fl(플로어)·cool(냉각) 추가. 옛 세이브는 MIGRATIONS[8](js/migrate.js)이 fw=rw=fl=기존 aero, cool=팀 종합(t.car)으로 채움. js/meta.js ensure() 도 ??= 로 같은 값을 채워 새 게임·늦게 생긴 필드를 안전하게 처리.
+ - aero 는 fw·rw·fl 평균의 호환용 파생값(js/rd.js rdDerive). 부품 점수는 rdAdd(t,p,g)로만 올림 — aero 개발은 세 값에 같이 더하므로 S2-2 전까지 세 값이 같아 aero 도 예전과 같음. sync 의 차량 종합은 엔진·공력·섀시·배터리 4개 평균이라 cool 이 들어가도 종합 불변.
+ - js/weekend.js: AI 개발(aiRdTick)·시즌 성장(aiSeasonGrow) 3곳이 t.rd[p]= 직접 대입 대신 rdAdd 를 씀. race.js 는 t.rd.aero·eng·chs·bat 를 그대로 읽음(변경 없음).
+ - 화면: 아직 새 부품이 안 보임(PART 는 4개 그대로 → S2-4). 레이스 효과 없음(S2-2 윙·플로어 분리, S2-3 냉각).
+ - 시험: test/test-save.py 33개 통과(cv8 → cv9 시나리오·백업 pwm_bak8_… 추가, '더 높은 cv 거부'는 cv10 으로, 새 시험 세이브 test/fixtures/save-cv8.json) · test/test-tyreset.py 11개 통과 · 같은 시드 5레이스 전후 소요 시간·사고·SC·VSC·리타이어 동일(랩타임 동치) · AI 개발 300틱+시즌 성장 5회+내 aero 개발 후에도 aero=평균(fw,rw,fl)·종합 일치.
+ - 수정: js/rd.js · js/weekend.js · js/meta.js · js/migrate.js · js/incident.js · js/race.js · index.html(APP_VER) · test/test-save.py · 개발 계획.txt · README.txt · CHANGES.txt / 신규: test/fixtures/save-cv8.json

@@ -225,7 +225,7 @@ to=incAvoid(c,to);
 {const tl=c.sq>0?44:30;mvs(c,Math.max(-tl,Math.min(tl,to)))}/* 압박(c.sq) 중에는 상대 쪽으로 더 파고들 수 있다 */
 tlStep(c,dt,kC,neu,to);
 if(blk)vd=Math.min(vd,blk.v);
-if(!neu&&c.d>0&&Math.abs(kC)>.55&&Math.random()<dt*.0009*(1+RFX.spin*c.vis)*(1+SLD.spin*Math.abs(c.sl||0))*(1-PRO.spin*proEff(c.team,c.drv)/100)*(1+R.rain*(c.tire=='W'?.5:c.tire=='I'?(R.rain>.65?2:.6):8))*(1.4-c.drv.tm/100)*(1+FAT.spin*fatigue(c))*cmpX(c,1.45,.8)*(c.wear>80?3:1)*(c.mode=='push'?1.6:1)*(c.drv.tr=='공격형'?1.4:c.drv.tr=='안정형'?.6:1)){incStart(c,'spin',R.rain>.3?'노면 미끄러움':'코너 이탈');return}
+if(!neu&&c.d>0&&Math.abs(kC)>.55&&Math.random()<dt*INC.pSpin*(1+RFX.spin*c.vis)*(1+SLD.spin*Math.abs(c.sl||0))*(1-PRO.spin*proEff(c.team,c.drv)/100)*(1+R.rain*(c.tire=='W'?.5:c.tire=='I'?(R.rain>.65?2:.6):8))*(1.4-c.drv.tm/100)*(1+FAT.spin*fatigue(c))*cmpX(c,1.45,.8)*(c.wear>80?3:1)*(c.mode=='push'?1.6:1)*(c.drv.tr=='공격형'?1.4:c.drv.tr=='안정형'?.6:1)){incStart(c,'spin',R.rain>.3?'노면 미끄러움':'코너 이탈');return}
 if(!neu&&c.d>0&&c.v>BASE*.55&&kA<.3&&Math.abs(ks(c.d+85))>.5&&Math.random()<dt*INC.pLock*(1+R.rain*3)*(c.wear>70?2:1)*(c.mode=='push'?1.5:1)*(1.6-(c.drv.brk??c.drv.pace)/100)*(1+FAT.lock*fatigue(c))*cmpX(c,1.3,.8)){if(incStart(c,'lock','브레이킹 실수'))return}
 if(!c.fin&&c.d>0&&Math.random()<dt*.00012*(1.4-t.car/100)*(1.3-t.st.mech*.006)){if(incStart(c,'mech'))return;c.dnf=true;c.v=0;R.dnf.push(c);rEv('race:dnf',c,{why:'mech',lap:c.lap},'#'+c.num+' '+c.code+' 리타이어',6);rcCaution(c.code,'dnf',0,.6);return}
 if(!c.ot&&!(c.fl&&c.fl.bat))c.bat=Math.min(100,c.bat+dt*(c.brk>0?7+c.brk*.1:.8)*(.8+bB*.004)*puRegen(c)*batRegen(c)*((c.em=='auto'?c.am:c.em)=='off'?1.35:1));

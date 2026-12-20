@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """세이브 호환 시험 (개발 계획 S1-3). index-test.html 을 헤드리스 크로미움으로 열어 다섯 시나리오를 확인합니다.
 
-  (a) 옛 세이브(cv6·cv7) → 현재 버전 변환: 백업 키 생성, 트랙 리미트 경고 cutf 2 → 3, 팀·선수·자금·일정 동일
+  (a) 옛 세이브(cv6·cv7·cv8) → 현재 버전(cv9) 변환: 백업 키 생성, 트랙 리미트 경고 cutf 2 → 3, 팀·선수·자금·일정 동일
   (b) 현재 버전 저장 → 다시 열기 → 다시 저장 이 같은 내용인지
   (c) 더 높은 cv 세이브 거부: 불러오기·가져오기 모두 안내만 하고 슬롯은 그대로
   (d) 12-15~18 에 '처음 쓸 때 생성'되는 필드(K-15)가 없는 옛 주말에서 FP → 예선 → 전략 → 레이스 진행
@@ -10,7 +10,7 @@
 사용: python3 test/test-save.py [--no-race] [--race-sec 120] [--write-fixtures]
   --no-race         (d) 에서 레이스 완주까지 돌리지 않음(레이스 시작·진행 몇 초만 확인)
   --race-sec N      (d) 레이스 완주를 기다리는 최대 시간(초, 기본 120)
-  --write-fixtures  (a) 에서 만든 cv7·cv6 시험 세이브를 test/fixtures/ 에 저장
+  --write-fixtures  (a) 에서 만든 cv8·cv7·cv6 시험 세이브를 test/fixtures/ 에 저장
 종료 코드: 실패가 있으면 1. 저장은 index-test.html 의 메모리 저장소에서만 일어나 실제 세이브를 건드리지 않습니다. """
 import json, os, subprocess, sys, time, socket
 from playwright.sync_api import sync_playwright
@@ -73,8 +73,9 @@ def run_all(br, base):
       const base = JSON.parse(JSON.stringify(G)); out.cvNow = G.cv ?? null; out.SAVE_VERSION = SAVE_VERSION;
       out.hasRules = !!G.rules; out.cutfNow = G.rules ? G.rules.cutf : null;
       out.fixtures = {};
-      for (const [cv, slot] of [[7, 3], [6, 2]]) {
+      for (const [cv, slot] of [[8, 1], [7, 3], [6, 2]]) {
         const g = JSON.parse(JSON.stringify(base)); g.cv = cv;
+        g.teams.forEach(t => { delete t.rd.fw; delete t.rd.rw; delete t.rd.fl; delete t.rd.cool }); /* cv8 이하에는 없던 필드 */
         if (g.rules) g.rules.cutf = 2; else g.rules = {cutf: 2};
         const raw = JSON.stringify(g); out.fixtures[cv] = raw;
         localStorage.setItem(slotKey(slot), raw);
@@ -83,25 +84,30 @@ def run_all(br, base):
         const bk = 'pwm_bak' + cv + '_' + slotKey(slot), bkRaw = localStorage.getItem(bk);
         out['c' + cv] = {cv: G.cv, cutf: G.rules && G.rules.cutf, bk: !!bkRaw, bkCv: bkRaw ? JSON.parse(bkRaw).cv : null,
           bkCutf: bkRaw ? (JSON.parse(bkRaw).rules || {}).cutf : null, same: JSON.stringify(sum(G)) === JSON.stringify(before),
+          rdOk: G.teams.every(t => t.rd.fw === t.rd.aero && t.rd.rw === t.rd.aero && t.rd.fl === t.rd.aero && t.rd.cool === t.car && Number.isFinite(t.rd.cool)),
+          carSame: JSON.stringify(G.teams.map(t => t.car)) === JSON.stringify(base.teams.map(t => t.car)),
           alerts: window.__alerts.slice()};
       }
       return out }""" % SUMMARY_JS)
-    ok('(a) SAVE_VERSION 은 8', r['SAVE_VERSION'] == 8, r['SAVE_VERSION'])
+    ok('(a) SAVE_VERSION 은 9', r['SAVE_VERSION'] == 9, r['SAVE_VERSION'])
+    c8 = r['c8']
+    ok('(a) cv8 → cv9 변환 + 원본 백업(pwm_bak8_…)', c8['cv'] == 9 and c8['bk'] and c8['bkCv'] == 8, c8)
+    ok('(a) cv8 → cv9: 프론트윙·리어윙·플로어 = 기존 공력, 냉각 = 팀 종합, 차량 종합 그대로(랩타임 동치)', c8['rdOk'] and c8['carSame'] and c8['same'], c8)
     c7 = r['c7']
-    ok('(a) cv7 → cv8 변환', c7['cv'] == 8, c7)
+    ok('(a) cv7 → cv9 변환', c7['cv'] == 9, c7)
     ok('(a) cv7 변환 시 경고 횟수 2 → 3', c7['cutf'] == 3, c7['cutf'])
     ok('(a) cv7 변환 전 원본 백업(pwm_bak7_…) 생성', c7['bk'] and c7['bkCv'] == 7 and c7['bkCutf'] == 2, c7)
-    ok('(a) cv7 변환 전후 팀·선수·자금·일정 동일', c7['same'])
+    ok('(a) cv7 변환 전후 팀·선수·자금·일정 동일', c7['same'] and c7['rdOk'] and c7['carSame'])
     c6 = r['c6']
-    ok('(a) cv6 → cv8 연쇄 변환', c6['cv'] == 8 and c6['cutf'] == 3, c6)
+    ok('(a) cv6 → cv9 연쇄 변환', c6['cv'] == 9 and c6['cutf'] == 3, c6)
     ok('(a) cv6 원본 백업 생성', c6['bk'] and c6['bkCv'] == 6, c6)
-    ok('(a) cv6 변환 전후 팀·선수·자금·일정 동일', c6['same'])
-    ok('(a) 변환 중 안내창·오류 없음', not c7['alerts'] and not c6['alerts'] and errs(page)['e'] == [], errs(page)['e'][:2])
+    ok('(a) cv6 변환 전후 팀·선수·자금·일정 동일', c6['same'] and c6['rdOk'] and c6['carSame'])
+    ok('(a) 변환 중 안내창·오류 없음', not c7['alerts'] and not c6['alerts'] and not c8['alerts'] and errs(page)['e'] == [], errs(page)['e'][:2])
     if WRITE_FX:
         fx = os.path.join(ROOT, 'test', 'fixtures'); os.makedirs(fx, exist_ok=True)
         for cv, raw in r['fixtures'].items():
             open(os.path.join(fx, 'save-cv%s.json' % cv), 'w', encoding='utf-8').write(raw)
-        print('      (시험용 세이브 저장: test/fixtures/save-cv6.json, save-cv7.json)')
+        print('      (시험용 세이브 저장: test/fixtures/save-cv6.json, save-cv7.json, save-cv8.json)')
     page.close()
 
     # ---------- (b) 저장 → 다시 열기 → 다시 저장 ----------
@@ -113,29 +119,29 @@ def run_all(br, base):
       const a = JSON.parse(raw1), b = JSON.parse(raw2); const diff = [];
       for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) diff.push(k);
       return {same: raw1 === raw2, diff, kb: Math.round(raw1.length / 1024), cv: b.cv} }""")
-    ok('(b) cv8 저장 → 다시 열기 → 다시 저장 이 완전히 같음', r['same'], '달라진 키: %s' % r['diff'] if not r['same'] else '%dKB' % r['kb'])
-    ok('(b) 다시 열어도 cv8', r['cv'] == 8, r['cv'])
+    ok('(b) cv9 저장 → 다시 열기 → 다시 저장 이 완전히 같음', r['same'], '달라진 키: %s' % r['diff'] if not r['same'] else '%dKB' % r['kb'])
+    ok('(b) 다시 열어도 cv9', r['cv'] == 9, r['cv'])
     ok('(b) 오류 없음', errs(page)['e'] == [], errs(page)['e'][:2])
     page.close()
 
     # ---------- (c) 더 높은 cv 거부 ----------
     page = br.new_page(); open_game(page, base)
     r = page.evaluate("""() => {
-      const g = JSON.parse(JSON.stringify(G)); g.cv = 9; const raw = JSON.stringify(g);
+      const g = JSON.parse(JSON.stringify(G)); g.cv = 10; const raw = JSON.stringify(g);
       localStorage.setItem(slotKey(2), raw); const gBefore = JSON.stringify(G), curBefore = CUR;
       window.__alerts.length = 0; loadSlot(2);
       const out = {alert1: window.__alerts.slice(), gSame: JSON.stringify(G) === gBefore, curSame: CUR === curBefore, rawSame: localStorage.getItem(slotKey(2)) === raw,
-        infoNew: !!(slotInfo(2) && slotInfo(2).new), noBackup: localStorage.getItem('pwm_bak9_' + slotKey(2)) === null};
+        infoNew: !!(slotInfo(2) && slotInfo(2).new), noBackup: localStorage.getItem('pwm_bak10_' + slotKey(2)) === null};
       /* 가져오기도 막는지 */
       window.__alerts.length = 0; out.pack = JSON.stringify({app: 'RACING-MANAGER', format: 1, game: g}); return out }""")
-    ok('(c) cv9 세이브 불러오기 거부 안내', len(r['alert1']) == 1 and 'cv9' in r['alert1'][0], r['alert1'])
+    ok('(c) cv10 세이브 불러오기 거부 안내', len(r['alert1']) == 1 and 'cv10' in r['alert1'][0], r['alert1'])
     ok('(c) 거부 후 현재 게임·슬롯 원본 그대로', r['gSame'] and r['curSame'] and r['rawSame'])
     ok('(c) 슬롯 정보가 "더 새 버전"으로 표시, 백업은 만들지 않음', r['infoNew'] and r['noBackup'])
     r2 = page.evaluate("""async (pack) => {
       const before = localStorage.getItem(slotKey(3)); window.__alerts.length = 0;
       importFile(new File([pack], 'x.json'), 3); await new Promise(r => setTimeout(r, 400));
       return {alerts: window.__alerts.slice(), unchanged: localStorage.getItem(slotKey(3)) === before} }""", r['pack'])
-    ok('(c) cv9 JSON 가져오기 거부, 슬롯 3 그대로', len(r2['alerts']) == 1 and 'cv9' in r2['alerts'][0] and r2['unchanged'], r2)
+    ok('(c) cv10 JSON 가져오기 거부, 슬롯 3 그대로', len(r2['alerts']) == 1 and 'cv10' in r2['alerts'][0] and r2['unchanged'], r2)
     r3 = page.evaluate("""() => { loadView(); const cards = [...document.querySelectorAll('.ld-c')];
       const c2 = cards[1], txt = c2 ? c2.innerText : '', btns = c2 ? [...c2.querySelectorAll('button')] : [];
       const cont = btns.filter(x => x.textContent.includes('이어'));

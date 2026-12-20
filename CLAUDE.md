@@ -10,7 +10,7 @@
 - 새 js 파일은 `js/files.js` 목록에 추가합니다 (두 index 가 함께 씁니다).
 
 ## 세이브 호환 시험
-- 저장·마이그레이션·주말 필드를 건드렸으면 `python3 test/test-save.py` (완주까지 약 1분 40초, 빠르게는 `--no-race`). SAVE_VERSION 을 올리면 이 시험의 cv 숫자(8)와 시나리오도 함께 고칩니다.
+- 저장·마이그레이션·주말 필드를 건드렸으면 `python3 test/test-save.py` (완주까지 약 1분 40초, 빠르게는 `--no-race`). SAVE_VERSION 을 올리면 이 시험의 cv 숫자(9)와 시나리오도 함께 고칩니다.
 
 ## 타이어 세트 시험
 - 타이어 세트(`js/tyreset.js`)·프랙티스 주행·예선 세트 사용을 건드렸으면 `python3 test/test-tyreset.py` (몇 초). 프랙티스·예선 밸런스를 건드렸으면 `python3 tools/wk-balance.py --n 800` (표본이 적으면 폴 확률이 ±2%p 흔들림)

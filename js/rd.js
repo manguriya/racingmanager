@@ -3,7 +3,12 @@ const PART={eng:['엔진','최고 속도·가속 (내연기관 + 전기모터 50
 const CREW={gun:['타이어 건맨','휠 교체 시간 (가장 큰 비중)'],jack:['잭맨','차체 들기·내리기'],rel:['릴리스 담당','출발 신호·실수 방지']};
 const STAFF={mech:['정비 스태프','기계 고장 ↓ · 피트 수리·교체 시간 ↓'],eng:['R&D 엔지니어','개발 성과 ↑·기간 ↓ · 부품 교체비 ↓'],pu:['파워유닛 엔지니어','엔진·배터리 마모 ↓ · 배터리 회생 ↑'],ch:['섀시 엔지니어','섀시·기어박스 마모·파손 ↓ · 타이어 마모 ↓'],ana:['데이터 분석가','세팅 개선 폭 ↑ · 타이어 데이터 추가 확보'],re0:['엔지니어 (1번 차)','전담 무전 · 세팅 · 피트 실수 ↓'],re1:['엔지니어 (2번 차)','전담 무전 · 세팅 · 피트 실수 ↓'],sc:['스카우터','선수 능력치·잠재력 정보가 더 정확해지고 스카우트 효율 ↑']};
 const avg=o=>Object.values(o).reduce((a,b)=>a+b,0)/Object.keys(o).length;
-function sync(t){t.car=Math.round(avg(t.rd));t.crew=Math.round(avg(t.pc))}
+/* S2-1 (cv9): 공력 aero 는 프론트윙 fw · 리어윙 rw · 플로어 fl 의 평균(호환용 파생값). 냉각 cool 은 S2-3 전까지 레이스에 안 쓰이고 차량 종합에도 안 든다.
+   S2-2 가 끝나기 전에는 세 값이 늘 같이 오르므로 aero 는 예전과 같다(랩타임 동치). 부품 점수는 rdAdd 로만 올릴 것(t.rd[p]+= 로 직접 올리면 aero 가 어긋남) */
+const AERO3=['fw','rw','fl'];
+function rdDerive(t){if(t.rd.fw!=null)t.rd.aero=Math.round(AERO3.reduce((a,k)=>a+t.rd[k],0)/3)}
+function rdAdd(t,p,g){if(p==='aero'&&t.rd.fw!=null)AERO3.forEach(k=>t.rd[k]=Math.min(99,t.rd[k]+g));else t.rd[p]=Math.min(99,t.rd[p]+g);rdDerive(t)}
+function sync(t){rdDerive(t);t.car=Math.round((t.rd.eng+t.rd.aero+t.rd.chs+t.rd.bat)/4);t.crew=Math.round(avg(t.pc))}
 const rdCost=(t,p)=>Math.round(55+t.rd[p]*1.6);
 const rdTime=t=>t.st.eng>=70?1:2;
 const rdGain=t=>[Math.round(1+t.st.eng/40),Math.round(3+t.st.eng/30)];
@@ -17,7 +22,7 @@ const rdQ=(m,q)=>{const g=rdGain(m),t=Math.max(q.t||rdTime(m),q.left),lo=q.lo??g
 const rdSlots=m=>`<div class="rdq">${[0,1].map(i=>{const q=m.proj[i];if(!q)return`<div class="rdqs emp"><b>개발 슬롯 ${i+1}</b><span class="mut">비어 있음</span></div>`;const r=rdQ(m,q);return`<div class="rdqs"><b>${PART[q.p][0]}</b><span class="rdp"><i style="width:${Math.max(6,r.pct)}%"></i></span><span>${r.done}/${r.t}경기 · <b>${q.left}경기 남음</b></span><span class="mut">예상 +${r.lo}~${r.hi} → ${rateTag(Math.min(99,m.rd[q.p]+r.lo))}~${rateTag(Math.min(99,m.rd[q.p]+r.hi))}</span></div>`}).join('')}</div>`;
 /* 개발 중인 부품 막대: 현재 값 + 예상 성과 구간(옅은 띠: 최소~최대) */
 const rdBarQ=(m,q,k)=>{const v=m.rd[k],r=rdQ(m,q),a=Math.min(99-v,r.lo),b=Math.min(99-v,r.hi);return`<span class="bar" style="position:relative"><i style="width:${v}%;background:${rateCol(v)}"></i><i class="rdgh" style="left:${v}%;width:${a}%"></i><i class="rdgh x" style="left:${v+a}%;width:${Math.max(0,b-a)}%"></i></span>`};
-function tickRD(all){const done=[];G.teams.forEach(t=>{if(t.me){t.proj=t.proj.filter(q=>{if(all||--q.left<=0){const g=Math.min(99-t.rd[q.p],q.gain);t.rd[q.p]+=g;done.push(`${PART[q.p][0]} +${g}`);return false}return true})}
+function tickRD(all){const done=[];G.teams.forEach(t=>{if(t.me){t.proj=t.proj.filter(q=>{if(all||--q.left<=0){const g=Math.min(99-t.rd[q.p],q.gain);rdAdd(t,q.p,g);done.push(`${PART[q.p][0]} +${g}`);return false}return true})}
 else aiRdTick(t);sync(t)});return done}
 /* 개발실 아이템 줄: 왼쪽 등급 배지와 막대 색(core.js RATE)으로 업그레이드 단계를 보여 줌. 설명은 마우스를 올리면 표시 */
 const rdNext=v=>{const r=[...RATE].reverse().find(r=>r[0]>v);return r?`${r[1]}등급까지 ${r[0]-v}`:'최고 등급'};
