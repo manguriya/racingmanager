@@ -61,13 +61,25 @@ function wheelSprite(side,l,w,cmp,wb){const k=[side,l,w,cmp||'',wb|0].join('|');
 function steerWheels(x,wh,st){for(const[X,Y,l,w]of wh){const side=Y<0?-1:1,s=wheelSprite(side,l,w),a=st*(Y*st>0?1.12:.88);x.save();x.translate(X,Y);x.rotate(a);x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);x.restore()}}
 const F1FW=F1WH.filter(q=>q[0]>0);
 function drawFrontWheels(x,st){steerWheels(x,F1FW,st)}
+/* 구르는 타이어: 캐시한 스프라이트는 정지 그림이라, 매 프레임 트레드 홈을 차가 달린 거리(c.d)만큼 밀어 그린다.
+   위에서 본 타이어 윗면은 차 진행 방향의 반대로 흘러가므로 홈이 뒤로 스크롤된다. 빠를수록 홈이 흐려지고 옅은 줄무늬(모션 블러)가 생긴다 */
+function wheelRoll(x,l,w,ph,v,wr){const sp=1.1,bl=Math.max(0,Math.min(1,((v||0)-40)/200)),ix=-l/2+.3,iw=l-.6,iy=-w/2+.22,ih=w-.44;
+  x.save();x.beginPath();x.rect(ix,iy,iw,ih);x.clip();
+  /* 트레드 홈(어두운 가로줄): 달린 거리만큼 뒤로 밀림 */
+  x.fillStyle='rgba(0,0,0,'+(.5-.3*bl).toFixed(2)+')';for(let k=-1;k*sp-ph<iw+sp;k++){const px=ix+k*sp-ph;x.fillRect(px,iy,.2,ih)}
+  /* 홈 사이 밝은 블록 모서리: 입체감 */
+  x.fillStyle='rgba(255,255,255,'+(.1-.05*bl).toFixed(2)+')';for(let k=-1;k*sp-ph<iw+sp;k++){const px=ix+k*sp-ph+.2;x.fillRect(px,iy,.1,ih)}
+  /* 고속 모션 블러: 진행 방향 줄무늬 */
+  if(bl>.05){x.fillStyle='rgba(255,255,255,'+(.1*bl).toFixed(2)+')';x.fillRect(ix,-w*.1,iw,.14);x.fillRect(ix,w*.2,iw,.1);x.fillStyle='rgba(0,0,0,'+(.18*bl).toFixed(2)+')';x.fillRect(ix,-w*.32,iw,.12)}
+  x.restore()}
 /* 경기 중 네 바퀴(캐시한 차 그림에는 바퀴를 넣지 않는다): 앞은 조향각대로, 뒤는 직진.
    장착 타이어 색(c.tire → 휠 띠)과 마모(c.wear 0~100 → 8단계, 표면 거칠기)를 반영. 같은 조합은 스프라이트 하나를 돌려 쓴다 */
-function drawCarWheels(x,st,c){const dm=c?c.dm|0:0,lk=c&&c.leak&&!c.dnf?(c.num|0)%4:-1,cmp=c&&c.tire&&TIRE[c.tire]?TIRE[c.tire].c:null,wb=c?Math.max(0,Math.min(7,Math.floor((c.wear||0)/12.5))):0;
+function wheelPhase(c){if(!c)return 0;const sp=1.1,d=c.d||0;if(c._wd==null)c._wd=d;let dd=d-c._wd;c._wd=d;if(dd<0||dd>60)dd=0;/* 랩 경계·리셋 */c._wph=(((c._wph||0)+Math.min(dd*.55,sp*.42))%sp+sp)%sp;return c._wph}
+function drawCarWheels(x,st,c){const ph=wheelPhase(c),dm=c?c.dm|0:0,lk=c&&c.leak&&!c.dnf?(c.num|0)%4:-1,cmp=c&&c.tire&&TIRE[c.tire]?TIRE[c.tire].c:null,wb=c?Math.max(0,Math.min(7,Math.floor((c.wear||0)/12.5))):0;
   F1WH.forEach(([X,Y,l,w],i)=>{if(dm&(256<<i))return;/* 떨어져 나간 바퀴 */const s=wheelSprite(Y<0?-1:1,l,w,cmp,wb);x.save();x.translate(X,Y);if(X>0)x.rotate(st*(Y*st>0?1.12:.88));
-   if(i===lk){/* 펑크: 주저앉아 납작하고 림이 드러나며 불꽃이 튄다 */x.scale(1,.8);x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);x.fillStyle='rgba(215,80,40,.45)';x.fillRect(-l/2,-w/2,l,w);
+   if(i===lk){/* 펑크: 주저앉아 납작하고 림이 드러나며 불꽃이 튄다 */x.scale(1,.8);x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);if(c&&!c.dnf)wheelRoll(x,l,w,ph,c.v,wb/7);x.fillStyle='rgba(215,80,40,.45)';x.fillRect(-l/2,-w/2,l,w);
     if(c.v>15&&Math.random()<.5){x.fillStyle='#ffd27a';x.fillRect(-l/2-1.2-Math.random()*2,(Math.random()-.5)*w,.9,.35)}}
-   else x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);x.restore()})}
+   else{x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);if(c&&!c.dnf&&c.v>1)wheelRoll(x,l,w,ph,c.v,wb/7)}x.restore()})}
 function paint(x,L,num,nofw,D){D|=0;const f=(c,X,Y,W,H)=>{x.fillStyle=c;x.fillRect(X,Y,W,H)},pg=(c,P)=>{x.fillStyle=c;x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill()},
  rr=(c,X,Y,W,H,r)=>{x.fillStyle=c;x.beginPath();x.roundRect?x.roundRect(X,Y,W,H,r):x.rect(X,Y,W,H);x.fill()},b=L.b,p=L.p,a=L.a,
  lin=(X0,Y0,X1,Y1,S)=>{const g=x.createLinearGradient(X0,Y0,X1,Y1);S.forEach(([t,c])=>g.addColorStop(t,c));return g},
