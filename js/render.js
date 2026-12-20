@@ -256,7 +256,10 @@ line(PL.z,TL+PL.a,34.5*PSD,3,'#fff');line(PL.a+75/GS,PL.z-75/GS,34.5*PSD,3,'#fff
 pitMerge(x,PL,1);
 raceLine(x,1,null,null,true);
 kerbs(x,runs,(s,d)=>{const r=((s+TL/2)%TL+TL)%TL-TL/2;return d*PSD>0&&r>PL.a-pitLead()&&r<PL.z+pitLead()},clear);
-for(let i=0;i<G.teams.length*2;i++){const s=-(Math.floor(i/2)*34+(i%2)*12+16)+13,o=i%2?-13:13;box(s,o,2,16,'#eee');box(s-6,o-8,12,1.5,'#eee');box(s-6,o+8,12,1.5,'#eee')}
+/* 그리드 칸 표시선: 차량 위치(race.js raceCar 의 d·off)에서 '차량의 진행 방향 기준'으로 그린다.
+   예전에는 출발선 앞 13칸(=26)에 있는 '도로 중심선 위의 점'에 선을 그려서, 출발선 앞이 코너인 트랙(헝가로링·오스틴 등)은 뒷줄 칸의 선이 차량보다 앞뒤로 어긋나고 기울었다(최대 약 30°).
+   이제 모든 칸이 직선 구간과 같은 모양(앞선 = 차량 중심 앞 26, 폭 16 · 양옆 선 8..20)으로 차량마다 나란히 놓인다 */
+ for(let i=0;i<G.teams.length*2;i++){const C=pt(-(Math.floor(i/2)*34+(i%2)*12+16),i%2?-13:13);x.save();x.translate(C[0],C[1]);x.rotate(C[2]);x.fillStyle='#eee';x.fillRect(25,-8,2,16);x.fillRect(8,-8.75,12,1.5);x.fillRect(8,7.25,12,1.5);x.restore()}
 line(PL.c-PH-46/GS,PL.c+PH+46/GS,92*PSD,28,'#8d8f8a');
 for(let s=wallA;s<wallZ;s+=14/GS){const e=Math.min(wallZ,s+14/GS),p=pt(s,47*PSD),q=pt(e,47*PSD),u=pt(e,51*PSD),v=pt(s,51*PSD);sc.add((p[1]+u[1])/2,x=>s3Prism(x,[p,q,u,v],0,4.5,'#c4c9cf','#e4e7ea'))}
 G.teams.forEach((t,i)=>pitWallStand(x,t,PL.c+(i-(G.teams.length-1)/2)*PS/GS,PSD,sc));
