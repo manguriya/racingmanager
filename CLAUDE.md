@@ -8,3 +8,9 @@
 
 ## 파일 추가
 - 새 js 파일은 `js/files.js` 목록에 추가합니다 (두 index 가 함께 씁니다).
+
+## 파일을 고쳐서 올릴 때 (순서)
+1. 고친 JS 는 `node --check` 로 문법 확인 → `index-test.html` 로 `window.__errors`·`window.__lf` 확인
+2. `node tools/bump-ver.js` 로 index.html 의 APP_VER 를 올립니다 (안 올리면 sw.js 가 옛 js·css 를 계속 씁니다)
+3. 기록: README.txt 맨 아래에 추가(기존 내용은 고치지 않음) → 개발 계획.txt 의 해당 항목 상태·개정 이력 갱신 → CHANGES.txt 에 이번 변경 요약
+4. 수정한 파일만 압축해서 전달합니다 (압축을 풀어 같은 경로에 덮어쓰기). 개발목표261218기준.txt 는 12-18 스냅샷이라 고치지 않습니다

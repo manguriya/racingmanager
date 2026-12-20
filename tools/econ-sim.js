@@ -19,7 +19,7 @@ function makeCtx(){
   document:{querySelector:()=>el,querySelectorAll:()=>[],getElementById:()=>el,createElement:()=>el,body:{classList:{add(){},remove(){},toggle(){}},style:{},insertAdjacentHTML(){}},addEventListener(){}},
   location:{protocol:'file:',search:'',hash:''},addEventListener(){},ResizeObserver:function(){this.observe=()=>{}},Blob:function(){},URL:{createObjectURL:()=>''},performance:{now:()=>Date.now()},navigator:{}};
  sb.window=sb;vm.createContext(sb);return sb}
-const SCRIPTS=['data/tracks-builtin.js','js/core.js','js/events.js','js/track.js','js/tracks.js','js/trackio.js','js/migrate.js','js/game.js','js/weekend.js','js/race.js','js/sanction.js','js/render.js','js/meta.js','js/rd.js','js/records.js','js/econ.js','js/sponsor.js','js/fame.js','js/finance.js','js/weather.js','js/atlas.js','js/parts.js','js/save.js','js/events-wire.js','js/staff.js'];
+const SCRIPTS=['data/tracks-builtin.js','js/core.js','js/events.js','js/track.js','js/tracks.js','js/trackio.js','js/migrate.js','js/nation.js','js/game.js','js/weekend.js','js/race.js','js/sanction.js','js/render.js','js/meta.js','js/rd.js','js/records.js','js/econ.js','js/sponsor.js','js/fame.js','js/finance.js','js/weather.js','js/atlas.js','js/parts.js','js/save.js','js/events-wire.js','js/staff.js'];
 function loadGame(){const c=makeCtx();for(const f of SCRIPTS)vm.runInContext(fs.readFileSync(path.join(ROOT,f),'utf8'),c,{filename:f});return c}
 
 /* ---------- 시뮬레이션 본체 (게임 컨텍스트 안에서 실행) ---------- */
@@ -126,11 +126,11 @@ function main(){
  const pols=OPT.policy=='all'?['frugal','avg','spender']:[OPT.policy],noises=OPT.noise.split(',').map(Number);let bad=0;
  for(const nz of noises)for(const pol of pols){
   const OPTx={...OPT,noise:nz},runs=simulate(pol,OPTx),rows=aggregate(runs,OPTx.seasons),v=verdict(pol,rows,runs,OPTx);
-  const bks=runs.filter(r=>r.bk),fin=runs.filter(r=>!r.bk).map(r=>r.out[r.out.length-1].m1).sort((a,b)=>a-b),last=rows[rows.length-1];
+  const bks=runs.filter(r=>r.bk),fin=runs.filter(r=>!r.bk).map(r=>r.out[r.out.length-1].m1).sort((a,b)=>a-b),last=rows[rows.length-1]||{delta:0,det:{},cat:{}};/* 전원 첫 시즌 파산(참고용 spender)이면 rows 가 비어 있어도 멈추지 않게 */
   if(OPT.json){const pk=Math.max(0,...rows.map(r=>r.delta)),at=i=>rows[Math.min(i,rows.length-1)]||{};console.log(JSON.stringify({pol,noise:nz,bk5:+v.bk5.toFixed(0),bk:+(bks.length/OPTx.runs*100).toFixed(0),m5:Math.round(at(4).m1),pos5:+(at(4).pos||0).toFixed(1),d5:Math.round(at(4).delta),peak:Math.round(pk),d15:Math.round(at(14).delta),d25:Math.round(at(24).delta),m15:Math.round(at(14).m1),m30:Math.round(at(OPTx.seasons-1).m1),sp5:Math.round(at(4).cat['스폰서']||0),sp10:Math.round(at(9).cat['스폰서']||0)}));continue}
   const gate=pol!='spender';/* spender 는 일부러 무모한 정책이라 참고만 */
   if(gate&&v.fail.length)bad++;
-  if(OPT.check){console.log(`${gate?(v.fail.length?'FAIL':'PASS'):'info'}  ${pol.padEnd(8)} 난수 ${String(nz).padStart(2)} · 5시즌 파산 ${v.bk5.toFixed(0).padStart(3)}% · 5시즌 자금 ${String(Math.round(rows[Math.min(4,rows.length-1)].m1)).padStart(5)} · 마지막 시즌 증가분 ${String(Math.round(last.delta)).padStart(5)} · 부품 지출 S1~5 ${Math.round(-rows.slice(0,5).reduce((a,r)=>a+(r.det['부품']||0),0)/Math.min(5,rows.length))}/시즌 · 마지막 ${Math.round(-(last.det['부품']||0))}${v.fail.length?' · '+v.fail.join(' / '):''}${v.note.length?' · ※ '+v.note.join(' / '):''}`);continue}
+  if(OPT.check){console.log(`${gate?(v.fail.length?'FAIL':'PASS'):'info'}  ${pol.padEnd(8)} 난수 ${String(nz).padStart(2)} · 5시즌 파산 ${v.bk5.toFixed(0).padStart(3)}% · 5시즌 자금 ${String(Math.round((rows[Math.min(4,rows.length-1)]||{m1:0}).m1)).padStart(5)} · 마지막 시즌 증가분 ${String(Math.round(last.delta)).padStart(5)} · 부품 지출 S1~5 ${Math.round(-rows.slice(0,5).reduce((a,r)=>a+(r.det['부품']||0),0)/Math.max(1,Math.min(5,rows.length)))}/시즌 · 마지막 ${Math.round(-(last.det['부품']||0))}${v.fail.length?' · '+v.fail.join(' / '):''}${v.note.length?' · ※ '+v.note.join(' / '):''}`);continue}
   console.log(`\n=== 정책 ${pol} · 난수 ${nz} · ${OPTx.runs}회 × 최대 ${OPTx.seasons}시즌 (${OPTx.teams}팀 · ${OPTx.races}경기 · ${OPTx.diff}) ===`);
   console.log('시즌  생존  끝자금  시즌증감  순위  명성  차량  스폰  드라이버급여  드라이버명성');
   rows.filter((r,i)=>OPT.verbose||i<6||(i+1)%5==0||i==rows.length-1).forEach(r=>console.log(String(r.s).padStart(3),String(r.n).padStart(5),String(Math.round(r.m1)).padStart(8),String(Math.round(r.delta)).padStart(8),r.pos.toFixed(1).padStart(6),String(Math.round(r.rep)).padStart(6),r.car.toFixed(0).padStart(5),r.sp.toFixed(1).padStart(5),String(Math.round(r.sal)).padStart(8),String(Math.round(r.fame)).padStart(10)));

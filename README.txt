@@ -1,6 +1,6 @@
 ════════════════════════════════════════════════════════
  Racing Manager — 개발 기록 (README)
- 정리: 2026-12-18 (이후 기록은 맨 아래에 날짜별로 추가)   ·   세이브 형식 버전: cv8   ·   APP_VER 20261219i
+ 정리: 2026-12-18 (이후 기록은 맨 아래에 날짜별로 추가)   ·   세이브 형식 버전: cv8   ·   APP_VER 20261220c
 ════════════════════════════════════════════════════════
 
 ■ 이 문서에 대해
@@ -1576,3 +1576,16 @@
  - 영향·주의: AI 와 선수 차가 전체적으로 약 2% 빨라져, realrec.js 의 REAL_RACE(시뮬 최고 랩 ≈ 실제 랩 레코드 × 1.01) 기준과 어긋날 수 있음 → K-17. 세이브·규칙 변화 없음(cv8 그대로).
  - 조정값: track.js RLN.p (lat · ak/ref/amin/amax · top · acc · brk · vmin · G · M · S · d0 · d1 · sm). 진단용 RLN.lt = [최적화 전, 후] 한 바퀴 시간(모델 단위).
  - 수정 파일: js/track.js · index.html(APP_VER 20261219h → 20261219i) · README.txt · 개발 계획.txt · 개발목표261218기준.txt
+
+■ 11-57. 경제 시뮬레이터(econ-sim) 복구 · APP_VER 도구  [적용·2026-12-20]
+ - 문제(K-1): `node tools/econ-sim.js` 가 ReferenceError: natNm is not defined 로 멈춤. SCRIPTS 목록에 js/nation.js 가 없었음(natNm 은 nation.js, game.js 의 mkDrv 가 호출).
+ - 수정: tools/econ-sim.js SCRIPTS 의 js/migrate.js 와 js/game.js 사이에 'js/nation.js' 추가.
+ - 같이 고친 것: ① 참고용 spender 정책이 전원 첫 시즌 파산하면 rows 가 비어 'm1 of undefined' 로 멈추던 것 ② 그 줄의 '부품 지출 S1~5 NaN' 표시(0 으로 나누기).
+ - 신규 tools/bump-ver.js: index.html 의 APP_VER 를 올림(같은 날이면 알파벳 +1, 날짜가 바뀌면 오늘+a). `--dry` 는 결과만 표시. CLAUDE.md 에 사용 순서 추가.
+ - 측정(S1-2 의 일부, 조정은 안 함): `node tools/econ-sim.js --check --noise 5,7,10 --seasons 30 --runs 20` (약 2분 16초)
+     avg    5시즌 파산 0%, 5시즌 자금 794 / 858 / 975 → 합격 · 마지막 시즌 증가분 5421 / 5790 / 4813 (후반 잉여, S4-2 시설 설계 입력)
+     frugal 5시즌 파산 0%, 5시즌 자금 2544 → 통과 / 3059 → 불합격 / 3842 → 불합격 (기준 3000 이하, 난수 7·10)
+     spender(참고) 5시즌 파산 100% / 70% / 50%
+   옛 기록의 frugal 난수10 3012 보다 커져 있음(스폰서 22곳 확장 이후). 조정할지·기준을 올릴지는 아직 결정하지 않음 → 개발 계획 S1-2.
+ - 확인: node --check(econ-sim · bump-ver) 통과 · econ-sim --check 끝까지 실행. 게임 코드(js/)는 바꾸지 않았고 세이브 변화 없음(cv8 그대로). 브라우저 화면 확인은 해당 없음.
+ - 수정 파일: tools/econ-sim.js · tools/bump-ver.js(신규) · CLAUDE.md · index.html(APP_VER 20261220b → 20261220c) · README.txt · 개발 계획.txt · CHANGES.txt
