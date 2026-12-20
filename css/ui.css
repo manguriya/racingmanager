@@ -908,3 +908,20 @@ body:not(.rc) .rdx .card>h3 .mut{font-size:12px;font-weight:500;margin-left:6px}
 /* 그리드 카드: 팀 로고를 반투명하게 배경에 크게 깔고(차량 그림 뒤), 팀색 그라데이션 위에 얹는다 */
 .igk .igcd::before{left:auto;right:0;width:62%;background:var(--lg,none) no-repeat 38% 50%/auto 175%;opacity:.3;mix-blend-mode:screen;-webkit-mask-image:none;mask-image:none;filter:saturate(.9)}
 .igk .igcd.lt::before{mix-blend-mode:multiply;opacity:.28}
+
+/* 스타팅 그리드 순위표(table.stg): 같은 이름의 설정 격자(.stg)의 그리드·최소 너비 영향을 받지 않게 일반 표로, 열 정렬을 맞춤 */
+table.stg{display:table;grid-template-columns:none;column-gap:0;width:100%;table-layout:fixed;border-collapse:collapse}
+table.stg th.sgp,table.stg td.sgp{width:26px;text-align:right;font-variant-numeric:tabular-nums}
+table.stg th.sgd,table.stg td.sgd{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.stg th.sgq,table.stg td.sgq{width:64px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.stg td.sgd .sgn{display:inline-block;min-width:20px;text-align:right;margin:0 5px 0 4px}
+/* 그리드 카드: 글자는 모두 흰색(왼쪽 절반을 어둡게 해서 잘 보이게) · 팀 칸은 윗줄 스폰서 / 아랫줄 팀 이름 */
+.igk .igcd,.igk .igcd.lt{color:#fff}
+.igk .igcd::after,.igk .igcd.lt::after{background:none}
+.igk .igcd .igtx,.igk .igcd.lt .igtx{text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.igk .igcd .igtx b,.igk .igcd.lt .igtx b{color:#fff;text-shadow:1px 1px 2px rgba(0,0,0,.8)}
+.igk .igcd .igtx small{opacity:1}
+.igk .igcd .igtm,.igk .igcd.lt .igtm{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:1px;line-height:1.2;color:#fff;opacity:1;text-shadow:0 1px 3px rgba(0,0,0,.85);-webkit-line-clamp:unset;overflow:hidden;font-style:normal;letter-spacing:0}
+.igk .igtm small{font-size:11px;font-weight:600;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;opacity:.9}
+.igk .igtm b{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.igk .igcd.lt::before{mix-blend-mode:screen;opacity:.3}

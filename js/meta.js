@@ -121,6 +121,33 @@ function drawCarWheels(x,st,c){const ph=wheelPhase(c),kmh=c?wheelKmh(c):0,wn=c?M
    if(i===lk){/* 펑크: 주저앉아 납작하고 림이 드러나며 불꽃이 튄다 */x.scale(1,.8);x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);if(c)wheelRoll(x,l,w,ph,kmh,wn,tk,i>1,Y<0?-1:1,Y*st<0?Math.min(1,Math.abs(st)/.3):0);x.fillStyle='rgba(215,80,40,.45)';x.fillRect(-l/2,-w/2,l,w);
     if(c.v>15&&Math.random()<.5){x.fillStyle='#ffd27a';x.fillRect(-l/2-1.2-Math.random()*2,(Math.random()-.5)*w,.9,.35)}}
    else{x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);if(c)wheelRoll(x,l,w,ph,kmh,wn,tk,i>1,Y<0?-1:1,Y*st<0?Math.min(1,Math.abs(st)/.3):0)}x.restore()})}
+/* 리버리 패턴만 그리는 함수(차체 paint 와 스타팅 그리드 카드 배경이 함께 씀). 좌표는 x:-9~9 · y:-4.5~4.5, 앞쪽이 +x */
+function livPatDraw(x,L){const p=L.p,a=L.a,f=(c,X,Y,W,H)=>{x.fillStyle=c;x.fillRect(X,Y,W,H)},pg=(c,P)=>{x.fillStyle=c;x.beginPath();P.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.fill()};
+switch(L.pat){case 1:f(p,-9,-1.5,18,3);break;case 2:f(p,-9,-2.8,18,1.4);f(p,-9,1.4,18,1.4);break;case 3:f(p,-9,-4.5,18,1.6);f(p,-9,2.9,18,1.6);break;case 4:f(p,0,-4.5,9,9);break;case 5:f(p,-9,-4.5,9,9);break;case 6:f(p,-9,-4.5,4,9);break;case 7:f(p,5,-4.5,4,9);break;case 8:f(p,-9,0,18,4.5);break;
+case 9:pg(p,[[-9,4.5],[-4,4.5],[9,-4.5],[4,-4.5]]);break;case 10:pg(p,[[-4,-4.5],[0,-4.5],[4,0],[0,4.5],[-4,4.5],[0,0]]);break;
+case 11:for(let i=0;i<6;i++)for(let j=0;j<3;j++)if((i+j)%2)f(p,-9+i*3,-4.5+j*3,3,3);break;case 12:f(p,-5,-4.5,2.5,9);f(p,1,-4.5,2.5,9);break;case 13:pg(p,[[9,0],[0,-4.5],[0,4.5]]);break;
+case 14:f(p,-9,-1.5,18,3);f(a,-9,-.5,18,1);break;case 15:x.fillStyle=p;for(let i=0;i<4;i++)for(let j=0;j<2;j++){x.beginPath();x.arc(-6.5+i*4.5,-2.2+j*4.4,1.2,0,7);x.fill()}break;case 16:f(p,-9,-2.5,18,5);f(a,-9,-.5,18,1);break;case 17:f(p,-9,-4.5,9,4.5);f(p,0,0,9,4.5);break;
+case 18:for(let i=0;i<3;i++)f(p,0,-2.8+i*2.8,9,.8);break;
+case 19:pg(p,[[-6,4.5],[-3,4.5],[4,-4.5],[1,-4.5]]);pg(p,[[0,4.5],[3,4.5],[10,-4.5],[7,-4.5]]);break;
+case 20:f(p,-9,-2,18,1.4);f(p,-9,.6,18,1.4);break;
+case 21:pg(p,[[-9,-4.5],[-9,4.5],[0,0]]);break;
+case 22:x.strokeStyle=p;x.lineWidth=1.3;x.lineJoin='miter';x.beginPath();for(let i=0;i<=9;i++){const X=-9+i*2,Y=i%2?-1.8:1.8;i?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke();break;
+case 23:pg(p,[[9,-4.5],[-1,-4.5],[3,-2.6],[-3,-1.4],[2,0],[-3,1.4],[3,2.6],[-1,4.5],[9,4.5]]);break;
+case 24:f(p,-3,-4.5,6,9);f(a,-3,-.6,6,1.2);break;
+case 25:pg(p,[[-9,-4.5],[3,-4.5],[-9,-1]]);pg(p,[[-9,4.5],[3,4.5],[-9,1]]);break;
+case 26:x.fillStyle=p;x.beginPath();x.arc(9,0,6.5,0,7);x.fill();break;
+case 27:x.strokeStyle=p;x.lineWidth=1.3;x.beginPath();x.arc(0,0,3.6,0,7);x.stroke();break;
+case 28:for(let i=0;i<4;i++)f(p,-8+i*4.5,-4.5,1.8,9);break;
+case 29:for(let i=0;i<5;i++)pg(p,[[-9+i*4,4.5],[-7.6+i*4,4.5],[-4.6+i*4,-4.5],[-6+i*4,-4.5]]);break;
+case 30:for(let i=0;i<9;i++){x.globalAlpha=(i+1)/9;f(p,-9+i*2,-4.5,2.05,9)}x.globalAlpha=1;break;
+case 31:f(p,-9,-3.2,12,.6);f(p,-4,-1.6,13,.6);f(p,-9,0,16,.6);f(p,-2,1.6,11,.6);f(p,-9,3.2,13,.6);break;
+case 32:for(let k=0;k<3;k++){const X=-5+k*5;pg(p,[[X-2,0],[X,-2.2],[X+2,0],[X,2.2]])}break;
+case 33:x.fillStyle=p;[[-7,-2.5,1],[-4,1.8,.7],[-1,-1.6,1.3],[2,2.6,.9],[5,-2.8,.8],[6,1.2,1.2],[-6,3,.7],[0,.4,.6]].forEach(q=>{x.beginPath();x.arc(q[0],q[1],q[2],0,7);x.fill()});break;
+case 34:pg(p,[[-9,4.5],[-9,0],[9,-2],[9,4.5]]);break;
+case 35:f(p,-9,-.7,18,1.4);f(p,-.7,-4.5,1.4,9);break;
+case 36:f(p,-6,-4.5,1.6,9);f(p,-3.5,-4.5,.8,9);f(a,-1.5,-4.5,.6,9);break;
+case 37:pg(p,[[9,-4.5],[9,4.5],[1,1.2],[1,-1.2]]);break}
+f(a,7.6,-4.5,1.4,9);f(a,-9,-4.5,1,9);}
 function paint(x,L,num,nofw,D){D|=0;const f=(c,X,Y,W,H)=>{x.fillStyle=c;x.fillRect(X,Y,W,H)},pg=(c,P)=>{x.fillStyle=c;x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill()},
  rr=(c,X,Y,W,H,r)=>{x.fillStyle=c;x.beginPath();x.roundRect?x.roundRect(X,Y,W,H,r):x.rect(X,Y,W,H);x.fill()},b=L.b,p=L.p,a=L.a,
  lin=(X0,Y0,X1,Y1,S)=>{const g=x.createLinearGradient(X0,Y0,X1,Y1);S.forEach(([t,c])=>g.addColorStop(t,c));return g},
@@ -168,31 +195,7 @@ F1WH.forEach(([X,Y,l,w],i)=>{if(nofw||(D&(256<<i)))return;f1Wheel(x,X,Y,l,w,0)})
 /* 6) 차체: 바탕색 → 리버리 패턴(윤곽으로 자름) → 음영 */
 x.save();x.beginPath();f1Body(x);x.clip();f(b,-10,-6,20,12);
 x.save();x.scale(1,.72);
-switch(L.pat){case 1:f(p,-9,-1.5,18,3);break;case 2:f(p,-9,-2.8,18,1.4);f(p,-9,1.4,18,1.4);break;case 3:f(p,-9,-4.5,18,1.6);f(p,-9,2.9,18,1.6);break;case 4:f(p,0,-4.5,9,9);break;case 5:f(p,-9,-4.5,9,9);break;case 6:f(p,-9,-4.5,4,9);break;case 7:f(p,5,-4.5,4,9);break;case 8:f(p,-9,0,18,4.5);break;
-case 9:pg(p,[[-9,4.5],[-4,4.5],[9,-4.5],[4,-4.5]]);break;case 10:pg(p,[[-4,-4.5],[0,-4.5],[4,0],[0,4.5],[-4,4.5],[0,0]]);break;
-case 11:for(let i=0;i<6;i++)for(let j=0;j<3;j++)if((i+j)%2)f(p,-9+i*3,-4.5+j*3,3,3);break;case 12:f(p,-5,-4.5,2.5,9);f(p,1,-4.5,2.5,9);break;case 13:pg(p,[[9,0],[0,-4.5],[0,4.5]]);break;
-case 14:f(p,-9,-1.5,18,3);f(a,-9,-.5,18,1);break;case 15:x.fillStyle=p;for(let i=0;i<4;i++)for(let j=0;j<2;j++){x.beginPath();x.arc(-6.5+i*4.5,-2.2+j*4.4,1.2,0,7);x.fill()}break;case 16:f(p,-9,-2.5,18,5);f(a,-9,-.5,18,1);break;case 17:f(p,-9,-4.5,9,4.5);f(p,0,0,9,4.5);break;
-case 18:for(let i=0;i<3;i++)f(p,0,-2.8+i*2.8,9,.8);break;
-case 19:pg(p,[[-6,4.5],[-3,4.5],[4,-4.5],[1,-4.5]]);pg(p,[[0,4.5],[3,4.5],[10,-4.5],[7,-4.5]]);break;
-case 20:f(p,-9,-2,18,1.4);f(p,-9,.6,18,1.4);break;
-case 21:pg(p,[[-9,-4.5],[-9,4.5],[0,0]]);break;
-case 22:x.strokeStyle=p;x.lineWidth=1.3;x.lineJoin='miter';x.beginPath();for(let i=0;i<=9;i++){const X=-9+i*2,Y=i%2?-1.8:1.8;i?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke();break;
-case 23:pg(p,[[9,-4.5],[-1,-4.5],[3,-2.6],[-3,-1.4],[2,0],[-3,1.4],[3,2.6],[-1,4.5],[9,4.5]]);break;
-case 24:f(p,-3,-4.5,6,9);f(a,-3,-.6,6,1.2);break;
-case 25:pg(p,[[-9,-4.5],[3,-4.5],[-9,-1]]);pg(p,[[-9,4.5],[3,4.5],[-9,1]]);break;
-case 26:x.fillStyle=p;x.beginPath();x.arc(9,0,6.5,0,7);x.fill();break;
-case 27:x.strokeStyle=p;x.lineWidth=1.3;x.beginPath();x.arc(0,0,3.6,0,7);x.stroke();break;
-case 28:for(let i=0;i<4;i++)f(p,-8+i*4.5,-4.5,1.8,9);break;
-case 29:for(let i=0;i<5;i++)pg(p,[[-9+i*4,4.5],[-7.6+i*4,4.5],[-4.6+i*4,-4.5],[-6+i*4,-4.5]]);break;
-case 30:for(let i=0;i<9;i++){x.globalAlpha=(i+1)/9;f(p,-9+i*2,-4.5,2.05,9)}x.globalAlpha=1;break;
-case 31:f(p,-9,-3.2,12,.6);f(p,-4,-1.6,13,.6);f(p,-9,0,16,.6);f(p,-2,1.6,11,.6);f(p,-9,3.2,13,.6);break;
-case 32:for(let k=0;k<3;k++){const X=-5+k*5;pg(p,[[X-2,0],[X,-2.2],[X+2,0],[X,2.2]])}break;
-case 33:x.fillStyle=p;[[-7,-2.5,1],[-4,1.8,.7],[-1,-1.6,1.3],[2,2.6,.9],[5,-2.8,.8],[6,1.2,1.2],[-6,3,.7],[0,.4,.6]].forEach(q=>{x.beginPath();x.arc(q[0],q[1],q[2],0,7);x.fill()});break;
-case 34:pg(p,[[-9,4.5],[-9,0],[9,-2],[9,4.5]]);break;
-case 35:f(p,-9,-.7,18,1.4);f(p,-.7,-4.5,1.4,9);break;
-case 36:f(p,-6,-4.5,1.6,9);f(p,-3.5,-4.5,.8,9);f(a,-1.5,-4.5,.6,9);break;
-case 37:pg(p,[[9,-4.5],[9,4.5],[1,1.2],[1,-1.2]]);break}
-f(a,7.6,-4.5,1.4,9);f(a,-9,-4.5,1,9);x.restore();
+livPatDraw(x,L);x.restore();
 /* 원통형 음영: 가운데 밝고 가장자리 어두움 (차가 돌아도 자연스럽게) */
 x.fillStyle=lin(0,-3.3,0,3.3,[[0,'rgba(0,0,0,.42)'],[.28,'rgba(0,0,0,.06)'],[.5,'rgba(255,255,255,.24)'],[.72,'rgba(0,0,0,.08)'],[1,'rgba(0,0,0,.45)']]);x.fillRect(-10,-4,20,8);
 x.fillStyle=lin(-9,0,9,0,[[0,'rgba(0,0,0,.28)'],[.3,'rgba(0,0,0,0)'],[.8,'rgba(255,255,255,.08)'],[1,'rgba(255,255,255,.14)']]);x.fillRect(-10,-4,20,8);

@@ -1588,7 +1588,7 @@
      spender(참고) 5시즌 파산 100% / 70% / 50%
    옛 기록의 frugal 난수10 3012 보다 커져 있음(스폰서 22곳 확장 이후). 조정할지·기준을 올릴지는 아직 결정하지 않음 → 개발 계획 S1-2.
  - 확인: node --check(econ-sim · bump-ver) 통과 · econ-sim --check 끝까지 실행. 게임 코드(js/)는 바꾸지 않았고 세이브 변화 없음(cv8 그대로). 브라우저 화면 확인은 해당 없음.
- - 수정 파일: tools/econ-sim.js · tools/bump-ver.js(신규) · CLAUDE.md · index.html(APP_VER 20261220b → 20261220c) · README.txt · 개발 계획.txt · CHANGES.txt
+ - 수정 파일: tools/econ-sim.js · tools/bump-ver.js(신규) · CLAUDE.md · index.html(APP_VER 20261221e → 20261220c) · README.txt · 개발 계획.txt · CHANGES.txt
 
 ■ 11-58. 세이브 호환 자동 시험 test/test-save.py  [적용·2026-12-20]
  - 개발 계획 S1-3. 게임 코드·세이브 형식은 바꾸지 않았고(cv8 그대로) 시험 파일만 추가했습니다.
@@ -1891,3 +1891,9 @@
 - 한계: 이미 저장된 게임의 팀 색은 바뀌지 않음(새 게임부터 적용).
 - 확인: node --check 전체, 헤드리스 크로미움 index-test.html 오류·__lf 없음, 그리드 카드 스크린샷, test-save.py --no-race.
 
+
+2026-12-21 (그리드 카드·순위표 정리)  APP_VER 20261221e
+- 스타팅 그리드 순위표(weekend.js): P·드라이버·예선 열을 고정 폭(P·예선은 오른쪽 맞춤, 드라이버는 왼쪽 맞춤, 숫자 폭 고정)으로 정렬. 같은 이름(.stg)의 설정 격자 CSS가 표에 섞여 카드 밖으로 넘치던 문제를 table.stg 일반 표 규칙으로 해결(css/ui.css 맨 아래).
+- 스타팅 그리드 소개 카드(render.js introShow/igLiv): 글자 전부 흰색, 카드 왼쪽 절반을 검은 그라데이션으로 어둡게 해 밝은 팀색에서도 잘 보임. 팀 칸은 모든 팀 동일하게 윗줄 스폰서 / 아랫줄 팀 이름 두 줄. 한국 선수는 '성 이름'(예: 문 서진)으로 띄어 표기.
+- meta.js: 리버리 패턴 코드를 livPatDraw(x,L) 로 분리(차체 paint 와 그리드 카드 배경이 함께 사용). 이전에는 함수가 없어 그리드 카드 배경이 오류로 단색이 되던 문제 수정.
+- 확인: node --check 전체, index-test.html 오류·__lf 없음, test-save.py --no-race 33/33, 그리드·순위표 스크린샷.

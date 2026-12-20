@@ -577,7 +577,7 @@ function igLiv(c){const L=livOf(c,c.team.color)||{},H=h=>/^#[0-9a-f]{6}$/i.test(
   /* 차체와 같은 패턴 함수 · 앞(+x)이 카드 오른쪽 (차 그림이 있는 쪽) */
   x.save();x.translate(W/2,Hh/2);x.scale(W/18,Hh/9);livPatDraw(x,{pat:pt,p,a});x.restore();
   /* 왼쪽(글자 쪽)은 바탕색을 덮어 읽기 쉽게, 오른쪽으로 갈수록 패턴이 또렷하게 */
-  const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,b+'d8');g.addColorStop(.34,b+'80');g.addColorStop(.62,b+'00');g.addColorStop(1,b+'00');x.fillStyle=g;x.fillRect(0,0,W,Hh);
+  const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'rgba(0,0,0,.82)');g.addColorStop(.26,'rgba(0,0,0,.66)');g.addColorStop(.5,'rgba(0,0,0,.3)');g.addColorStop(.68,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,Hh);
   /* 무늬 색(p)도 오른쪽으로 갈수록 밝게 번지는 그라데이션 + 대각선 광택 */
   const pg=x.createLinearGradient(W*.35,0,W,Hh);pg.addColorStop(0,igMix(p,'#ffffff',.55)+'00');pg.addColorStop(1,igMix(p,'#ffffff',.55)+'55');x.fillStyle=pg;x.fillRect(0,0,W,Hh);
   const sh=x.createLinearGradient(0,0,W*.8,Hh*1.6);sh.addColorStop(0,'rgba(255,255,255,0)');sh.addColorStop(.42,'rgba(255,255,255,.22)');sh.addColorStop(.52,'rgba(255,255,255,0)');x.fillStyle=sh;x.fillRect(0,0,W,Hh);
@@ -590,8 +590,11 @@ function igLiv(c){const L=livOf(c,c.team.color)||{},H=h=>/^#[0-9a-f]{6}$/i.test(
 /* 차량 리버리 + 그 차 선수의 고유 헬멧(탑뷰용). 차 하나당 한 번만 만든다 */
 function carLiv(c,col){const L=livOf(c,col);if(!c||!c.drv||typeof brHelmOf!='function')return L;if(c._lvS!==L){c._lvS=L;try{c._lvH={...L,hm:brHelmOf(c.drv)}}catch(e){c._lvH=L}}return c._lvH}
 function introShow(){const o=order(),T=TK?.(),dark=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return false;const n=parseInt(m[1],16);return(((n>>16)&255)*299+((n>>8)&255)*587+(n&255)*114)/1000>150},
- card=(c,i)=>{const nm=String(c.drv.name||'').trim().split(/\s+/),last=nm.length>1?nm.pop():nm[0],first=nm.length&&c.drv.name.trim().includes(' ')?nm.join(' '):'';
-  const g=igLiv(c);return`<div class="igk${c.pl?' me':''}" style="--tc:${c.team.color};animation-delay:${Math.min(i,15)*.12}s"><span class="igp">${i+1}</span><div class="igcd${g.lt?' lt':''}" style="background:${g.base};--ov:${g.ov};--lg:${g.lg}"><div class="igtx"><small>${first||'&nbsp;'}</small><b>${last}</b></div><span class="igtm">${tDisp(c.team)}</span><span class="ign">#${c.num}</span><div class="igcv"><canvas width="132" height="50" data-ci="${i}"></canvas></div></div></div>`},
+ card=(c,i)=>{const full=String(c.drv.name||'').trim(),kor=c.drv.nat=='KOR'&&full.length>=2&&!/\s/.test(full),nm=full.split(/\s+/);
+   /* 한국 선수는 '성 이름'(띄어쓰기), 그 밖에는 윗줄 이름 · 아랫줄 성 */
+   let last=nm.length>1?nm.pop():nm[0],first=nm.length&&full.includes(' ')?nm.join(' '):'';if(kor){last=full.charAt(0)+' '+full.slice(1);first=''}
+   const sp=(typeof tiTitleOf=='function'?tiTitleOf(c.team):'')||'',tn=typeof tShort=='function'?tShort(c.team):c.team.name,tEsc=v=>String(v==null?'':v).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+  const g=igLiv(c);return`<div class="igk${c.pl?' me':''}" style="--tc:${c.team.color};animation-delay:${Math.min(i,15)*.12}s"><span class="igp">${i+1}</span><div class="igcd${g.lt?' lt':''}" style="background:${g.base};--ov:${g.ov};--lg:${g.lg}"><div class="igtx"><small>${first||'&nbsp;'}</small><b>${last}</b></div><span class="igtm" title="${tEsc(c.team.name)}"><small>${sp?tEsc(sp):'&nbsp;'}</small><b>${tEsc(tn)}</b></span><span class="ign">#${c.num}</span><div class="igcv"><canvas width="132" height="50" data-ci="${i}"></canvas></div></div></div>`},
  L=o.filter((c,i)=>i%2==0).map(c=>card(c,o.indexOf(c))).join(''),Rt=o.filter((c,i)=>i%2==1).map(c=>card(c,o.indexOf(c))).join('');
  let e=$('#intro');if(!e){e=document.createElement('div');e.id='intro';document.body.appendChild(e)}
  e.innerHTML=`<div class="ip ig"><div class="iph"><b>STARTING GRID</b><span class="mut">${T&&T.n?T.n+' · ':''}폴 포지션 ${o[0].code}</span><span style="flex:1"></span><button onclick="introEnd()">건너뛰기 ⏭</button></div><div class="igb"><div class="igl">${L}</div><div class="igr">${Rt}</div></div></div>`;
