@@ -23,8 +23,10 @@ function tDisp(x,mode){const t=tiTeam(x),n=typeof x=='string'?x:x&&x.name;if(!t)
 function tiFix(){const a=G.sp||[];let seen=false;a.forEach(c=>{if(c.t){if(seen)delete c.t;else seen=true}});if(a.length&&!seen){const k=a.find(c=>!spTtRefused(c.i));if(k)k.t=1}}
 function tiSetTitle(i){const c=G.sp.find(c=>c.i==i);if(!c)return;if(spTtRefused(i)){alert('지난 시즌 메인 목표 미달로 이 스폰서는 이번 시즌 메인이 될 수 없어요');return}G.sp.forEach(x=>{delete x.t;delete x.pt;delete x.tc});c.t=1;save();viewSpon('ct')}
 function tiSeason(){if(!G||!G.teams)return;const used=new Set(),me=ME();
- G.teams.forEach(t=>{if(t.me)return;if(t.ttS==G.season){if(t.tt){used.add(t.tt);if(!t.tts)t.tts=tiShortOf(t.tt)}return}
-  const h=tiH(t.name+'#'+G.season);t.tt='';t.tts='';if(h%10<7){for(let k=0;k<TI_POOL.length;k++){const q=TI_POOL[(h+k)%TI_POOL.length];if(!used.has(q[0])){t.tt=q[0];t.tts=q[1];used.add(q[0]);break}}}t.ttS=G.season});
+ /* 모든 AI 팀에 메인 스폰서 배정 (시즌마다 새로, 팀끼리 겹치지 않게). 이미 이번 시즌 배정된 팀은 그대로 */
+ G.teams.forEach(t=>{if(!t.me&&t.ttS==G.season&&t.tt){used.add(t.tt);if(!t.tts)t.tts=tiShortOf(t.tt)}});
+ G.teams.forEach(t=>{if(t.me||(t.ttS==G.season&&t.tt))return;const h=tiH(t.name+'#'+G.season);t.tt='';t.tts='';
+  for(let k=0;k<TI_POOL.length;k++){const q=TI_POOL[(h+k)%TI_POOL.length];if(!used.has(q[0])){t.tt=q[0];t.tts=q[1];used.add(q[0]);break}}t.ttS=G.season});
  G.teams.forEach(t=>{if(t.me){tiHist(t,G.season,t.liv||autoLiv(t));return}
   if(t.livS==null){t.livS=G.season;const L=t.liv||autoLiv(t);t.lb={p:L.p,a:L.a,fin:L.fin||'gloss'};tiHist(t,G.season,L);return}
   if(t.livS!==G.season){t.liv=seasonLiv(t,G.season);t.livS=G.season}
