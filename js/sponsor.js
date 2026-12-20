@@ -50,11 +50,11 @@ function spView(){const m=ME(),k=repTier(m.rep||0),sl=REP_SL[k],nx=repNext(m.rep
   const dn=`<span class="spd"><span class="dot"></span>${SPC.name[v.d]}</span>`;
   if(c){/* 계약 중: 요약 카드 (지원금 · 조건부 합계 · 목표 · 해지) */
    const pips=`<span class="pips" title="경기 목표 미달 누적 ${c.miss}/${SPC.cut}">${Array.from({length:SPC.cut},(_,j)=>`<i class="${j<c.miss?'x':''}"></i>`).join('')}</span>`;
-   return ON.push(`<div class="sk on" style="--sc:${col};--dc:${dc}"><div class="skh"><b>${c.t?'👑 ':''}${s[0]}${v.b>1?' ⭐':''}</b>${dn}</div>
+   return ON.push(`<div class="sk on" style="--sc:${col};--dc:${dc}"><div class="skh"><b>${c.t?'👑 ':''}${brSp(i,22)}${s[0]}${v.b>1?' ⭐':''}</b>${dn}</div>
    <div class="skn"><span class="g">지원금 +${x.base}/경기</span><span class="c">조건부 최대 +${cond}</span></div>
    <div class="skl" title="경기 목표 · 시즌 목표">🎯 ${gl} · 시즌 ${v.g}위 이내</div>${c.t?tiGoalHTML(c):''}
    <div class="skf">${pips}<span class="skx">${!c.t&&!end?`<button class="skb" onclick="tiSetTitle(${i})" title="메인 스폰서로 지정">👑 메인</button>`:''}<button class="skb" ${end?'disabled':''} onclick="sign(${i})">해지</button></span></div></div>`)}
-  return OFF.push(`<div class="sk ${why?'dis':''}" style="--sc:${col};--dc:${dc}"><div class="skh"><b>${s[0]}</b>${why?'<span class="spb off">🔒</span>':'<span class="spb ok">가능</span>'}</div>
+  return OFF.push(`<div class="sk ${why?'dis':''}" style="--sc:${col};--dc:${dc}"><div class="skh"><b>${brSp(i,22)}${s[0]}</b>${why?'<span class="spb off">🔒</span>':'<span class="spb ok">가능</span>'}</div>
    <div class="skd">${dn}<span class="mut">${need}${why?' · <span class="spw">'+why+'</span>':''}</span></div>
    <div class="skq"><div class="g"><span>계약금</span><b>${x.fee}</b></div><div class="g"><span>지원금</span><b>${x.base}</b></div><div class="c"><span>경기 보너스</span><b>${x.bonus}</b></div><div class="c"><span>시즌 보너스</span><b>${x.season}</b></div></div>
    <div class="skl" title="경기 목표 · 시즌 목표">🎯 ${gl} · 시즌 ${v.g}위 이내</div>

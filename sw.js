@@ -19,7 +19,10 @@ const CSS = ['css/font.css', 'css/style.css', 'css/ui.css', 'css/home.css'];
 const SHELL = [
   'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
-  'icons/apple-touch-icon.png', 'icons/favicon-32.png'
+  'icons/apple-touch-icon.png', 'icons/favicon-32.png',
+  // 팀·스폰서 로고 (js/brand.js)
+  ...['rossa','silver','etoile','alpen','sakura','oranje','star','rojo','green','magma'].map(n => 'img/team/' + n + '.png'),
+  ...['auto','energy','telecom','air','bank','mobility','solaris','insurance','global','luxury'].map(n => 'img/sponsor/' + n + '.png')
 ];
 
 const fresh = u => new Request(u, { cache: 'reload' });      // 브라우저 HTTP 캐시를 거치지 않고 새로 받기

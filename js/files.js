@@ -65,6 +65,7 @@ window.APP_FILES=[
   'js/uiplus.js',
   'js/talent.js',
   'js/identity.js',
+  'js/brand.js',
   'js/trainrec.js',
   'js/trainfx.js',
   'js/recpop.js',

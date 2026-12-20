@@ -62,10 +62,10 @@ function spPtPay(c,it,x,last){let s=0;if(c.t&&c.pt)c.pt.forEach(k=>{const p=ptLi
  if(last&&x){const pos=econPos();if(pos<=ptSeasonRank(c)){const b=ptSeasonAmt(c,k);s+=b;it.push([p.n+' 시즌 보너스 (컨스트럭터 '+pos+'위)',b])}}});return s}
 function tiPartner(k){const c=G.sp.find(c=>c.t);if(!c||G.race>=RACES)return;c.pt||=[];const j=c.pt.indexOf(k);if(j>=0)c.pt.splice(j,1);else if(c.pt.length<ptSlots())c.pt.push(k);save();viewSpon('ct')}
 function ptCard(c,k,on){const p=ptList(c.i)[k],q=PTC[k],a=ptAmt(c,k),end=G.race>=RACES,full=!on&&(c.pt||[]).length>=ptSlots(),qb=Math.round(a*q.m),sb=ptSeasonAmt(c,k);
- if(on)return`<div class="sk on" style="--sc:#7bc96f;--dc:#4cc38a"><div class="skh"><b>🤝 ${E(p.n)}</b><span class="spb on">파트너</span></div>
+ if(on)return`<div class="sk on" style="--sc:#7bc96f;--dc:#4cc38a"><div class="skh"><b>🤝 ${brSpN(p.n,20)}${E(p.n)}</b><span class="spb on">파트너</span></div>
   <div class="skn"><span class="g">지원금 +${a}/경기</span><span class="c">${q.n} +${qb}</span><span class="c">시즌 +${sb}</span></div>
   <div class="skl" title="${E(q.d(c,k))}">🎯 ${E(q.d(c,k))}</div><div class="skf"><span class="mut skl">${ptSeasonRank(c)}위 이내 시 시즌 보너스</span><span class="skx"><button class="skb" ${end?'disabled':''} onclick="tiPartner(${k})">해지</button></span></div></div>`;
- return`<div class="sk ${full?'dis':''}" style="--sc:#7bc96f;--dc:#4cc38a"><div class="skh"><b>🤝 ${E(p.n)}</b><span class="spb ${full?'off':'ok'}">${full?'슬롯 부족':'가능'}</span></div>
+ return`<div class="sk ${full?'dis':''}" style="--sc:#7bc96f;--dc:#4cc38a"><div class="skh"><b>🤝 ${brSpN(p.n,20)}${E(p.n)}</b><span class="spb ${full?'off':'ok'}">${full?'슬롯 부족':'가능'}</span></div>
   <div class="skd"><span class="mut">${E(SP[c.i][0])} 계열 · ${E(p.s)}</span></div>
   <div class="skq q3"><div class="g"><span>지원금</span><b>${a}</b></div><div class="c"><span>${q.n}</span><b>${qb}</b></div><div class="c"><span>시즌</span><b>${sb}</b></div></div>
   <div class="skl" title="${E(q.d(c,k))}">🎯 ${E(q.d(c,k))} · ${ptSeasonRank(c)}위 이내</div><div class="skf"><span></span><button class="skb big" ${end||full?'disabled':''} onclick="tiPartner(${k})">계약</button></div></div>`}

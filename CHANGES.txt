@@ -1,3 +1,13 @@
+[브랜드: 팀 로고 · 스폰서 로고 · 선수 얼굴 · 선수 헬멧]  수정 파일: js/brand.js(새 파일), js/files.js, js/sponsor.js, js/sponsordata.js, css/ui.css, sw.js, index.html(APP_VER 20261221a), img/team/*.png · img/sponsor/*.png(새 폴더)
+(압축을 풀어 같은 경로에 덮어쓰기 — 세이브 호환: 새 필드 d.fc · d.hm · t.lg 는 꾸밀 때만 생김)
+
+1) 팀 로고: AI 9팀은 제공된 엠블럼 이미지, 내 팀·그 밖의 팀은 SVG 자동 엠블럼(모양·심볼·색). 순위표·일정·뉴스 등 팀 이름 앞과 팀 정보창 맨 위에 표시.
+2) 스폰서 로고: 스폰서 0~9번은 제공된 이미지, 나머지 스폰서·파트너·AI 메인 스폰서는 분야별 자동 로고. 스폰서 시장·계약·파트너 카드와 팀 정보창에 표시.
+3) 선수 얼굴: 이름마다 고정된 16×16 픽셀 초상화(셔츠는 소속팀 색). 선수 이름이 보이는 모든 곳에서 이름 앞에 작게, 선수 정보창 맨 위에 크게.
+4) 선수 헬멧: 선수마다 고유한 무늬 12종 · 3색 · 바이저. 팀을 옮겨도 그대로. 내 선수는 새 게임 때 팀 색 기반으로 시작.
+5) 꾸미기: 새 게임 설정의 '팀 브랜드 · 드라이버' 카드, 진행 중에는 내 팀·내 선수 정보창의 🎨 버튼에서 로고·얼굴·헬멧을 항목별로 바꾸거나 🎲 랜덤.
+6) 확인: node --check, index-test.html 오류 없음, python3 test/test-save.py --no-race 33/33. 한계: 레이스 캔버스 차량의 헬멧은 아직 팀 색 띠 그대로.
+
 [차량 개발 · 시설 분리 + R&D 센터(개발 슬롯 확장)]  수정 파일: js/rd.js, js/records.js, js/uiplus.js, js/save.js, js/weather.js, js/meta.js, js/parts.js, js/homebg.js, js/tips.js, css/ui.css, index.html(APP_VER 20261220u), README.txt, 개발 계획.txt, CHANGES.txt
 (압축을 풀어 같은 경로에 덮어쓰기 — 세이브 호환: 새 필드 m.fac 는 구입할 때만 생김)
 
