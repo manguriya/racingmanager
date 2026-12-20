@@ -1,3 +1,13 @@
+[브랜드 2차: 로고 전부 생성 · 이미지 파일 교체 · 국적/나이 얼굴 · 헬멧·리버리 확대]  수정 파일: js/brandgen.js(새 파일), js/brand.js, js/meta.js, js/identity.js, js/files.js, css/ui.css, sw.js, index.html(APP_VER 20261221b), tools/gen-brand.js(새 파일), img/team/*.svg · img/sponsor/*.svg · img/README.txt(새로 생성), README.txt · 개발 계획.txt
+(압축을 풀어 같은 경로에 덮어쓰기 — 이전 img/team/*.png · img/sponsor/*.png 는 이제 안 쓰므로 지워도 됨. 세이브 호환: 새 필드는 꾸밀 때만 생김, 앞서 저장된 로고({k:'art'/'gen'})는 자동 추천 로고로 열림)
+
+1) 올려 준 시트는 참고용이라 그대로 쓰지 않고, 팀·스폰서 로고를 모두 게임 안에서 생성. 팀은 이름·국적·리버리에 어울리는 설계, 스폰서는 이름의 뜻(타이어·정유·통신·은행·커피…)에 맞는 아이콘.
+2) 내 팀 로고 꾸미기: 모양 12 · 바탕 6 · 테두리 4 · 심볼 28 · 장식 6 · 국기 띠 · 글자 · 색 3개, 자동 추천/다른 추천/랜덤, SVG 저장, 이미지 올리기.
+3) 이미지 파일 교체: node tools/gen-brand.js 가 img/team · img/sponsor 에 생성 그림을 저장. 같은 이름의 파일로 바꾸기만 하면 적용(.svg → .png → 즉석 생성 순). 만든 파일은 덮어쓰지 않음.
+4) 선수 얼굴: 국적별 피부·머리색·눈매·수염 분포, 머리 모양 16종, 나이에 따라 흰머리·이마·주름이 자동 변화.
+5) 헬멧: 무늬 28종 · 색 조합 22 · 바이저 7 · 국기색 헬멧. 리버리: 패턴 38종 · 마감 5종(카본·펄) · 랜덤 디자인, AI 시즌 리버리도 새 패턴 사용.
+6) 확인: node --check, index-test.html 오류 없음, python3 test/test-save.py --no-race 33/33. 한계: 레이스 캔버스 차량의 헬멧은 아직 팀 색 띠 그대로.
+
 [브랜드: 팀 로고 · 스폰서 로고 · 선수 얼굴 · 선수 헬멧]  수정 파일: js/brand.js(새 파일), js/files.js, js/sponsor.js, js/sponsordata.js, css/ui.css, sw.js, index.html(APP_VER 20261221a), img/team/*.png · img/sponsor/*.png(새 폴더)
 (압축을 풀어 같은 경로에 덮어쓰기 — 세이브 호환: 새 필드 d.fc · d.hm · t.lg 는 꾸밀 때만 생김)
 

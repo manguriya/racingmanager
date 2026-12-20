@@ -9,7 +9,7 @@ const tiTeam=x=>typeof x=='string'?(G&&G.teams&&G.teams.find(t=>t.name==x))||nul
 /* 시즌 리버리: 같은 (팀, 시즌)이면 항상 같은 결과. 바디색은 유지, 패턴은 지난 시즌과 다르게 */
 function seasonLiv(t,s){const base=t.liv||autoLiv(t),lb=t.lb||{p:base.p,a:base.a,fin:base.fin||'gloss'},h=tiH(t.name+':'+s),
   ps=[lb.p,lb.a,'#f4f4f4','#15181d'],as=[lb.a,lb.p,'#ffcc00','#f4f4f4','#15181d'];
- let pat=1+h%17;const prev=(t.lh&&t.lh[s-1])||base;if(pat==prev.pat)pat=pat%17+1;
+ let pat=1+h%(PAT.length-1);const prev=(t.lh&&t.lh[s-1])||base;if(pat==prev.pat)pat=pat%(PAT.length-1)+1;
  let p=ps[(h>>>3)%ps.length],a=as[(h>>>6)%as.length];if(p==a)a=a==lb.a?'#15181d':lb.a;
  return{pat,b:base.b,p,a,fin:(h%5==0?(lb.fin=='gloss'?'matte':'gloss'):lb.fin),num:base.num!==false}}
 function tiHist(t,s,L){const h=t.lh||(t.lh={});h[s]={...L};const k=Object.keys(h).map(Number).sort((a,b)=>b-a);k.slice(8).forEach(x=>delete h[x])}

@@ -13,7 +13,7 @@ function pre(){const m=ME();$('#app').innerHTML=`<div class="top"><h1>프리시�
 <div class="card"><h3>드라이버</h3><table><tr><th>이름<th>나이<th>성향<th>페이스</tr>${m.drivers.map(d=>`<tr><td>${d.name}<div class="mut" style="font-size:12px">${sub(d)}</div><td>${d.age}<td>${d.tr}<td>${rateTag(d.pace)}`).join('')}</table><h3>시즌 일정</h3><table>${G.cal.map((c,i)=>`<tr><td>R${i+1}<td>${trk(c).n}<td>${trk(c).km}km<td>${trk(c).l}랩`).join('')}</table></div></div>
 <div class="card"><button class="big" onclick="hub()">▶ 시즌 시작 (본부로)</button></div>`}
 /* ---------- stage 6: livery designer ---------- */
-const PAT=['단색','센터 스트라이프','투 스트라이프','사이드 라인','노즈 하프','테일 하프','테일 밴드','노즈 밴드','좌우 분할','대각선','쉐브론','체커','후프','삼각 노즈','스트라이프+포인트','도트','와이드 센터','쿼터'];
+const PAT=['단색','센터 스트라이프','투 스트라이프','사이드 라인','노즈 하프','테일 하프','테일 밴드','노즈 밴드','좌우 분할','대각선','쉐브론','체커','후프','삼각 노즈','스트라이프+포인트','도트','와이드 센터','쿼터','노즈 삼선','더블 사선','더블 센터','삼각 테일','지그재그','불꽃 노즈','3블록','사이드 웨지','원형 노즈','센터 링','세로 4줄','사선 반복','페이드','스피드 라인','다이아 연속','별가루 점','경사 분할','크로스','이중 후프','노즈 스파이크'];
 const PAL=[['코발트 & 레몬','#2447a8','#f2c230','#e9ecf2'],['스칼렛 & 화이트','#d8412f','#f4f4f4','#1a1a1a'],['포레스트 & 골드','#1f7a4d','#e0b84a','#f2f2f2'],['미드나잇 & 오렌지','#161d3a','#f28a1f','#f2f2f2'],['바이올렛 & 민트','#6f45c7','#5fd0b5','#f2f2f2'],['카본 & 레드','#23262d','#e5372b','#9aa3b2'],['세이지 & 샌드','#6d8f6a','#e6d3a3','#2b2b2b'],['아이스 & 네이비','#dbe8f5','#1d3f78','#e5372b']];
 /* ---------- F1 차량 (탑뷰 · 입체감) ----------
    좌표계: 차 앞쪽이 +x, 전체 길이 ≈ -10.4~10.2, 폭 ≈ ±5.9. 리버리 패턴은 예전 좌표(-9~9 × -4.5~4.5)를 그대로 쓰고
@@ -171,13 +171,35 @@ x.save();x.scale(1,.72);
 switch(L.pat){case 1:f(p,-9,-1.5,18,3);break;case 2:f(p,-9,-2.8,18,1.4);f(p,-9,1.4,18,1.4);break;case 3:f(p,-9,-4.5,18,1.6);f(p,-9,2.9,18,1.6);break;case 4:f(p,0,-4.5,9,9);break;case 5:f(p,-9,-4.5,9,9);break;case 6:f(p,-9,-4.5,4,9);break;case 7:f(p,5,-4.5,4,9);break;case 8:f(p,-9,0,18,4.5);break;
 case 9:pg(p,[[-9,4.5],[-4,4.5],[9,-4.5],[4,-4.5]]);break;case 10:pg(p,[[-4,-4.5],[0,-4.5],[4,0],[0,4.5],[-4,4.5],[0,0]]);break;
 case 11:for(let i=0;i<6;i++)for(let j=0;j<3;j++)if((i+j)%2)f(p,-9+i*3,-4.5+j*3,3,3);break;case 12:f(p,-5,-4.5,2.5,9);f(p,1,-4.5,2.5,9);break;case 13:pg(p,[[9,0],[0,-4.5],[0,4.5]]);break;
-case 14:f(p,-9,-1.5,18,3);f(a,-9,-.5,18,1);break;case 15:x.fillStyle=p;for(let i=0;i<4;i++)for(let j=0;j<2;j++){x.beginPath();x.arc(-6.5+i*4.5,-2.2+j*4.4,1.2,0,7);x.fill()}break;case 16:f(p,-9,-2.5,18,5);f(a,-9,-.5,18,1);break;case 17:f(p,-9,-4.5,9,4.5);f(p,0,0,9,4.5);break}
+case 14:f(p,-9,-1.5,18,3);f(a,-9,-.5,18,1);break;case 15:x.fillStyle=p;for(let i=0;i<4;i++)for(let j=0;j<2;j++){x.beginPath();x.arc(-6.5+i*4.5,-2.2+j*4.4,1.2,0,7);x.fill()}break;case 16:f(p,-9,-2.5,18,5);f(a,-9,-.5,18,1);break;case 17:f(p,-9,-4.5,9,4.5);f(p,0,0,9,4.5);break;
+case 18:for(let i=0;i<3;i++)f(p,0,-2.8+i*2.8,9,.8);break;
+case 19:pg(p,[[-6,4.5],[-3,4.5],[4,-4.5],[1,-4.5]]);pg(p,[[0,4.5],[3,4.5],[10,-4.5],[7,-4.5]]);break;
+case 20:f(p,-9,-2,18,1.4);f(p,-9,.6,18,1.4);break;
+case 21:pg(p,[[-9,-4.5],[-9,4.5],[0,0]]);break;
+case 22:x.strokeStyle=p;x.lineWidth=1.3;x.lineJoin='miter';x.beginPath();for(let i=0;i<=9;i++){const X=-9+i*2,Y=i%2?-1.8:1.8;i?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke();break;
+case 23:pg(p,[[9,-4.5],[-1,-4.5],[3,-2.6],[-3,-1.4],[2,0],[-3,1.4],[3,2.6],[-1,4.5],[9,4.5]]);break;
+case 24:f(p,-3,-4.5,6,9);f(a,-3,-.6,6,1.2);break;
+case 25:pg(p,[[-9,-4.5],[3,-4.5],[-9,-1]]);pg(p,[[-9,4.5],[3,4.5],[-9,1]]);break;
+case 26:x.fillStyle=p;x.beginPath();x.arc(9,0,6.5,0,7);x.fill();break;
+case 27:x.strokeStyle=p;x.lineWidth=1.3;x.beginPath();x.arc(0,0,3.6,0,7);x.stroke();break;
+case 28:for(let i=0;i<4;i++)f(p,-8+i*4.5,-4.5,1.8,9);break;
+case 29:for(let i=0;i<5;i++)pg(p,[[-9+i*4,4.5],[-7.6+i*4,4.5],[-4.6+i*4,-4.5],[-6+i*4,-4.5]]);break;
+case 30:for(let i=0;i<9;i++){x.globalAlpha=(i+1)/9;f(p,-9+i*2,-4.5,2.05,9)}x.globalAlpha=1;break;
+case 31:f(p,-9,-3.2,12,.6);f(p,-4,-1.6,13,.6);f(p,-9,0,16,.6);f(p,-2,1.6,11,.6);f(p,-9,3.2,13,.6);break;
+case 32:for(let k=0;k<3;k++){const X=-5+k*5;pg(p,[[X-2,0],[X,-2.2],[X+2,0],[X,2.2]])}break;
+case 33:x.fillStyle=p;[[-7,-2.5,1],[-4,1.8,.7],[-1,-1.6,1.3],[2,2.6,.9],[5,-2.8,.8],[6,1.2,1.2],[-6,3,.7],[0,.4,.6]].forEach(q=>{x.beginPath();x.arc(q[0],q[1],q[2],0,7);x.fill()});break;
+case 34:pg(p,[[-9,4.5],[-9,0],[9,-2],[9,4.5]]);break;
+case 35:f(p,-9,-.7,18,1.4);f(p,-.7,-4.5,1.4,9);break;
+case 36:f(p,-6,-4.5,1.6,9);f(p,-3.5,-4.5,.8,9);f(a,-1.5,-4.5,.6,9);break;
+case 37:pg(p,[[9,-4.5],[9,4.5],[1,1.2],[1,-1.2]]);break}
 f(a,7.6,-4.5,1.4,9);f(a,-9,-4.5,1,9);x.restore();
 /* 원통형 음영: 가운데 밝고 가장자리 어두움 (차가 돌아도 자연스럽게) */
 x.fillStyle=lin(0,-3.3,0,3.3,[[0,'rgba(0,0,0,.42)'],[.28,'rgba(0,0,0,.06)'],[.5,'rgba(255,255,255,.24)'],[.72,'rgba(0,0,0,.08)'],[1,'rgba(0,0,0,.45)']]);x.fillRect(-10,-4,20,8);
 x.fillStyle=lin(-9,0,9,0,[[0,'rgba(0,0,0,.28)'],[.3,'rgba(0,0,0,0)'],[.8,'rgba(255,255,255,.08)'],[1,'rgba(255,255,255,.14)']]);x.fillRect(-10,-4,20,8);
 if(L.fin=='gloss'){f('rgba(255,255,255,.34)',-5.4,-2.3,7.4,.5);f('rgba(255,255,255,.16)',-5.4,-1.7,7.4,.25)}
 else if(L.fin=='metal'){x.fillStyle=lin(-9,-3,9,3,[[0,'rgba(255,255,255,.38)'],[.45,'rgba(255,255,255,0)'],[.55,'rgba(0,0,0,.05)'],[1,'rgba(0,0,0,.32)']]);x.fillRect(-10,-4,20,8)}
+else if(L.fin=='carbon'){x.fillStyle='rgba(0,0,0,.2)';for(let i=0;i<25;i++)for(let j=0;j<10;j++)if((i+j)&1)x.fillRect(-10+i*.8,-4+j*.8,.8,.8);x.fillStyle='rgba(255,255,255,.1)';x.fillRect(-5.4,-2.3,7.4,.4)}
+else if(L.fin=='pearl'){x.fillStyle=lin(-9,-3,9,3,[[0,'rgba(255,215,255,.32)'],[.5,'rgba(255,255,255,0)'],[1,'rgba(120,225,255,.32)']]);x.fillRect(-10,-4,20,8);f('rgba(255,255,255,.26)',-5.4,-2.3,7.4,.45)}
 /* 사이드팟 언더컷: 코크병 구간(뒤쪽 안으로 파인 곳) 가장자리를 어둡게 */
 x.save();x.strokeStyle=lin(-8,0,-.4,0,[[0,'rgba(0,0,0,.34)'],[.6,'rgba(0,0,0,.28)'],[1,'rgba(0,0,0,0)']]);x.lineWidth=1.3;x.lineJoin='round';x.beginPath();f1Body(x);x.stroke();x.restore();
 /* 가장자리 하이라이트 (이미지의 밝은 테두리 선) */
@@ -338,7 +360,7 @@ function safetyCar(x,st){const t=performance.now()/1000,ga=x.globalAlpha;
  for(let k=0;k<8;k++){const left=k<4,on=left?L:R2,Y=-2.2+k*.57;if(!on)continue;x.globalAlpha=ga*.75;x.drawImage(glowSprite(255,170,20),-4.1,Y+.22-1.7,4.4,3.4);x.globalAlpha=ga;x.fillStyle='rgba(255,196,60,.98)';x.fillRect(-1.7,Y,.8,.45);x.fillStyle='rgba(255,245,200,.9)';x.fillRect(-1.55,Y+.1,.5,.25)}
  });x.restore()})}
 
-const autoLiv=t=>{let h=0;for(const ch of t.name)h=(h*31+ch.charCodeAt(0))%997;return{pat:1+h%17,b:t.color,p:'#f2f2f2',a:'#15181d',fin:'gloss',num:true}};
+const autoLiv=t=>{let h=0;for(const ch of t.name)h=(h*31+ch.charCodeAt(0))%997;return{pat:1+h%(PAT.length-1),b:t.color,p:'#f2f2f2',a:'#15181d',fin:'gloss',num:true}};
 const livOf=(c,col)=>!c?{pat:0,b:col,p:col,a:col,fin:'matte'}:(c.team.liv||(c.team.liv=autoLiv(c.team)));
 function drawLiv(cv,L,s,num){const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.save();x.translate(cv.width/2,cv.height/2);x.scale(s,s);paint(x,L,num);x.restore()}
 let LV=null;
@@ -350,13 +372,15 @@ function lvUI(){const m=ME(),L=LV,sv=m.livs||[],cin=(k,n)=>`${n} <input type="co
 $('#app').innerHTML=`<div class="top"><h1>🎨 리버리 디자이너</h1><button onclick="hub()">← 본부</button></div>
 <div class="row"><div class="card"><h3>팔레트</h3><div class="cp">${PAL.map((p,i)=>`<button onclick="lvPal(${i})"><span class="dot" style="background:${p[1]}"></span><span class="dot" style="background:${p[2]}"></span>${p[0]}</button>`).join('')}</div>
 <h3>색상</h3><div class="cp">${cin('b','바디')} ${cin('p','패턴')} ${cin('a','포인트')}</div>
-<h3>마감 · 번호</h3><div class="cp">${[['gloss','광택'],['matte','무광'],['metal','메탈']].map(([k,n])=>`<button class="${L.fin==k?'on':''}" onclick="lvSet('fin','${k}')">${n}</button>`).join('')}<button class="${L.num?'on':''}" onclick="lvSet('num',${!L.num})">번호 ${L.num?'표시':'숨김'}</button></div>
+<h3>마감 · 번호</h3><div class="cp">${[['gloss','광택'],['matte','무광'],['metal','메탈'],['carbon','카본'],['pearl','펄']].map(([k,n])=>`<button class="${L.fin==k?'on':''}" onclick="lvSet('fin','${k}')">${n}</button>`).join('')}<button class="${L.num?'on':''}" onclick="lvSet('num',${!L.num})">번호 ${L.num?'표시':'숨김'}</button></div>
 <h3>패턴 (${PAT.length}종)</h3><div id="pg" class="pgrid">${PAT.map((n,i)=>`<canvas width="64" height="36" title="${n}" class="${L.pat==i?'on':''}" onclick="lvSet('pat',${i})"></canvas>`).join('')}</div></div>
 <div class="card"><h3>미리보기 · ${PAT[L.pat]}</h3><canvas id="lvp" width="400" height="200"></canvas>
-<div class="cp" style="margin-top:12px"><input id="lvn" placeholder="저장 이름" maxlength="14" style="width:130px"><button onclick="lvSave()">저장 목록에 추가</button><button onclick="tiSuggest()">🎲 이번 시즌 추천</button><button class="big" onclick="lvApply()">이 리버리 적용</button></div>
+<div class="cp" style="margin-top:12px"><input id="lvn" placeholder="저장 이름" maxlength="14" style="width:130px"><button onclick="lvSave()">저장 목록에 추가</button><button onclick="tiSuggest()">🎲 이번 시즌 추천</button><button onclick="lvRand()">🎲 랜덤 디자인</button><button class="big" onclick="lvApply()">이 리버리 적용</button></div>
 <h3>저장된 리버리 (${sv.length}/6)</h3>${sv.length?sv.map((v,i)=>`<div class="pr"><canvas id="sv${i}" width="64" height="36" style="width:64px"></canvas><b>${v.name}</b><button onclick="lvLoad(${i})">불러오기</button><button onclick="lvDel(${i})">삭제</button></div>`).join(''):'<p class="mut">저장된 리버리가 없습니다.</p>'}
 <p class="mut">적용하면 내 팀의 레이스 차량·미니맵·피트 박스 색에 반영됩니다.</p></div></div>`;
 lvDraw();sv.forEach((v,i)=>drawLiv($('#sv'+i),{...v,num:false},3))}
+function lvRand(){const r=n=>Math.floor(Math.random()*n),pk=a=>a[r(a.length)],c=()=>'#'+[0,0,0].map(()=>(30+r(210)).toString(16).padStart(2,'0')).join('');
+ LV.pat=1+r(PAT.length-1);LV.p=pk(['#f2f2f2','#15181d','#ffcc00',c()]);LV.a=pk(['#15181d','#f2f2f2','#e5242b',c()]);LV.fin=pk(['gloss','gloss','matte','metal','carbon','pearl']);lvUI()}
 function lvSave(){const m=ME();m.livs||=[];m.livs.unshift({...LV,name:($('#lvn').value||PAT[LV.pat]).replace(/[<>&"']/g,'')});m.livs=m.livs.slice(0,6);save();lvUI()}
 function lvLoad(i){LV={...ME().livs[i]};delete LV.name;lvUI()}
 function lvDel(i){ME().livs.splice(i,1);save();lvUI()}

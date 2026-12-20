@@ -19,10 +19,8 @@ const CSS = ['css/font.css', 'css/style.css', 'css/ui.css', 'css/home.css'];
 const SHELL = [
   'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
-  'icons/apple-touch-icon.png', 'icons/favicon-32.png',
-  // 팀·스폰서 로고 (js/brand.js)
-  ...['rossa','silver','etoile','alpen','sakura','oranje','star','rojo','green','magma'].map(n => 'img/team/' + n + '.png'),
-  ...['auto','energy','telecom','air','bank','mobility','solaris','insurance','global','luxury'].map(n => 'img/sponsor/' + n + '.png')
+  'icons/apple-touch-icon.png', 'icons/favicon-32.png'
+  // 팀·스폰서 로고(img/*.svg)는 설치 때 미리 받지 않는다: 파일이 없으면 게임이 그 자리에서 생성하고, 교체한 파일은 아래 '네트워크 우선' 규칙으로 바로 반영된다
 ];
 
 const fresh = u => new Request(u, { cache: 'reload' });      // 브라우저 HTTP 캐시를 거치지 않고 새로 받기
