@@ -220,7 +220,7 @@ function tlLivOf(t){return t.liv||autoLiv(t)}
 function tlLivHTML(t){const L=tlLivOf(t),sw=(n,c)=>`<span class="lvs1"><i style="background:${CL(c)}"></i>${n}</span>`;
  return`<div class="tmliv"><canvas id="tlLiv" width="300" height="130" data-i="${G.teams.indexOf(t)}"></canvas><div class="lvbar"><div class="lvi"><b>${PAT[L.pat]||'단색'}</b> <span class="mut">· ${TLFIN[L.fin]||'광택'} · 번호 ${L.num?'표시':'숨김'}</span></div><div class="lvs">${sw('바디',L.b)}${sw('패턴',L.p)}${sw('포인트',L.a)}</div></div></div>`}
 function tlLivDraw(){const cv=document.getElementById('tlLiv');if(!cv)return;const t=G.teams[+cv.dataset.i];if(t)drawLiv(cv,tlLivOf(t),10,1)}
-const TLICO={eng:'⚙️',aero:'🌬️',chs:'🏎️',bat:'🔋',gun:'🔫',jack:'🏗️',rel:'🚦',mech:'🔧',pu:'⚡',ch:'🛠️',ana:'📊',re0:'🎧',re1:'🎧',sc:'🔍',tc:'🏋️',fa:'🏟️'};
+const TLICO={eng:'⚙️',aero:'🌬️',chs:'🏎️',bat:'🔋',cool:'❄️',gun:'🔫',jack:'🏗️',rel:'🚦',mech:'🔧',pu:'⚡',ch:'🛠️',ana:'📊',re0:'🎧',re1:'🎧',sc:'🔍',tc:'🏋️',fa:'🏟️'};
 const TLSICO={eng:'🧠'};/* 스태프의 eng(R&D 엔지니어)는 차량의 eng(엔진)와 아이콘을 구분 */
 /* 팀 창: 피트 크루·스태프·시설 수준 (등급 배지). 기상 레이더는 내 팀에만 있는 시설 */
 function tlLvHTML(t){const it=(n,v,tip,ic)=>{const r=rateT(v);return`<div class="tl-lv" style="--rc:${r[2]}" title="${tip} · ${r[1]}등급 (${r[3]})"><span class="tl-g">${r[1]}</span><span><i class="tl-ic">${ic}</i>${n}</span><b>${v}</b></div>`},

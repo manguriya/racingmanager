@@ -1,5 +1,5 @@
 /* ---------- stage 5: R&D · staff · pit crew ---------- */
-const PART={eng:['엔진','최고 속도·가속 (내연기관 + 전기모터 50:50)'],aero:['공력','코너 속도·X-모드 효과'],chs:['섀시','제동·타이어 마모'],bat:['배터리','오버테이크 출력·충전']};
+const PART={eng:['엔진','최고 속도·가속 (내연기관 + 전기모터 50:50)'],aero:['공력','코너 속도·X-모드 효과'],chs:['섀시','제동·타이어 마모'],bat:['배터리','오버테이크 출력·충전'],cool:['냉각','고온 경기에서 엔진·배터리 마모 감소 (팀 종합보다 높을수록 유리, 낮으면 마모 증가) · 차량 종합에는 들어가지 않음']};
 const CREW={gun:['타이어 건맨','휠 교체 시간 (가장 큰 비중)'],jack:['잭맨','차체 들기·내리기'],rel:['릴리스 담당','출발 신호·실수 방지']};
 const STAFF={mech:['정비 스태프','기계 고장 ↓ · 피트 수리·교체 시간 ↓'],eng:['R&D 엔지니어','개발 성과 ↑·기간 ↓ · 부품 교체비 ↓'],pu:['파워유닛 엔지니어','엔진·배터리 마모 ↓ · 배터리 회생 ↑'],ch:['섀시 엔지니어','섀시·기어박스 마모·파손 ↓ · 타이어 마모 ↓'],ana:['데이터 분석가','세팅 개선 폭 ↑ · 타이어 데이터 추가 확보'],re0:['엔지니어 (1번 차)','전담 무전 · 세팅 · 피트 실수 ↓'],re1:['엔지니어 (2번 차)','전담 무전 · 세팅 · 피트 실수 ↓'],sc:['스카우터','선수 능력치·잠재력 정보가 더 정확해지고 스카우트 효율 ↑']};
 const avg=o=>Object.values(o).reduce((a,b)=>a+b,0)/Object.keys(o).length;
@@ -20,7 +20,7 @@ function aeroSplit(t){const r=t.rd;if(r.fw==null)return{ae:r.aero,df:.93+r.aero*
  const ae=(r.fw+r.rw+r.fl)/3,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
  const dv=(r.fw-ae)**2+(r.rw-ae)**2+(r.fl-ae)**2;
  return{ae,df:(.93+(AEF.wF*r.fw+AEF.wR*r.rw+AEF.wL*r.fl)*.0014)*(1-AEF.bal*dv),rw:r.rw,drag:1-AEF.drag*(r.rw-ae),wear:1+AEF.wear*(r.fw-ae),dirty:cl(1-AEF.dirty*(r.fl-ae),.5,1.5)}}
-function sync(t){rdDerive(t);t.car=Math.round((t.rd.eng+t.rd.aero+t.rd.chs+t.rd.bat)/4);t.crew=Math.round(avg(t.pc))}
+function sync(t){rdDerive(t);t.car=Math.round((t.rd.eng+t.rd.aero+t.rd.chs+t.rd.bat)/4);t.crew=Math.round(avg(t.pc));if(!t.me&&t.rd.cool!=null)t.rd.cool=t.car/* S2-4: AI 의 냉각은 팀 종합을 따라간다(개발 대상 아님, 효과 0). AI 가 직접 냉각을 개발하는 것은 S2-5 */}
 const rdCost=(t,p)=>Math.round(55+t.rd[p]*1.6);
 const rdTime=t=>t.st.eng>=70?1:2;
 const rdGain=t=>[Math.round(1+t.st.eng/40),Math.round(3+t.st.eng/30)];
@@ -52,7 +52,7 @@ const x=n=>'×'+n.toFixed(2);
 const fx={mech:'고장 확률 '+x(1.3-m.st.mech*.006),eng:`개발 ${rdTime(m)}경기 · +${rdGain(m).join('~')}`,pu:'마모 '+x(specF(m.st.pu)),ch:'마모 '+x(specF(m.st.ch)),ana:'세팅 개선 '+x(2-specF(m.st.ana)),re0:'피트 실수 '+x(specF(m.st.re0)),re1:'피트 실수 '+x(specF(m.st.re1))};
 if(typeof trPS=='function'){fx.tc=`성공 확률 ${Math.round(trPS()*100)}%`;fx.fa=`보너스 확률 ${Math.round(trBS()*100)}%`}
 const ic=(k,sp={})=>`<i class="tl-ic">${sp[k]||TLICO[k]||'🔩'}</i>`;
-const car=Object.entries(PART).map(([k,[n,d]])=>{const q=m.proj.find(q=>q.p==k),v=m.rd[k],rank=`리그 ${rk(k)}위`;
+const car=Object.entries(PART).map(([k,[n,d]])=>{const q=m.proj.find(q=>q.p==k),v=m.rd[k],rank=`리그 ${rk(k)}위`+(k=='cool'&&typeof coolF=='function'?` · 50℃ 마모 ×${coolF(m,50).toFixed(2)}`:'');
  if(q){const r=rdQ(m,q);return rdItem(ic(k)+n,d,v,rank,`<span class="rdx-on">${q.left}경기 남음</span>`,`<div class="rdx-dev"><span class="rdx-pg"><i style="width:${Math.max(6,r.pct)}%"></i></span><span>예상 +${r.lo}~${r.hi} → ${rateTag(Math.min(99,v+r.lo))} ~ ${rateTag(Math.min(99,v+r.hi))}</span></div>`)}
  return rdItem(ic(k)+n,d,v,rank,rdBtn('개발',rdCost(m,k),v>=99,m.money,`startRD('${k}')`,m.proj.length>=2?'슬롯이 가득 참':''))}).join('');
 const crew=Object.entries(CREW).map(([k,[n,d]])=>rdItem(ic(k)+n,d,m.pc[k],'',rdBtn('+5',pcCost(m,k),m.pc[k]>=99,m.money,`trainPC('${k}')`))).join('');
@@ -69,7 +69,7 @@ ${rateLegend()}</div>
 <div class="rdx-col">${panel('🎓 레이스 · 선수 지원','급여 함께 상승',staff(['re0','re1','sc','tc','fa',...Object.keys(STAFF).filter(k=>!['mech','eng','pu','ch','ana','re0','re1','sc','tc','fa'].includes(k))]))}</div>
 </div>
 <div class="rdx-bt">${radarCardHTML()}
-<div class="card"><h3>🆚 경쟁 팀 비교</h3><table class="rt"><tr><th>팀<th>⚙️ 엔진<th>🌬️ 공력<th>🏎️ 섀시<th>🔋 배터리<th>⏱️ 크루</tr>${[m,...ai].map(t=>`<tr class="${t.me?'me':''}"><td><span class="dot" style="background:${t.color}"></span>${tNm(t)}${Object.keys(PART).map(k=>`<td>${rateTag(t.rd[k])}`).join('')}<td>${rateTag(t.crew)}</tr>`).join('')}</table></div></div></div>`}
+<div class="card"><h3>🆚 경쟁 팀 비교</h3><table class="rt"><tr><th>팀<th>⚙️ 엔진<th>🌬️ 공력<th>🏎️ 섀시<th>🔋 배터리<th>❄️ 냉각<th>⏱️ 크루</tr>${[m,...ai].map(t=>`<tr class="${t.me?'me':''}"><td><span class="dot" style="background:${t.color}"></span>${tNm(t)}${Object.keys(PART).map(k=>`<td>${rateTag(t.rd[k])}`).join('')}<td>${rateTag(t.crew)}</tr>`).join('')}</table></div></div></div>`}
 function prof(d){for(const k of['brk','cor','ovt','def','wet','st','con','cmp','ene'])if(d[k]==null)d[k]=Math.max(25,Math.min(95,Math.round(d.pace+rnd(-12,12))));d.age||=Math.round(rnd(19,33));d.tr||=pick(['공격형','안정형','균형형']);d.sal||=Math.round(d.pace*.4);d.yrs??=2;d.pot||=Math.min(95,Math.round(d.pace+(d.age<27?rnd(5,18):2)));return d}
 let market=()=>[...Array(6)].map(()=>prof(mkDrv(rnd(48,76))));
 const fee=d=>d.pace*2+(d.age<24?40:0);

@@ -181,10 +181,10 @@ function aiPitNow(c,rem,sc){const TH={S:50,M:58,H:66,I:60,W:65}[c.tire]||58,q=c.
  return c.wear>45&&c.wear+aiRate(c)*rem>97}/* 계획이 없으면 '완주 못 할 것 같을 때' 들어간다 */
 /* 경기 중 개발: iq 1 = 예전과 같음 */
 function aiRdTick(t){const q=AIQ(),pr=(.35+t.st.eng/250)*(q<=0?.75:q>=2?1.15:1);if(Math.random()>=pr)return;
- const P=Object.keys(PART),p=q>=2?P.map(k=>[k,99-t.rd[k]+rnd(0,6)]).sort((a,b)=>b[1]-a[1])[0][0]:pick(P);
+ const P=Object.keys(PART).filter(k=>k!='cool'),p=q>=2?P.map(k=>[k,99-t.rd[k]+rnd(0,6)]).sort((a,b)=>b[1]-a[1])[0][0]:pick(P);
  rdAdd(t,p,q>=2&&Math.random()<.4?2:1)}
 /* 시즌 사이 성장: iq 1 = 예전과 같음 (부품 2개 무작위 +1~4 · 크루 1개 +3) */
-function aiSeasonGrow(t){const q=AIQ(),P=Object.keys(PART),C=Object.keys(CREW);
+function aiSeasonGrow(t){const q=AIQ(),P=Object.keys(PART).filter(k=>k!='cool'),C=Object.keys(CREW);
  if(q<2){for(let k=0;k<(q<=0?1:2);k++){const p=pick(P);rdAdd(t,p,Math.round(rnd(1,4)))}const c=pick(C);t.pc[c]=Math.min(99,t.pc[c]+3);return}
  const low=(o,ks)=>ks.slice().sort((a,b)=>o[a]-o[b]);
  low(t.rd,P).slice(0,2).forEach(p=>{rdAdd(t,p,Math.round(rnd(1,4)))});

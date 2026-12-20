@@ -823,3 +823,5 @@ body.rc #ctl{container:ctl/inline-size}
 .igk .igcd.lt{color:#10141f}.igk .igcd.lt .igtx{text-shadow:none}.igk .igcd.lt .ign{background:rgba(0,0,0,.6);color:#fff}
 @media(max-width:700px){#intro{top:calc(var(--ht,60px) + 8px)!important}.ig .iph{flex-wrap:nowrap;gap:6px}.ig .iph b{font-size:13px;letter-spacing:.08em;white-space:nowrap}.ig .iph .mut{display:none}.ig .iph button{white-space:nowrap;padding:4px 8px;font-size:12px}
  .igb{gap:6px}.igr{padding-top:23px}.igl,.igr{gap:6px}.igk{gap:4px}.igk .igp{width:26px;font-size:16px;border-radius:6px}.igk .igcd{height:44px;padding:0 2px 0 6px;border-radius:6px}.igk .igtx small{font-size:9px}.igk .igtx b{font-size:13px}.igk .igtm{display:none}.igk .ign{font-size:9px;top:2px;right:3px;padding:0 3px}.igk .igcv{width:58px;height:22px;margin-top:8px}.igk .igcv canvas{width:58px;height:22px}}
+/* S2-4: 개발실 경쟁 팀 비교 표 — 열이 6→7개(냉각 추가)가 되어 좁은 카드에서 넘치지 않게 좌우 여백만 줄임 */
+.rdx-bt table.rt:not(.rt2) th,.rdx-bt table.rt:not(.rt2) td{padding-left:6px;padding-right:6px}

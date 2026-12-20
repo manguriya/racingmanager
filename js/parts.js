@@ -5,9 +5,9 @@ const PRT={list:{eng:['엔진',9,.35],gbx:['기어박스',8,.25],chs:['섀시',6
  cs:[.3,.035,.3,2.5]};/* 부품 값 배율 = 기본 + (차량 수준−50)×증가, 최저~최고. 차량이 좋아질수록 부품도 비싸짐 (econ-sim 재검증 2026-12-11) */
 /* S2-3 냉각: 엔진·배터리 마모 × coolF. 냉각 cool 이 팀 종합 t.car 보다 높으면 고온(노면 34℃ 초과) 레이스에서 마모↓, 낮으면 ↑.
    효과 = 1 − k × (cool − car) × 열(0~1, = (노면온도−34)÷hot 을 0~1 로 자름) → 34℃ 이하·cool=car 이면 정확히 1(기존과 동일). 범위 lo~hi.
-   on=false 인 동안은 항상 1: 냉각을 올릴 화면·AI 성장이 아직 없어(S2-4·S2-5) 켜면 차량 종합만 오르는 팀이 억울하게 불리해진다. 화면이 들어간 뒤 true 로.
+   on=false 면 항상 1(끄는 스위치). S2-4 에서 개발실 냉각 항목이 생겨 true 로 켰다 — AI 냉각은 sync 가 팀 종합과 같게 맞춰 효과 0.
    조정값: COOL (tools/cool-table.js 로 효과표 확인) */
-const COOL={on:false,k:.0075,hot:30,lo:.8,hi:1.25};
+const COOL={on:true,k:.0075,hot:30,lo:.8,hi:1.25};
 const coolF=(t,tt)=>{if(!COOL.on)return 1;const r=t.rd;if(!r||r.cool==null)return 1;
  const h=Math.min(1,Math.max(0,((tt||(typeof R!=='undefined'&&R&&R.tt)||34)-34)/COOL.hot)),d=r.cool-(t.car==null?r.cool:t.car);return Math.max(COOL.lo,Math.min(COOL.hi,1-COOL.k*d*h))};
 const partScale=()=>{const c=PRT.cs,v=c[0]+((ME().car||50)-50)*c[1];return Math.max(c[2],Math.min(c[3],v))};
@@ -101,7 +101,7 @@ const pdBar=(v,after)=>`<span class="pdb" title="${PRT.fail} 미만 고장 위�
 function carAssign(i,k){const m=ME();if(k==i||!m.drivers[k]||(typeof R!='undefined'&&R&&R.run))return;[m.drivers[i],m.drivers[k]]=[m.drivers[k],m.drivers[i]];save();viewParts()}
 function viewParts(){ensure();const m=ME(),sp=spares(),mk=1.3-m.st.mech*.006,keys=Object.keys(PRT.list),spTot=keys.reduce((a,n)=>a+sp[n],0);
  const stat=(l,v,s)=>`<div class="pst"><span class="mut">${l}</span><b>${v}</b><span class="mut">${s||''}</span></div>`;
- const tile=(i,n)=>{const kr=PRT.list[n][0],p=parts(i),v=Math.floor(p[n]),s=PST(v),cost=partCost(i,n),est=Math.round(partRate(m,n)*mk),after=Math.max(0,v-est),sa=PST(after);
+ const tile=(i,n)=>{const kr=PRT.list[n][0],p=parts(i),v=Math.floor(p[n]),s=PST(v),cost=partCost(i,n),est=Math.round(partRate(m,n,34)*mk),after=Math.max(0,v-est),sa=PST(after);
   return`<div class="ptl" style="--sc:${s.c}"><div class="pth"><b>${PICON[n]} ${kr}</b>${pchip(s.n,s.c)}</div>
   <div class="ptv"><b style="color:${s.c}">${v}</b><small>%</small><span class="mut">한 경기 −${est}% → <b style="color:${sa.c}">${after}%</b></span></div>${pdBar(v,after)}
   <div class="pd">${PDESC[n]}</div><div class="pd pw">⚠ ${PEFF[n]}</div>
@@ -111,7 +111,7 @@ function viewParts(){ensure();const m=ME(),sp=spares(),mk=1.3-m.st.mech*.006,key
  const spRows=keys.map(n=>{const q=m.build.filter(b=>b.n==n),k=PRT.list[n][0];return`<div class="spi ${sp[n]?'has':''}"><div class="spic">${PICON[n]}<em>×${sp[n]}</em></div><b>${k} 스페어</b><span class="spst">${sp[n]?'보유 중':'재고 없음'}</span><button ${m.money<spBuyCost(n)?'disabled':''} onclick="spBuy('${n}')" title="즉시 입고">구매 ${spBuyCost(n)}💰</button><button ${m.money<spMkCost(n)||m.build.length>=PRT.mkMax?'disabled':''} onclick="spMake('${n}')" title="${PRT.mkN}경기 뒤 입고">제작 ${spMkCost(n)}💰 · ${PRT.mkN}경기</button><span class="spmk">${q.length?'🔨 '+q.map(b=>b.left+'경기 남음').join(', '):''}</span></div>`}).join('');
  $('#app').innerHTML=`<div class="top"><h1>부품</h1><div>💰 <b>${Math.round(m.money)}</b> · 종합 ${m.car}</div></div>
  <div class="card"><h3>부품 내구도 <span class="mut" style="font-weight:400">레이스가 끝나면 마모량만큼 줄어들고, 교체하면 100%로 돌아옵니다</span></h3>
-  <div class="pleg">${pchip('정상 '+PRT.slow+'+',PST(100).c)}${pchip('성능 저하 '+PRT.fail+'~'+(PRT.slow-1),PST(PRT.slow-1).c)}${pchip('위험 '+PRT.fail+' 미만',PST(0).c)}<span class="mut">막대의 빗금은 한 경기 예상 마모(보통 주행·보통 노면 온도 기준 · 공격 주행·고온이면 더 닳음)</span></div>
+  <div class="pd" style="margin:2px 0 8px">❄️ 냉각 <b>${m.rd.cool??'-'}</b> <span class="mut">(팀 종합 ${m.car})</span> · 고온 레이스(노면 50℃) 엔진·배터리 마모 <b>×${coolF(m,50).toFixed(2)}</b> <span class="mut">— 냉각이 팀 종합보다 높으면 줄고 낮으면 늘어요. 개발실에서 올릴 수 있어요</span></div><div class="pleg">${pchip('정상 '+PRT.slow+'+',PST(100).c)}${pchip('성능 저하 '+PRT.fail+'~'+(PRT.slow-1),PST(PRT.slow-1).c)}${pchip('위험 '+PRT.fail+' 미만',PST(0).c)}<span class="mut">막대의 빗금은 한 경기 예상 마모(보통 주행·보통 노면 온도 기준 · 공격 주행·고온이면 더 닳음)</span></div>
   <div class="pstats">${stat('메카닉 '+m.st.mech,'마모 ×'+mk.toFixed(2),'높을수록 덜 닳음')}${stat('부품 값','×'+partScale().toFixed(2),'차량 수준 '+m.car)}${stat('스페어 재고',spTot+'개','피트에서 자동 교체')}${stat('제작 대기열',m.build.length+'/'+PRT.mkMax,PRT.mkN+'경기 소요')}</div></div>
  ${engCardHTML()}
  <div class="pdw">${m.drivers.map(drv).join('')}</div>
