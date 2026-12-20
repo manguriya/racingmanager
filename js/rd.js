@@ -141,5 +141,5 @@ $('#app').innerHTML=`<div class="res"><div class="res-hd"><h1>R${G.race} 결과<
    ====================================================================== */
 const E=s=>String(s??'').replace(/[<>&"']/g,''),CL=c=>/^#[0-9a-fA-F]{3,8}$/.test(c)?c:'#888',fmtN=n=>Math.round(n||0).toLocaleString('ko-KR'),sgn=v=>v>0?'+'+v:''+v;
 const dotT=(c,n)=>`<span class="dot" style="background:${CL(c)}"></span>${E(n)}`;
-const dotTS=(c,n)=>`<span class="dot" style="background:${CL(c)}"></span>${tNm(n)}`;   /* 팀 이름용: 약칭 + 마우스 올리면 풀네임 */
+const dotTS=(c,n,o)=>`<span class="dot" style="background:${CL(c)}"></span>${tNm(n,o)}`;   /* 팀 이름용: 약칭 + 마우스 올리면 풀네임 */
 

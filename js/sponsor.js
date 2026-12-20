@@ -23,7 +23,7 @@ const spMark=(i,r)=>{(G.spH||={})[i]={s:G.season,r}};
 function spSettle(it,last){let pay=0;
  const x={f:R.pl.map(c=>R.fin.indexOf(c)+1).filter(p=>p>0),q:Math.min(...R.pl.map(c=>R.cars.indexOf(c)+1)),tp:R.pl.reduce((a,c)=>a+(PTS[R.fin.indexOf(c)]||0),0)};
  x.best=Math.min(99,...x.f);
- G.sp=G.sp.filter(c=>{spFill(c);const n=SP[c.i][0],gl=spGoal(c.i,c.d),ok=gl[1](x),base=spBase(c);pay+=base;it.push([n+' 지원금',base]);
+ G.sp=G.sp.filter(c=>{spFill(c);const n=SP[c.i][0],gl=spGoal(c.i,c.d),ok=gl[1](x),base=spBase(c);pay+=base;it.push([n+' 지원금',base]);pay+=spPtPay(c,it);
   const near=!ok&&gl[2]&&gl[2](x);if(ok)it.push([n+' 경기 보너스 ('+gl[0]+')',spBonus(c)]);else if(near)it.push([n+' 목표 근접 (미달 누적 '+c.miss+'/'+SPC.cut+' 유지)',0]);c.miss=ok?0:near?c.miss:c.miss+1;
   if(c.miss>=SPC.cut){it.push([n+' 계약 해지('+SPC.cut+'연속 미달)',0]);spMark(c.i,'cut');return false}
   if(last){const p=econPos(),win=p<=c.g;if(win)it.push([n+' 시즌 보너스 (컨스트럭터 '+p+'위)',spSeason(c)]);spMark(c.i,win?'ok':'fail')}
@@ -59,5 +59,5 @@ function spView(){const m=ME(),k=repTier(m.rep||0),sl=REP_SL[k],nx=repNext(m.rep
  const lg=`<div class="splg"><span>난이도</span>${SPC.name.map((n,d)=>`<span class="spd" style="--dc:${DCOL[d]}"><span class="dot"></span>${n}</span>`).join('')}<span class="sepl">|</span><span class="g">확정 = 계약금 · 지원금</span><span class="c">조건부 = 경기·시즌 보너스</span><span class="mut">막대 = 이 난이도에서 가장 큰 스폰서 대비</span></div>`;
  return`<div class="chips">${chip('구단 명성',REP_N[k],fmtN(m.rep||0)+'점'+(nx?' · 다음 등급까지 '+fmtN(nx-m.rep):''))}${chip('스폰서 슬롯',G.sp.length+' / '+sl,'명성 등급 효과')}${chip('스폰서 수입 보너스',k>0?'+'+PREM(k)+'%':'없음','지원금에 적용')}${chip('경기당 지원금 합계',tot,G.sp.length?'계약 '+G.sp.length+'건':'계약 없음')}</div>
  <div class="card"><h3>스폰서 계약 (${G.sp.length}/${sl}, 시즌 단위)</h3><p class="mut">시즌 팀 이름: <b>${E(tDisp(m))}</b> · 👑 메인 스폰서는 지원금 +${Math.round((SPC.title-1)*100)}% 이고 팀 이름 앞에 붙어요.</p><div class="cp">새 계약 난이도 ${SPC.name.map((n,d)=>`<button class="${d==D?'on':''}" style="${d==D?'':'border-bottom:2px solid '+DCOL[d]}" onclick="window.spD=${d};viewSpon('ct')">${n}</button>`).join('')}</div>${lg}
- <div class="spg">${cards}</div>
+ ${tiPartnerHTML()}<div class="spg">${cards}</div>
  <p class="mut" style="font-size:12px">경기 목표 ${SPC.cut}연속 미달 시 해지(그 시즌 동안만 재계약 불가). 아깝게 놓치면(근접) 보너스는 없지만 미달로 세지 않아요. 시즌 목표를 달성하면 다음 시즌 ⭐ 우대(+10%), 실패하면 다음 시즌 한 시즌 거절. 중도 해지 시 남은 기간의 계약금을 돌려줍니다.</p></div>`}

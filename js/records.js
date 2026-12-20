@@ -35,7 +35,7 @@ function recordRace(tp){
  const rate=c=>(c.team.car||50)*.6+(c.drv.pace||50)*.4,exp=new Map([...all].sort((a,b)=>rate(b)-rate(a)).map((c,i)=>[c,i+1]));
  const pole=all[0],fl=o.filter(c=>c.best).sort((a,b)=>a.best-b.best)[0],win=R.fin[0],wt=win?(win.finT+win.pen/K)*K:0,flD=fl?fl.best*K:null;/* 표시 초 */
  const trk=getTrk(T);trk.g++;
- const info=(c,t)=>({t,d:c.drv.name,tm:c.team.name,c:c.team.color,s,me:!!c.team.me});
+ const info=(c,t)=>({t,d:c.drv.name,tm:c.team.name,td:tDisp(c.team,1),c:c.team.color,s,me:!!c.team.me});
  if(fl&&(!trk.bl||flD<trk.bl.t))trk.bl=info(fl,flD);/* 공식 랩 레코드: 결승 중 기록만 */
  let pt=null;try{const e=qGrid()[0];if(e&&e.t&&e.t[2]!=null)pt=e.t[2]}catch(x){}
  if(pt!=null&&pole&&(!trk.pt||pt<trk.pt.t))trk.pt=info(pole,pt);
@@ -46,7 +46,7 @@ function recordRace(tp){
    ((G.wk&&G.wk.q&&G.wk.q.e)||[]).forEach(x=>(x.t||[]).forEach(v=>{if(v!=null){const q=eInfo(x.ti,x.di,v,'예선');if(q)cand.push(q)}}));
    ((G.wk&&G.wk.fpRes)||[]).forEach(x=>{if(x&&x.t!=null){const q=eInfo(x.ti,x.di,x.t,'연습');if(q)cand.push(q)}});
    const bt=cand.sort((a,b)=>a.t-b.t)[0];if(bt&&(!trk.tr||bt.t<trk.tr.t))trk.tr=bt}catch(x){}
- if(win)trk.w.push({s,r:rn,d:win.drv.name,tm:win.team.name,c:win.team.color,me:!!win.team.me,t:wt,pole:pole?pole.drv.name:''});
+ if(win)trk.w.push({s,r:rn,d:win.drv.name,tm:win.team.name,td:tDisp(win.team,1),c:win.team.color,me:!!win.team.me,t:wt,pole:pole?pole.drv.name:''});
  let star=null,bx=-99;
  o.forEach((c,i)=>{
   const fin=i<nf,P=i+1,p=fin?(PTS[i]||0):0,dr=getDrv(c.drv,c.team),tm=getTeam(c.team),ss=dr.sea[s]||(dr.sea[s]={t:c.team.name,pts:0,w:0,p:0,pl:0,fl:0,r:0,x:0,dnf:0}),nm=c.code||c.drv.name,ex=exp.get(c),df=fin?ex-P:0;
@@ -65,7 +65,7 @@ function recordRace(tp){
  if(pole)repAdd(pole.team,RP.pole,pole.drv.name+' 폴 포지션');
  if(fl)repAdd(fl.team,RP.fl,fl.drv.name+' 패스트 랩');
  if(star)getDrv(star.drv,star.team).dotd++;
- db.races.push({s,r:rn,tn,tid:T.id,w:win?win.drv.name:'',wt:win?win.team.name:'',wc:win?win.team.color:'#888',wtm:wt,u:1,pod:R.fin.slice(0,3).map(c=>c.drv.name),podT:R.fin.slice(0,3).map(c=>c.team.name),pole:pole?pole.drv.name:'',pt,fl:fl?fl.drv.name:'',flt:fl?flD:null,flT:fl?fl.team.name:'',dotd:star?star.drv.name:'',dn:R.dnf.length,my:R.pl.map(c=>{const i=o.indexOf(c);return i<nf?i+1:0}),mp:tp});
+ db.races.push({s,r:rn,tn,tid:T.id,w:win?win.drv.name:'',wt:win?win.team.name:'',wd:win?tDisp(win.team,1):'',wc:win?win.team.color:'#888',wtm:wt,u:1,pod:R.fin.slice(0,3).map(c=>c.drv.name),podT:R.fin.slice(0,3).map(c=>c.team.name),pole:pole?pole.drv.name:'',pt,fl:fl?fl.drv.name:'',flt:fl?flD:null,flT:fl?fl.team.name:'',dotd:star?star.drv.name:'',dn:R.dnf.length,my:R.pl.map(c=>{const i=o.indexOf(c);return i<nf?i+1:0}),mp:tp});
  if(db.races.length>400)db.races.splice(0,db.races.length-400);
 }
 
@@ -78,20 +78,20 @@ function finalizeSeason(){
  const rt=t=>(t.car||50)*.6+avg(t.drivers.map(d=>d.pace||50))*.4,ex=new Map([...G.teams].sort((a,b)=>rt(b)-rt(a)).map((t,i)=>[t,i+1]));
  ts.forEach((t,i)=>{const P=i+1,tm=getTeam(t);tm.sea[s]={pos:P,pts:t.pts,w:rs.filter(x=>x.wt==t.name).length,p:rs.reduce((a,x)=>a+x.podT.filter(n=>n==t.name).length,0)};if(P<tm.best)tm.best=P;
   if(P<=RP.cch.length)repAdd(t,RP.cch[P-1],P==1?'컨스트럭터 챔피언':'컨스트럭터 '+P+'위');
-  if(P==1){tm.ch++;db.awards.push({s,k:'CCH',d:'',tm:t.name,c:t.color,me:!!t.me})}
+  if(P==1){tm.ch++;db.awards.push({s,k:'CCH',d:'',tm:t.name,td:tDisp(t,1),c:t.color,me:!!t.me})}
   const df=ex.get(t)-P;
   if(df>=1)repAdd(t,Math.min(RP.sxMax,df*RP.sx),'시즌 예상 '+ex.get(t)+'위 → '+P+'위 (예상 초과)');
   else if(df<=-2)repAdd(t,-Math.min(RP.sxuMax,(-df-1)*RP.sxu),'시즌 예상 '+ex.get(t)+'위 → '+P+'위 (기대 이하)')});
  all.forEach((x,i)=>{const dr=getDrv(x.d,x.t),ss=dr.sea[s]||(dr.sea[s]={t:x.t.name,pts:0,w:0,p:0,pl:0,fl:0,r:0,x:0,dnf:0});ss.pos=i+1;ss.pts=x.d.pts;ss.t=x.t.name});
- const giveD=(k,x)=>{const dr=db.drv[x.d.name];db.awards.push({s,k,d:x.d.name,tm:x.t.name,c:x.t.color,me:!!x.t.me});if(dr)dr.aw.push({s,k})};
+ const giveD=(k,x)=>{const dr=db.drv[x.d.name];db.awards.push({s,k,d:x.d.name,tm:x.t.name,td:tDisp(x.t,1),c:x.t.color,me:!!x.t.me});if(dr)dr.aw.push({s,k})};
  if(all[0]){giveD('DCH',all[0]);getDrv(all[0].d,all[0].t).ch++;getTeam(all[0].t).dch++;repAdd(all[0].t,RP.dch,'드라이버 챔피언 배출 ('+all[0].d.name+')')}
  if(all[1]){giveD('DRU',all[1]);repAdd(all[1].t,RP.dru,'드라이버 준우승 배출 ('+all[1].d.name+')')}
  if(all[2])giveD('D3',all[2]);
  const best=(f,min)=>{let b=null,bv=min-1;all.forEach(x=>{const dr=db.drv[x.d.name],ss=dr&&dr.sea[s];if(!ss)return;const v=f(ss,dr);if(v>bv){bv=v;b=x}});return b};
  [['WIN',ss=>ss.w,2],['POL',ss=>ss.pl,2],['FLP',ss=>ss.fl,2],['MVP',ss=>ss.x+ss.w*3,8]].forEach(([k,f,m])=>{const b=best(f,m);if(b)giveD(k,b)});
  const rk=best((ss,dr)=>dr.deb==s&&(dr.age||99)<=24?ss.pts+1:-1,0);if(rk)giveD('ROK',rk);
- const my=ts.indexOf(me)+1,md=all.findIndex(x=>x.t===me)+1,pk=x=>x?{n:x.d.name,tm:x.t.name,c:x.t.color,pts:x.d.pts}:null;
- db.seasons.push({s,dch:pk(all[0]),dru:pk(all[1]),cch:{tm:ts[0].name,c:ts[0].color,pts:ts[0].pts},my:{pos:my,pts:me.pts,dpos:md,rep:me.rep},n:rs.length});
+ const my=ts.indexOf(me)+1,md=all.findIndex(x=>x.t===me)+1,pk=x=>x?{n:x.d.name,tm:x.t.name,td:tDisp(x.t,1),c:x.t.color,pts:x.d.pts}:null;
+ db.seasons.push({s,dch:pk(all[0]),dru:pk(all[1]),cch:{tm:ts[0].name,td:tDisp(ts[0],1),c:ts[0].color,pts:ts[0].pts},my:{pos:my,pts:me.pts,dpos:md,rep:me.rep},n:rs.length});
 }
 
 /* 경기 정산 (기존 settle 대체) — 기록 저장, 명성 반영, 팬·굿즈 수입, 스폰서 슬롯
@@ -136,7 +136,7 @@ function hub(){ensure();
  viewSeason('ov')}
 
 /* 공용 표 조각 */
-const raceTable=L=>L.length?`<table class="rt rt2"><tr><th>R<th>서킷<th>우승<th>포디움<th>폴<th>패스트랩<th>MVP<th>내 결과</tr>${L.map(x=>`<tr><td class="pos">${x.r}<td>${E(x.tn)}<td style="box-shadow:inset 4px 0 0 ${CL(x.wc)}"><b>${E(x.w)}</b><div class="mut" style="font-size:12px">${tNm(x.wt)}</div><td class="mut" style="font-size:12px">${x.pod.map((n,i)=>(i+1)+' '+E(n)).join('<br>')}<td>${E(x.pole)}<td>${E(x.fl)}${x.flt?`<div class="mut" style="font-size:12px">${FQ(x.u?x.flt:x.flt*3)}</div>`:''}<td>${E(x.dotd)}<td>${(x.my||[]).map(p=>p?'P'+p:'DNF').join(' · ')}${x.mp?` <b>+${x.mp}</b>`:''}</tr>`).join('')}</table>`:'<p class="mut">아직 기록된 레이스가 없습니다. 첫 레이스를 마치면 쌓이기 시작합니다.</p>';
+const raceTable=L=>L.length?`<table class="rt rt2"><tr><th>R<th>서킷<th>우승<th>포디움<th>폴<th>패스트랩<th>MVP<th>내 결과</tr>${L.map(x=>`<tr><td class="pos">${x.r}<td>${E(x.tn)}<td style="box-shadow:inset 4px 0 0 ${CL(x.wc)}"><b>${E(x.w)}</b><div class="mut" style="font-size:12px">${tNm(x.wt,x.wd)}</div><td class="mut" style="font-size:12px">${x.pod.map((n,i)=>(i+1)+' '+E(n)).join('<br>')}<td>${E(x.pole)}<td>${E(x.fl)}${x.flt?`<div class="mut" style="font-size:12px">${FQ(x.u?x.flt:x.flt*3)}</div>`:''}<td>${E(x.dotd)}<td>${(x.my||[]).map(p=>p?'P'+p:'DNF').join(' · ')}${x.mp?` <b>+${x.mp}</b>`:''}</tr>`).join('')}</table>`:'<p class="mut">아직 기록된 레이스가 없습니다. 첫 레이스를 마치면 쌓이기 시작합니다.</p>';
 const chip=(a,b,c)=>`<div class="chip"><span class="mut">${a}</span><b>${b}</b><span class="mut">${c||''}</span></div>`;
 
 /* ---------- 시즌 ---------- */
@@ -240,12 +240,12 @@ function viewSpon(sub){sub=sub||'ct';ensure();const m=ME(),k=repTier(m.rep||0),s
 let REC={f:'all',sd:null,st:null,hs:null,dl:[],tl:[]};
 function viewRec(sub){sub=sub||'trk';ensure();const db=G.db,fn={trk:recTrk,drv:recDrv,team:recTeam,awd:recAwd,his:recHis}[sub]||recTrk;
  $('#app').innerHTML=`<div class="top"><h1>기록실</h1><div class="mut">레이스 ${db.races.length}회 · 완료 시즌 ${db.seasons.length}회 · 드라이버 ${Object.keys(db.drv).length}명 기록</div></div>`+fn();injectNav('rec',sub)}
-const recLine=(x,f)=>x?`<span class="${x.me?'up':''}">${f(x.t)}</span><div class="mut" style="font-size:12px">${dotT(x.c,x.d)} · ${tNm(x.tm)} · S${x.s}</div>`:'<span class="mut">–</span>';
+const recLine=(x,f)=>x?`<span class="${x.me?'up':''}">${f(x.t)}</span><div class="mut" style="font-size:12px">${dotT(x.c,x.d)} · ${tNm(x.tm,x.td)} · S${x.s}</div>`:'<span class="mut">–</span>';
 function recTrk(){const db=G.db,L=CIRC.map(c=>({c,r:db.trk[c.id]})),done=L.filter(x=>x.r).sort((a,b)=>b.r.g-a.r.g||a.c.n.localeCompare(b.c.n,'ko')),none=L.filter(x=>!x.r);
  const king=r=>{const m={};r.w.forEach(x=>m[x.d]=(m[x.d]||0)+1);const e=Object.entries(m).sort((a,b)=>b[1]-a[1])[0];return e?E(e[0])+' <span class="mut">('+e[1]+'승)</span>':'–'};
  if(!done.length)return`<div class="card"><p class="mut">아직 서킷 기록이 없습니다. 레이스를 치르면 서킷별 베스트 랩·폴 기록·우승 기록이 자동으로 저장됩니다. (⭐ 초록색 기록 = 내 팀)</p></div>`+`<div class="card"><h3>시즌 일정 서킷</h3><p class="mut">${G.cal.map(c=>trk(c).n).join(', ')}</p></div>`;
  return`<div class="card"><h3>서킷별 베스트 기록</h3><div style="overflow:auto"><table class="rt rt2"><tr><th>서킷<th>개최<th>공식 랩 레코드 (결승)<th>폴 레코드 (예선)<th>트랙 레코드 (전 세션)<th>최단 레이스 시간 (우승)<th>최다 우승자</tr>${done.map(({c,r})=>`<tr><td><b>${c.n}</b><div class="mut" style="font-size:12px">${c.km}km · ${c.l}랩</div><div class="mut" style="font-size:11px">${realLine(c)}</div><td>${r.g}회<td>${recLine(r.bl,FQ)}<td>${recLine(r.pt,FQ)}<td>${r.tr?recLine(r.tr,FQ).replace('</div>',' · '+r.tr.src+'</div>'):'<span class="mut">–</span>'}<td>${recLine(r.bw,FR)}<td>${king(r)}</tr>`).join('')}</table></div>${none.length?`<p class="mut" style="font-size:12px">미개최 서킷 ${none.length}곳: ${none.map(x=>x.c.n).join(', ')}</p>`:''}</div>
- <div class="card"><h3>서킷별 역대 우승자</h3>${done.map(({c,r})=>`<details class="rr"><summary><b>${c.n}</b> <span class="mut">— ${r.w.length}회 개최</span></summary><table class="rt rt2"><tr><th>시즌<th>R<th>우승<th>팀<th>레이스 시간<th>폴</tr>${[...r.w].reverse().map(x=>`<tr class="${x.me?'me':''}"><td>S${x.s}<td>${x.r}<td><b>${E(x.d)}</b><td>${dotTS(x.c,x.tm)}<td>${x.t?FR(x.t):'<span class="mut">–</span>'}<td>${E(x.pole)}</tr>`).join('')}</table></details>`).join('')}</div>`}
+ <div class="card"><h3>서킷별 역대 우승자</h3>${done.map(({c,r})=>`<details class="rr"><summary><b>${c.n}</b> <span class="mut">— ${r.w.length}회 개최</span></summary><table class="rt rt2"><tr><th>시즌<th>R<th>우승<th>팀<th>레이스 시간<th>폴</tr>${[...r.w].reverse().map(x=>`<tr class="${x.me?'me':''}"><td>S${x.s}<td>${x.r}<td><b>${E(x.d)}</b><td>${dotTS(x.c,x.tm,x.td)}<td>${x.t?FR(x.t):'<span class="mut">–</span>'}<td>${E(x.pole)}</tr>`).join('')}</table></details>`).join('')}</div>`}
 function recPick(k,i){REC[k]=(k=='sd'?REC.dl:REC.tl)[i];viewRec(k=='sd'?'drv':'team')}
 function recDrv(){const db=G.db,me=ME();let L=Object.values(db.drv).sort((a,b)=>b.ch-a.ch||b.w-a.w||b.p-a.p||b.pts-a.pts);if(REC.f=='me')L=L.filter(x=>x.teams.includes(me.name));REC.dl=L.map(x=>x.n);
  const bt=`<div class="msub"><button class="${REC.f=='all'?'on':''}" onclick="REC.f='all';viewRec('drv')">전체 드라이버</button><button class="${REC.f=='me'?'on':''}" onclick="REC.f='me';viewRec('drv')">내 팀 출신</button></div>`;
@@ -262,12 +262,12 @@ function recTeam(){const db=G.db,L=Object.values(db.team).sort((a,b)=>b.ch-a.ch|
 function recAwd(){const db=G.db;if(!db.awards.length)return`<div class="card"><p class="mut">아직 수상 기록이 없습니다. 시즌이 끝나면 챔피언·준우승·최다승·폴 왕·패스트랩 왕·시즌 MVP·신인상이 기록됩니다.</p></div>`;
  const ss=[...new Set(db.awards.map(a=>a.s))].sort((a,b)=>b-a),cnt={};db.awards.filter(a=>a.d).forEach(a=>{const c=cnt[a.d]||(cnt[a.d]={n:a.d,tm:a.tm,all:0,t:0});c.all++;if(a.k=='DCH')c.t++;c.tm=a.tm});
  const rk=Object.values(cnt).sort((a,b)=>b.t-a.t||b.all-a.all).slice(0,12);
- return`<div class="grid2"><div class="card"><h3>시즌별 수상</h3>${ss.map(s=>`<details class="rr" ${s==ss[0]?'open':''}><summary><b>시즌 ${s}</b></summary><table class="rt rt2">${AWO.map(k=>db.awards.filter(a=>a.s==s&&a.k==k).map(a=>`<tr class="${a.me?'me':''}"><td>${AWI[k]} ${AWN[k]}<td>${a.d?`<b>${E(a.d)}</b>`:''}<td>${dotTS(a.c,a.tm)}</tr>`).join('')).join('')}</table></details>`).join('')}</div>
+ return`<div class="grid2"><div class="card"><h3>시즌별 수상</h3>${ss.map(s=>`<details class="rr" ${s==ss[0]?'open':''}><summary><b>시즌 ${s}</b></summary><table class="rt rt2">${AWO.map(k=>db.awards.filter(a=>a.s==s&&a.k==k).map(a=>`<tr class="${a.me?'me':''}"><td>${AWI[k]} ${AWN[k]}<td>${a.d?`<b>${E(a.d)}</b>`:''}<td>${dotTS(a.c,a.tm,a.td)}</tr>`).join('')).join('')}</table></details>`).join('')}</div>
  <div class="card"><h3>드라이버 수상 랭킹</h3><table class="rt rt2"><tr><th>#<th>드라이버<th>소속<th>챔피언<th>총 수상</tr>${rk.map((x,i)=>`<tr><td class="pos">${i+1}<td><b>${E(x.n)}</b><td>${tNm(x.tm)}<td>${x.t?'🏆'+x.t:'–'}<td>${x.all}</tr>`).join('')}</table></div></div>`}
 function recHis(){const db=G.db,ss=[...new Set([...db.races.map(x=>x.s),...db.seasons.map(x=>x.s)])].sort((a,b)=>a-b);
  if(!ss.length)return'<div class="card"><p class="mut">아직 시즌 기록이 없습니다.</p></div>';
  const cur=ss.includes(REC.hs)?REC.hs:ss[ss.length-1],rs=db.races.filter(x=>x.s==cur);
- return`<div class="card"><h3>시즌 역사</h3>${db.seasons.length?`<table class="rt rt2"><tr><th>시즌<th>컨스트럭터 챔피언<th>드라이버 챔피언<th>준우승<th>내 팀<th>레이스</tr>${[...db.seasons].reverse().map(x=>`<tr><td>S${x.s}<td>${dotTS(x.cch.c,x.cch.tm)} <span class="mut">${x.cch.pts}점</span><td>${x.dch?'<b>'+E(x.dch.n)+'</b> <span class="mut">'+tNm(x.dch.tm)+'</span>':'–'}<td>${x.dru?E(x.dru.n):'–'}<td class="${x.my.pos==1?'up':''}">${x.my.pos}위 · ${x.my.pts}점<td>${x.n}</tr>`).join('')}</table>`:'<p class="mut">완료된 시즌이 없습니다.</p>'}</div>
+ return`<div class="card"><h3>시즌 역사</h3>${db.seasons.length?`<table class="rt rt2"><tr><th>시즌<th>컨스트럭터 챔피언<th>드라이버 챔피언<th>준우승<th>내 팀<th>레이스</tr>${[...db.seasons].reverse().map(x=>`<tr><td>S${x.s}<td>${dotTS(x.cch.c,x.cch.tm,x.cch.td)} <span class="mut">${x.cch.pts}점</span><td>${x.dch?'<b>'+E(x.dch.n)+'</b> <span class="mut">'+tNm(x.dch.tm,x.dch.td)+'</span>':'–'}<td>${x.dru?E(x.dru.n):'–'}<td class="${x.my.pos==1?'up':''}">${x.my.pos}위 · ${x.my.pts}점<td>${x.n}</tr>`).join('')}</table>`:'<p class="mut">완료된 시즌이 없습니다.</p>'}</div>
  <div class="card"><h3>경기 결과 기록</h3><div class="msub">${ss.map(s=>`<button class="${s==cur?'on':''}" onclick="REC.hs=${s};viewRec('his')">시즌 ${s}</button>`).join('')}</div>${raceTable(rs)}</div>`}
 
 /* ---------- 일정 화면에 서킷 기록 추가 ---------- */

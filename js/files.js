@@ -39,6 +39,7 @@ window.APP_FILES=[
   'js/records.js',
   'js/econ.js',
   'js/sponsor.js',
+  'js/sponsordata.js',
   'js/fame.js',
   'js/finance.js',
   'js/standings.js',

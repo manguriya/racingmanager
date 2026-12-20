@@ -117,18 +117,18 @@ function tlNews(txt,me){G.news.unshift({id:++G.nid,s:G.season,r:G.race,txt,me:!!
 const tlV=d=>d.pace+(d.age<25?Math.max(0,d.pot-d.pace)*.4:0);
 function tlFillAi(t,i,from){const sc=new Map(G.mk.filter(x=>!x.xc).map(x=>[x,tlV(x)-tlSal(x)*.12+rnd(-4,4)])),c=[...sc.keys()].sort((a,b)=>sc.get(b)-sc.get(a))[0]||tlMk(Math.round(rnd(20,26)),rnd(55,75));
   G.mk=G.mk.filter(x=>x!==c);c.yrs=Math.round(rnd(1,3));c.sal=tlSal(c);c.xc=0;c.fy=0;c.tmp=0;t.drivers[i]=c;
-  if(c.from&&c.from!==t.name)tlNews(`🔁 ${c.name} 이적 — ${c.from} → ${t.name}`);else if(c.age<=21&&!c.from)tlNews(`🌱 신인 ${c.name} (${c.age}세) ${t.name} 입단`);c.from=t.name;return c}
+  if(c.from&&c.from!==t.name)tlNews(`🔁 ${c.name} 이적 — ${c.from} → ${tDisp(t,1)}`);else if(c.age<=21&&!c.from)tlNews(`🌱 신인 ${c.name} (${c.age}세) ${tDisp(t,1)} 입단`);c.from=t.name;return c}
 function age(){tlInit();const S=G.season;
   G.teams.forEach(t=>t.drivers.forEach(d=>{prof(d);d.age++;d.yrs--;tlYear(d)}));
   G.mk.forEach(d=>{prof(d);d.age++;tlYear(d);d.fy=(d.fy||0)+1});
   const ret=(d,t)=>{const r=G.db&&G.db.drv&&G.db.drv[d.name];G.ret.push({name:d.name,age:d.age,s:S,team:t?t.name:''});G.ret=G.ret.slice(-120);
-    tlNews(`🎖 ${d.name} (${d.age}세) 은퇴${t?' · '+t.name:''}${r&&r.w?' · 통산 '+r.w+'승':''}`,t&&t.me)};
+    tlNews(`🎖 ${d.name} (${d.age}세) 은퇴${t?' · '+tDisp(t,1):''}${r&&r.w?' · 통산 '+r.w+'승':''}`,t&&t.me)};
   G.teams.forEach(t=>t.drivers.forEach((d,i)=>{if(d&&tlRetire(d)){ret(d,t);t.drivers[i]=null}}));
   G.mk=G.mk.filter(d=>{if(tlRetire(d)||(d.fy>=3&&d.age>=30)){ret(d,null);return false}return true});
   G.teams.forEach(t=>t.drivers.forEach((d,i)=>{if(!d||d.yrs>0)return;
     if(!t.me&&Math.random()<.68){d.yrs=Math.round(rnd(1,3));d.sal=tlSal(d);return}
     t.drivers[i]=null;d.fy=0;d.xc=t.me?1:0;d.from=t.name;d.tmp=0;G.mk.push(d);
-    tlNews(t.me?`📄 ${d.name} 계약 만료 — 자유계약선수가 되었습니다 (우선 협상 가능)`:`📄 ${d.name} (${t.name}) 계약 만료 — 자유계약선수`,t.me)}));
+    tlNews(t.me?`📄 ${d.name} 계약 만료 — 자유계약선수가 되었습니다 (우선 협상 가능)`:`📄 ${d.name} (${tDisp(t,1)}) 계약 만료 — 자유계약선수`,t.me)}));
   for(let i=0;i<4;i++)G.mk.push(tlRookie());
   const ts=G.teams.filter(t=>!t.me).sort(()=>Math.random()-.5);
   ts.forEach(t=>t.drivers.forEach((d,i)=>{if(!d)tlFillAi(t,i)}));
@@ -142,7 +142,7 @@ function age(){tlInit();const S=G.season;
 function tlAiMove(){G.mk.forEach(d=>d.xc=0);
   G.teams.filter(t=>!t.me).forEach(t=>{if(Math.random()>.35)return;const i=t.drivers.indexOf(t.drivers.slice().sort((a,b)=>tlV(a)-tlV(b))[0]),w=t.drivers[i],c=G.mk.slice().sort((a,b)=>tlV(b)-tlV(a))[0];
     if(c&&w&&tlV(c)>tlV(w)+4){G.mk=G.mk.filter(x=>x!==c);c.yrs=2;c.sal=tlSal(c);const f=c.from;c.from=t.name;t.drivers[i]=c;w.fy=0;w.xc=0;w.from=t.name;G.mk.push(w);
-      tlNews(`🔁 ${c.name} → ${t.name} 이적${f&&f!==t.name?' (전 소속 '+f+')':' (자유계약)'} · ${w.name} 방출`)}})}
+      tlNews(`🔁 ${c.name} → ${tDisp(t,1)} 이적${f&&f!==t.name?' (전 소속 '+f+')':' (자유계약)'} · ${w.name} 방출`)}})}
 EV.on('race:settle',function tlOnRace(e){tlInit();const sc=ME().st.sc||50,fin=new Set(((R&&R.fin)||[]).map(c=>c.drv));
   G.teams.forEach(t=>t.drivers.forEach(d=>{if(!d)return;tlRaceXp(d,fin.has(d));if(!tlOwn(d))d.k=Math.min(100,(d.k||0)+Math.round(1+sc*.04))}));
   G.mk.forEach(d=>{d.k=Math.min(100,(d.k||0)+(sc>=60?1:0))});if(e.round==1)tlAiMove();save()},45,'선수 성장 · 스카우트 · 이적');
@@ -163,9 +163,9 @@ function hire(name,k){tlInit();const m=ME(),n=G.mk.find(x=>x.name===name);if(!n|
 function poach(name,k){tlInit();const m=ME();if(G.race!=0)return;let t,i=-1;G.teams.forEach(x=>{if(!x.me){const j=x.drivers.findIndex(d=>d&&d.name===name);if(j>=0){t=x;i=j}}});if(!t)return;
   const n=t.drivers[i],o=m.drivers[k],pen=(o.yrs>1&&!o.tmp)?o.sal*2:0,c=Math.round(tlFee(n)*(1+n.yrs*.4))+pen;
   if(m.money<c){alert('자금이 부족합니다 ('+c+'💰 필요)');return}
-  if(!confirm(`${t.name} 소속 ${n.name} (${n.age}세, 계약 ${n.yrs}년 남음) 영입 제의.\n${o.name} ${pen?'방출(위약금 '+pen+'💰)':'교체'} · 이적료 포함 총 ${c}💰 · 급여 ${tlSal(n)} · 2년 계약`))return;
+  if(!confirm(`${tDisp(t,1)} 소속 ${n.name} (${n.age}세, 계약 ${n.yrs}년 남음) 영입 제의.\n${o.name} ${pen?'방출(위약금 '+pen+'💰)':'교체'} · 이적료 포함 총 ${c}💰 · 급여 ${tlSal(n)} · 2년 계약`))return;
   m.money-=c;o.fy=0;o.xc=0;o.tmp=0;G.mk.push(o);n.yrs=2;n.sal=tlSal(n);n.from=m.name;m.drivers[k]=n;t.drivers[i]=null;tlFillAi(t,i);
-  tlNews(`🆕 ${n.name} 이적 영입 (${t.name} → 내 팀) · ${o.name} 방출`,true);save();tlRefresh()}
+  tlNews(`🆕 ${n.name} 이적 영입 (${tDisp(t,1)} → 내 팀) · ${o.name} 방출`,true);save();tlRefresh()}
 
 /* ---------- 찾기 · 새로 그리기 ---------- */
 function tlFindD(name){for(const t of G.teams){const d=t.drivers.find(x=>x&&x.name===name);if(d)return d}return(G.mk||[]).find(x=>x.name===name)||null}

@@ -30,7 +30,7 @@ function stdSeries(s,kind){
  const S=(G.db.prog||{})[s];if(!S)return[];
  const mine=new Set(ME().drivers.map(d=>d.name));
  if(kind=='t'){
-  return Object.entries(S.t).map(([n,p])=>{const tm=G.teams.find(t=>t.name==n);return{id:n,name:n,col:(tm&&tm.color)||'#888',dash:null,me:!!(tm&&tm.me),p}});
+  return Object.entries(S.t).map(([n,p])=>{const tm=G.teams.find(t=>t.name==n);return{id:n,name:tm?tDisp(tm):n,col:(tm&&tm.color)||'#888',dash:null,me:!!(tm&&tm.me),p}});
  }
  return Object.entries(S.d).map(([n,o])=>{const tm=G.teams.find(t=>t.name==o.t);return{id:n,name:n,sub:o.t,col:o.c||'#888',dash:o.k==1?'6 4':null,me:mine.has(n)||!!(tm&&tm.me),p:o.p}});
 }
