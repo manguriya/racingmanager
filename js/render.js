@@ -491,16 +491,22 @@ function pickBox(x){const X=11.4,Y=7,L=3.6,P=[[-1,-1],[1,-1],[1,1],[-1,1]],t=per
  x.strokeStyle='rgba(0,0,0,.45)';x.lineWidth=1.7;x.stroke();
  x.shadowColor=`rgba(255,212,0,${(.5+.15*Math.sin(t*2.6)).toFixed(2)})`;x.shadowBlur=5;x.strokeStyle='#ffd400';x.lineWidth=.8;x.stroke();x.restore()}
 /* 그림자 스프라이트(1회 생성): 차체·윙·타이어 윤곽 — 선명한 것과 번진 것 두 장을 햇빛 세기로 섞는다 */
-let _csh=null;
-function carShadow(x,a){if(!_csh)_csh=[.8,4].map(blur=>{const S=5,cv=document.createElement('canvas');cv.width=40*S;cv.height=28*S;const g=cv.getContext('2d');g.shadowColor='#000';g.shadowBlur=blur*S;g.shadowOffsetX=1000;g.translate(cv.width/2-1000,cv.height/2);g.scale(S*1.25,S*1.25);g.beginPath();f1Body(g);g.rect(8.3,-5.3,1.9,10.6);g.rect(-10.4,-5,2.2,10);for(const[X,Y,l,w]of F1WH)g.rect(X-l/2,Y-w/2,l,w);g.fill();return cv});
+/* 차 그림자(태양 방향으로 비스듬히 번지는 것): 차체·바퀴·윙 모양 그대로. 파손(부러진 윙·없는 바퀴)과 윙 눕힘(X-모드)에 맞춰 모양별로 한 번씩 만들어 캐시한다 */
+const _csh=new Map();
+function shadowSet(D){D=(D|0)&DM_BODY;let s=_csh.get(D);if(!s){if(_csh.size>120)_csh.clear();s=[.8,4].map(blur=>{const S=5,cv=document.createElement('canvas');cv.width=40*S;cv.height=28*S;const g=cv.getContext('2d');g.shadowColor='#000';g.shadowBlur=blur*S;g.shadowOffsetX=1000;g.translate(cv.width/2-1000,cv.height/2);g.scale(S*1.25,S*1.25);g.beginPath();f1Body(g);F1WH.forEach(([X,Y,l,w],i)=>{if(!(D&(256<<i)))g.rect(X-l/2,Y-w/2,l,w)});g.fill();dmWingShadow(g,D,5.3,5);return cv});_csh.set(D,s)}return s}
+function carShadow(x,a,D){const sh=shadowSet(D);
  const k=SUN.k,ga=x.globalAlpha;
- for(const[dx,dy,img,al]of[[1.1,.82,_csh[0],.42*k],[1.1,.82,_csh[1],.2*(1-k)],[0,0,_csh[0],.22]]){if(al<=0)continue;x.save();x.translate(dx,dy);x.rotate(a);x.globalAlpha=ga*al;x.drawImage(img,-20,-14,40,28);x.restore()}}
-function drawAll(){const cv=$('#cv'),x=ctx,V=view();let t=performance.now();
+ for(const[dx,dy,img,al]of[[1.1,.82,sh[0],.42*k],[1.1,.82,sh[1],.2*(1-k)],[0,0,sh[0],.22]]){if(al<=0)continue;x.save();x.translate(dx,dy);x.rotate(a);x.globalAlpha=ga*al;x.drawImage(img,-20,-14,40,28);x.restore()}}
+/* 윙 동작(액티브 에어로): X-모드(c.xm·c.xg)에서 앞·뒤 윙 플랩이 눕고, 해제되면 다시 선다. 앞 윙이 먼저·빠르게, 뒷 윙은 조금 늦게 움직인다. 단계 0·1·2 를 비트로 돌려준다(js/meta.js DM_BODY) */
+let WDT=.016;
+function wingBits(c){if(!c)return 0;const tg=c.xm&&!c.dnf&&!c.inPit&&!c.ps?Math.min(1,c.xg||0):0,mv=(v,rate)=>(v||0)+Math.max(-WDT*rate,Math.min(WDT*rate,tg-(v||0))),lv=v=>v<.3?0:v<.85?1:2;
+ c.wfv=mv(c.wfv,6);c.wrv=mv(c.wrv,3.5);return(lv(c.wfv)<<13)|(lv(c.wrv)<<15)}
+function drawAll(){const cv=$('#cv'),x=ctx,V=view();let t=performance.now();WDT=Math.min(.1,Math.max(0,(t-(R.wT0||t))/1000));R.wT0=t;
 if(t-(R.miniT||0)>66){R.miniT=t;mini();mview()}
 drawTrack(V);rubDraw(V);fxUpdate(V);PERF.rec('track',performance.now()-t);t=performance.now();
 x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(V.z,0,0,V.z,V.ox,V.oy);x.lineJoin='round';_litQ.length=0;_litOpen=true;
 const car=(d,off,col,pl,c,sc)=>{let p=pos(d),a=head(d),yaw=c?(c.yaw||0)+c.spin:0;x.save();if(c&&c.inPit){const r=sWrap(d,TL),q=pitPt(d,off);x.translate(q[0],q[1]);a=q[2];p=q;yaw-=Math.atan((pitLn(r+4)-pitLn(r-4))/(8*GS))}else if(c&&c.wp)x.translate(c.wp[0],c.wp[1]);/* 사고 미끄러짐 중: 실제 월드 위치 (js/incident.js) */else{let bx=0,by=0;if(c&&c.wpB){const f=1-(R.t-c.wpB.t0)/.9;if(f>0){bx=c.wpB.dx*f;by=c.wpB.dy*f}else c.wpB=null}x.translate(p[0]-Math.sin(a)*off+bx,p[1]+Math.cos(a)*off+by)}
-carShadow(x,a+yaw);
+const DB=sc?0:(c?(c.dm|0)|wingBits(c):0);carShadow(x,a+yaw,DB);
 x.rotate(a+yaw);
 if(c&&c.dirty>.05&&c.dirty>c.slip){/* 더티 에어만 차 뒤에 주황빛. 슬립스트림은 drawWake */const col='255,150,70',al=.05+.3*c.dirty;x.save();x.translate(-24,0);x.scale(1,.38);const gr=x.createRadialGradient(0,0,0,0,0,26);gr.addColorStop(0,`rgba(${col},${al})`);gr.addColorStop(.5,`rgba(${col},${al*.45})`);gr.addColorStop(1,`rgba(${col},0)`);x.fillStyle=gr;x.beginPath();x.arc(0,0,26,0,7);x.fill();x.restore()}
 x.scale(1.25,1.25);const st=c?c.steer||0:carSteer(d,c);if(sc){safetyCar(x,st);x.restore();return p}/* 세이프티카: 슈퍼카 (js/meta.js) */
@@ -511,7 +517,7 @@ for(const y of[-3.5,3.5]){x.lineWidth=1.6;x.beginPath();x.moveTo(-9,y);x.lineTo(
 x.strokeStyle='rgba(210,250,255,.22)';x.lineWidth=.6;x.beginPath();x.moveTo(-9,0);for(let i=1;i<=5;i++)x.lineTo(-9-i*6,Math.sin(t*45+i*2.3)*4);x.stroke();
 const a=.1+.03*Math.sin(t*18),q=x.createRadialGradient(0,0,4,0,0,18);q.addColorStop(0,`rgba(60,200,255,${a})`);q.addColorStop(1,'rgba(60,200,255,0)');x.fillStyle=q;x.beginPath();x.arc(0,0,18,0,7);x.fill();x.restore()}
 if(c)batFx(x,c);/* 배터리 이펙트 (충전·부족·방전) */
-paintFast(x,livOf(c,col),c&&c.num,c?c.dm|0:0);drawCarWheels(x,st,c);tailLight(x,c);if(pl)pickBox(x);x.restore();return p};
+paintFast(x,livOf(c,col),c&&c.num,DB);drawCarWheels(x,st,c);tailLight(x,c);if(pl)pickBox(x);x.restore();return p};
 const o=order();const CL=[...R.cars].filter(c=>!gone(c)&&(!c.dnf||(c.ix&&c.ix.st!=='gone'))).sort((a,b)=>a.d-b.d),onB=c=>BR.some(B=>(((c.d-B.a)%TL)+TL)%TL<=B.b-B.a),dc=c=>{const p=car(c.d,c.off,c.team.color,c.pl,c);
 };/* 차를 따라다니던 타이어 종류·수명 동그라미는 삭제 — 타이밍 타워(타이어 아이콘)와 차량 데이터(남은 수명)에 같은 정보가 있음 */
 const wk=wakes(CL);wk(c=>!onB(c));CL.filter(c=>!onB(c)).forEach(dc);CL.filter(c=>!onB(c)).forEach(c=>sprayDraw(x,c));if(R.bg.brs)R.bg.brs.forEach(b=>x.drawImage(b.cv,b.x,b.y,b.w,b.h));wk(onB);CL.filter(onB).forEach(dc);CL.filter(onB).forEach(c=>sprayDraw(x,c));

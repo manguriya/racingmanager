@@ -74,7 +74,7 @@ function paint(x,L,num,nofw,D){D|=0;const f=(c,X,Y,W,H)=>{x.fillStyle=c;x.fillRe
  /* 윙 요소 하나: 가로 방향 음영 + 앞뒤 가장자리 어두운 선 (X 시작, W 두께, Y 반폭) */
  wel=(X,W,Y,c)=>{f(c,X,-Y,W,2*Y);x.fillStyle=lin(X,0,X+W,0,[[0,'rgba(255,255,255,.32)'],[.5,'rgba(255,255,255,0)'],[1,'rgba(0,0,0,.4)']]);x.fillRect(X,-Y,W,2*Y);f('rgba(0,0,0,.42)',X,-Y,W,.1);f('rgba(0,0,0,.42)',X,Y-.1,W,.1)};
 /* 1) 바닥 그림자 — 차체·윙·플로어·타이어 모양을 한 번에 (겹쳐도 진해지지 않게 한 경로로) */
-x.save();x.fillStyle='rgba(0,0,0,.2)';x.beginPath();f1Body(x);if(!(D&4))x.rect(8.3,-5.5,1.9,11);if(!(D&32))x.rect(-10.4,-5.2,2.2,10.4);x.rect(-6.2,-3.5,11.4,7);F1WH.forEach(([X,Y,l,w],i)=>{if(!(D&(256<<i)))x.rect(X-l/2,Y-w/2,l,w)});x.fill();x.restore();
+x.save();x.fillStyle='rgba(0,0,0,.2)';x.beginPath();f1Body(x);x.rect(-6.2,-3.5,11.4,7);F1WH.forEach(([X,Y,l,w],i)=>{if(!(D&(256<<i)))x.rect(X-l/2,Y-w/2,l,w)});x.fill();dmWingShadow(x,D,5.5,5.2);x.restore();
 /* 2) 플로어(바닥판, 카본 검정) — 사이드팟 바깥으로 살짝 더 넓게 보인다 */
 {const T=[[-6.6,-2.7],[-4.4,-3.4],[-1.5,-3.6],[2,-3.55],[4.4,-3.0],[5.7,-1.6],[6.5,-.9]],P=[...T,...T.slice().reverse().map(q=>[q[0],-q[1]])];pg('#121419',P);
  x.strokeStyle='rgba(255,255,255,.1)';x.lineWidth=.12;x.lineJoin='round';x.beginPath();P.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.stroke();
@@ -87,7 +87,8 @@ const arms=(w,c)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();
 arms(.38,'#1b1e25');arms(.1,'rgba(200,210,230,.28)');x.restore();
 if(D&7)dmClip(x,dmFrontCuts(D));
 /* 4) 앞 윙 (차체 뒤에 그려서 노즈콘이 윙 위로 올라오게): 3단 플랩 + 큰 엔드플레이트 */
-wel(9.5,.7,4.85,a);wel(9,.55,5.05,b);wel(8.45,.6,5.2,a);
+{const fl=(D>>13)&3,fk=WFK[fl],e=(X,W,Y,c)=>{wel(X+W*(1-fk)/2,W*fk,Y,c);if(fl){f('rgba(255,255,255,'+(.1+.1*fl)+')',X+W*(1-fk)/2,-Y,W*fk,2*Y)}};/* 앞 윙: 첫 플랩은 고정, 뒤 두 플랩이 X-모드에서 눕는다(코드가 짧아지고 밝아짐) */
+ wel(9.5,.7,4.85,a);e(9,.55,5.05,b);e(8.45,.6,5.2,a);if(!fl){f('rgba(0,0,0,.28)',8.45,-5.2,.1,10.4);f('rgba(0,0,0,.2)',9,-5.05,.1,10.1)}}
 f('rgba(255,255,255,.3)',9.5,-.15,.7,.12);
 for(const s of[-1,1]){const y0=s<0?-5.5:5.0;pg(b,[[8.25,y0],[10.3,y0],[10.3,y0+.5],[8.25,y0+.5]]);f('rgba(255,255,255,.28)',8.25,y0,2.05,.1);f(a,8.6,y0+.17,1.4,.16);
  x.strokeStyle='rgba(0,0,0,.5)';x.lineWidth=.1;x.strokeRect(8.25,y0,2.05,.5);f('#16181d',8.25,s<0?y0+.5:y0-.14,2.05,.14);
@@ -144,7 +145,9 @@ if(D&56)dmClip(x,dmRearCuts(D));
 /* 10) 뒷 윙: 빔윙 → 지지대 → 메인 플레인 → 위 플랩(DRS) → 큰 엔드플레이트 */
 rr('#1a1d24',-8.6,-2.5,1.2,5,.3);f('rgba(255,255,255,.14)',-8.6,-2.5,1.2,.1);f('rgba(0,0,0,.4)',-8.6,2.4,1.2,.1);/* 빔윙 */
 f('#23262e',-8.6,-.5,.7,1);/* 뒷 윙 지지대 */
-wel(-9.4,1.2,4.7,a);wel(-10.4,1.1,4.8,b);f('rgba(255,255,255,.28)',-10.1,-4.8,.5,.2);
+{const rl=(D>>15)&3,rk=WRK[rl];/* 뒷 윙: 메인 플레인 고정, 위 플랩이 X-모드에서 눕는다 */
+ wel(-9.4,1.2,4.7,a);wel(-10.4+1.1*(1-rk)/2,1.1*rk,4.8,b);if(rl)f('rgba(255,255,255,'+(.1+.1*rl)+')',-10.4+1.1*(1-rk)/2,-4.8,1.1*rk,9.6);else f('rgba(0,0,0,.3)',-10.4,-4.8,.1,9.6);
+ f('rgba(255,255,255,.28)',-10.1+.5*(1-rk)*.5,-4.8,.5*rk+.05,.2)}
 rr('#0b0c10',-9.6,-.55,.65,1.1,.22);f('rgba(255,255,255,.22)',-9.5,-.5,.4,.08);/* DRS 구동부 */
 for(const s of[-1,1]){const y0=s<0?-5.25:4.75;pg(b,[[-10.5,y0],[-8,y0],[-8.4,y0+.5],[-10.5,y0+.5]]);x.strokeStyle='rgba(0,0,0,.5)';x.lineWidth=.1;x.beginPath();x.moveTo(-10.5,y0);x.lineTo(-8,y0);x.lineTo(-8.4,y0+.5);x.lineTo(-10.5,y0+.5);x.closePath();x.stroke();f('rgba(255,255,255,.28)',-10.5,y0,2.4,.1);f(a,-10.2,y0+.2,1.8,.12)}
 f('#0b0c10',-10.75,-1,.55,2);f('rgba(255,255,255,.18)',-10.75,-1,.55,.14);/* 후미등 LED 하우징(꺼진 상태) */
@@ -158,7 +161,16 @@ if(L.num&&num!=null){x.save();x.translate(-4.3,0);x.rotate(Math.PI/2);x.font='bo
    1·2 앞윙 왼쪽·오른쪽 끝 부러짐 / 4 앞윙 통째로 없음 / 8·16 뒷윙 왼쪽·오른쪽 끝 부러짐 / 32 뒷윙 없음
    64·128 사이드팟 왼쪽·오른쪽 긁힘·파손 / 256·512·1024·2048 바퀴 FL·FR·RL·RR 없음 / 4096 심한 그을음·찌그러짐
    차체(윙·긁힘)는 paint 에 D 로 넘겨 스프라이트로 캐시하고, 바퀴는 drawCarWheels 가 매 프레임 그린다 */
-const DM_BODY=1|2|4|8|16|32|64|128|256|512|1024|2048|4096;/* 바퀴 비트는 그림자 때문에 스프라이트에도 넘긴다 */
+const DM_DAMAGE=8191;/* 파손 비트(1~4096) */
+/* 윙 동작(액티브 에어로) 비트: 8192·16384 = 앞 윙 단계(0 Z-모드 다운포스 · 1 중간 · 2 X-모드 눕힘), 32768·65536 = 뒷 윙 단계. c.dm 이 아니라 그릴 때 c.xm·c.xg 에서 계산해 합친다(render.js wingBits) */
+const DM_BODY=DM_DAMAGE|8192|16384|32768|65536;/* 바퀴 비트는 그림자 때문에 스프라이트에도 넘긴다 */
+const WFK=[1,.62,.34],WRK=[1,.6,.3];/* 윙 플랩 코드(앞뒤 길이) 배율: Z-모드 → X-모드 */
+/* 윙 그림자(윙 평면 그림자): 부러진 끝·없는 윙·눕힌 플랩을 반영해 g 에 사각형으로 채운다. fy·ry = 앞·뒤 윙 반폭, fx·rx = 앞윙 앞쪽 가장자리 x · 뒷윙 뒤쪽 가장자리 x(기준 폭 fw·rw) */
+function dmWingShadow(g,D,fy,ry){const fl=(D>>13)&3,rl=(D>>15)&3,fw=1.9*(1-.45*(1-WFK[fl])),rw=2.2*(1-.45*(1-WRK[rl]));
+ /* 클립을 쓰지 않고 윙 사각형의 범위만 줄인다(끝이 부러지면 그 쪽 가장자리를 안쪽 ±3.3 에서 끊음). render.js 의 흐린 그림자는 오프셋 그리기라 클립이 먹지 않는다 */
+ const wing=(X,W,y0,y1)=>{g.beginPath();g.rect(X,y0,W,y1-y0);g.fill()};
+ if(!(D&4))wing(8.3+(1.9-fw)/2,fw,D&1?-3.3:-fy,D&2?3.3:fy);
+ if(!(D&32))wing(-10.4+(2.2-rw)/2,rw,D&8?-3.4:-ry,D&16?3.4:ry)}
 function dmRng(seed){let s=(seed|0)*2654435761>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
 /* 윙 일부를 잘라낸 채 그린다: 지정한 조각(다각형)을 빼고 그리기 위해 evenodd 클립 */
 function dmClip(x,cuts){x.save();x.beginPath();x.rect(-30,-30,60,60);for(const P of cuts){P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath()}x.clip('evenodd')}
@@ -173,7 +185,7 @@ function dmEdge(x,pts){x.save();x.strokeStyle='#0a0b0e';x.lineWidth=.22;x.lineJo
 function dmFrontEdge(x,D){if(D&4)return;if(D&1)dmEdge(x,[[7.9,-3.3],[8.3,-3.7],[8.9,-3.1],[9.5,-3.9],[10.2,-3.0],[10.6,-3.35]]);if(D&2)dmEdge(x,[[7.9,3.3],[8.3,3.7],[8.9,3.1],[9.5,3.9],[10.2,3.0],[10.6,3.35]])}
 function dmRearEdge(x,D){if(D&32)return;if(D&8)dmEdge(x,[[-7.9,-3.3],[-8.6,-3.9],[-9.3,-3.0],[-10.0,-3.8],[-10.8,-3.1]]);if(D&16)dmEdge(x,[[-7.9,3.3],[-8.6,3.9],[-9.3,3.0],[-10.0,3.8],[-10.8,3.1]])}
 /* 사이드팟 긁힘·그을음: 윤곽 안쪽에만 그린다 */
-function dmBody(x,D,num){if(!(D&(64|128|4096)))return;const r=dmRng((num|0)*31+D);x.save();x.beginPath();f1Body(x);x.clip();
+function dmBody(x,D,num){if(!(D&(64|128|4096)))return;D&=DM_DAMAGE;const r=dmRng((num|0)*31+D);x.save();x.beginPath();f1Body(x);x.clip();
  for(const s of[-1,1]){if(!(D&(s<0?64:128)))continue;
   /* 도장 벗겨져 드러난 카본 */
   x.fillStyle='rgba(150,155,165,.7)';x.beginPath();let X0_=-6.4+r()*1.5;x.moveTo(X0_,s*2.0);for(let i=0;i<6;i++){X0_+=1+r()*.8;x.lineTo(X0_,s*(3.3+r()*.9))}x.lineTo(X0_,s*2.0);x.closePath();x.fill();/* 도장이 벗겨져 드러난 밑바탕 */
@@ -189,7 +201,7 @@ function dmBody(x,D,num){if(!(D&(64|128|4096)))return;const r=dmRng((num|0)*31+D
  x.restore()}
 /* 경기 화면용: 같은 그림을 한 번만 그려 캐시(차 20대 × 매 프레임 그리지 않도록) */
 const _carCache=new Map();
-function carSprite(L,num,D){D=(D|0)&DM_BODY;const k=[L.pat,L.b,L.p,L.a,L.fin,L.num?1:0,num,D].join('|');let s=_carCache.get(k);if(!s){if(_carCache.size>160)_carCache.clear();const S=10,cv=document.createElement('canvas');cv.width=26*S;cv.height=16*S;const g=cv.getContext('2d');g.translate(cv.width/2,cv.height/2);g.scale(S,S);paint(g,L,num,true,D);s={cv,w:26,h:16};_carCache.set(k,s)}return s}
+function carSprite(L,num,D){D=(D|0)&DM_BODY;const k=[L.pat,L.b,L.p,L.a,L.fin,L.num?1:0,num,D].join('|');let s=_carCache.get(k);if(!s){if(_carCache.size>240)_carCache.clear();const S=10,cv=document.createElement('canvas');cv.width=26*S;cv.height=16*S;const g=cv.getContext('2d');g.translate(cv.width/2,cv.height/2);g.scale(S,S);paint(g,L,num,true,D);s={cv,w:26,h:16};_carCache.set(k,s)}return s}
 function paintFast(x,L,num,D){const s=carSprite(L,num,D);x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h)}
 /* ---------- 세이프티카: 슈퍼카 (AMG GT R 풍, 탑뷰) ----------
    길이 ≈ 22, 폭 ≈ 12.8(타이어 포함). 앞 +x. 실루엣 · 유리 · 후드 벤트 · 고정 리어윙 · 스플리터 · 지붕 라이트바(앰버 교대 점멸) ·
