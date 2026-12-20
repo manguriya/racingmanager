@@ -54,7 +54,8 @@ async ([pol, diff, n, staff, eq]) => {
       Object.keys(me.st).forEach(k => me.st[k] = staff);
       if (eq) G.teams.forEach((t, ti) => { if (t.me) return; t.car = me.car; t.crew = me.crew; Object.keys(me.st).forEach(k => t.st[k] = staff);
         t.drivers.forEach((d, di) => SKEYS.forEach(k => d[k] = me.drivers[di][k])) });
-      newWk(); const w = G.wk;
+      newWk(); buildTrack(TI(G.cal[G.race % RACES]));  // 실제 화면(wkGo)처럼 트랙을 만들어야 타이어 마모(TL·WK)가 0이 아님
+      const w = G.wk;
       if (P.fp) {
         for (let s = 0; s < 3; s++) {
           let guard = 0;

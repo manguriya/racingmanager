@@ -1,3 +1,10 @@
+[S1-6 B안 적용 + S1-7 타이어 세트 규칙 보완]  수정 파일: js/weekend.js, js/tyreset.js, index.html(APP_VER 20261220c→20261220d), tools/wk-balance.py, 개발 계획.txt, README.txt, CHANGES.txt, CLAUDE.md / 신규 파일: test/test-tyreset.py
+(압축을 풀어 같은 경로에 덮어쓰기. 세이브는 cv8 그대로 — 새 필드 v.m·v.sn·q.ru 는 처음 쓸 때 생김)
+
+1) S1-6 B안: 프랙티스 세팅 진행 효과 FPS.ref 12 → 24, 보통 난이도 AI 가 세팅 보너스의 30%를 받음. 보통 난이도에서 프랙티스를 다 써도 같은 전력 AI 대비 폴이 약 1.3배(전엔 8배)로 기준 2배 안.
+2) S1-7: 쓴 세트마다 마모를 기록해 새 세트가 없을 때 레이스를 그 마모에서 시작(전엔 8% 고정). 예선 Q2·Q3 에 '쓴 세트 재사용' 버튼. 세션당 새 세트 제한은 옵션(TSC.sessNew, 기본 꺼짐). 안내 문구 정리.
+3) tools/wk-balance.py: 트랙을 만들어 타이어 마모가 0 으로 계산되던 것을 고침. test/test-tyreset.py 11개 · test/test-save.py 31개 통과.
+
 [S1-6 프랙티스·예선 밸런스 측정 도구]  신규 파일: tools/wk-balance.py / 수정 파일: 개발 계획.txt, README.txt, CHANGES.txt
 (압축을 풀어 같은 경로에 덮어쓰기 — 게임 코드(js)·index.html 은 바뀌지 않아 APP_VER 도 그대로 20261220c)
 

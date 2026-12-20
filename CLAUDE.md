@@ -12,6 +12,9 @@
 ## 세이브 호환 시험
 - 저장·마이그레이션·주말 필드를 건드렸으면 `python3 test/test-save.py` (완주까지 약 1분 40초, 빠르게는 `--no-race`). SAVE_VERSION 을 올리면 이 시험의 cv 숫자(8)와 시나리오도 함께 고칩니다.
 
+## 타이어 세트 시험
+- 타이어 세트(`js/tyreset.js`)·프랙티스 주행·예선 세트 사용을 건드렸으면 `python3 test/test-tyreset.py` (몇 초). 프랙티스·예선 밸런스를 건드렸으면 `python3 tools/wk-balance.py --n 800` (표본이 적으면 폴 확률이 ±2%p 흔들림)
+
 ## 파일을 고쳐서 올릴 때 (순서)
 1. 고친 JS 는 `node --check` 로 문법 확인 → `index-test.html` 로 `window.__errors`·`window.__lf` 확인
 2. `node tools/bump-ver.js` 로 index.html 의 APP_VER 를 올립니다 (안 올리면 sw.js 가 옛 js·css 를 계속 씁니다)
