@@ -24,6 +24,9 @@ function brTeam(x,px){const t=brTeamOf(x),n=typeof x=='string'?x:x&&x.name;px=px
  if(key)return`<img class="bi bit" width="${px}" height="${px}" alt="" src="img/team/${key}.svg" data-fb="t" data-n="${E(n)}" onerror="brFb(this)">`;
  const L=lg&&(lg.k=='g2'||lg.k=='img')?lg:(t?brLogoDef(t):{k:'g2',...BG.bgTeamAuto(n||'')});
  return`<img class="bi bit" width="${px}" height="${px}" alt="" src="${brLogoSrc(L,brLabelOf(t,n))}">`}
+/* 팀 로고 이미지 주소(배경 등 <img> 가 아닌 곳에 쓸 때). img/team 파일이 있으면 그 파일, 없으면 생성 로고 */
+function brTeamUrl(x){const t=brTeamOf(x),n=typeof x=='string'?x:x&&x.name,lg=t&&t.lg,key=!lg&&BR_TEAM_IMG[n];if(key)return'img/team/'+key+'.svg';
+ const L=lg&&(lg.k=='g2'||lg.k=='img')?lg:(t?brLogoDef(t):{k:'g2',...BG.bgTeamAuto(n||'')});return brLogoSrc(L,brLabelOf(t,n))}
 /* 파일이 없을 때: .svg → .png → 생성 */
 function brFb(el){const s=(+el.dataset.s||0)+1;el.dataset.s=s;if(s==1&&/\.svg$/.test(el.src)){el.src=el.src.replace(/\.svg$/,'.png');return}el.onerror=null;
  try{if(el.dataset.fb=='t'){const t=brTeamOf(el.dataset.n);el.src=brLogoSrc(t?brLogoDef(t):{k:'g2',...BG.bgTeamAuto(el.dataset.n)},brLabelOf(t,el.dataset.n))}
@@ -162,7 +165,51 @@ function brHelmSVG(o){const c1=brHex(o.c1),c2=brHex(o.c2),c3=brHex(o.c3),vz=BR_V
 <path d="M33 26 C44 21 58 26 60.5 38 L60.5 41 C60.5 43 58 43.5 56 43.5 L33 43.5Z" fill="url(#hv${id})" stroke="rgba(0,0,0,.6)" stroke-width="1.4"/>
 <path d="M38 28 C45 26 53 28 57 33" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.8" stroke-linecap="round"/>
 <ellipse cx="22" cy="17" rx="9" ry="3.4" transform="rotate(-24 22 17)" fill="#fff" opacity=".3"/></svg>`}
-function brHelmOf(x){const d=brFindD(x);return(d&&d.hm)||brHelmDef(brNameOf(x),null,d&&d.nat)}
+
+/* ====================== 선수 헬멧 탑뷰 (위에서 본 모습) ======================
+   차 위에서 내려다본 헬멧: 앞(+x)이 바이저, 무늬 28종을 위에서 본 모양으로 옮겼다. 단위원(반지름 1)에 그린 뒤 r 배로 확대 */
+function brHelmTopPat(x,p,c2,c3){const R=(c,X,Y,W,H)=>{x.fillStyle=c;x.fillRect(X,Y,W,H)},P=(c,q)=>{x.fillStyle=c;x.beginPath();q.forEach((t,i)=>i?x.lineTo(t[0],t[1]):x.moveTo(t[0],t[1]));x.closePath();x.fill()},
+ C=(c,X,Y,r)=>{x.fillStyle=c;x.beginPath();x.arc(X,Y,r,0,7);x.fill()},S=(c,w,q)=>{x.strokeStyle=c;x.lineWidth=w;x.lineJoin='miter';x.beginPath();q.forEach((t,i)=>i?x.lineTo(t[0],t[1]):x.moveTo(t[0],t[1]));x.stroke()},
+ star=(c,X,Y,r)=>{const q=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,d=i%2?r*.45:r;q.push([X+d*Math.cos(a),Y+d*Math.sin(a)])}P(c,q)};
+ switch(p){
+ case 1:R(c2,-1.2,-.24,2.4,.48);R(c3,-1.2,-.05,2.4,.1);break;
+ case 2:R(c2,-1.2,-.42,2.4,.2);R(c3,-1.2,.22,2.4,.2);break;
+ case 3:for(let k=0;k<3;k++)S(k==1?c3:c2,.2,[[-.75+k*.5,-.85],[-.3+k*.5,0],[-.75+k*.5,.85]]);break;
+ case 4:for(let k=0;k<12;k++){const a=k*Math.PI/6;S(k%2?c3:c2,.22,[[0,0],[1.4*Math.cos(a),1.4*Math.sin(a)]])}break;
+ case 5:for(let i=0;i<12;i++)for(let j=0;j<2;j++)R((i+j)%2?c2:c3,-1.2+i*.2,-.2+j*.2,.2,.2);break;
+ case 6:P(c2,[[-1.2,1.2],[1.2,-1.2],[1.2,1.2]]);S(c3,.07,[[-1.2,1.2],[1.2,-1.2]]);break;
+ case 7:{const q=[[-1.2,-1.2]];for(let y=-1.2;y<=1.21;y+=.1)q.push([-.15+.12*Math.sin(y*7),y]);q.push([-1.2,1.2]);P(c2,q);S(c3,.05,q.slice(1,-1));break}
+ case 8:for(let i=0;i<7;i++)for(let j=0;j<7;j++)C((i+j)%3?c2:c3,-1.05+i*.35,-1.05+j*.35,.09);break;
+ case 9:R(c2,.28,-1.2,1,2.4);R(c3,.24,-1.2,.06,2.4);break;
+ case 10:S(c2,.24,[[.85,-.3],[.2,-.06],[.4,.14],[-.3,0],[-.1,.22],[-.85,.32]]);S(c3,.05,[[.85,-.3],[.2,-.06],[.4,.14],[-.3,0],[-.1,.22],[-.85,.32]]);break;
+ case 11:x.strokeStyle=c2;x.lineWidth=.22;x.beginPath();x.arc(0,0,.55,0,7);x.stroke();C(c3,0,0,.2);break;
+ case 12:P(c2,[[1.2,-.75],[.35,-.55],[.55,-.28],[0,-.1],[.5,.02],[0,.18],[.55,.3],[.35,.55],[1.2,.75]]);P(c3,[[1.2,-.3],[.6,-.15],[.8,0],[.6,.15],[1.2,.3]]);break;
+ case 13:star(c2,.15,-.4,.28);star(c3,.55,.25,.24);star(c2,-.45,.3,.22);star(c3,-.5,-.5,.16);break;
+ case 14:R(c2,-.35,-1.2,.2,2.4);for(let k=0;k<8;k++)P(k%2?c3:c2,[[-.15,-1.1+k*.3],[.2,-.95+k*.3],[-.15,-.8+k*.3]]);break;
+ case 15:R(c2,-.62,-1.2,.2,2.4);R(c3,-.27,-1.2,.2,2.4);R(c2,.08,-1.2,.2,2.4);break;
+ case 16:R(c2,-.35,-1.2,.36,2.4);R(c3,.1,-1.2,.12,2.4);break;
+ case 17:{const a=[],b=[];for(let i=0;i<=9;i++){const y=-1.1+i*.245;a.push([i%2?-.3:.0,y]);b.push([i%2?.05:.35,y])}S(c2,.17,a);S(c3,.08,b);break}
+ case 18:[[-.3,-.4,c2],[.35,-.25,c2],[-.05,.45,c3]].forEach(q=>{x.strokeStyle=q[2];x.lineWidth=.12;x.beginPath();x.arc(q[0],q[1],.27,0,7);x.stroke()});break;
+ case 19:R(c2,-.13,-1.2,.26,2.4);R(c2,-1.2,-.13,2.4,.26);R(c3,-.13,-.13,.26,.26);break;
+ case 20:R(c2,-1.2,0,2.4,1.2);R(c3,-1.2,-.03,2.4,.06);break;
+ case 21:for(let i=0;i<14;i++)for(let j=0;j<4;j++)R((i+j)%2?c2:c3,-1.3+i*.19,-.38+j*.19,.19,.19);break;
+ case 22:{const q=[[1.3,-1.2]];for(let i=0;i<=8;i++)q.push([i%2?.55:.3,-1.2+i*.3]);q.push([1.3,1.2]);P(c2,q);S(c3,.05,q.slice(1,-1));break}
+ case 23:P(c2,[[-1.2,-1.2],[.3,-1.2],[-1.2,.3]]);P(c3,[[-1.2,-1.2],[-.15,-1.2],[-1.2,-.15]]);break;
+ case 24:x.save();x.rotate(-.75);R(c2,-1.5,-.46,3,.16);R(c3,-1.5,-.08,3,.16);R(c2,-1.5,.3,3,.16);x.restore();break;
+ case 25:R(c2,-1.2,-.75,2.4,.14);R(c3,-1.2,-.5,2.4,.1);R(c3,-1.2,.4,2.4,.1);R(c2,-1.2,.61,2.4,.14);break;
+ case 26:{const q=[[1.3,-1.2]];for(let y=-1.2;y<=1.21;y+=.1)q.push([.35+.12*Math.sin(y*6),y]);q.push([1.3,1.2]);P(c2,q);S(c3,.05,q.slice(1,-1));break}
+ case 27:for(let k=0;k<6;k++)C(k%2?c3:c2,-.7+k*.28,Math.sin(k*1.3)*.35,.05+k*.03);break;
+ }}
+function brHelmTop(x,o,cx,cy,r){const c1=brHex(o.c1),c2=brHex(o.c2),c3=brHex(o.c3),vz=BR_VZ[(o.vz|0)%7];
+ x.save();x.translate(cx,cy);x.scale(r,r);
+ x.save();x.beginPath();x.arc(0,0,1,0,7);x.clip();x.fillStyle=c1;x.fillRect(-1.2,-1.2,2.4,2.4);brHelmTopPat(x,(o.pat|0)%28,c2,c3);
+ const g=x.createRadialGradient(-.3,-.3,.05,0,0,1.1);g.addColorStop(0,'rgba(255,255,255,.34)');g.addColorStop(.55,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(0,0,0,.42)');x.fillStyle=g;x.fillRect(-1.2,-1.2,2.4,2.4);x.restore();
+ x.strokeStyle='rgba(0,0,0,.55)';x.lineWidth=.09;x.beginPath();x.arc(0,0,1,0,7);x.stroke();
+ const vg=x.createLinearGradient(.3,-.7,1,.7);vg.addColorStop(0,brLite(vz,.35));vg.addColorStop(.5,vz);vg.addColorStop(1,brDark(vz,.4));
+ x.fillStyle=vg;x.beginPath();x.ellipse(.66,0,.4,.7,0,0,7);x.fill();x.strokeStyle='rgba(0,0,0,.6)';x.lineWidth=.07;x.stroke();
+ x.fillStyle='rgba(255,255,255,.42)';x.beginPath();x.ellipse(.72,-.3,.1,.26,0,0,7);x.fill();
+ x.restore()}
+function brHelmOf(x){const d=brFindD(x);if(d&&d.hm)return d.hm;let tc=null;try{const m=typeof ME=='function'?ME():null;if(d&&m&&m.drivers.includes(d))tc=m.color}catch(e){}return brHelmDef(brNameOf(x),tc,d&&d.nat)}
 const _brHm=new Map();
 function brHelmSrc(o){const k=JSON.stringify(o);let u=_brHm.get(k);if(!u){if(_brHm.size>400)_brHm.clear();u=brUri(brHelmSVG(o));_brHm.set(k,u)}return u}
 function brHelm(x,px){px=px||22;return`<img class="bi bih" width="${px}" height="${px}" alt="" src="${brHelmSrc(brHelmOf(x))}">`}
@@ -200,7 +247,11 @@ const brLabelP=P=>(P.name||'R').charAt(0);
 function brTeamImgFor(P,s){return`<img class="bi bit" width="${s}" height="${s}" alt="" src="${brLogoSrc(P.lgRaw()||P.lg(),brLabelP(P))}">`}
 function brPreview(){const P=brP(),i=BRS.tab-1,sh=BRS.mode=='game'?brHex(ME().color):brHex(P.color);
  if(BRS.tab==0)return`<div class="brpv"><img class="brbig" src="${brLogoSrc(P.lgRaw()||P.lg(),brLabelP(P))}" alt=""><div class="brpvr">${[16,28,44].map(s=>brTeamImgFor(P,s)).join('')}</div></div>`;
- const f=P.f(i),h=P.h(i),ag=P.age(i);return`<div class="brpv"><div class="brpvr"><img class="brbig bif" src="${brFaceSrc(f,sh,ag)}" alt=""><img class="brbig" src="${brHelmSrc(h)}" alt=""></div><b>${E(P.names[i])}</b><span class="mut" style="font-size:12px">${ag}세 · ${E(brNatName(P.nat(i)||'KOR'))}</span></div>`}
+ const f=P.f(i),h=P.h(i),ag=P.age(i);return`<div class="brpv"><div class="brpvr"><img class="brbig bif" src="${brFaceSrc(f,sh,ag)}" alt=""><img class="brbig" src="${brHelmSrc(h)}" alt=""></div><div class="brtop"><canvas id="brTopH" width="112" height="112" title="헬멧 탑뷰"></canvas><canvas id="brTopC" width="240" height="112" title="차량 탑뷰"></canvas></div><span class="mut" style="font-size:11px">탑뷰 · 경기 중 차량에 이 헬멧이 보여요</span><b>${E(P.names[i])}</b><span class="mut" style="font-size:12px">${ag}세 · ${E(brNatName(P.nat(i)||'KOR'))}</span></div>`}
+function brPvDraw(){if(BRS.tab<1)return;try{const P=brP(),i=BRS.tab-1,h=P.h(i),a=document.getElementById('brTopH'),c=document.getElementById('brTopC');
+ if(a){const x=a.getContext('2d');x.clearRect(0,0,a.width,a.height);x.fillStyle='#2b2f37';x.fillRect(0,0,a.width,a.height);brHelmTop(x,h,a.width/2-8,a.height/2,40)}
+ if(c){const m=BRS.mode=='game'?ME():null,L=m?(m.liv||autoLiv(m)):{pat:SU.pat|0,b:SU.b,p:SU.p,a:SU.a,fin:SU.fin||'gloss',num:true};
+  drawLiv(c,{...L,hm:h},8.5,i+1)}}catch(e){console.error(e)}}
 function brRows(){const P=brP(),i=BRS.tab-1;
  const opt=(g,k,label,names,sw)=>{const v=cur(g,k)|0,n=BRO[g][k];return`<div class="brr"><b>${label}</b><button onclick="brStep('${g}','${k}',-1)">‹</button><span class="brv">${sw?`<i class="brsw" style="background:${sw[v%sw.length]}"></i>`:''}${names?E(names[v%names.length]):(v+1)+' / '+n}</span><button onclick="brStep('${g}','${k}',1)">›</button></div>`},
   col=(g,k,label)=>`<div class="brr"><b>${label}</b><span class="brv"><input type="color" value="${brHex(cur(g,k))}" oninput="brCol('${g}','${k}',this.value)"></span></div>`;
@@ -225,12 +276,12 @@ function brDraw(){const el=document.getElementById('brsm'),P=brP(),tabs=['🛡 �
  <div class="brtabs">${tabs.map((t,i)=>`<button class="${BRS.tab==i?'on':''}" onclick="brTab(${i})">${E(t)}</button>`).join('')}</div>
  <div class="brg"><div class="brl">${brRows()}</div><div class="brp" id="brPv">${brPreview()}</div></div>
  <div class="cp" style="margin-top:12px">${BRS.tab>0?`<button onclick="brRand('f')">🎲 얼굴 랜덤(국적에 맞게)</button><button onclick="brRand('h')">🎲 헬멧 랜덤</button><button onclick="brRand('both')">🎲 둘 다</button>`:''}<button class="big" data-x="1">완료</button></div>
- <p class="mut" style="font-size:12px;margin:8px 0 0">AI 팀·다른 선수의 로고·얼굴·헬멧은 이름으로 정해져서 항상 같아요. AI 팀·스폰서 로고는 img 폴더의 파일을 같은 이름으로 바꿔 끼울 수도 있어요(img/README.txt).</p></div>`}
+ <p class="mut" style="font-size:12px;margin:8px 0 0">AI 팀·다른 선수의 로고·얼굴·헬멧은 이름으로 정해져서 항상 같아요. AI 팀·스폰서 로고는 img 폴더의 파일을 같은 이름으로 바꿔 끼울 수도 있어요(img/README.txt).</p></div>`;brPvDraw()}
 function brClose(){const el=document.getElementById('brsm');if(el)el.style.display='none';if(BRS.mode=='game'){try{brRefresh()}catch(e){}try{if(TLX&&TLX.open)tlModal(TLX.open.k,TLX.open.n,true)}catch(e){}}else{try{setup()}catch(e){}}}
 document.addEventListener('keydown',e=>{if(e.key=='Escape'){const el=document.getElementById('brsm');if(el&&el.style.display!='none')brClose()}});
 const brTab=i=>{BRS.tab=i;brDraw()};
 function brSet(g,fn,redraw){const P=brP(),i=BRS.tab-1;if(g=='l'){const v={...P.lg()};fn(v);v.k='g2';P.setLg(v)}else if(g=='f'){const v={...P.f(i)};fn(v);P.setF(i,v)}else{const v={...P.h(i)};fn(v);P.setH(i,v)}P.save();
- if(redraw)brDraw();else{const pv=document.getElementById('brPv');if(pv)pv.innerHTML=brPreview()}}
+ if(redraw)brDraw();else{const pv=document.getElementById('brPv');if(pv){pv.innerHTML=brPreview();brPvDraw()}}}
 const brStep=(g,k,d)=>brSet(g,v=>{v[k]=((v[k]|0)+d+BRO[g][k])%BRO[g][k]},1);
 const brCol=(g,k,c)=>brSet(g,v=>{v[k]=c},0);
 const brTx=t=>brSet('l',v=>{v.tx=String(t).replace(/[<>&"']/g,'').slice(0,2)},0);

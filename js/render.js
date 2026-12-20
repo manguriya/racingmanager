@@ -517,7 +517,7 @@ for(const y of[-3.5,3.5]){x.lineWidth=1.6;x.beginPath();x.moveTo(-9,y);x.lineTo(
 x.strokeStyle='rgba(210,250,255,.22)';x.lineWidth=.6;x.beginPath();x.moveTo(-9,0);for(let i=1;i<=5;i++)x.lineTo(-9-i*6,Math.sin(t*45+i*2.3)*4);x.stroke();
 const a=.1+.03*Math.sin(t*18),q=x.createRadialGradient(0,0,4,0,0,18);q.addColorStop(0,`rgba(60,200,255,${a})`);q.addColorStop(1,'rgba(60,200,255,0)');x.fillStyle=q;x.beginPath();x.arc(0,0,18,0,7);x.fill();x.restore()}
 if(c)batFx(x,c);/* 배터리 이펙트 (충전·부족·방전) */
-paintFast(x,livOf(c,col),c&&c.num,DB);drawCarWheels(x,st,c);tailLight(x,c);if(pl)pickBox(x);x.restore();return p};
+paintFast(x,carLiv(c,col),c&&c.num,DB);drawCarWheels(x,st,c);tailLight(x,c);if(pl)pickBox(x);x.restore();return p};
 const o=order();const CL=[...R.cars].filter(c=>!gone(c)&&(!c.dnf||(c.ix&&c.ix.st!=='gone'))).sort((a,b)=>a.d-b.d),onB=c=>BR.some(B=>(((c.d-B.a)%TL)+TL)%TL<=B.b-B.a),dc=c=>{const p=car(c.d,c.off,c.team.color,c.pl,c);
 };/* 차를 따라다니던 타이어 종류·수명 동그라미는 삭제 — 타이밍 타워(타이어 아이콘)와 차량 데이터(남은 수명)에 같은 정보가 있음 */
 const wk=wakes(CL);wk(c=>!onB(c));CL.filter(c=>!onB(c)).forEach(dc);CL.filter(c=>!onB(c)).forEach(c=>sprayDraw(x,c));if(R.bg.brs)R.bg.brs.forEach(b=>x.drawImage(b.cv,b.x,b.y,b.w,b.h));wk(onB);CL.filter(onB).forEach(dc);CL.filter(onB).forEach(c=>sprayDraw(x,c));
@@ -569,22 +569,33 @@ function trainStat(i,k){const m=ME(),d=m.drivers[i];if(d.ene==null)d.ene=eneOf(d
 function introStart(){R.intro={t:0};introShow()}
 /* 스타팅 그리드 소개: 실제 그리드처럼 홀수 순위(폴 쪽)는 왼쪽, 짝수 순위는 오른쪽으로 반 칸 내려 엇갈리게. 카드마다 팀 색 · 차량(리버리) · 이름 · 팀 · 번호 */
 /* 그리드 카드 배경: 팀 리버리(본체색 b · 패턴색 p · 포인트색 a · 패턴 종류)로 팀마다 다른 느낌을 낸다 */
-function igLiv(c){const L=livOf(c,c.team.color)||{},H=h=>/^#[0-9a-f]{6}$/i.test(h||'')?h:null,b=H(L.b)||c.team.color,p=H(L.p)||b,a=H(L.a)||p,pt=L.pat|0,
- base=`linear-gradient(100deg,${b} 0%,${b} 58%,color-mix(in srgb,${b} 80%,#000) 100%)`,sm=(x,y)=>x.toLowerCase()==y.toLowerCase(),P=sm(p,b)?a:p;let ov;
- if(pt==0)ov=`linear-gradient(112deg,transparent 0 62%,${a} 62% 66%,transparent 66%)`;
- else if([1,2,14,16].includes(pt))ov=`linear-gradient(0deg,transparent 0 36%,${P} 36% 50%,transparent 50% 56%,${a} 56% 62%,transparent 62%)`;
- else if([4,5,8,17].includes(pt))ov=`linear-gradient(112deg,transparent 0 60%,${a} 60% 63%,${P} 63%)`;
- else if(pt==15)ov=`radial-gradient(${P} 24%,transparent 27%) 0 0/9px 9px,linear-gradient(112deg,transparent 0 70%,${a} 70% 73%,transparent 73%)`;
- else if(pt==11)ov=`repeating-conic-gradient(${P} 0 25%,transparent 0 50%) 0 0/18px 18px,linear-gradient(112deg,transparent 0 70%,${a} 70% 73%,transparent 73%)`;
- else ov=`linear-gradient(112deg,transparent 0 54%,${P} 54% 69%,transparent 69% 72%,${a} 72% 76%,transparent 76%)`;
- const n=parseInt(b.slice(1),16),lt=(((n>>16)&255)*299+((n>>8)&255)*587+(n&255)*114)/1000>150;return{base,ov,lt,b}}
+const _igBg=new Map();
+function igMix(a,b,t){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=(s)=>Math.round(((A>>s)&255)*(1-t)+((B>>s)&255)*t);return'#'+[16,8,0].map(f).map(v=>v.toString(16).padStart(2,'0')).join('')}
+function igLiv(c){const L=livOf(c,c.team.color)||{},H=h=>/^#[0-9a-f]{6}$/i.test(h||'')?h:null,b=H(L.b)||c.team.color,p=H(L.p)||b,a=H(L.a)||p,pt=L.pat|0,key=[pt,b,p,a].join('|');
+ let u=_igBg.get(key);
+ if(!u){u='';try{const W=380,Hh=64,cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const x=cv.getContext('2d');const bg=x.createLinearGradient(0,0,W,Hh*.9);bg.addColorStop(0,igMix(b,'#ffffff',.3));bg.addColorStop(.45,b);bg.addColorStop(1,igMix(b,'#000000',.48));x.fillStyle=bg;x.fillRect(0,0,W,Hh);
+  /* 차체와 같은 패턴 함수 · 앞(+x)이 카드 오른쪽 (차 그림이 있는 쪽) */
+  x.save();x.translate(W/2,Hh/2);x.scale(W/18,Hh/9);livPatDraw(x,{pat:pt,p,a});x.restore();
+  /* 왼쪽(글자 쪽)은 바탕색을 덮어 읽기 쉽게, 오른쪽으로 갈수록 패턴이 또렷하게 */
+  const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,b+'d8');g.addColorStop(.34,b+'80');g.addColorStop(.62,b+'00');g.addColorStop(1,b+'00');x.fillStyle=g;x.fillRect(0,0,W,Hh);
+  /* 무늬 색(p)도 오른쪽으로 갈수록 밝게 번지는 그라데이션 + 대각선 광택 */
+  const pg=x.createLinearGradient(W*.35,0,W,Hh);pg.addColorStop(0,igMix(p,'#ffffff',.55)+'00');pg.addColorStop(1,igMix(p,'#ffffff',.55)+'55');x.fillStyle=pg;x.fillRect(0,0,W,Hh);
+  const sh=x.createLinearGradient(0,0,W*.8,Hh*1.6);sh.addColorStop(0,'rgba(255,255,255,0)');sh.addColorStop(.42,'rgba(255,255,255,.22)');sh.addColorStop(.52,'rgba(255,255,255,0)');x.fillStyle=sh;x.fillRect(0,0,W,Hh);
+  const ed=x.createLinearGradient(0,0,W,0);ed.addColorStop(0,'rgba(0,0,0,0)');ed.addColorStop(1,'rgba(0,0,0,.32)');x.fillStyle=ed;x.fillRect(0,0,W,Hh);
+  const v=x.createLinearGradient(0,0,0,Hh);v.addColorStop(0,'rgba(255,255,255,.14)');v.addColorStop(.5,'rgba(255,255,255,0)');v.addColorStop(1,'rgba(0,0,0,.28)');x.fillStyle=v;x.fillRect(0,0,W,Hh);
+  u=cv.toDataURL('image/png')}catch(e){console.error(e)}
+  if(_igBg.size>80)_igBg.clear();_igBg.set(key,u)}
+ const base=u?`url(${u}) center/100% 100% no-repeat, ${b}`:`linear-gradient(100deg,${b} 0%,${b} 58%,color-mix(in srgb,${b} 80%,#000) 100%)`,
+ n=parseInt(b.slice(1),16),lt=(((n>>16)&255)*299+((n>>8)&255)*587+(n&255)*114)/1000>150;let lg='none';try{if(typeof brTeamUrl=='function')lg=`url('${new URL(brTeamUrl(c.team),document.baseURI).href}')`}catch(e){}return{base,ov:'none',lt,b,lg}}
+/* 차량 리버리 + 그 차 선수의 고유 헬멧(탑뷰용). 차 하나당 한 번만 만든다 */
+function carLiv(c,col){const L=livOf(c,col);if(!c||!c.drv||typeof brHelmOf!='function')return L;if(c._lvS!==L){c._lvS=L;try{c._lvH={...L,hm:brHelmOf(c.drv)}}catch(e){c._lvH=L}}return c._lvH}
 function introShow(){const o=order(),T=TK?.(),dark=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return false;const n=parseInt(m[1],16);return(((n>>16)&255)*299+((n>>8)&255)*587+(n&255)*114)/1000>150},
  card=(c,i)=>{const nm=String(c.drv.name||'').trim().split(/\s+/),last=nm.length>1?nm.pop():nm[0],first=nm.length&&c.drv.name.trim().includes(' ')?nm.join(' '):'';
-  const g=igLiv(c);return`<div class="igk${c.pl?' me':''}" style="--tc:${c.team.color};animation-delay:${Math.min(i,15)*.12}s"><span class="igp">${i+1}</span><div class="igcd${g.lt?' lt':''}" style="background:${g.base};--ov:${g.ov}"><div class="igtx"><small>${first||'&nbsp;'}</small><b>${last}</b></div><span class="igtm">${tDisp(c.team)}</span><span class="ign">#${c.num}</span><div class="igcv"><canvas width="132" height="50" data-ci="${i}"></canvas></div></div></div>`},
+  const g=igLiv(c);return`<div class="igk${c.pl?' me':''}" style="--tc:${c.team.color};animation-delay:${Math.min(i,15)*.12}s"><span class="igp">${i+1}</span><div class="igcd${g.lt?' lt':''}" style="background:${g.base};--ov:${g.ov};--lg:${g.lg}"><div class="igtx"><small>${first||'&nbsp;'}</small><b>${last}</b></div><span class="igtm">${tDisp(c.team)}</span><span class="ign">#${c.num}</span><div class="igcv"><canvas width="132" height="50" data-ci="${i}"></canvas></div></div></div>`},
  L=o.filter((c,i)=>i%2==0).map(c=>card(c,o.indexOf(c))).join(''),Rt=o.filter((c,i)=>i%2==1).map(c=>card(c,o.indexOf(c))).join('');
  let e=$('#intro');if(!e){e=document.createElement('div');e.id='intro';document.body.appendChild(e)}
  e.innerHTML=`<div class="ip ig"><div class="iph"><b>STARTING GRID</b><span class="mut">${T&&T.n?T.n+' · ':''}폴 포지션 ${o[0].code}</span><span style="flex:1"></span><button onclick="introEnd()">건너뛰기 ⏭</button></div><div class="igb"><div class="igl">${L}</div><div class="igr">${Rt}</div></div></div>`;
- e.querySelectorAll('canvas[data-ci]').forEach(cv=>{const c=o[+cv.dataset.ci],x=cv.getContext('2d');if(!c)return;try{x.translate(cv.width/2,cv.height/2);x.scale(3.4,3.4);paintFast(x,livOf(c,c.team.color),c.num,0);drawCarWheels(x,0,null)}catch(err){console.error(err)}})}
+ e.querySelectorAll('canvas[data-ci]').forEach(cv=>{const c=o[+cv.dataset.ci],x=cv.getContext('2d');if(!c)return;try{x.translate(cv.width/2,cv.height/2);x.scale(3.4,3.4);paintFast(x,carLiv(c,c.team.color),c.num,0);drawCarWheels(x,0,null)}catch(err){console.error(err)}})}
 function introStep(dt){const I=R.intro;I.t+=dt;if(I.t>=9)introEnd()}
 function introEnd(){const I=R&&R.intro;if(!I)return;R.intro=null;const e=$('#intro');if(e)e.remove()}
 function closePod(){const e=$('#pod');if(e)e.remove();results()}
@@ -594,6 +605,6 @@ blk=(c,pl,h)=>c?`<div class="pb p${pl}" style="--h:${h}px">${pl==1?'<div style="
 msg=mine.length?(mine[0]<=3?'🎉 내 드라이버가 포디움에 올랐습니다!':'내 팀 최고 순위: '+mine[0]+'위'):'내 차량은 완주하지 못했습니다.';
 const el=document.createElement('div');el.id='pod';
 el.innerHTML=`<canvas id="conf"></canvas><div class="pbox"><h2>🏆 R${G.race+1} ${T.n} 시상식</h2><div class="pods">${blk(f[1],2,110)}${blk(f[0],1,150)}${blk(f[2],3,80)}</div><p>${msg}${fl?`<br><span class="mut">⏱ 패스티스트 랩 ${fl.code} ${ft(fl.best)}</span>`:''}</p><div class="cp" style="justify-content:center"><button class="big" onclick="closePod()">결과 보기</button></div></div>`;
-document.body.appendChild(el);el.querySelectorAll('canvas[data-t]').forEach(cv=>{const c=R.cars[+cv.dataset.t];drawLiv(cv,livOf(c),4.3,c.num)});
+document.body.appendChild(el);el.querySelectorAll('canvas[data-t]').forEach(cv=>{const c=R.cars[+cv.dataset.t];drawLiv(cv,carLiv(c),4.3,c.num)});
 const cf=el.querySelector('#conf'),g=cf.getContext('2d');cf.width=innerWidth;cf.height=innerHeight;const cols=f.map(c=>c.team.color).concat(['#ffd34a','#fff','#4aa3ff']),P=Array.from({length:170},()=>({x:Math.random()*cf.width,y:-Math.random()*cf.height,vx:rnd(-30,30),vy:rnd(70,200),r:rnd(3,7),c:pick(cols),a:Math.random()*6,va:rnd(-6,6)}));let last=performance.now();
 (function tick(n){if(!el.isConnected)return;const dt=Math.min(.05,(n-last)/1000);last=n;g.clearRect(0,0,cf.width,cf.height);P.forEach(p=>{p.x+=p.vx*dt+Math.sin(p.a)*20*dt;p.y+=p.vy*dt;p.a+=p.va*dt;if(p.y>cf.height+10){p.y=-10;p.x=Math.random()*cf.width}g.save();g.translate(p.x,p.y);g.rotate(p.a);g.fillStyle=p.c;g.fillRect(-p.r,-p.r/2,p.r*2,p.r);g.restore()});requestAnimationFrame(tick)})(last)}

@@ -52,12 +52,25 @@ const n=f.length?pick(f):pick(NAMES)+' 주니어';NU.add(n);return n}
 const AI=[['스쿠데리아 로사 코르사','#d02a22','ITA',{pat:16,p:'#f4f4f4',a:'#1a1a1a'}],
  ['유니언 실버 GP','#9aa3b2','GBR',{pat:14,p:'#c8102e',a:'#12285a',fin:'metal'}],
  ['에투알 블뢰 레이싱','#1f4fc4','FRA',{pat:10,p:'#f2f2f2',a:'#e23b72'}],
- ['알펜 불 레이싱','#1c2a5e','AUT',{pat:13,p:'#e5242b',a:'#ffcc00'}],
+ ['알펜 불 레이싱','#6a2fc0','AUT',{pat:13,p:'#e5242b',a:'#ffcc00'}],
  ['사쿠라 모터스포츠','#f2f2f2','JPN',{pat:15,p:'#c8102e',a:'#1a1a1a'}],
  ['오라녀 레이싱','#f28a1f','NED',{pat:12,p:'#1b2f6e',a:'#f2f2f2'}],
- ['스타 스트라이프 레이싱','#1c3f94','USA',{pat:2,p:'#f4f4f4',a:'#c8102e'}],
- ['로호 이베리아 팀','#ffc400','ESP',{pat:3,p:'#c60b1e',a:'#1a1a1a'}],
+ ['스타 스트라이프 레이싱','#12a5b8','USA',{pat:2,p:'#f4f4f4',a:'#c8102e'}],
+ ['로호 이베리아 팀','#ffd60a','ESP',{pat:3,p:'#c60b1e',a:'#1a1a1a'}],
  ['브리티시 레이싱 그린','#0b6b4f','GBR',{pat:9,p:'#c9e265',a:'#f2f2f2'}]];
+/* ---------- 팀 대표색 중복 방지 ----------
+   모든 팀의 차 색(t.color)은 서로 확실히 다른 색이어야 한다(순위표·지도·그리드 카드에서 구분). 색 거리는 Lab ΔE.
+   앞 팀(내 팀 → AI 순서)과 너무 비슷한 AI 팀은 예비 색 중 지금 있는 색들과 가장 먼 색으로 바꾸고, 리버리(바탕 b)도 같이 바꾼다. */
+const TEAM_PAL=['#d02a22','#f4701a','#ffd60a','#2fb34a','#0b6b4f','#12a5b8','#1f4fc4','#6a2fc0','#d94f8a','#8a4b2a','#f2f2f2','#9aa3b2','#15181d','#b5e61d','#8a1f2f','#4fc3f7'];
+function colLab(h){const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return[50,0,0];const n=parseInt(m[1],16),c=[(n>>16)&255,(n>>8)&255,n&255].map(v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)}),
+ X=(c[0]*.4124+c[1]*.3576+c[2]*.1805)/.95047,Y=c[0]*.2126+c[1]*.7152+c[2]*.0722,Z=(c[0]*.0193+c[1]*.1192+c[2]*.9505)/1.08883,f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+ return[116*f(Y)-16,500*(f(X)-f(Y)),200*(f(Y)-f(Z))]}
+function colDist(a,b){const p=colLab(a),q=colLab(b);return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])}
+const TEAM_MIN_DE=30;
+function teamColorGuard(ts){const used=[];ts.forEach((t,i)=>{if(!t)return;let c=t.color;
+  if(i>0&&used.some(u=>colDist(u,c)<TEAM_MIN_DE)){let best=null,bd=-1;for(const q of TEAM_PAL){const d=Math.min(...used.map(u=>colDist(u,q)));if(d>bd){bd=d;best=q}}
+   if(best){c=best;t.color=c;if(t.liv){t.liv.b=c;const bad=h=>colDist(h,c)<TEAM_MIN_DE;if(bad(t.liv.p))t.liv.p=colDist('#f2f2f2',c)>=TEAM_MIN_DE?'#f2f2f2':'#15181d';if(bad(t.liv.a))t.liv.a=colDist('#15181d',c)>=TEAM_MIN_DE?'#15181d':'#f2f2f2'}}}
+  used.push(c)})}
 /* 팀 풀네임(t.name)과 짧게 부르는 이름. 실제 F1 의 'Scuderia Ferrari HP' → 'Ferrari' 같은 관계.
    표·목록처럼 좁은 곳은 tShort(팀 또는 이름), 팀 소개·시상식처럼 넓은 곳은 풀네임을 쓴다.
    내 팀은 t.short(시작 화면에서 입력, 비우면 자동), AI 팀은 아래 표. 표에 없는 이름은 첫 단어로 자동 생성 */

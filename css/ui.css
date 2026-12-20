@@ -900,3 +900,11 @@ body:not(.rc) .rdx .card>h3 .mut{font-size:12px;font-weight:500;margin-left:6px}
 @media(max-width:700px){.brg{grid-template-columns:1fr}.brp{position:static;order:-1}.brhd{margin-right:30px}}
 
 .brfile{margin-top:8px;flex-wrap:wrap}.brup{display:inline-block;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.06);cursor:pointer;font-size:13px}.brup:hover{background:rgba(255,255,255,.12)}
+
+/* 스타팅 그리드: 번호 자릿수와 상관없이 얼굴·이름 위치를 맞춘다 */
+.stg td:first-child,.stg th:first-child{text-align:right;width:2.2em}.stg .stn{display:inline-block;min-width:2.4em;text-align:right;margin-right:6px;font-variant-numeric:tabular-nums}.stg .dot{margin-right:4px}
+.brtop{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}.brtop canvas{border-radius:8px;background:#2b2f37;max-width:100%}
+
+/* 그리드 카드: 팀 로고를 반투명하게 배경에 크게 깔고(차량 그림 뒤), 팀색 그라데이션 위에 얹는다 */
+.igk .igcd::before{left:auto;right:0;width:62%;background:var(--lg,none) no-repeat 38% 50%/auto 175%;opacity:.3;mix-blend-mode:screen;-webkit-mask-image:none;mask-image:none;filter:saturate(.9)}
+.igk .igcd.lt::before{mix-blend-mode:multiply;opacity:.28}
