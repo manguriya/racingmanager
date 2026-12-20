@@ -353,7 +353,7 @@ $('#app').innerHTML=`<div class="top"><h1>🎨 리버리 디자이너</h1><butto
 <h3>마감 · 번호</h3><div class="cp">${[['gloss','광택'],['matte','무광'],['metal','메탈']].map(([k,n])=>`<button class="${L.fin==k?'on':''}" onclick="lvSet('fin','${k}')">${n}</button>`).join('')}<button class="${L.num?'on':''}" onclick="lvSet('num',${!L.num})">번호 ${L.num?'표시':'숨김'}</button></div>
 <h3>패턴 (${PAT.length}종)</h3><div id="pg" class="pgrid">${PAT.map((n,i)=>`<canvas width="64" height="36" title="${n}" class="${L.pat==i?'on':''}" onclick="lvSet('pat',${i})"></canvas>`).join('')}</div></div>
 <div class="card"><h3>미리보기 · ${PAT[L.pat]}</h3><canvas id="lvp" width="400" height="200"></canvas>
-<div class="cp" style="margin-top:12px"><input id="lvn" placeholder="저장 이름" maxlength="14" style="width:130px"><button onclick="lvSave()">저장 목록에 추가</button><button class="big" onclick="lvApply()">이 리버리 적용</button></div>
+<div class="cp" style="margin-top:12px"><input id="lvn" placeholder="저장 이름" maxlength="14" style="width:130px"><button onclick="lvSave()">저장 목록에 추가</button><button onclick="tiSuggest()">🎲 이번 시즌 추천</button><button class="big" onclick="lvApply()">이 리버리 적용</button></div>
 <h3>저장된 리버리 (${sv.length}/6)</h3>${sv.length?sv.map((v,i)=>`<div class="pr"><canvas id="sv${i}" width="64" height="36" style="width:64px"></canvas><b>${v.name}</b><button onclick="lvLoad(${i})">불러오기</button><button onclick="lvDel(${i})">삭제</button></div>`).join(''):'<p class="mut">저장된 리버리가 없습니다.</p>'}
 <p class="mut">적용하면 내 팀의 레이스 차량·미니맵·피트 박스 색에 반영됩니다.</p></div></div>`;
 lvDraw();sv.forEach((v,i)=>drawLiv($('#sv'+i),{...v,num:false},3))}

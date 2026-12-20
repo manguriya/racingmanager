@@ -7,7 +7,7 @@ function mkDrv(b,nat){nat||=natRand();const r=w=>Math.max(25,Math.min(95,Math.ro
 function newGame(name,color,o={}){const n=o.teams||8;RACES=o.races||10;NU.clear();const d1=mkDrv(58,'KOR'),d2=mkDrv(56);if(o.d1)d1.name=o.d1;if(o.d2)d2.name=o.d2;NU.add(d1.name);NU.add(d2.name);
 const me={name,short:(o.short||'').trim()||undefined,color,nat:'KOR',car:48,crew:40,money:o.money||300,drivers:[d1,d2],pts:0,me:true};if(o.pat!=null)me.liv={pat:o.pat,b:color,p:o.p,a:o.a,fin:o.fin,num:o.num};
 const ts=[me,...AI.slice(0,n-1).map(a=>{const tn=a[2]||NAT_TEAM[a[0]]||natRand(),hm=()=>Math.random()<NAT_HOME?tn:natRand();return{name:a[0],color:a[1],nat:tn,...(a[3]?{liv:{...a[3],b:a[1],fin:a[3].fin||'gloss',num:true}}:{}),car:Math.round(rnd(42,68)),crew:Math.round(rnd(35,65)),drivers:[mkDrv(rnd(52,72),hm()),mkDrv(rnd(50,70),hm())],pts:0}})];natGuard(ts);
-G={teams:ts,season:1,race:0,races:RACES,diff:o.diff||'normal',natv:1};NU.clear();save();hub()}
+G={teams:ts,sp:[],season:1,race:0,races:RACES,diff:o.diff||'normal',natv:1};NU.clear();save();pre()}
 const slotKey=i=>i==1?'pwm1':'pwm_s'+i;let CUR=1;
 function save(){try{localStorage.setItem(slotKey(CUR),JSON.stringify(G))}catch(e){}}
 const ME=()=>G.teams[0];
