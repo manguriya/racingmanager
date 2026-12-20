@@ -1655,3 +1655,10 @@
  - 화면: 아직 새 부품이 안 보임(PART 는 4개 그대로 → S2-4). 레이스 효과 없음(S2-2 윙·플로어 분리, S2-3 냉각).
  - 시험: test/test-save.py 33개 통과(cv8 → cv9 시나리오·백업 pwm_bak8_… 추가, '더 높은 cv 거부'는 cv10 으로, 새 시험 세이브 test/fixtures/save-cv8.json) · test/test-tyreset.py 11개 통과 · 같은 시드 5레이스 전후 소요 시간·사고·SC·VSC·리타이어 동일(랩타임 동치) · AI 개발 300틱+시즌 성장 5회+내 aero 개발 후에도 aero=평균(fw,rw,fl)·종합 일치.
  - 수정: js/rd.js · js/weekend.js · js/meta.js · js/migrate.js · js/incident.js · js/race.js · index.html(APP_VER) · test/test-save.py · 개발 계획.txt · README.txt · CHANGES.txt / 신규: test/fixtures/save-cv8.json
+
+■ 11-65. 브라우저 화면 실검증 — S1-4·S1-5 (모바일 가로 넘침 3곳 수정)  [수정·검증 · 2026-12-20 · APP_VER 20261220f · 세이브 영향 없음]
+ - 방법: playwright 헤드리스 크로미움으로 index-test.html 을 열어 12개 화면(본부·시즌·구단·선수·차량·스폰서·기록·개발실·프랙티스·예선 Q1/Q2·전략)을 폭 1400·860·420 으로 캡처하고, 페이지가 가로로 밀리는지(scrollWidth > 폭)·오류·로드 실패를 확인. 캡처를 직접 눈으로 확인. 레이스(몬차·싱가포르·스즈카)·다시보기·우천 강제·30랩 완주도 확인.
+ - 발견·수정(모두 폭 420): ① 선수 화면 637px · 차량 화면 450px — 줄바꿈 없는 표가 카드 밖으로 나감 → css/ui.css 끝에 '@media(max-width:700px){#app table{display:block;max-width:100%;overflow-x:auto}}' 추가(표 안에서 가로 스크롤). ② 전략 화면 674px — 모바일에서 .stv·.stv-i 의 열이 1fr 이라 내용 폭 밑으로 안 줄어 카드가 표 폭만큼 늘어남 → minmax(0,1fr).
+ - 확인: 36개 조합 모두 가로 넘침 0 · 오류 0 · 로드 실패 0. 예선 Q2 의 '쓴 세트 재사용 마모 5%' 버튼은 세 폭 모두 정상. 레이스: VSC 안내·'사고 지점으로 이동'·G/연료/랩 텔레메트리·우천·야간 정상. 다시보기 열기·닫기 3폭 모두 성공(오류 0). 우천 3트랙·30랩 4회 완주 오류 0.
+ - 한계(못 본 것): 마우스 오버 툴팁 · 적기 연출(100레이스에서 0회) · 블루 플래그 · 휠락 연기·타이어 자국 · 마셜 출동·견인 세부 · 트랙 에디터 지연. 30랩 랩타임 추세는 중반의 타이어·피트·VSC 영향으로 연료 효과를 분리하지 못함(스핀 후반 증가도 표본 부족으로 미확정) → K-16 유지.
+ - 수정: css/ui.css · index.html(APP_VER) · 개발 계획.txt · README.txt · CHANGES.txt
