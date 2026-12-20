@@ -825,3 +825,26 @@ body.rc #ctl{container:ctl/inline-size}
  .igb{gap:6px}.igr{padding-top:23px}.igl,.igr{gap:6px}.igk{gap:4px}.igk .igp{width:26px;font-size:16px;border-radius:6px}.igk .igcd{height:44px;padding:0 2px 0 6px;border-radius:6px}.igk .igtx small{font-size:9px}.igk .igtx b{font-size:13px}.igk .igtm{display:none}.igk .ign{font-size:9px;top:2px;right:3px;padding:0 3px}.igk .igcv{width:58px;height:22px;margin-top:8px}.igk .igcv canvas{width:58px;height:22px}}
 /* S2-4: 개발실 경쟁 팀 비교 표 — 열이 6→7개(냉각 추가)가 되어 좁은 카드에서 넘치지 않게 좌우 여백만 줄임 */
 .rdx-bt table.rt:not(.rt2) th,.rdx-bt table.rt:not(.rt2) td{padding-left:6px;padding-right:6px}
+
+/* ---------- 차량 개발 · 시설 (2026-12-20) ---------- */
+/* 구분 제목(패널·카드)은 크고 굵게 + 강조 막대, 항목 이름은 보통 굵기의 작은 글씨 → 한눈에 구분 */
+.rdx-sh{align-items:center;padding-bottom:9px;margin-bottom:2px;border-bottom:1px solid var(--line)}
+.rdx-sh h2{font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.25;padding-left:10px;border-left:4px solid var(--ac)}
+.rdx-sh p a{color:var(--ac);text-decoration:none;font-weight:600}.rdx-sh p a:hover{text-decoration:underline}
+body:not(.rc) .rdx .card>h3{font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.25;padding-left:10px;border-left:4px solid var(--ac);margin:0 0 8px}
+body:not(.rc) .rdx .card>h3 .mut{font-size:12px;font-weight:500;margin-left:6px}
+.rdx-md b{font-size:13px;font-weight:500;color:var(--tx)}
+.rdx-v{font-weight:700}
+/* 개발 슬롯 칸 (부품실의 스페어 카드처럼) */
+.dvs-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:10px 0 14px}
+.dvs{display:flex;flex-direction:column;min-height:136px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);overflow:hidden}
+.dvs-h{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 10px;font-size:11px;letter-spacing:.05em;color:var(--mut);background:rgba(255,255,255,.05)}
+.dvs-h em{font-style:normal;font-weight:700;color:var(--mut)}
+.dvs-b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 8px 12px;text-align:center;font-size:12px}
+.dvs-ic{font-size:26px;line-height:1}
+.dvs-b>b{font-size:14px;font-weight:700}
+.dvs-pg{display:block;width:100%;height:5px;border-radius:9px;background:rgba(255,255,255,.09);overflow:hidden}
+.dvs-pg i{display:block;height:100%;background:var(--ac)}
+.dvs.on{border-color:var(--ac);background:rgba(255,170,60,.07)}.dvs.on .dvs-h em{color:var(--ac)}
+.dvs.emp{border-style:dashed}.dvs.emp .dvs-ic{color:var(--mut);opacity:.6}
+.dvs.lock{border-style:dashed;opacity:.5}

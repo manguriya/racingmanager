@@ -93,7 +93,7 @@ function wxRace(plan0){
  return{plan,lv,air:w?w.air:c.a,sun}}
 
 /* ---- 기상 레이더 구입 ---- */
-function buyRadar(){const m=ME(),lv=radarLv(),c=radarCost(lv);if(lv>=WXC.radar.max||m.money<c)return;m.money-=c;m.radar=lv+1;save();rdView()}
+function buyRadar(){const m=ME(),lv=radarLv(),c=radarCost(lv);if(lv>=WXC.radar.max||m.money<c)return;m.money-=c;m.radar=lv+1;save();facView()}
 function radarCardHTML(){
  const m=ME(),lv=radarLv(),mx=WXC.radar.max,c=radarCost(lv),can=lv<mx&&m.money>=c;
  const row=i=>`<tr class="${i==lv?'me':''}"><td>Lv ${i}<td>강우 예보 틀릴 확률 ${Math.round(wxErr(i)*100)}%<td>기온 ±${(WXC.tErr0-WXC.tErrStep*i).toFixed(1)}℃<td class="mut">${i?(radarCost(i-1))+'💰':'기본'}</tr>`;

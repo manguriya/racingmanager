@@ -9,7 +9,7 @@ const difLines=k=>[...DIF_AI[DIF[k].iq]];
 const difDesc=k=>difLines(k).join(' · ');
 function cycDiff(){const k=Object.keys(DIF);G.diff=k[(k.indexOf(G.diff||'normal')+1)%3];save();hub()}
 function pre(){const m=ME();$('#app').innerHTML=`<div class="top"><h1>프리시즌 · 시즌 ${G.season}</h1><div>💰 <b>${Math.round(m.money)}</b></div></div>
-<div class="row"><div class="card"><h3>준비 체크리스트</h3><div class="cp" style="flex-direction:column;align-items:stretch"><button onclick="goTab('drv')">🏋 드라이버 훈련 (선수)</button><button onclick="rdView()">🔧 R&D · 스태프 · 피트 크루</button><button onclick="transfer()">🧑‍✈️ 선수 영입 · 재계약</button><button onclick="finance()">💼 스폰서 계약 · 재정</button><button onclick="livery()">🎨 리버리 변경</button></div><p class="mut">영입과 재계약은 시즌 첫 경기 전에만 가능합니다.</p></div>
+<div class="row"><div class="card"><h3>준비 체크리스트</h3><div class="cp" style="flex-direction:column;align-items:stretch"><button onclick="goTab('drv')">🏋 드라이버 훈련 (선수)</button><button onclick="goTab('rd')">🚗 차량 개발 (R&D)</button><button onclick="goTab('fac')">🏭 시설 · 스태프 · 피트 크루</button><button onclick="transfer()">🧑‍✈️ 선수 영입 · 재계약</button><button onclick="finance()">💼 스폰서 계약 · 재정</button><button onclick="livery()">🎨 리버리 변경</button></div><p class="mut">영입과 재계약은 시즌 첫 경기 전에만 가능합니다.</p></div>
 <div class="card"><h3>드라이버</h3><table><tr><th>이름<th>나이<th>성향<th>페이스</tr>${m.drivers.map(d=>`<tr><td>${d.name}<div class="mut" style="font-size:12px">${sub(d)}</div><td>${d.age}<td>${d.tr}<td>${rateTag(d.pace)}`).join('')}</table><h3>시즌 일정</h3><table>${G.cal.map((c,i)=>`<tr><td>R${i+1}<td>${trk(c).n}<td>${trk(c).km}km<td>${trk(c).l}랩`).join('')}</table></div></div>
 <div class="card"><button class="big" onclick="hub()">▶ 시즌 시작 (본부로)</button></div>`}
 /* ---------- stage 6: livery designer ---------- */
@@ -490,7 +490,7 @@ const fcHTML=cp=>{const w=wxInfo(),c=clim(TK()),tot=wxTotalMM(),mx=Math.max(1,..
  return`<div class="fc" style="height:104px">${G.plan.map((v,i)=>{const L=WXL[wxLvF(i+1)],mm=wxMM(v),h=v>0?6+Math.sqrt(mm/mx)*40:4+L.c*10;
   return`<div title="랩 ${i+1} · ${L.n}${mm?' · '+mmFmt(mm):''} · 구름 ${Math.round(L.c*100)}% · 노면 ${Math.round(wxFore(i+1))}°"><b>${L.ic}</b><i style="height:${h}px;background:${L.col}"></i><span>${i+1}</span><span style="color:#ffb27a">${Math.round(wxFore(i+1))}°</span><span style="color:#7fb8ff;font-size:12px">${mm?mm<10?mm.toFixed(1):Math.round(mm):'·'}</span></div>`}).join('')}</div>
  ${cp?`<p class="mut" style="font-size:12px;margin:2px 0">주황 = 예상 노면 온도 · 파랑 = mm/h · 예보 오차 약 ${w.e}%</p>`:`<p class="mut">랩별 날씨 예보 (아이콘 = 날씨 단계, 주황 숫자 = 예상 노면 온도, 파란 숫자 = 강수량 mm/h). 날씨 예보가 틀릴 확률 약 ${w.e}%</p>`}
- <p class="mut" style="font-size:12px">경기 중 예상 강수량 합계 <b>${tot<.05?'0':tmFmt(tot)}mm</b> · 🌡 예보 기온 ${w.air.toFixed(0)}°C (±${w.te}°) · ☀ 일사량 ${Math.round(w.sun*100)}% · 📡 기상 레이더 Lv ${w.lv} (개발실에서 업그레이드) · 서킷 기후 <b>${climLabel(c.r)}</b> (주말 비 확률 약 ${Math.round(c.r*100)}%)</p>
+ <p class="mut" style="font-size:12px">경기 중 예상 강수량 합계 <b>${tot<.05?'0':tmFmt(tot)}mm</b> · 🌡 예보 기온 ${w.air.toFixed(0)}°C (±${w.te}°) · ☀ 일사량 ${Math.round(w.sun*100)}% · 📡 기상 레이더 Lv ${w.lv} (시설에서 업그레이드) · 서킷 기후 <b>${climLabel(c.r)}</b> (주말 비 확률 약 ${Math.round(c.r*100)}%)</p>
  ${cp?'':`<p class="mut" style="font-size:12px">${WXL.map(L=>`${L.ic} ${L.n}`).join(' · ')} · 비 세기: 이슬비 ≈1 · 약한 비 ≈3 · 비 ≈7 · 강한 비 ≈15 · 폭우 25mm/h</p>`}`};
 const tmFmt=v=>v<10?v.toFixed(1):String(Math.round(v));
 /* 그래프 여백(CHR)과 수치 표시 방식(CHV.all: null=자동 · true=모든 점 · false=끝값만) */

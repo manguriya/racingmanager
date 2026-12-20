@@ -61,7 +61,7 @@ function bakRestore(k){const m=BAK_RE.exec(k);if(!m)return;let raw=null,cur=null
 const _cal=calendar,_tr=transfer,_rd=rdView,_lv=lvUI,_res=results,_setup=setup;
 calendar=function(sel){_cal(sel);injectNav('sched');trkCard(sel);try{schedLayout(sel)}catch(e){console.error(e)}};
 transfer=function(){_tr();injectNav('drv','mkt')};
-rdView=function(){_rd();injectNav('rd')};
+rdView=function(){_rd();injectNav('car','dev')};
 lvUI=function(){_lv();injectNav('car','liv')};
 results=function(){_res();try{repCard();
  /* 결과 화면 맨 위에 붙은 명성 카드를 오른쪽 열(정산 아래)로 옮긴다 */

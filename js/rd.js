@@ -26,12 +26,28 @@ const rdTime=t=>t.st.eng>=70?1:2;
 const rdGain=t=>[Math.round(1+t.st.eng/40),Math.round(3+t.st.eng/30)];
 const pcCost=(t,k)=>Math.round(30+t.pc[k]*.8),stCost=(t,k)=>Math.round(45+t.st[k]*1.1);
 function pitPlan(t,di=0){const p=t.pc,base=1.3+(100-p.gun)*.016+(100-p.jack)*.006+(100-p.rel)*.004,err=Math.random()<(.02+.14*(1-avg(p)/100))*specF(t.st&&t.st['re'+di]);return{t:base+(err?rnd(1,2.6):0)+rnd(0,.25),err}}
-function startRD(p){const m=ME(),c=rdCost(m,p);if(m.money<c||m.proj.length>=2||m.proj.some(q=>q.p==p)||m.rd[p]>=99)return;m.money-=c;const[a,b]=rdGain(m);m.proj.push({p,left:rdTime(m),t:rdTime(m),lo:a,hi:b,gain:Math.round(rnd(a,b+.99))});save();rdView()}
-function trainPC(k){const m=ME(),c=pcCost(m,k);if(m.money<c||m.pc[k]>=99)return;m.money-=c;m.pc[k]=Math.min(99,m.pc[k]+5);sync(m);save();rdView()}
-function upST(k){const m=ME(),c=stCost(m,k);if(m.money<c||m.st[k]>=99)return;m.money-=c;m.st[k]=Math.min(99,m.st[k]+5);save();rdView()}
+/* 시설 (2026-12-20): R&D 센터 레벨이 오를수록 동시에 진행할 수 있는 개발 슬롯이 늘어난다. m.fac.rd = 레벨(없으면 0, 옛 세이브 그대로 호환)
+   slots[레벨] = 최대 동시 개발 수 · cost[레벨] = 그 레벨에서 다음 레벨로 올리는 비용. 부품이 5종이라 5칸이면 전부 동시에 개발 가능 */
+const RDF={max:3,slots:[2,3,4,5],cost:[150,300,520]};
+const rdFacLv=m=>Math.max(0,Math.min(RDF.max,((m.fac&&m.fac.rd)|0))),rdSlotMax=m=>RDF.slots[rdFacLv(m)];
+function buyRdFac(){const m=ME(),lv=rdFacLv(m),c=RDF.cost[lv];if(lv>=RDF.max||m.money<c)return;m.money-=c;m.fac=m.fac||{};m.fac.rd=lv+1;save();facView()}
+function startRD(p){const m=ME(),c=rdCost(m,p);if(m.money<c||m.proj.length>=rdSlotMax(m)||m.proj.some(q=>q.p==p)||m.rd[p]>=99)return;m.money-=c;const[a,b]=rdGain(m);m.proj.push({p,left:rdTime(m),t:rdTime(m),lo:a,hi:b,gain:Math.round(rnd(a,b+.99))});save();rdView()}
+function trainPC(k){const m=ME(),c=pcCost(m,k);if(m.money<c||m.pc[k]>=99)return;m.money-=c;m.pc[k]=Math.min(99,m.pc[k]+5);sync(m);save();facView()}
+function upST(k){const m=ME(),c=stCost(m,k);if(m.money<c||m.st[k]>=99)return;m.money-=c;m.st[k]=Math.min(99,m.st[k]+5);save();facView()}
 /* UI-5 ③ R&D 진행 표시 (화면만): q.t=시작 때 기간 · q.lo~q.hi=시작 때 예상 성과(옛 세이브엔 없어 현재 값으로 대체). 실제 성과 q.gain 은 화면에 쓰지 않음 */
 const rdQ=(m,q)=>{const g=rdGain(m),t=Math.max(q.t||rdTime(m),q.left),lo=q.lo??g[0],hi=q.hi??g[1];return{t,done:t-q.left,pct:Math.round((t-q.left)/t*100),lo,hi}};
-const rdSlots=m=>`<div class="rdq">${[0,1].map(i=>{const q=m.proj[i];if(!q)return`<div class="rdqs emp"><b>개발 슬롯 ${i+1}</b><span class="mut">비어 있음</span></div>`;const r=rdQ(m,q);return`<div class="rdqs"><b>${PART[q.p][0]}</b><span class="rdp"><i style="width:${Math.max(6,r.pct)}%"></i></span><span>${r.done}/${r.t}경기 · <b>${q.left}경기 남음</b></span><span class="mut">예상 +${r.lo}~${r.hi} → ${rateTag(Math.min(99,m.rd[q.p]+r.lo))}~${rateTag(Math.min(99,m.rd[q.p]+r.hi))}</span></div>`}).join('')}</div>`;
+const rdSlotCards=m=>{const mx=rdSlotMax(m),tot=RDF.slots[RDF.max];/* 부품실의 스페어 카드처럼 슬롯을 칸으로 보여 준다: 진행 중 · 빈 칸 · 잠긴 칸(시설 레벨 필요) */
+ return`<div class="dvs-row">${Array.from({length:tot},(_,i)=>{
+  if(i>=mx){const need=RDF.slots.findIndex(n=>n>i);return`<div class="dvs lock" title="R&D 센터 Lv ${need} 에서 열려요 (시설)"><div class="dvs-h"><span>슬롯 ${i+1}</span><em>잠김</em></div><div class="dvs-b"><span class="dvs-ic">🔒</span><b>R&D 센터 Lv ${need}</b><span class="mut">시설에서 확장</span></div></div>`}
+  const q=m.proj[i];
+  if(!q)return`<div class="dvs emp"><div class="dvs-h"><span>슬롯 ${i+1}</span><em>비어 있음</em></div><div class="dvs-b"><span class="dvs-ic">＋</span><b>빈 슬롯</b><span class="mut">아래 목록에서 개발할 부품을 고르세요</span></div></div>`;
+  const r=rdQ(m,q),v=m.rd[q.p];
+  return`<div class="dvs on"><div class="dvs-h"><span>슬롯 ${i+1}</span><em>${q.left}경기 남음</em></div><div class="dvs-b"><span class="dvs-ic">${(typeof TLICO!='undefined'&&TLICO[q.p])||'🔩'}</span><b>${PART[q.p][0]}</b><span class="dvs-pg"><i style="width:${Math.max(6,r.pct)}%"></i></span><span class="mut">${r.done}/${r.t}경기 · 예상 +${r.lo}~${r.hi}</span><span>${rateTag(Math.min(99,v+r.lo))} ~ ${rateTag(Math.min(99,v+r.hi))}</span></div></div>`}).join('')}</div>`};
+/* 시설 카드: R&D 센터 (기상 레이더 카드는 js/weather.js radarCardHTML) */
+const rdFacCardHTML=m=>{const lv=rdFacLv(m),mx=RDF.max,c=RDF.cost[lv],can=lv<mx&&m.money>=c,row=i=>`<tr class="${i==lv?'me':''}"><td>Lv ${i}<td>동시 개발 ${RDF.slots[i]}칸<td class="mut">${i?RDF.cost[i-1]+'💰':'기본'}</tr>`;
+ return`<div class="card"><h3>🧪 시설 · R&D 센터 <span class="mut">Lv ${lv}/${mx}</span></h3><p class="mut">레벨을 올릴수록 차량 개발을 동시에 진행할 수 있는 슬롯이 늘어납니다. 부품 5종을 한꺼번에 개발할 수도 있지만, 개발마다 비용이 먼저 들어갑니다.</p>
+ <div class="pr"><b>R&D 센터</b><span class="bar"><i style="width:${lv/mx*100}%;background:#ffb347"></i></span><span>Lv ${lv}</span><span style="flex:1"></span><button ${can?'':'disabled'} onclick="buyRdFac()">${lv>=mx?'최대 레벨':'Lv '+(lv+1)+' 업그레이드 · '+c+'💰'}</button></div>
+ <table class="rt rt2" style="margin-top:6px"><tr><th>레벨<th>개발 슬롯<th>비용</tr>${Array.from({length:mx+1},(_,i)=>row(i)).join('')}</table></div>`};
 /* 개발 중인 부품 막대: 현재 값 + 예상 성과 구간(옅은 띠: 최소~최대) */
 const rdBarQ=(m,q,k)=>{const v=m.rd[k],r=rdQ(m,q),a=Math.min(99-v,r.lo),b=Math.min(99-v,r.hi);return`<span class="bar" style="position:relative"><i style="width:${v}%;background:${rateCol(v)}"></i><i class="rdgh" style="left:${v}%;width:${a}%"></i><i class="rdgh x" style="left:${v+a}%;width:${Math.max(0,b-a)}%"></i></span>`};
 function tickRD(all){const done=[];G.teams.forEach(t=>{if(t.me){t.proj=t.proj.filter(q=>{if(all||--q.left<=0){const g=Math.min(99-t.rd[q.p],q.gain);rdAdd(t,q.p,g);done.push(`${PART[q.p][0]} +${g}`);return false}return true})}
@@ -45,7 +61,9 @@ function rdItem(name,desc,v,info,act,extra){const t=rateT(v);
  <span class="rdx-g" title="${t[1]}등급 · ${t[3]} · ${rdNext(v)}">${t[1]}</span>
  <div class="rdx-md" title="${desc}"><div><b>${name}</b><span>${info||''}</span></div><span class="rdx-bar"><i style="width:${v}%"></i></span></div>
  <span class="rdx-v">${v}</span>${act}${extra||''}</div>`}
-function rdView(){const m=ME();
+function rdView(){rdPages('car')}
+function facView(){rdPages('fac')}
+function rdPages(w){const m=ME();
 const pt0=(1.3+(100-m.pc.gun)*.016+(100-m.pc.jack)*.006+(100-m.pc.rel)*.004).toFixed(2),err=Math.round((.02+.14*(1-avg(m.pc)/100))*100);
 const ai=G.teams.filter(t=>!t.me),rk=k=>1+G.teams.filter(t=>t.rd[k]>m.rd[k]).length;
 const x=n=>'×'+n.toFixed(2);
@@ -54,22 +72,30 @@ if(typeof trPS=='function'){fx.tc=`성공 확률 ${Math.round(trPS()*100)}%`;fx.
 const ic=(k,sp={})=>`<i class="tl-ic">${sp[k]||TLICO[k]||'🔩'}</i>`;
 const car=Object.entries(PART).map(([k,[n,d]])=>{const q=m.proj.find(q=>q.p==k),v=m.rd[k],rank=`리그 ${rk(k)}위`+(k=='cool'&&typeof coolF=='function'?` · 50℃ 마모 ×${coolF(m,50).toFixed(2)}`:'');
  if(q){const r=rdQ(m,q);return rdItem(ic(k)+n,d,v,rank,`<span class="rdx-on">${q.left}경기 남음</span>`,`<div class="rdx-dev"><span class="rdx-pg"><i style="width:${Math.max(6,r.pct)}%"></i></span><span>예상 +${r.lo}~${r.hi} → ${rateTag(Math.min(99,v+r.lo))} ~ ${rateTag(Math.min(99,v+r.hi))}</span></div>`)}
- return rdItem(ic(k)+n,d,v,rank,rdBtn('개발',rdCost(m,k),v>=99,m.money,`startRD('${k}')`,m.proj.length>=2?'슬롯이 가득 참':''))}).join('');
+ return rdItem(ic(k)+n,d,v,rank,rdBtn('개발',rdCost(m,k),v>=99,m.money,`startRD('${k}')`,m.proj.length>=rdSlotMax(m)?'슬롯이 가득 참':''))}).join('');
 const crew=Object.entries(CREW).map(([k,[n,d]])=>rdItem(ic(k)+n,d,m.pc[k],'',rdBtn('+5',pcCost(m,k),m.pc[k]>=99,m.money,`trainPC('${k}')`))).join('');
 const staff=keys=>keys.filter(k=>STAFF[k]).map(k=>{const[n,d]=STAFF[k],v=m.st[k]??40;return rdItem(ic(k,TLSICO)+n,d,v,fx[k]||'',rdBtn('+5',stCost(m,k),v>=99,m.money,`upST('${k}')`))}).join('');
 const panel=(title,note,body)=>`<div class="rdx-pn"><div class="rdx-sh"><h2>${title}</h2><p>${note}</p></div>${body}</div>`;
-$('#app').innerHTML=`<div class="top"><h1>R&D · 스태프</h1><div>💰 <b>${Math.round(m.money)}</b></div></div>
+const lv=rdFacLv(m),mxs=rdSlotMax(m);
+if(w=='car'){$('#app').innerHTML=`<div class="top"><h1>차량 개발</h1><div>💰 <b>${Math.round(m.money)}</b></div></div>
 <div class="rdx">
 <div class="rdx-sum"><button onclick="hub()">팀 본부로</button>
-<span>차량 종합 <b style="color:${rateCol(m.car)}">${m.car}</b></span><span>개발 슬롯 <b>${m.proj.length}/2</b></span><span>피트 정지 <b>${pt0}초</b></span><span>피트 실수 <b>${err}%</b></span>
+<span>차량 종합 <b style="color:${rateCol(m.car)}">${m.car}</b></span><span>개발 슬롯 <b>${m.proj.length}/${mxs}</b></span><span>개발 기간 <b>${rdTime(m)}경기</b></span><span>예상 성과 <b>+${rdGain(m).join('~')}</b></span>
 ${rateLegend()}</div>
+${panel('🧪 개발 슬롯',`R&D 센터 Lv ${lv}/${RDF.max} · 최대 ${mxs}칸`+(lv<RDF.max?' · <a href="#" onclick="goTab(\'fac\');return false">시설에서 확장 ›</a>':''),rdSlotCards(m))}
+<div class="rdx-bt">${panel('🚗 차량 부품 개발',`${rdTime(m)}경기 · +${rdGain(m).join('~')}`,car)}
+<div class="card"><h3>🆚 경쟁 팀 비교</h3><table class="rt"><tr><th>팀<th>⚙️ 엔진<th>🌬️ 공력<th>🏎️ 섀시<th>🔋 배터리<th>❄️ 냉각<th>⏱️ 크루</tr>${[m,...ai].map(t=>`<tr class="${t.me?'me':''}"><td><span class="dot" style="background:${t.color}"></span>${tNm(t)}${Object.keys(PART).map(k=>`<td>${rateTag(t.rd[k])}`).join('')}<td>${rateTag(t.crew)}</tr>`).join('')}</table></div></div></div>`;return}
+$('#app').innerHTML=`<div class="top"><h1>시설 · 스태프</h1><div>💰 <b>${Math.round(m.money)}</b></div></div>
+<div class="rdx">
+<div class="rdx-sum"><button onclick="hub()">팀 본부로</button>
+<span>R&D 센터 <b>Lv ${lv}/${RDF.max}</b></span><span>기상 레이더 <b>Lv ${radarLv()}/${WXC.radar.max}</b></span><span>피트 정지 <b>${pt0}초</b></span><span>피트 실수 <b>${err}%</b></span>
+${rateLegend()}</div>
+<div class="rdx-bt">${rdFacCardHTML(m)}${radarCardHTML()}</div>
 <div class="rdx-cols">
-<div class="rdx-col">${panel('🚗 차량 개발',`${rdTime(m)}경기 · +${rdGain(m).join('~')}`,car)}${panel('⏱️ 피트 크루',`정지 ${pt0}초`,crew)}</div>
+<div class="rdx-col">${panel('⏱️ 피트 크루',`정지 ${pt0}초`,crew)}</div>
 <div class="rdx-col">${panel('👥 기술 스태프','급여 함께 상승',staff(['mech','eng','pu','ch','ana']))}</div>
 <div class="rdx-col">${panel('🎓 레이스 · 선수 지원','급여 함께 상승',staff(['re0','re1','sc','tc','fa',...Object.keys(STAFF).filter(k=>!['mech','eng','pu','ch','ana','re0','re1','sc','tc','fa'].includes(k))]))}</div>
-</div>
-<div class="rdx-bt">${radarCardHTML()}
-<div class="card"><h3>🆚 경쟁 팀 비교</h3><table class="rt"><tr><th>팀<th>⚙️ 엔진<th>🌬️ 공력<th>🏎️ 섀시<th>🔋 배터리<th>❄️ 냉각<th>⏱️ 크루</tr>${[m,...ai].map(t=>`<tr class="${t.me?'me':''}"><td><span class="dot" style="background:${t.color}"></span>${tNm(t)}${Object.keys(PART).map(k=>`<td>${rateTag(t.rd[k])}`).join('')}<td>${rateTag(t.crew)}</tr>`).join('')}</table></div></div></div>`}
+</div></div>`;injectNav('fac')}
 function prof(d){for(const k of['brk','cor','ovt','def','wet','st','con','cmp','ene'])if(d[k]==null)d[k]=Math.max(25,Math.min(95,Math.round(d.pace+rnd(-12,12))));d.age||=Math.round(rnd(19,33));d.tr||=pick(['공격형','안정형','균형형']);d.sal||=Math.round(d.pace*.4);d.yrs??=2;d.pot||=Math.min(95,Math.round(d.pace+(d.age<27?rnd(5,18):2)));return d}
 let market=()=>[...Array(6)].map(()=>prof(mkDrv(rnd(48,76))));
 const fee=d=>d.pace*2+(d.age<24?40:0);

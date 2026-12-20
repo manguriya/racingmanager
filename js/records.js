@@ -120,14 +120,14 @@ EV.on('race:settle',function finalizeOnSettle(d){if(d.last)finalizeSeason()},100
 function finance(){viewSpon('ct')}
 
 /* ---------- 상단 메뉴 ---------- */
-const NAVT=[['season','🏁 시즌'],['sched','📅 일정'],['team','🏢 구단'],['drv','🧑‍✈️ 선수'],['car','🚗 차량'],['rd','🔧 개발실'],['spon','💼 스폰서'],['rec','📚 기록실'],['atlas','🗺️ 트랙 도감']];
-const SUBT={season:[['ov','개요'],['std','순위표'],['gra','순위 그래프'],['res','경기 결과']],team:[['ov','구단 개요'],['rep','명성 시스템'],['rank','구단 랭킹']],drv:[['my','내 선수'],['mkt','이적 시장']],car:[['spec','차량 현황'],['parts','부품'],['liv','리버리']],spon:[['ct','스폰서 계약'],['fin','수입 · 지출']],rec:[['trk','트랙 기록'],['drv','드라이버'],['team','구단'],['awd','수상'],['his','시즌 역사']]};
+const NAVT=[['season','🏁 시즌'],['sched','📅 일정'],['team','🏢 구단'],['drv','🧑‍✈️ 선수'],['car','🚗 차량'],['fac','🏭 시설'],['spon','💼 스폰서'],['rec','📚 기록실'],['atlas','🗺️ 트랙 도감']];
+const SUBT={season:[['ov','개요'],['std','순위표'],['gra','순위 그래프'],['res','경기 결과']],team:[['ov','구단 개요'],['rep','명성 시스템'],['rank','구단 랭킹']],drv:[['my','내 선수'],['mkt','이적 시장']],car:[['spec','차량 현황'],['dev','차량 개발'],['parts','부품'],['liv','리버리']],spon:[['ct','스폰서 계약'],['fin','수입 · 지출']],rec:[['trk','트랙 기록'],['drv','드라이버'],['team','구단'],['awd','수상'],['his','시즌 역사']]};
 let NS={tab:'season',sub:'ov'};
 function navHTML(t,s){NS={tab:t,sub:s||(SUBT[t]?SUBT[t][0][0]:'')};const m=ME(),tr=repTier(m.rep||0);
  return`<div class="mnav"><div class="mt">${typeof sbHTML=='function'?sbHTML():''}${NAVT.map(([k,n])=>`<button class="${k==t?'on':''}" onclick="goTab('${k}')">${n}</button>`).join('')}</div><div class="ms"><span class="mut">💰 <b style="color:var(--tx)">${Math.round(m.money)}</b></span><span class="rb t${tr}" title="구단 명성">${REP_N[tr]} · ${fmtN(m.rep||0)}</span><button onclick="exportJSON()" title="현재 저장을 JSON 파일로 내려받기">📤 JSON 저장</button><button onclick="importPick(CUR)" title="JSON 파일에서 불러오기">📥 불러오기</button><button onclick="setup()">💾 슬롯</button></div></div>${SUBT[t]?`<div class="msub">${SUBT[t].map(([k,n])=>`<button class="${k==NS.sub?'on':''}" onclick="goTab('${t}','${k}')">${n}</button>`).join('')}</div>`:''}`}
 function injectNav(t,s){const a=$('#app');if(a)a.insertAdjacentHTML('afterbegin',navHTML(t,s))}
 function goTab(t,s){ensure();if(G.debt>=debtMax()){hub();return}
- const f={season:()=>viewSeason(s),sched:()=>calendar(),team:()=>viewTeam(s),drv:()=>s=='mkt'?transfer():viewDrivers(),car:()=>s=='liv'?livery():s=='parts'?viewParts():viewCar(),rd:()=>rdView(),spon:()=>viewSpon(s),rec:()=>viewRec(s),atlas:()=>viewAtlas()};
+ const f={season:()=>viewSeason(s),sched:()=>calendar(),team:()=>viewTeam(s),drv:()=>s=='mkt'?transfer():viewDrivers(),car:()=>s=='liv'?livery():s=='parts'?viewParts():s=='dev'?rdView():viewCar(),rd:()=>rdView(),fac:()=>facView(),spon:()=>viewSpon(s),rec:()=>viewRec(s),atlas:()=>viewAtlas()};
  f[t]();window.scrollTo(0,0)}
 
 const debtMax=()=>(typeof G!=="undefined"&&G&&G.rules&&G.rules.debt)||3;
@@ -218,7 +218,7 @@ function viewDrivers(){ensure();const me=ME(),db=G.db,up=(l,c,f,d)=>`<button ${m
 function viewCar(sub){ensure();const m=ME(),bar=(v,c)=>`<span class="bar" style="width:140px"><i style="width:${v}%;background:${c}"></i></span>`,rk=k=>1+G.teams.filter(t=>t.rd[k]>m.rd[k]).length,ai=G.teams.filter(t=>!t.me);
  $('#app').innerHTML=`<div class="top"><h1>차량</h1><div>💰 <b>${Math.round(m.money)}</b> · 종합 ${m.car}</div></div>
  <div class="grid2"><div class="card"><h3>차량 현황</h3>${Object.entries(PART).map(([k,[n,d]])=>`<div class="pi"><div class="pr"><b>${n}</b>${bar(m.rd[k],rateCol(m.rd[k]))}<span>${rateTag(m.rd[k])} <span class="mut">(${rk(k)}위/${G.teams.length})</span></span></div><div class="pd">${d}</div></div>`).join('')}
- ${m.proj.length?`<p>🔧 개발 중: ${m.proj.map(q=>PART[q.p][0]+' '+q.left+'경기 남음').join(', ')}</p>`:'<p class="mut">진행 중인 개발이 없습니다.</p>'}<button onclick="goTab('rd')">🔧 개발실로 이동</button></div>
+ ${m.proj.length?`<p>🔧 개발 중: ${m.proj.map(q=>PART[q.p][0]+' '+q.left+'경기 남음').join(', ')}</p>`:'<p class="mut">진행 중인 개발이 없습니다.</p>'}<button onclick="goTab('rd')">🔧 차량 개발로 이동</button></div>
  <div class="card"><h3>리버리</h3><canvas id="carliv" width="400" height="150" style="max-width:360px;background:linear-gradient(135deg,#2b3446,#1d2433)"></canvas><p><button onclick="goTab('car','liv')">🎨 리버리 디자이너</button></p></div></div>
  <div class="card"><h3>경쟁 팀 비교</h3>${rateLegend()}<table><tr><th>팀<th>엔진<th>공력<th>섀시<th>배터리<th>냉각<th>종합<th>크루</tr>${[m,...ai].sort((a,b)=>b.car-a.car).map(t=>`<tr class="${t.me?'me':''}"><td>${dotTS(t.color,t.name)}${Object.keys(PART).map(k=>`<td>${rateTag(t.rd[k])}`).join('')}<td>${rateTag(t.car)}<td>${rateTag(t.crew)}</tr>`).join('')}</table></div>`;
  try{drawLiv($('#carliv'),m.liv||autoLiv(m),12,1)}catch(e){}

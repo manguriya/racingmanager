@@ -1,3 +1,11 @@
+[차량 개발 · 시설 분리 + R&D 센터(개발 슬롯 확장)]  수정 파일: js/rd.js, js/records.js, js/uiplus.js, js/save.js, js/weather.js, js/meta.js, js/parts.js, js/homebg.js, js/tips.js, css/ui.css, index.html(APP_VER 20261220u), README.txt, 개발 계획.txt, CHANGES.txt
+(압축을 풀어 같은 경로에 덮어쓰기 — 세이브 호환: 새 필드 m.fac 는 구입할 때만 생김)
+
+1) 왼쪽 메뉴: '개발실' 을 '차량' 안으로 합쳐 [차량 현황 | 차량 개발 | 리버리] 로, 새 '🏭 시설' 탭을 분리(R&D 센터 · 기상 레이더 · 피트 크루 · 기술 스태프 · 레이스·선수 지원).
+2) 개발 슬롯: 시설의 R&D 센터 레벨(Lv0~3)에 따라 동시 개발 2 → 3 → 4 → 5칸 (업그레이드 150 · 300 · 520💰). 레벨은 js/rd.js RDF 에서 조정.
+3) 차량 개발 화면 위쪽에 '개발 슬롯' 칸(진행 중 · 빈 칸 · 잠김)이 보입니다. 부품실 스페어 카드와 같은 모양.
+4) 카드 제목(패널·카드 머리)은 크고 굵게 + 주황 막대, 항목 이름은 보통 굵기로 바꿔 구분했습니다.
+
 [개발실에 냉각 항목 + 냉각 효과 켬 — S2-4 일부]  수정 파일: js/rd.js, js/weekend.js, js/talent.js, js/records.js, js/parts.js, js/predict.js, js/tips.js, css/ui.css, tools/cool-table.js, index.html(APP_VER →20261220s), 개발 계획.txt, README.txt, CHANGES.txt
 (압축을 풀어 같은 경로에 덮어쓰기 — 세이브 변화 없음. 앞서 받은 냉각 패치(js/parts.js·js/predict.js·tools/cool-table.js)를 포함해 덮어씁니다)
 

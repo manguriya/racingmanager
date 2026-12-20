@@ -10,7 +10,7 @@ document.addEventListener('click',e=>{document.querySelectorAll('details.dd[open
  if(!d.contains(e.target)||(e.target.closest('.ddm button')&&d.id!='pnm'))d.removeAttribute('open')})});
 
 /* ---- 1) 상단 메뉴 ---- */
-const NAV_CAT={season:'시즌',team:'구단 · 선수',car:'차량',spon:'경영',rec:'기록 · 도감'};   /* 이 탭 앞에 구분선과 카테고리 이름 */
+const NAV_CAT={season:'시즌',team:'구단 · 선수',car:'차량',fac:'시설',spon:'경영',rec:'기록 · 도감'};   /* 이 탭 앞에 구분선과 카테고리 이름 */
 const navLogo=()=>`<div class="mlogo"><div class="ml-r"><img src="icons/icon-192.png" alt=""><b>RACING<br>MANAGER</b></div>${typeof APP_VER=='string'?`<small>v${APP_VER}</small>`:''}</div>`;
 navHTML=function(t,s){NS={tab:t,sub:s||(SUBT[t]?SUBT[t][0][0]:'')};const m=ME(),tr=repTier(m.rep||0);
  let sb='';try{sb=typeof sbHTML=='function'?sbHTML():''}catch(e){}
