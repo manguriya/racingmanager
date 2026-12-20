@@ -25,6 +25,7 @@ function fxUpdate(V){if(!R||!R.cars||!R.bg)return;const F=R.fx||(R.fx=fxNew()),n
  let dt=Math.min(.05,(now-(F.tn||now))/1000);F.tn=now;if(R.cd>0||R.intro)return;dt=Math.min(.1,dt*(R.speed||0));if(dt<=0)return;
  const M=R.mk;
  if(M)fxDebris(F,M,dt);
+ fxTyreMarbles(F,dt);
  fxSmoke(F,dt);fxPuddles(F,dt,V);
  /* 파편·연기·물방울 이동 */
  for(const o of F.chips){o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt;o.vz-=FXC.chipG*dt;o.vx*=1-.6*dt;o.vy*=1-.6*dt;
@@ -58,6 +59,12 @@ function fxKick(F,M,o,q,side,dx,dy){o.on=false;if(o.i>=0){M.gone||(M.gone={});M.
   const s=dx*q.nx+dy*q.ny>=0?1:-1,n=1+((Math.random()*3)|0);
   for(let k=0;k<n;k++)F.chips.push({x:o.x,y:o.y,z:.6,vx:q.fx*q.sp*fxR(.05,.3)+q.nx*s*fxR(25,95)+fxR(-14,14),vy:q.fy*q.sp*fxR(.05,.3)+q.ny*s*fxR(25,95)+fxR(-14,14),vz:fxR(30,95),w:o.w*fxR(.45,.95),h:o.h*fxR(.45,.95),al:o.al})}
  x.restore();M.n++}
+/* ⑤ 마모 타이어 마블: 마모 35%↑ 인 차가 코너(조향각 큼)에서 코너 바깥 뒷바퀴 쪽으로 작은 고무 조각을 흩뿌린다.
+   ①의 파편(F.chips)을 그대로 써서, 떨어진 자리에 고무 조각이 남는다. 마모·조향각이 클수록 자주(최대 초당 약 1.6개) */
+function fxTyreMarbles(F,dt){for(const c of R.cars){if(c.dnf||c.inPit||c.ps||c.v<30||(c.wear||0)<35)continue;const st=c.steer||0,as=Math.abs(st);if(as<.08)continue;
+ if(F.chips.length>=FXC.maxChip||Math.random()>((c.wear-35)/65)*Math.min(1,as/.25)*1.6*dt)continue;
+ const q=fxCar(c),s=st>0?-1:1,wx=q.x+q.nx*s*6.3-q.fx*8,wy=q.y+q.ny*s*6.3-q.fy*8;
+ F.chips.push({x:wx,y:wy,z:.6,vx:q.fx*q.sp*fxR(0,.12)+q.nx*s*fxR(12,45)+fxR(-8,8),vy:q.fy*q.sp*fxR(0,.12)+q.ny*s*fxR(12,45)+fxR(-8,8),vz:fxR(25,70),w:fxR(.5,1.1),h:fxR(.5,1.1),al:fxR(.5,.9)})}}
 /* ② 휠락 연기 (+스핀 미끄러짐) */
 function fxSmoke(F,dt){
  for(const c of R.cars){if(c.dnf||c.inPit||c.ps)continue;const lock=(c.lkT||0)>0||(c.stopT>0&&c.v>25);if(!lock||c.v<18){c.fxs=0;continue}

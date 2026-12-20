@@ -61,35 +61,59 @@ function wheelSprite(side,l,w,cmp,wb){const k=[side,l,w,cmp||'',wb|0].join('|');
 function steerWheels(x,wh,st){for(const[X,Y,l,w]of wh){const side=Y<0?-1:1,s=wheelSprite(side,l,w),a=st*(Y*st>0?1.12:.88);x.save();x.translate(X,Y);x.rotate(a);x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);x.restore()}}
 const F1FW=F1WH.filter(q=>q[0]>0);
 function drawFrontWheels(x,st){steerWheels(x,F1FW,st)}
-/* 구르는 타이어. 캐시한 스프라이트는 정지 그림이라 매 프레임 그 위에 덧그린다. 위에서 본 타이어 윗면은 차체 기준으로 앞(+x)으로 흘러간다.
-   kind 0 슬릭(S·M·H): F1 슬릭은 홈이 없다 → 줄 없이 고무 입자(작은 점)만 흐르고, 고속에서는 표면이 살짝 번들거린다
-   kind 1 인터: 세로 홈(진행 방향) 3줄 + 앞쪽으로 뾰족한 V자 홈이 흐름
-   kind 2 웨트: 세로 홈 4줄(더 굵고 깊음) + 촘촘한 V자 홈. 홈은 정지해 있어도 보인다 */
-const WPER=2.2;/* 위상 주기: V자 홈 간격(1.1)의 정수배여야 끊기지 않는다 */
-function wheelRoll(x,l,w,ph,v,wr,kind){v=v||0;if(!kind&&v<=1)return;const bl=Math.max(0,Math.min(1,(v-40)/200)),ix=-l/2+.3,iw=l-.6,iy=-w/2+.22,ih=w-.44,wo=1-.4*(wr||0);
+/* 구르는 타이어 — 속도(km/h)·마모도(0~1)·컴파운드·앞/뒤 축에 따라 바퀴 위에 3겹으로 덧그린다. 작은 바퀴라 잔흠집을 그대로 그리면 뭉개지므로
+   '진행 방향(차 앞뒤축)으로 흐르는 띠·줄무늬 + 색·거칠기 변화'로 과장한다. 위에서 본 타이어 윗면은 차체 기준 앞(+x)으로 흐른다.
+   ① 기본 톤: 마모될수록 탁한 회색 무광 막(veil)을 씌운다(새것은 짙은 차콜 + 스프라이트의 얇은 하이라이트)
+   ② 스크롤 결(타일): 마모 0~30% 양호(미세 입자) · 30~60% 중간(연회색 세로 그레이닝 줄) · 60%↑ 심함(굵고 거친 줄 + 어두운 반점). 구간 사이는 크로스페이드.
+      앞 타이어는 그레이닝(밝은 줄), 뒤 타이어는 블리스터링(어두운 반점)이 더 많다. 인터·웨트는 위에 배수 홈이 흐른다(슬릭에는 홈 없음).
+   ③ 속도 블렌딩: 속도가 오를수록 낱낱의 결·홈(detail)은 옅어지고 연속된 세로 띠(streak: 새것=광택 1줄 · 앞=연회색 띠 · 뒤=어두운 띠)가 올라온다.
+   ④ 숄더 띠: 안쪽 어깨에 마모에 비례한 뿌연 띠, 코너 바깥 바퀴는 바깥 어깨에도 띠가 생긴다.
+   스크롤은 시간 기반 + 프레임당 이동 상한(배속에서도 무늬가 멈추거나 거꾸로 도는 착시가 없게) */
+const WPER=2.2,_wtl={};/* 위상 주기(V자 홈 간격의 정수배 — 끊기지 않게) · 타일 캐시 */
+function wheelKmh(c){const v=c&&!c.dnf?c.v||0:0;return typeof kmhOf==='function'?kmhOf(v):v*1.7}
+function wheelPhase(c){if(!c)return 0;const Rn=typeof R!=='undefined'&&R,T=Rn&&Rn.wT0||0;if(T&&c._wf===T)return c._wph||0;c._wf=T;
+  const dt=typeof WDT!=='undefined'?WDT:.016,ts=Rn&&Rn.speed!=null?Rn.speed:1;/* 초당 .06×km/h 칸 × 배속, 프레임당 .32 칸 상한 */
+  c._wph=(((c._wph||0)+Math.min(wheelKmh(c)*.06*ts*dt,.32))%WPER+WPER)%WPER;return c._wph}
+/* 마모 타일: tier 0 양호 · 1 중간 · 2 심함, rear 0 앞 · 1 뒤. 결정론적 난수로 한 번만 만든다(가로 WPER × 세로 2.6, 좌우로 이어짐) */
+function wheelTile(tier,rear){const k=tier*2+rear;let t=_wtl[k];if(t)return t;const S=16,W=Math.round(WPER*S),H=Math.round(2.6*S);t=_wtl[k]=document.createElement('canvas');t.width=W;t.height=H;const g=t.getContext('2d');
+  let sd=1337+k*7919;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646},
+   put=(x,y,w,h,col,ell)=>{for(const dx of[0,-W]){g.fillStyle=col;if(ell){g.beginPath();g.ellipse(x+dx+w/2,y+h/2,w/2,h/2,0,0,7);g.fill()}else g.fillRect(x+dx,y,w,h)}},
+   lt=a=>'rgba(205,209,216,'+a.toFixed(2)+')',dk=a=>'rgba(14,16,20,'+a.toFixed(2)+')';
+  const streaks=(n,th0,th1,l0,l1,a0,a1)=>{for(let i=0;i<n;i++)put(rnd()*W,rnd()*H,(l0+rnd()*(l1-l0))*S,(th0+rnd()*(th1-th0))*S,lt(a0+rnd()*(a1-a0)))},
+   spots=(n,r0,r1,a0,a1)=>{for(let i=0;i<n;i++){const r=(r0+rnd()*(r1-r0))*S;put(rnd()*W,rnd()*H,r*(1.2+rnd()),r*(.7+rnd()*.5),dk(a0+rnd()*(a1-a0)),1)}};
+  if(tier===0){streaks(5,.05,.08,.08,.2,.1,.2);spots(2,.04,.07,.12,.22)}
+  else if(tier===1){if(!rear){streaks(4,.06,.1,1,2,.2,.34);spots(2,.05,.08,.15,.26)}else{streaks(2,.06,.1,.8,1.6,.16,.28);spots(5,.07,.12,.2,.36)}}
+  else{if(!rear){streaks(5,.1,.2,1.1,2.1,.22,.38);spots(3,.07,.13,.22,.38)}else{streaks(3,.1,.18,.9,1.8,.18,.32);spots(8,.08,.17,.28,.46)}}
+  return t}
+function wheelRoll(x,l,w,ph,kmh,wear,kind,rear,sd,load){kmh=kmh||0;wear=wear||0;if(!kind&&kmh<=1&&wear<.05)return;
+  const sn=Math.max(0,Math.min(1,kmh/330)),det=1-.75*sn,stk=Math.min(1,sn*1.15),wo=1-.45*wear,ix=-l/2+.3,iw=l-.6,iy=-w/2+.22,ih=w-.44,rp=(u,u0,u1)=>u<u0?0:u>u1?1:(u-u0)/(u1-u0),
+   sb=(yc,hw,rgb,al)=>{if(al<.01)return;x.fillStyle='rgba('+rgb+','+(al*.35).toFixed(3)+')';x.fillRect(ix,yc-hw,iw,2*hw);x.fillStyle='rgba('+rgb+','+(al*.4).toFixed(3)+')';x.fillRect(ix,yc-hw*.66,iw,hw*1.32);x.fillStyle='rgba('+rgb+','+(al*.5).toFixed(3)+')';x.fillRect(ix,yc-hw*.33,iw,hw*.66)};
   x.save();x.beginPath();x.rect(ix,iy,iw,ih);x.clip();
-  if(!kind){/* 슬릭: 고무 입자 — 주기 WPER 의 타일을 앞으로 밀며 반복 */
-    for(let i=0;i<11;i++){const hx=(i*.6180339)%1,hy=(i*.7548776+.13*i*i)%1,py=iy+ih*(.08+.84*hy);
-      for(let t=-1;t<=Math.ceil(iw/WPER);t++){const px=ix+t*WPER+((hx*WPER+ph)%WPER);if(px<ix-.3||px>ix+iw)continue;
-        x.fillStyle=i%2?'rgba(255,255,255,'+(.14*(1-.6*bl)).toFixed(2)+')':'rgba(0,0,0,'+(.3*(1-.6*bl)).toFixed(2)+')';x.fillRect(px,py,.17+.5*bl,.1)}}}
-  else{/* 세로(원주) 홈: 새 타이어일수록 선명, 마모되면 옅어진다 */
-    const gy=kind===2?[-.34,-.12,.12,.34]:[-.27,0,.27],gw=kind===2?.17:.12;
-    x.fillStyle='rgba(0,0,0,'+((kind===2?.62:.5)*wo).toFixed(2)+')';for(const q of gy)x.fillRect(ix,q*w-gw/2,iw,gw);
-    x.fillStyle='rgba(255,255,255,'+(.1*wo).toFixed(2)+')';for(const q of gy)x.fillRect(ix,q*w+gw/2,iw,.05);
-    /* V자 홈: 꼭짓점이 진행 방향(앞). 웨트는 간격이 촘촘하고 더 굵다 */
-    const sp=kind===2?.55:1.1,lw=kind===2?.13:.1;x.strokeStyle='rgba(0,0,0,'+((kind===2?.55:.4)*wo*(1-.5*bl)).toFixed(2)+')';x.lineWidth=lw;x.lineCap='butt';x.beginPath();
-    for(let k=-2;k*sp<iw+sp*2;k++){const px=ix+k*sp+(ph%sp);x.moveTo(px-.4,iy);x.lineTo(px,0);x.lineTo(px-.4,iy+ih)}x.stroke()}
-  /* 고속: 슬릭은 줄무늬 없이 표면이 살짝 번들거릴 뿐(줄을 그리면 홈처럼 보인다) */
-  if(!kind&&bl>.05){x.fillStyle='rgba(255,255,255,'+(.05*bl).toFixed(2)+')';x.fillRect(ix,-w*.18,iw,w*.36)}
+  /* ① 기본 톤: 마모될수록 탁한 회색 무광 */
+  if(wear>.05){x.fillStyle='rgba(112,116,124,'+(.2*wear).toFixed(3)+')';x.fillRect(ix,iy,iw,ih)}
+  /* ② 스크롤 결 */
+  {const a2=rp(wear,.58,.68),a1=rp(wear,.28,.38)*(1-a2),a0=(1-rp(wear,.28,.38))*(kind?0:1),rr=rear?1:0;
+   for(const[tr,al]of[[0,a0*.6],[1,a1*.6],[2,a2*.65]]){const A=al*det;if(A<.03)continue;x.globalAlpha=A;const T=wheelTile(tr,rr);for(let t=-1;ix+t*WPER+ph<ix+iw;t++)x.drawImage(T,ix+t*WPER+ph,iy,WPER,ih)}x.globalAlpha=1}
+  /* 인터·웨트 배수 홈: 세로(원주) 홈 + 앞쪽으로 뾰족한 V자 홈. 속도가 오르면 V자 홈은 옅어지고 세로 홈만 남는다 */
+  if(kind){const gy=kind===2?[-.34,-.12,.12,.34]:[-.27,0,.27],gw=kind===2?.17:.12;
+   x.fillStyle='rgba(0,0,0,'+((kind===2?.62:.5)*wo*(1-.3*sn)).toFixed(2)+')';for(const q of gy)x.fillRect(ix,q*w-gw/2,iw,gw);
+   x.fillStyle='rgba(255,255,255,'+(.1*wo).toFixed(2)+')';for(const q of gy)x.fillRect(ix,q*w+gw/2,iw,.05);
+   const sp=kind===2?WPER/3:WPER/2,A=(kind===2?.55:.4)*wo*det;
+   if(A>.02){x.strokeStyle='rgba(0,0,0,'+A.toFixed(2)+')';x.lineWidth=kind===2?.13:.1;x.beginPath();const o=ph%sp;for(let k=-2;k*sp<iw+sp*2;k++){const px=ix+k*sp+o;x.moveTo(px-.4,iy);x.lineTo(px,0);x.lineTo(px-.4,iy+ih)}x.stroke()}}
+  /* ③ 고속 연속 띠: 새것은 광택 1줄, 마모되면 앞은 연회색 그레이닝 띠, 뒤는 어두운 블리스터 띠 */
+  if(stk>.05){sb(-.22*w,.09*w,'255,255,255',Math.max(0,(1-wear*1.4)*.2*stk));
+   if(wear>.2){const bs=(wear-.2)/.8;if(!rear){sb(-.28*w,.11*w,'195,200,206',bs*stk*.5);sb(.22*w,.09*w,'195,200,206',bs*stk*.4)}else sb(0,.26*w,'14,15,18',bs*stk*.55)}}
+  /* ④ 숄더 마모 띠: 안쪽 어깨(차 중심 쪽) + 코너 바깥 바퀴는 바깥 어깨 */
+  if(wear>.1){const bw=.32,inY=sd<0?iy+ih-bw:iy,outY=sd<0?iy:iy+ih-bw;x.fillStyle='rgba(160,164,172,'+(.28*wear).toFixed(3)+')';x.fillRect(ix,inY,iw,bw);
+   if(load>.05){x.fillStyle='rgba(160,164,172,'+(.38*wear*load).toFixed(3)+')';x.fillRect(ix,outY,iw,bw)}}
+  /* 슬릭 고속: 표면이 살짝 번들거릴 뿐(줄을 진하게 그리면 홈처럼 보인다) */
+  if(!kind&&sn>.2){x.fillStyle='rgba(255,255,255,'+(.04*sn).toFixed(3)+')';x.fillRect(ix,-w*.18,iw,w*.36)}
   x.restore()}
-/* 경기 중 네 바퀴(캐시한 차 그림에는 바퀴를 넣지 않는다): 앞은 조향각대로, 뒤는 직진.
-   장착 타이어 색(c.tire → 휠 띠)과 마모(c.wear 0~100 → 8단계, 표면 거칠기)를 반영. 같은 조합은 스프라이트 하나를 돌려 쓴다 */
-function wheelPhase(c){if(!c)return 0;const sp=1.1,d=c.d||0;if(c._wd==null)c._wd=d;let dd=d-c._wd;c._wd=d;if(dd<0||dd>60)dd=0;/* 랩 경계·리셋 */c._wph=(((c._wph||0)+Math.min(dd*.55,sp*.42))%WPER+WPER)%WPER;return c._wph}
-function drawCarWheels(x,st,c){const ph=wheelPhase(c),tk=c&&c.tire==='W'?2:c&&c.tire==='I'?1:0,dm=c?c.dm|0:0,lk=c&&c.leak&&!c.dnf?(c.num|0)%4:-1,cmp=c&&c.tire&&TIRE[c.tire]?TIRE[c.tire].c:null,wb=c?Math.max(0,Math.min(7,Math.floor((c.wear||0)/12.5))):0;
+function drawCarWheels(x,st,c){const ph=wheelPhase(c),kmh=c?wheelKmh(c):0,wn=c?Math.min(1,(c.wear||0)/100):0,tk=c&&c.tire==='W'?2:c&&c.tire==='I'?1:0,dm=c?c.dm|0:0,lk=c&&c.leak&&!c.dnf?(c.num|0)%4:-1,cmp=c&&c.tire&&TIRE[c.tire]?TIRE[c.tire].c:null,wb=c?Math.max(0,Math.min(7,Math.floor((c.wear||0)/12.5))):0;
   F1WH.forEach(([X,Y,l,w],i)=>{if(dm&(256<<i))return;/* 떨어져 나간 바퀴 */const s=wheelSprite(Y<0?-1:1,l,w,cmp,wb);x.save();x.translate(X,Y);if(X>0)x.rotate(st*(Y*st>0?1.12:.88));
-   if(i===lk){/* 펑크: 주저앉아 납작하고 림이 드러나며 불꽃이 튄다 */x.scale(1,.8);x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);if(c)wheelRoll(x,l,w,ph,c.dnf?0:c.v,wb/7,tk);x.fillStyle='rgba(215,80,40,.45)';x.fillRect(-l/2,-w/2,l,w);
+   if(i===lk){/* 펑크: 주저앉아 납작하고 림이 드러나며 불꽃이 튄다 */x.scale(1,.8);x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);if(c)wheelRoll(x,l,w,ph,kmh,wn,tk,i>1,Y<0?-1:1,Y*st<0?Math.min(1,Math.abs(st)/.3):0);x.fillStyle='rgba(215,80,40,.45)';x.fillRect(-l/2,-w/2,l,w);
     if(c.v>15&&Math.random()<.5){x.fillStyle='#ffd27a';x.fillRect(-l/2-1.2-Math.random()*2,(Math.random()-.5)*w,.9,.35)}}
-   else{x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);if(c)wheelRoll(x,l,w,ph,c.dnf?0:c.v,wb/7,tk)}x.restore()})}
+   else{x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h);if(c)wheelRoll(x,l,w,ph,kmh,wn,tk,i>1,Y<0?-1:1,Y*st<0?Math.min(1,Math.abs(st)/.3):0)}x.restore()})}
 function paint(x,L,num,nofw,D){D|=0;const f=(c,X,Y,W,H)=>{x.fillStyle=c;x.fillRect(X,Y,W,H)},pg=(c,P)=>{x.fillStyle=c;x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill()},
  rr=(c,X,Y,W,H,r)=>{x.fillStyle=c;x.beginPath();x.roundRect?x.roundRect(X,Y,W,H,r):x.rect(X,Y,W,H);x.fill()},b=L.b,p=L.p,a=L.a,
  lin=(X0,Y0,X1,Y1,S)=>{const g=x.createLinearGradient(X0,Y0,X1,Y1);S.forEach(([t,c])=>g.addColorStop(t,c));return g},
