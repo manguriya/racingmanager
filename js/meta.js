@@ -85,12 +85,19 @@ function wheelTile(tier,rear){const k=tier*2+rear;let t=_wtl[k];if(t)return t;co
   else if(tier===1){if(!rear){streaks(4,.06,.1,1,2,.2,.34);spots(2,.05,.08,.15,.26)}else{streaks(2,.06,.1,.8,1.6,.16,.28);spots(5,.07,.12,.2,.36)}}
   else{if(!rear){streaks(5,.1,.2,1.1,2.1,.22,.38);spots(3,.07,.13,.22,.38)}else{streaks(3,.1,.18,.9,1.8,.18,.32);spots(8,.08,.17,.28,.46)}}
   return t}
+/* 회전 체감 띠 — 작은 바퀴(3×2)에선 가는 결이 안 보여 멈춰 보이므로, 홈이 아닌 '부드러운 명암 띠'(밝은 반사 + 어두운 그늘이 사인파처럼 번갈아)를 앞으로 흘린다.
+   가장자리가 번지게(그라디언트) 그려 슬릭에서도 홈으로 보이지 않고, 속도가 올라도 완전히 사라지지 않는다. 타일 1장(캐시) + 바퀴당 drawImage 2~3번이라 가볍다. */
+let _wbd=null;
+function wheelBand(){if(_wbd)return _wbd;const S=16,W=Math.round(WPER*S),c=_wbd=document.createElement('canvas');c.width=W;c.height=8;const g=c.getContext('2d'),q=g.createLinearGradient(0,0,W,0);
+  q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(.25,'rgba(232,235,242,.48)');q.addColorStop(.5,'rgba(0,0,0,0)');q.addColorStop(.75,'rgba(0,0,0,.42)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(0,0,W,8);return c}
 function wheelRoll(x,l,w,ph,kmh,wear,kind,rear,sd,load){kmh=kmh||0;wear=wear||0;if(!kind&&kmh<=1&&wear<.05)return;
   const sn=Math.max(0,Math.min(1,kmh/330)),det=1-.75*sn,stk=Math.min(1,sn*1.15),wo=1-.45*wear,ix=-l/2+.3,iw=l-.6,iy=-w/2+.22,ih=w-.44,rp=(u,u0,u1)=>u<u0?0:u>u1?1:(u-u0)/(u1-u0),
    sb=(yc,hw,rgb,al)=>{if(al<.01)return;x.fillStyle='rgba('+rgb+','+(al*.35).toFixed(3)+')';x.fillRect(ix,yc-hw,iw,2*hw);x.fillStyle='rgba('+rgb+','+(al*.4).toFixed(3)+')';x.fillRect(ix,yc-hw*.66,iw,hw*1.32);x.fillStyle='rgba('+rgb+','+(al*.5).toFixed(3)+')';x.fillRect(ix,yc-hw*.33,iw,hw*.66)};
   x.save();x.beginPath();x.rect(ix,iy,iw,ih);x.clip();
   /* ① 기본 톤: 마모될수록 탁한 회색 무광 */
   if(wear>.05){x.fillStyle='rgba(112,116,124,'+(.2*wear).toFixed(3)+')';x.fillRect(ix,iy,iw,ih)}
+  /* ①-b 회전 체감 띠: 속도에 비례해 흐르는 부드러운 명암 띠. 정지(≤1km/h)엔 그리지 않는다 */
+  if(kmh>1){const B=wheelBand();x.globalAlpha=(kind?.6:.9)*(1-.25*sn);for(let t=-1;ix+t*WPER+ph<ix+iw;t++)x.drawImage(B,ix+t*WPER+ph,iy,WPER,ih);x.globalAlpha=1}
   /* ② 스크롤 결 */
   {const a2=rp(wear,.58,.68),a1=rp(wear,.28,.38)*(1-a2),a0=(1-rp(wear,.28,.38))*(kind?0:1),rr=rear?1:0;
    for(const[tr,al]of[[0,a0*.6],[1,a1*.6],[2,a2*.65]]){const A=al*det;if(A<.03)continue;x.globalAlpha=A;const T=wheelTile(tr,rr);for(let t=-1;ix+t*WPER+ph<ix+iw;t++)x.drawImage(T,ix+t*WPER+ph,iy,WPER,ih)}x.globalAlpha=1}
