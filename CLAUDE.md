@@ -9,6 +9,9 @@
 ## 파일 추가
 - 새 js 파일은 `js/files.js` 목록에 추가합니다 (두 index 가 함께 씁니다).
 
+## 세이브 호환 시험
+- 저장·마이그레이션·주말 필드를 건드렸으면 `python3 test/test-save.py` (완주까지 약 1분 40초, 빠르게는 `--no-race`). SAVE_VERSION 을 올리면 이 시험의 cv 숫자(8)와 시나리오도 함께 고칩니다.
+
 ## 파일을 고쳐서 올릴 때 (순서)
 1. 고친 JS 는 `node --check` 로 문법 확인 → `index-test.html` 로 `window.__errors`·`window.__lf` 확인
 2. `node tools/bump-ver.js` 로 index.html 의 APP_VER 를 올립니다 (안 올리면 sw.js 가 옛 js·css 를 계속 씁니다)

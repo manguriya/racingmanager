@@ -1,3 +1,10 @@
+[S1-3 세이브 호환 자동 시험 추가]  신규 파일: test/test-save.py, test/fixtures/save-cv6.json, test/fixtures/save-cv7.json / 수정 파일: CLAUDE.md, README.txt, 개발 계획.txt, CHANGES.txt
+(압축을 풀어 같은 경로에 덮어쓰기 — 게임 코드(js)·index.html 은 바뀌지 않아 APP_VER 도 그대로 20261220c)
+
+1) test/test-save.py: `python3 test/test-save.py` 로 세이브 호환 5개 시나리오(cv6·cv7 변환과 백업 · 저장/열기 일치 · cv9 거부 · 늦게 생기는 필드가 없는 옛 주말에서 레이스 완주 · 슬롯 3개와 JSON 왕복)를 자동 확인합니다. 31개 모두 통과.
+2) test/fixtures/: 시험에서 만든 cv6·cv7 세이브 사본 (index-test.html 의 TEST_START.save 에 붙여 넣어 열 수 있음).
+3) 경제 조정(S1-2)은 보류 결정을 개발 계획에 기록했습니다.
+
 [S1 안정화 1차 - 경제 시뮬레이터 복구]  수정 파일: tools/econ-sim.js, tools/bump-ver.js(신규), CLAUDE.md, index.html(APP_VER 20261220b→20261220c), README.txt, 개발 계획.txt, CHANGES.txt
 (압축을 풀어 같은 경로에 덮어쓰기)
 
