@@ -789,3 +789,11 @@ body.rc #ctl{container:ctl/inline-size}
 #st .w2w{display:inline-block;vertical-align:middle;margin-left:3px;padding:0 3px;border:2px solid #ff7a7a;border-radius:6px;background:var(--hudc,#0f1628);font-size:11px;line-height:17px;pointer-events:none;box-shadow:0 1px 5px rgba(0,0,0,.35)}
 /* S1-5 (12-20): 좁은 화면(≤700px)에서 줄바꿈 없는 표가 카드 밖으로 삐져나와 페이지가 가로로 밀리던 것 — 표 자체를 가로 스크롤 상자로 */
 @media(max-width:700px){#app table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}}
+
+/* 레이스 안내 카드(사고 알림·SC·VSC·옐로·레드): 작게, 위쪽 오른쪽 — 출발 신호등·GO 는 해당 없음 (js/simhud.js hudTick) */
+#sig.sigc{padding:6px 10px!important;border-radius:9px;font-size:12px;line-height:1.35;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+#sig.sigc>div:first-child:not(.sgt){gap:9px!important}
+#sig.sigc span[style*="border-radius:50%"]{width:11px!important;height:11px!important;margin:0 2px!important}
+#sig.sigc div[style*="font-size:18px"]{font-size:14px!important}
+#sig.sigc svg{width:46px!important;min-width:46px}
+#sig.sigc button{font-size:11px;padding:3px 8px;margin-top:3px;min-height:0}
