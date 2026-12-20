@@ -797,3 +797,23 @@ body.rc #ctl{container:ctl/inline-size}
 #sig.sigc div[style*="font-size:18px"]{font-size:14px!important}
 #sig.sigc svg{width:46px!important;min-width:46px}
 #sig.sigc button{font-size:11px;padding:3px 8px;margin-top:3px;min-height:0}
+
+/* 스타팅 그리드 소개 (js/render.js introShow): 엇갈린 2열 — 왼쪽 홀수 순위, 오른쪽 짝수 순위(반 칸 아래) */
+#intro{width:min(880px,96vw)!important}
+.ip.ig{padding:10px 14px 14px}
+.ig .iph b{font-size:16px;letter-spacing:.14em;font-style:italic}
+.igb{display:flex;gap:18px;align-items:flex-start}
+.igl,.igr{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:8px}
+.igr{padding-top:30px}
+.igk{display:flex;align-items:center;gap:8px;opacity:0;animation:slin .45s forwards;min-width:0}
+.igk .igp{flex:none;width:30px;text-align:right;font-size:22px;font-weight:800;font-style:italic;color:#e8ecf4;text-shadow:0 1px 3px #000}
+.igk .igcv{flex:none;width:104px;height:52px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--tc),color-mix(in srgb,var(--tc) 55%,#000));box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.igk .igcv canvas{background:transparent!important;display:block;width:104px;height:52px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+.igk .igt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.25;padding:5px 8px;border-radius:7px;background:rgba(8,12,22,.7);border-left:3px solid var(--tc)}
+.igk .igt b{color:#fff;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.igk .igt small{font-size:11.5px;color:#aab4c8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.igk .ign{flex:none;min-width:34px;text-align:center;padding:3px 5px;border-radius:6px;font-size:16px;font-weight:800;color:#fff;background:var(--tc);text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.igk.me .igt{box-shadow:0 0 0 1.5px #ffcf3a;background:rgba(60,48,8,.7)}
+.igk.me .igp{color:#ffcf3a}
+@media(max-width:700px){.igb{gap:8px}.igr{padding-top:22px}.igl,.igr{gap:6px}.igk{gap:4px}.igk .igp{width:20px;font-size:14px}.igk .igcv{width:54px;height:30px;border-radius:6px}.igk .igcv canvas{width:54px;height:27px}.igk .igt{padding:3px 5px}.igk .igt b{font-size:11.5px}.igk .igt small{display:none}.igk .ign{min-width:24px;font-size:12px;padding:2px 3px}}
+@media(max-width:700px){#intro{top:calc(var(--ht,60px) + 8px)!important}.ig .iph{flex-wrap:nowrap;gap:6px}.ig .iph b{font-size:13px;letter-spacing:.08em;white-space:nowrap}.ig .iph .mut{display:none}.ig .iph button{white-space:nowrap;padding:4px 8px;font-size:12px}}

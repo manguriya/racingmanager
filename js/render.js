@@ -560,10 +560,14 @@ const sub=d=>'제동 '+(d.brk??'-')+' · 코너 '+(d.cor??'-')+' · 추월 '+(d.
 function statPanel(d,i){if(d.ene==null)d.ene=eneOf(d);return`<div style="margin:4px 0 10px"><h3>세부 능력치</h3>${statGrouped(([k,n])=>{const v=d[k]??50,c=25+Math.round(v/2);return`<div class="pr"${statAttr(k)}><b>${n}</b><span class="bar"><i style="width:${v}%;background:${rateCol(v)}"></i></span><span>${rateTag(v)}</span><button ${ME().money<c||v>=99?'disabled':''} onclick="trainStat(${i},'${k}')">+2 · ${c}💰</button></div>`})}</div>`}
 function trainStat(i,k){const m=ME(),d=m.drivers[i];if(d.ene==null)d.ene=eneOf(d);const c=25+Math.round((d[k]??50)/2);if(m.money<c)return;m.money-=c;d[k]=Math.min(99,(d[k]??50)+2);window.dOpen=i;save();viewDrivers()}
 /* ---------- grid intro & podium ---------- */
-function introStart(){const o=order().slice().reverse(),h=Math.ceil(o.length/2);R.intro={lo:o.slice(0,h),up:o.slice(h),half:0,t:0};introShow()}
-function introShow(){const I=R.intro,n=R.cars.length,h=Math.ceil(n/2),lo=I.half==0,rows=(lo?I.lo.map((c,i)=>[c,n-i]):I.up.map((c,i)=>[c,n-h-i])).reverse();let e=$('#intro');if(!e){e=document.createElement('div');e.id='intro';document.body.appendChild(e)}
-e.innerHTML=`<div class="ip"><div class="iph"><b>${lo?'그리드 하위 절반':'그리드 상위 절반'}</b> <span class="mut">P${rows[0][1]}–P${rows[rows.length-1][1]}${lo?'':' · 폴 포지션 '+rows[0][0].code}</span><span style="flex:1"></span><button onclick="introEnd()">건너뛰기 ⏭</button></div><table>${rows.map(([c,p],k)=>`<tr class="${c.pl?'me':''}" style="animation-delay:${k*.2}s"><td class="ipp">P${p}<td><span class="inum" style="background:${c.team.color}">${c.num}</span><td><b>${c.drv.name}</b> <span class="mut">${c.code}</span><td>${c.team.name}<td class="mut">${c.drv.tr}<td>속도 ${rateTag(c.drv.pace)}<td class="mut">${c.drv.age}세`).join('')}</table></div>`}
-function introStep(dt){const I=R.intro;I.t+=dt;if(I.t>=6){I.t=0;if(++I.half>1)return introEnd();introShow()}}
+function introStart(){R.intro={t:0};introShow()}
+/* 스타팅 그리드 소개: 실제 그리드처럼 홀수 순위(폴 쪽)는 왼쪽, 짝수 순위는 오른쪽으로 반 칸 내려 엇갈리게. 카드마다 팀 색 · 차량(리버리) · 이름 · 팀 · 번호 */
+function introShow(){const o=order(),T=TK?.(),card=(c,i)=>`<div class="igk${c.pl?' me':''}" style="--tc:${c.team.color};animation-delay:${Math.min(i,15)*.12}s"><span class="igp">${i+1}</span><div class="igcv"><canvas width="104" height="52" data-ci="${i}"></canvas></div><div class="igt"><b>${c.drv.name}</b><small>${c.team.name}</small></div><span class="ign">${c.num}</span></div>`,
+ L=o.filter((c,i)=>i%2==0).map((c)=>card(c,o.indexOf(c))).join(''),Rt=o.filter((c,i)=>i%2==1).map((c)=>card(c,o.indexOf(c))).join('');
+ let e=$('#intro');if(!e){e=document.createElement('div');e.id='intro';document.body.appendChild(e)}
+ e.innerHTML=`<div class="ip ig"><div class="iph"><b>STARTING GRID</b><span class="mut">${T&&T.n?T.n+' · ':''}폴 포지션 ${o[0].code}</span><span style="flex:1"></span><button onclick="introEnd()">건너뛰기 ⏭</button></div><div class="igb"><div class="igl">${L}</div><div class="igr">${Rt}</div></div></div>`;
+ e.querySelectorAll('canvas[data-ci]').forEach(cv=>{const c=o[+cv.dataset.ci],x=cv.getContext('2d');if(!c)return;try{x.translate(cv.width/2,cv.height/2);x.scale(3.6,3.6);x.rotate(0);paintFast(x,livOf(c,c.team.color),c.num,0);drawCarWheels(x,0,null)}catch(err){console.error(err)}})}
+function introStep(dt){const I=R.intro;I.t+=dt;if(I.t>=9)introEnd()}
 function introEnd(){const I=R&&R.intro;if(!I)return;R.intro=null;const e=$('#intro');if(e)e.remove()}
 function closePod(){const e=$('#pod');if(e)e.remove();results()}
 function podium(){if(!R||!R.done||$('#pod')||!document.body.classList.contains('rc'))return;const f=R.fin.slice(0,3);if(!f.length)return;
