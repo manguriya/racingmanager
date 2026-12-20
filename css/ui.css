@@ -848,3 +848,22 @@ body:not(.rc) .rdx .card>h3 .mut{font-size:12px;font-weight:500;margin-left:6px}
 .dvs.on{border-color:var(--ac);background:rgba(255,170,60,.07)}.dvs.on .dvs-h em{color:var(--ac)}
 .dvs.emp{border-style:dashed}.dvs.emp .dvs-ic{color:var(--mut);opacity:.6}
 .dvs.lock{border-style:dashed;opacity:.5}
+
+/* ---------- 스폰서 카드 컴팩트 (2026-12-21): .sk = 시장·후보 카드(가로 배치), .sk.on = 계약 중 요약 카드. 경기 화면의 .spc/.spg 와 겹치지 않게 별도 이름 ---------- */
+.skg{display:grid;gap:8px;margin:8px 0;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
+.sk{display:flex;flex-direction:column;gap:5px;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid var(--line);border-left:4px solid var(--sc);background:linear-gradient(165deg,color-mix(in srgb,var(--sc) 22%,#172138),#121a2d 70%)}
+.sk.on{border:1px solid var(--dc);border-left:4px solid var(--sc);box-shadow:0 0 10px color-mix(in srgb,var(--dc) 35%,transparent)}
+.sk.dis{background:#10141d;border-color:#3a4256;border-left-color:#3a4256}.sk.dis .skq,.sk.dis .skl{opacity:.45}.sk.dis .skh>b{color:#8b93a7}
+.skh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.skh>b{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:color-mix(in srgb,var(--sc) 55%,#fff)}
+.skd{display:flex;align-items:center;gap:8px;font-size:12px;min-width:0}.skd .mut{line-height:1.3}
+.sk .spb{font-size:11px;padding:1px 7px}
+.skq{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.skq.q3{grid-template-columns:repeat(3,1fr)}
+.skq>div{display:flex;flex-direction:column;align-items:center;padding:3px 2px;border-radius:7px;background:rgba(0,0,0,.25);border:1px solid var(--line);min-width:0}
+.skq span{font-size:10.5px;color:var(--mut);white-space:nowrap}.skq b{font-size:14px}
+.skq .g b,.skn .g{color:#7be0ad}.skq .c b,.skn .c{color:#ffca6b}
+.skn{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12.5px;font-weight:700}
+.skl{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto}.skx{display:inline-flex;gap:4px}
+.skb{padding:3px 10px;font-size:12.5px;white-space:nowrap}.skb.big{min-width:64px}
+.skp{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;font-size:12px}.skp>i{flex:1;min-width:48px;height:6px;border-radius:3px;background:#2b3652;overflow:hidden}.skp>i>u{display:block;height:100%;background:#ffca6b}.skp>b{font-size:12px}

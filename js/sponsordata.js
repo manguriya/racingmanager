@@ -61,16 +61,21 @@ function spPtPay(c,it,x,last){let s=0;if(c.t&&c.pt)c.pt.forEach(k=>{const p=ptLi
  if(x&&q.t(x,c,k)){const b=Math.round(a*q.m);s+=b;it.push([p.n+' '+q.n+' 보너스',b])}
  if(last&&x){const pos=econPos();if(pos<=ptSeasonRank(c)){const b=ptSeasonAmt(c,k);s+=b;it.push([p.n+' 시즌 보너스 (컨스트럭터 '+pos+'위)',b])}}});return s}
 function tiPartner(k){const c=G.sp.find(c=>c.t);if(!c||G.race>=RACES)return;c.pt||=[];const j=c.pt.indexOf(k);if(j>=0)c.pt.splice(j,1);else if(c.pt.length<ptSlots())c.pt.push(k);save();viewSpon('ct')}
-function ptCard(c,k,on){const p=ptList(c.i)[k],q=PTC[k],a=ptAmt(c,k),end=G.race>=RACES,full=!on&&(c.pt||[]).length>=ptSlots();
- return`<div class="card spc ${on?'on':''}" style="--sc:#7bc96f"><div class="sph"><b>🤝 ${E(p.n)}</b><span class="spb ${on?'on':'ok'}">${on?'계약 중':'계약 가능'}</span></div><div class="mut sps">${E(SP[c.i][0])} 계열 · 약칭 ${E(p.s)}</div>
- <div class="spq"><div class="spt g h1"><span class="mut">경기당 지원금<em>확정</em></span><b>+${a}</b></div><div class="spt c h1"><span class="mut">${q.n} 보너스<em>조건부</em></span><b>+${Math.round(a*q.m)}</b><span class="mut">${E(q.d(c,k))}</span></div><div class="spt c h1"><span class="mut">시즌 보너스<em>조건부</em></span><b>+${ptSeasonAmt(c,k)}</b><span class="mut">컨스트럭터 ${ptSeasonRank(c)}위 이내</span></div></div>
- <button class="spbtn" ${end||full?'disabled':''} onclick="tiPartner(${k})">${on?'해지':full?'슬롯 부족':'계약'}</button></div>`}
-function tiGoalHTML(c){if(!c.t)return'';const g=ttGoal(c),st=ttStreak(c.i);return`<div class="mut" style="font-size:12px;margin-top:6px">👑 <b>메인 목표</b> ${g.n} ${c.tc||0}/${g.need}경기 · 달성 시 +${ttBonus(c)}💰 · 미달이면 다음 시즌 메인 재계약 불가<br>메인 지원금 ×${ttMult(c).toFixed(2)}${st?' · 연속 '+st+'시즌 달성 우대':' · 달성하면 다음 시즌 재계약 우대 (+5%)'}</div>`}
+function ptCard(c,k,on){const p=ptList(c.i)[k],q=PTC[k],a=ptAmt(c,k),end=G.race>=RACES,full=!on&&(c.pt||[]).length>=ptSlots(),qb=Math.round(a*q.m),sb=ptSeasonAmt(c,k);
+ if(on)return`<div class="sk on" style="--sc:#7bc96f;--dc:#4cc38a"><div class="skh"><b>🤝 ${E(p.n)}</b><span class="spb on">파트너</span></div>
+  <div class="skn"><span class="g">지원금 +${a}/경기</span><span class="c">${q.n} +${qb}</span><span class="c">시즌 +${sb}</span></div>
+  <div class="skl" title="${E(q.d(c,k))}">🎯 ${E(q.d(c,k))}</div><div class="skf"><span class="mut skl">${ptSeasonRank(c)}위 이내 시 시즌 보너스</span><span class="skx"><button class="skb" ${end?'disabled':''} onclick="tiPartner(${k})">해지</button></span></div></div>`;
+ return`<div class="sk ${full?'dis':''}" style="--sc:#7bc96f;--dc:#4cc38a"><div class="skh"><b>🤝 ${E(p.n)}</b><span class="spb ${full?'off':'ok'}">${full?'슬롯 부족':'가능'}</span></div>
+  <div class="skd"><span class="mut">${E(SP[c.i][0])} 계열 · ${E(p.s)}</span></div>
+  <div class="skq q3"><div class="g"><span>지원금</span><b>${a}</b></div><div class="c"><span>${q.n}</span><b>${qb}</b></div><div class="c"><span>시즌</span><b>${sb}</b></div></div>
+  <div class="skl" title="${E(q.d(c,k))}">🎯 ${E(q.d(c,k))} · ${ptSeasonRank(c)}위 이내</div><div class="skf"><span></span><button class="skb big" ${end||full?'disabled':''} onclick="tiPartner(${k})">계약</button></div></div>`}
+function tiGoalHTML(c){if(!c.t)return'';const g=ttGoal(c),st=ttStreak(c.i),n=c.tc||0,pc=Math.min(100,Math.round(n/g.need*100));
+ return`<div class="skp" title="달성 시 +${ttBonus(c)}💰 · 미달이면 다음 시즌 메인 재계약 불가 · 달성하면 재계약 우대(+5%/연속, 최대 +15%)"><span>👑 ${g.n}</span><i><u style="width:${pc}%"></u></i><b>${n}/${g.need}</b><span class="mut">+${ttBonus(c)} · ×${ttMult(c).toFixed(2)}${st?' ('+st+'연속)':''}</span></div>`}
 /* 스폰서 화면 상단: 계약 중인 스폰서 + 파트너를 한곳에 */
 function tiMyHTML(on,m,sl){const c=G.sp.find(c=>c.t),ps=c&&c.pt?c.pt:[];
  return`<div class="card"><h3>스폰서 계약 (${G.sp.length}/${sl}, 시즌 단위)</h3><p class="mut">시즌 팀 이름: <b>${E(tDisp(m,2))}</b> · 👑 메인 스폰서는 지원금 +${Math.round((SPC.title-1)*100)}% 이고 팀 이름 앞에 붙어요.</p>
- ${on?`<div class="spg">${on}</div>`:'<p class="mut">계약 중인 스폰서가 없어요. 아래 시장에서 고르세요.</p>'}
- ${ps.length?`<h3 style="margin-top:12px">🤝 계약 중인 파트너 후원사 (${ps.length}/${ptSlots()})</h3><div class="spg">${ps.map(k=>ptCard(c,k,1)).join('')}</div>`:''}</div>`}
+ ${on?`<div class="skg">${on}</div>`:'<p class="mut">계약 중인 스폰서가 없어요. 아래 시장에서 고르세요.</p>'}
+ ${ps.length?`<h3 style="margin-top:12px">🤝 계약 중인 파트너 후원사 (${ps.length}/${ptSlots()})</h3><div class="skg">${ps.map(k=>ptCard(c,k,1)).join('')}</div>`:''}</div>`}
 function tiPartnerHTML(){const c=G.sp.find(c=>c.t);if(!c)return'<div class="card"><h3>🤝 파트너 후원사</h3><p class="mut">메인 스폰서(👑)를 정하면 그 기업의 계열·협력 파트너 후원사 3곳이 열려요. 파트너마다 지원금 · 조건 보너스(홈 서킷·예선·완주) · 시즌 보너스가 있어요.</p></div>';
  const off=[0,1,2].filter(k=>!(c.pt||[]).includes(k));
- return`<div class="card"><h3>🤝 파트너 후원사 후보 · ${E(SP[c.i][0])} 계열 (${(c.pt||[]).length}/${ptSlots()})</h3><p class="mut" style="font-size:12px">메인 스폰서를 바꾸면 파트너도 새로 정해져요. 메인보다 작은 규모의 경기·시즌 보너스가 붙어요.</p>${off.length?`<div class="spg">${off.map(k=>ptCard(c,k,0)).join('')}</div>`:'<p class="mut">후보를 모두 계약했어요.</p>'}</div>`}
+ return`<div class="card"><h3>🤝 파트너 후원사 후보 · ${E(SP[c.i][0])} 계열 (${(c.pt||[]).length}/${ptSlots()})</h3><p class="mut" style="font-size:12px">메인 스폰서를 바꾸면 파트너도 새로 정해져요. 메인보다 작은 규모의 경기·시즌 보너스가 붙어요.</p>${off.length?`<div class="skg">${off.map(k=>ptCard(c,k,0)).join('')}</div>`:'<p class="mut">후보를 모두 계약했어요.</p>'}</div>`}
