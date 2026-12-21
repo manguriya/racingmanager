@@ -1064,3 +1064,11 @@ table.stg td.sgd .sgn{display:inline-block;min-width:20px;text-align:right;margi
 /* 부품을 바꿔 눌러도 패널 높이 고정 */
 @media(min-width:1001px){.rdl-b>.card:first-child{min-height:412px;box-sizing:border-box;display:flex;flex-direction:column}.rdl-b .dz .dz-go{margin-top:auto}.rdl-b>.card:nth-child(2){min-height:280px;box-sizing:border-box}}
 .rdl-b .dz-go button:last-child:not(:first-child){display:none}
+
+/* 부품 생산: 차량 1·2 좌우 배치, 작은 부품 카드 */
+.pdw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(370px,100%),1fr));gap:10px;align-items:stretch}
+.pdw>.pdc{margin:0;min-width:0;padding:10px}
+.pdw .ptl{gap:2px;padding:6px 7px}
+.pdw .ptl .part-art{width:72px;height:34px;margin:0 auto}
+.pdw .ptv{flex-wrap:wrap}.pdw .ptv>b{font-size:17px}.pdw .ptv>span{font-size:11px}
+.pdw .ptl .pd{display:none}.pdw .ptl .pd.pw{display:block;font-size:11px}

@@ -179,3 +179,7 @@
 [부품 선택 시 화면 크기 고정]  수정 파일: js/parts.js, css/ui.css, index.html(APP_VER 20261222h), CHANGES.txt
 
 - 설계·스펙 패널 높이 고정, 첫 부품 자동 선택, 개발 슬롯을 왼쪽 부품 목록 아래로.
+
+[부품 생산: 차량 1·2 좌우 배치]  수정 파일: css/ui.css, index.html(APP_VER 20261222i), CHANGES.txt
+
+- 부품 카드를 줄여 차량 1·2를 나란히. 좁은 화면에서는 위아래.
