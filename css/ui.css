@@ -986,3 +986,36 @@ table.stg td.sgd .sgn{display:inline-block;min-width:20px;text-align:right;margi
 .dz-s{display:grid;grid-template-columns:96px 1fr 96px;gap:8px;align-items:center;margin:8px 0;font-size:13px}.dz-s span:last-child{text-align:right}.dz-s input{width:100%}
 .dz-t{width:100%;font-size:13px}.dz-t td:last-child{text-align:right}.dz-t .up{color:#4cc38a}.dz-t .dn{color:#e5604d}
 .dz-v{text-align:center;font-size:13px;font-weight:700;color:#ffb347;margin:-2px 0 8px}.dz-t th:not(:first-child),.dz-t td:not(:first-child){text-align:right;white-space:nowrap}.dz-n{font-size:12px;margin:6px 0 0}
+
+/* ---------- 개발실 한 화면 배치 (js/parts.js rdLayout) ---------- */
+.rdl{display:grid;grid-template-columns:minmax(340px,.8fr) minmax(0,1.5fr);gap:12px;align-items:start}
+.rdl-a,.rdl-b{display:flex;flex-direction:column;gap:12px;min-width:0}.rdl-a>*,.rdl-b>*{margin:0}
+.rdl-low{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:12px}.rdl-low>.card{margin:0;min-width:0;overflow-x:auto}
+@media(max-width:1000px){.rdl{grid-template-columns:1fr}}
+/* 부품 목록: 한 줄 압축 */
+.rdl-a .rdx-it{padding:5px 6px;column-gap:8px;grid-template-columns:28px minmax(0,1fr) 28px 78px;border-radius:8px}
+.rdl-a .rdx-it.sel{background:rgba(255,180,58,.13);box-shadow:inset 3px 0 0 var(--ac)}
+.rdl-a .rdx-g{width:28px;height:28px;font-size:14px}.rdl-a .wic{width:48px;height:24px;margin-right:4px}
+.rdl-a .rdx-md{gap:3px}.rdl-a .rdx-md>div span{font-size:11px}.rdl-a .rdx-v{font-size:16px}
+.rdl-a .rdx-fx{display:none}.rdl-a .rdx-dev{margin-top:3px}
+.rdl-a .rdx-sh p{display:none}
+/* 개발 슬롯: 한 칸 = 한 줄 */
+.rdl-a .dvs-row{grid-template-columns:1fr;gap:5px;padding:6px 0 10px}
+.rdl-a .dvs{flex-direction:row;align-items:center;min-height:0;gap:8px;border-radius:9px}
+.rdl-a .dvs-h{flex:0 0 112px;background:none;padding:6px 4px 6px 10px;font-size:12px}
+.rdl-a .dvs-b{flex:1;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:2px 8px;padding:5px 10px 5px 0;text-align:left;min-width:0}
+.rdl-a .dvs-ic{font-size:15px}.rdl-a .dvs-b>b{font-size:13px}.rdl-a .dvs .mut{font-size:11px}
+.rdl-a .dvs.emp .dvs-b>.mut,.rdl-a .dvs.lock .dvs-b>.mut{display:none}.rdl-a .dvs-pg{flex:1 1 60px;width:auto}
+/* 설계 중점 */
+.dzh p{margin:6px 0}.card.dz{margin:0}
+.dz-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}.dz-top .part-art{width:92px;height:44px;margin:0}.dz-top b{display:block;font-size:15px}
+.dz-l .slot-t{margin:8px 0 0}.dz-go button{flex:1}.dz-v{margin:6px 0 0}
+.rdl .card.pf{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px;padding:12px 14px}
+.rdl .pf-r{grid-template-columns:minmax(70px,104px) 1fr 24px 30px 24px 30px;gap:5px;font-size:12px}.rdl .pf-r small{display:none}
+@media(max-width:1400px){.rdl .card.pf{grid-template-columns:1fr}}
+
+.dz .dz-s{grid-template-columns:1fr 1fr;gap:4px 8px;margin:4px 0 0}.dz .dz-s span:first-child{order:1;text-align:left}.dz .dz-s span:last-child{order:2;text-align:right}.dz .dz-s input{order:3;grid-column:1/-1}
+.dz-go button:first-child{flex:2}
+.rdl-low{align-items:start}.rdl-low table.rt th,.rdl-low table.rt td{padding:6px 4px;font-size:12px}.rdl-low table.rt td:first-child{white-space:nowrap}
+
+.rdl-low table.rt td:first-child{max-width:128px;overflow:hidden;text-overflow:ellipsis}.rdl-low .rt .tag,.rdl-low .rt td span[class*=rt]{padding-left:4px;padding-right:4px}.slc .inv-a{height:34px}.slc .inv-c{padding-top:6px;padding-bottom:6px}

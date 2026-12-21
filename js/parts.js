@@ -179,7 +179,7 @@ function slotCard(){const m=ME();specSync(m);const sp=spares(),i=SLOT.i,k=SLOT.k
  if(dur){const v=Math.floor(parts(i)[k]);h+=`<h4>차량 ${i+1} ${slotNm(k)} 부품</h4><div class="inv">${cell('장착 부품','내구도 '+v+'%',now,true)}${m.pinv.map((x,j)=>x.n==k?cell('보관 중고','내구도 '+x.v+'%',b('교체 장착',`slotUsed(${j})`)):'').join('')}${cell('새 스페어 ×'+sp[k],'내구도 100%',b(v>=100?'이미 새 부품':sp[k]?'장착':'재고 없음','slotNew()',v>=100||!sp[k]))}</div>`}
  if(m.rd[k]!=null&&!(k=='aero'&&m.rd.fw!=null)){const busy=slotBusy(m,k),cur=m.rd[k];h+=`<h4>${slotNm(k)} 설계 버전 <span class="mut">두 차 공용${busy?' · 개발 중에는 바꿀 수 없음':''}</span></h4><div class="inv">${m.pspec[k].map(({v,f},n)=>{const on=v==cur&&focKey(f)==focKey(m.foc&&m.foc[k]),ft=(FOC[k]||[]).filter(([a])=>f[a]).map(([a,l,r])=>(f[a]>0?r:l)+' '+Math.abs(f[a])).join(', ')||'균형';return cell('Mk.'+(n+1),'성능 '+v+(v==cur?'':' ('+(v>cur?'+':'')+(v-cur)+')')+'<br>'+ft,on?now:b('장착',`slotSpec(${n})`,busy),on)}).join('')}</div>`}
  else if(!dur)h+=`<p class="mut">공력은 프론트윙·리어윙·플로어의 평균이에요. 세 슬롯에서 바꿔 주세요.</p>`;
- return`<div class="card"><h3>🧰 장착 슬롯 <span class="mut">슬롯을 누르면 인벤토리가 열립니다</span></h3><div class="slot-t">${[0,1].map(c=>`<button class="${c==i?'on':''}" onclick="slotPick(null,${c})">차량 ${c+1} · ${E(m.drivers[c].name)}</button>`).join('')}</div>
+ return`<div class="card slc"><h3>🧰 장착 슬롯 <span class="mut">슬롯을 누르면 인벤토리가 열립니다</span></h3><div class="slot-t">${[0,1].map(c=>`<button class="${c==i?'on':''}" onclick="slotPick(null,${c})">차량 ${c+1} · ${E(m.drivers[c].name)}</button>`).join('')}</div>
  <div class="slots">${keys.map(x=>`<button class="slot ${x==k?'on':''}" onclick="slotPick('${x}')">${partArt(x,'inv-a')}<b>${slotNm(x)}</b><span>${m.rd[x]!=null?'성능 '+m.rd[x]:''}${m.rd[x]!=null&&x in PRT.list?' · ':''}${x in PRT.list?Math.floor(parts(i)[x])+'%':''}</span></button>`).join('')}</div>${h}</div>`}
 {const rv=rdView;rdView=function(){rv.apply(this,arguments);const s=document.querySelector('#app .rdx-sum');if(s)s.insertAdjacentHTML('afterend',slotCard())}}
 {const tk=tickRD;tickRD=function(){const m=ME();specSync(m);const before=[...m.proj],r=tk.apply(this,arguments);before.forEach(q=>{if(q.f&&!m.proj.includes(q))(m.foc||={})[q.p]=q.f});specSync(m);return r}}
@@ -216,8 +216,19 @@ function dzTable(){const m=ME(),k=DZ.k,cur=focSum(m.foc),nw=focSum({...m.foc,[k]
  const rows=R2.filter(([,b,f])=>b||Math.abs(f)>1e-9).map(([n,b,f,g,u])=>{const mid=(lo+hi)/2*b+f,cl=Math.abs(mid)<.05?'':mid*g>0?'up':'dn';
   return`<tr><td>${n}</td><td>${b?rg(lo*b,hi*b,u):'–'}</td><td class="${Math.abs(f)<1e-9?'':f*g>0?'up':'dn'}">${Math.abs(f)<1e-9?'0':sg(f)+(u=='%'?'%':'')}</td><td class="${cl}">${rg(lo*b+f,hi*b+f,u)}</td></tr>`}).join('');
  return`<table class="dz-t"><tr><th>항목</th><th>기본 개발</th><th>중점 변화</th><th>예상 결과</th></tr>${rows}</table><p class="mut dz-n">기본 개발은 개발 성공 시 오르는 폭(성능 +${lo}~${hi}), 중점 변화는 지금 장착한 설계와 비교한 값입니다.</p>`}
-function dzCard(){const m=ME(),{k,f}=DZ,[lo,hi]=rdGain(m),c=rdCost(m,k);return`<div class="card dz"><h3>📐 ${partNm(k)} 설계 중점 <span class="mut">한쪽을 얻으면 다른 쪽을 잃어요</span></h3><div class="dz-g"><div>${partArt(k,'part-art')}
- <div class="slot-t"><button onclick="dzPreset(-10)">${FOC[k][0][1]}</button><button onclick="dzPreset(0)">균형</button><button onclick="dzPreset(10)">${FOC[k][0][2]}</button></div>
- ${FOC[k].map(([a,l,r])=>`<label class="dz-s"><span>${l}</span><input type="range" min="-10" max="10" step="1" value="${f[a]||0}" oninput="dzSet('${a}',this.value)"><span>${r}</span></label><div class="dz-v" id="dzv-${a}">${dzLab(k,a,f[a]||0)}</div>`).join('')}
- <p class="mut">성능 수치는 개발이 끝나면 +${lo}~${hi}, 중점은 그때 함께 적용됩니다.</p><div class="slot-t"><button class="on" ${m.money<c?'disabled':''} onclick="dzGo()">이 설계로 개발 시작 · ${c}💰</button><button onclick="DZ=null;rdView()">취소</button></div></div><div id="dzp">${dzTable()}</div></div></div>`}
+function dzCard(){const m=ME(),{k,f}=DZ,[lo,hi]=rdGain(m),c=rdCost(m,k);return`<div class="card dz"><h3>📐 ${partNm(k)} 설계 중점 <span class="mut">한쪽을 얻으면 다른 쪽을 잃어요</span></h3><div class="dz-g"><div class="dz-l"><div class="dz-top">${partArt(k,'part-art')}<div><b>${partNm(k)}</b><span class="mut">성능 ${m.rd[k]} → +${lo}~${hi}</span></div></div>
+ ${FOC[k].map(([a,l,r])=>`<div class="dz-v" id="dzv-${a}">${dzLab(k,a,f[a]||0)}</div><label class="dz-s"><span>${l}</span><input type="range" min="-10" max="10" step="1" value="${f[a]||0}" oninput="dzSet('${a}',this.value)"><span>${r}</span></label>`).join('')}
+ <div class="slot-t"><button onclick="dzPreset(-10)">${FOC[k][0][1]} 최대</button><button onclick="dzPreset(0)">균형</button><button onclick="dzPreset(10)">${FOC[k][0][2]} 최대</button></div>
+ <div class="slot-t dz-go"><button class="on" ${m.money<c?'disabled':''} onclick="dzGo()">이 설계로 개발 시작 · ${c}💰</button><button onclick="DZ=null;rdView()">취소</button></div></div><div id="dzp">${dzTable()}</div></div></div>`}
 {const rv=rdView;rdView=function(){rv.apply(this,arguments);const s=document.querySelector('#app .rdx-sum');if(s&&DZ)s.insertAdjacentHTML('afterend',dzCard())}}
+/* 개발실 배치: 왼쪽 = 부품 목록 · 개발 슬롯, 오른쪽 = 설계 중점 · 성능 수치, 아래 = 장착 슬롯 · 경쟁 팀 비교 (한 화면에 보이도록 DOM 재배치 — 각 카드의 내용·동작은 그대로) */
+function rdLayout(){const R=document.querySelector('#app .rdx'),bt=R&&R.querySelector(':scope>.rdx-bt');if(!bt||R.querySelector('.rdl'))return;
+ const mk=c=>{const d=document.createElement('div');d.className=c;return d},ch=s=>R.querySelector(':scope>'+s),sum=ch('.rdx-sum'),dz=ch('.card.dz'),pf=ch('.card.pf'),sl=ch('.card.slc'),ds=ch('.rdx-pn'),parts=bt.children[0],cmp=bt.children[1];
+ if(!parts||!cmp||!pf||!ds)return;
+ const L=mk('rdl'),A=mk('rdl-a'),B=mk('rdl-b'),H=mk('card dzh');
+ H.innerHTML='<h3>📐 설계 중점</h3><p class="mut">왼쪽 부품 목록에서 <b>개발</b> 을 누르면 이곳에서 설계 중점(얻는 것·잃는 것)을 정할 수 있어요.</p>';
+ A.append(parts,ds);B.append(dz||H,pf);L.append(A,B);
+ const low=mk('rdl-low');if(sl)low.append(sl);low.append(cmp);bt.remove();
+ sum.after(L);L.after(low);
+ if(DZ){const b=parts.querySelector(`button[onclick="openDesign('${DZ.k}')"]`);b&&b.closest('.rdx-it')?.classList.add('sel')}}
+{const rv=rdView;rdView=function(){rv.apply(this,arguments);rdLayout()}}
