@@ -1019,3 +1019,17 @@ table.stg td.sgd .sgn{display:inline-block;min-width:20px;text-align:right;margi
 .rdl-low{align-items:start}.rdl-low table.rt th,.rdl-low table.rt td{padding:6px 4px;font-size:12px}.rdl-low table.rt td:first-child{white-space:nowrap}
 
 .rdl-low table.rt td:first-child{max-width:128px;overflow:hidden;text-overflow:ellipsis}.rdl-low .rt .tag,.rdl-low .rt td span[class*=rt]{padding-left:4px;padding-right:4px}.slc .inv-a{height:34px}.slc .inv-c{padding-top:6px;padding-bottom:6px}
+
+/* 차량 스펙(개발 후 예상) · 부품 행 선택 */
+.rdl .card.pf.spx{display:block;padding:12px 14px}
+.sp-h,.sp-r{display:grid;grid-template-columns:minmax(96px,150px) minmax(60px,1fr) 30px 62px 56px 52px;gap:6px;align-items:center;font-size:12.5px}
+.sp-h{color:var(--mut);font-size:11px;padding:2px 0 4px;border-bottom:1px solid var(--line)}.sp-h span:nth-child(n+3),.sp-r b,.sp-r em,.sp-r strong,.sp-k{text-align:right}
+.sp-r{padding:6px 0;border-top:1px solid rgba(128,128,128,.18)}.sp-r.z{opacity:.7}.sp-r small{display:block;font-size:10.5px}
+.sp-r b{font-size:14px}.sp-r em{font-style:normal;font-weight:700}.sp-r em.up{color:#4cc38a}.sp-r em.dn{color:#e5604d}.sp-r strong{font-size:14px;color:var(--ac)}
+.sp-b{position:relative;display:block;height:8px;border-radius:4px;background:rgba(128,128,128,.28);overflow:hidden}.sp-b i{position:absolute;left:0;top:0;height:100%}.sp-b u{position:absolute;top:0;height:100%}.sp-b u.up{background:#4cc38a}.sp-b u.dn{background:#e5604d}
+.sp-x{border-top-style:dashed}.sp-n2{font-size:11.5px;margin:8px 0 0}
+.dz-ex{font-size:12px;display:grid;gap:3px;margin:6px 0 2px;color:var(--mut)}.dz-ex b{color:var(--tx)}.dz-ex .up{color:#4cc38a}.dz-ex .dn{color:#e5604d}
+.rdl-a .rdx-it.pick{cursor:pointer}.rdl-a .rdx-it.pick:hover{background:rgba(255,255,255,.05)}
+@media(max-width:520px){.sp-h,.sp-r{grid-template-columns:minmax(80px,110px) 1fr 26px 54px 48px;}.sp-h span:last-child,.sp-k{display:none}}
+.rdl .sp-r{padding:3px 0}.rdl .sp-r small{display:none}.rdl .card.pf.spx h3{margin-bottom:4px}.sp-n2{display:none}
+.rdl .card.dz{padding-bottom:10px}.rdl .dz-top{margin-bottom:2px}.rdl .dz-top .part-art{width:72px;height:34px}.rdl .dz .dz-ex{margin:4px 0 0}.rdl .dz .slot-t{margin-top:6px}.rdl .dz-v{margin-top:2px}

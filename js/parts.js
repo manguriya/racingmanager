@@ -185,50 +185,61 @@ function slotCard(){const m=ME();specSync(m);const sp=spares(),i=SLOT.i,k=SLOT.k
 {const tk=tickRD;tickRD=function(){const m=ME();specSync(m);const before=[...m.proj],r=tk.apply(this,arguments);before.forEach(q=>{if(q.f&&!m.proj.includes(q))(m.foc||={})[q.p]=q.f});specSync(m);return r}}
 {const ns=nextSeason;nextSeason=function(){const r=ns.apply(this,arguments);const m=ME();m.pinv=[];m.pspec={};m.foc={};return r}}
 
-/* 설계 중점: 한 축(−2~+2)마다 얻는 것과 잃는 것이 함께 있다. 내 팀(me.foc)에만 적용, AI 는 중립.
-   [축 이름, 왼쪽(−), 오른쪽(+), +1 단계당 효과]  df 코너 다운포스 · drag 최고속(+가 빠름) · wear 타이어 마모 · dirty 더티에어 손실 · pow 엔진 출력 · cb 제동 · bb 오버테이크 · dur 부품 마모 */
+/* 설계 중점: 개발은 언제나 성능을 올리고, 중점은 '어느 쪽을 더 올리나'를 정한다. 슬라이더 −10~+10 (t = 값/10)
+   · 중점을 둔 쪽은 t 에 비례해 보너스(+).  · 반대쪽은 t 가 절반(0.5)을 넘기 전까지 손해 없음 → 그 뒤부터 제곱으로 커져 극단(±10)에서만 기본 상승분을 깎고 기본보다 나빠짐.
+   효과 값은 '성능 점수'(표시되는 차량 스펙과 같은 단위, 좋은 쪽이 +) — cdf 코너 다운포스 · top 최고 속도 · dirty 더티 에어 대응 · pow 엔진 출력 · cb 제동 · bb 오버테이크 출력 · tire 타이어 보호(%) · dE/dC/dB 엔진·섀시·배터리 내구(%).
+   [축 id, 왼쪽(−), 오른쪽(+), {R: 오른쪽으로 갈 때 효과, L: 왼쪽으로 갈 때 효과}]  (t=1 일 때의 최대치, + 는 이득 · − 는 손해). 내 팀(me.foc)에만 적용, AI 는 중립. */
 const FOC={
-fw:[['load','타이어 보호','코너 다운포스',{df:.003,wear:.04}]],
-rw:[['slim','다운포스','드래그 감소',{drag:.006,df:-.002}]],
-fl:[['peak','더티 에어 내성','최대 다운포스',{df:.003,dirty:.12}]],
-eng:[['pow','내구','출력',{pow:3,dur:{eng:.08}}]],
-chs:[['brk','내구','제동 성능',{cb:5,dur:{chs:.08}}]],
-bat:[['out','내구','오버테이크 출력',{bb:5,dur:{bat:.08}}]],
-cool:[['air','드래그 감소','냉각 강화',{drag:-.0015,dur:{eng:-.05,bat:-.05}}]]};
-const DZN=5; /* 슬라이더 −10~+10, FOC 효과표의 '+1 단계'는 슬라이더 5칸 */
-function focSum(f){const o={df:0,drag:0,wear:0,dirty:0,pow:0,cb:0,bb:0,dur:{eng:0,chs:0,bat:0,gbx:0}};
- for(const k in f||{})for(const[a,,,e] of FOC[k]||[]){const s=(f[k][a]||0)/DZN;for(const x in e){if(x=='dur')for(const n in e.dur)o.dur[n]+=e.dur[n]*s;else o[x]+=e[x]*s}}return o}
+fw:[['load','타이어 보호','코너 다운포스',{R:{cdf:3,tire:-6},L:{tire:6,cdf:-3}}]],
+rw:[['slim','다운포스','드래그 감소',{R:{top:5,cdf:-3},L:{cdf:3,top:-5}}]],
+fl:[['peak','더티 에어 내성','최대 다운포스',{R:{cdf:3,dirty:-8},L:{dirty:8,cdf:-3}}]],
+eng:[['pow','내구','출력',{R:{pow:4,dE:-10},L:{dE:10,pow:-4}}]],
+chs:[['brk','내구','제동 성능',{R:{cb:7,dC:-10},L:{dC:10,cb:-7}}]],
+bat:[['out','내구','오버테이크 출력',{R:{bb:7,dB:-10},L:{dB:10,bb:-7}}]],
+cool:[['air','드래그 감소','냉각 강화',{R:{dE:8,dB:8,top:-2},L:{top:2,dE:-8,dB:-8}}]]};
+const FOCN={cdf:'코너 다운포스',top:'최고 속도',tire:'타이어 보호',dirty:'더티 에어 대응',pow:'엔진 출력',cb:'제동 성능',bb:'오버테이크 출력',dE:'엔진 내구',dC:'섀시 내구',dB:'배터리 내구'},FOCPCT={tire:1,dE:1,dC:1,dB:1};
+const FOCX=Object.keys(FOCN),focRamp=v=>{const r=Math.max(0,(v-.5)/.5);return r*r};
+function focPts(f){const o={};FOCX.forEach(x=>o[x]=0);
+ for(const k in f||{})for(const[a,,,e] of FOC[k]||[]){const s=(f[k][a]||0)/10;if(!s)continue;const v=Math.abs(s),E=e[s>0?'R':'L'];for(const x in E)o[x]+=E[x]>0?E[x]*v:E[x]*focRamp(v)}return o}
+/* 성능 점수 → 주행 계산 단위: 코너 다운포스 1점 = .0014 · 최고 속도 1점 = .0015 · 더티 에어 1점 = .015 · 내구 1% = 마모 1% */
+function focSum(f){const p=focPts(f);return{p,df:p.cdf*.0014,drag:p.top*.0015,wear:-p.tire/100,dirty:-p.dirty*.015,pow:p.pow,cb:p.cb,bb:p.bb,dur:{eng:-p.dE/100,chs:-p.dC/100,bat:-p.dB/100,gbx:0}}}
 const focMod=t=>focSum(t&&t.foc),durK=(t,n)=>1+focMod(t).dur[n];
+/* 표시용: CARPERF(최고 속도·가속·코너 다운포스·더티 에어·제동·오버테이크·냉각) 순서의 점수 변화 */
+const focRowOf=p=>[p.top+p.pow,.7*p.pow+.3*p.bb,p.cdf,p.dirty,p.cb,p.bb,0],focRow=m=>focRowOf(focPts(m&&m.foc));
 {const as=aeroSplit;aeroSplit=function(t){const S=as(t),F=focMod(t);return{...S,df:S.df+F.df,drag:S.drag*(1+F.drag),wear:S.wear*(1+F.wear),dirty:S.dirty*(1+F.dirty)}}}
 /* 설계 화면 */
 let DZ=null;
-function openDesign(k){if(!FOC[k]){startRD(k);return}const m=ME();DZ={k,f:{...(m.foc&&m.foc[k])}};rdView();document.querySelector('#app .dz')?.scrollIntoView({block:'start'})}
-const dzLab=(k,a,v)=>{const x=FOC[k].find(q=>q[0]==a);return v==0?'균형':(v>0?x[2]:x[1])+' '+Math.abs(v)+' / 10'};
-function dzSet(a,v){DZ.f[a]=+v;const e=document.querySelector('#dzp');if(e)e.innerHTML=dzTable();const l=document.querySelector('#dzv-'+a);if(l)l.textContent=dzLab(DZ.k,a,+v)}
-function dzPreset(s){FOC[DZ.k].forEach(([a])=>DZ.f[a]=s);rdView()}
+function openDesign(k){const m=ME();DZ={k,f:{...(m.foc&&m.foc[k])}};rdView();document.querySelector('#app .dz')?.scrollIntoView({block:'nearest'})}
+const dzLab=(k,a,v)=>{const x=(FOC[k]||[]).find(q=>q[0]==a);return!x||v==0?'균형':(v>0?x[2]:x[1])+' '+Math.abs(v)+' / 10'};
+function dzSet(a,v){DZ.f[a]=+v;const e=document.querySelector('.card.spx');if(e)e.outerHTML=specCard();const l=document.querySelector('#dzv-'+a);if(l)l.textContent=dzLab(DZ.k,a,+v)}
+function dzPreset(s){(FOC[DZ.k]||[]).forEach(([a])=>DZ.f[a]=s);rdView()}
 function dzGo(){const m=ME(),n=m.proj.length,{k,f}=DZ;startRD(k);if(m.proj.length>n){m.proj[m.proj.length-1].f=f;DZ=null;save()}rdView()}
-function dzTable(){const m=ME(),k=DZ.k,cur=focSum(m.foc),nw=focSum({...m.foc,[k]:DZ.f}),[lo,hi]=rdGain(m),aw={fw:.30,rw:.25,fl:.45}[k]||0,d=(a,b)=>nw[a]-cur[a],dd=(a)=>nw.dur[a]-cur.dur[a];
- /* [항목, 개발 1점당 기본 상승, 중점 변화(장착 대비), 좋은 방향(+1 클수록 좋음 / −1 작을수록 좋음), 단위] */
- const R2=[['부품 성능',aw?1:0,0,1,'p'],['코너 다운포스',aw*.14,d('df')*100,1,'%'],['최고 속도',0,d('drag')*100,1,'%'],['타이어 마모',0,d('wear')*100,-1,'%'],['더티 에어 손실',0,d('dirty')*100,-1,'%'],
- ['엔진 출력',k=='eng'?1:0,d('pow'),1,'p'],['제동 성능',k=='chs'?1:0,d('cb'),1,'p'],['오버테이크 출력',k=='bat'?1:0,d('bb'),1,'p'],['냉각 성능',k=='cool'?1:0,0,1,'p'],
- ['엔진 내구 마모',0,dd('eng')*100,-1,'%'],['섀시 내구 마모',0,dd('chs')*100,-1,'%'],['배터리 내구 마모',0,dd('bat')*100,-1,'%']];
- const r1=v=>Math.round(v*10)/10,sg=v=>(v>0?'+':'')+r1(v),rg=(a,b,u)=>(r1(a)==r1(b)?sg(a):sg(a)+'~'+r1(b))+(u=='%'?'%':'');
- const rows=R2.filter(([,b,f])=>b||Math.abs(f)>1e-9).map(([n,b,f,g,u])=>{const mid=(lo+hi)/2*b+f,cl=Math.abs(mid)<.05?'':mid*g>0?'up':'dn';
-  return`<tr><td>${n}</td><td>${b?rg(lo*b,hi*b,u):'–'}</td><td class="${Math.abs(f)<1e-9?'':f*g>0?'up':'dn'}">${Math.abs(f)<1e-9?'0':sg(f)+(u=='%'?'%':'')}</td><td class="${cl}">${rg(lo*b+f,hi*b+f,u)}</td></tr>`}).join('');
- return`<table class="dz-t"><tr><th>항목</th><th>기본 개발</th><th>중점 변화</th><th>예상 결과</th></tr>${rows}</table><p class="mut dz-n">기본 개발은 개발 성공 시 오르는 폭(성능 +${lo}~${hi}), 중점 변화는 지금 장착한 설계와 비교한 값입니다.</p>`}
-function dzCard(){const m=ME(),{k,f}=DZ,[lo,hi]=rdGain(m),c=rdCost(m,k);return`<div class="card dz"><h3>📐 ${partNm(k)} 설계 중점 <span class="mut">한쪽을 얻으면 다른 쪽을 잃어요</span></h3><div class="dz-g"><div class="dz-l"><div class="dz-top">${partArt(k,'part-art')}<div><b>${partNm(k)}</b><span class="mut">성능 ${m.rd[k]} → +${lo}~${hi}</span></div></div>
- ${FOC[k].map(([a,l,r])=>`<div class="dz-v" id="dzv-${a}">${dzLab(k,a,f[a]||0)}</div><label class="dz-s"><span>${l}</span><input type="range" min="-10" max="10" step="1" value="${f[a]||0}" oninput="dzSet('${a}',this.value)"><span>${r}</span></label>`).join('')}
- <div class="slot-t"><button onclick="dzPreset(-10)">${FOC[k][0][1]} 최대</button><button onclick="dzPreset(0)">균형</button><button onclick="dzPreset(10)">${FOC[k][0][2]} 최대</button></div>
- <div class="slot-t dz-go"><button class="on" ${m.money<c?'disabled':''} onclick="dzGo()">이 설계로 개발 시작 · ${c}💰</button><button onclick="DZ=null;rdView()">취소</button></div></div><div id="dzp">${dzTable()}</div></div></div>`}
-{const rv=rdView;rdView=function(){rv.apply(this,arguments);const s=document.querySelector('#app .rdx-sum');if(s&&DZ)s.insertAdjacentHTML('afterend',dzCard())}}
+const dzTx=E=>{const g=[],c=[];for(const x in E){const v=E[x],s=(v>0?'+':'')+v+(FOCPCT[x]?'%':'');(v>0?g:c).push(FOCN[x]+' '+s)}return`<span class="up">${g.join(' · ')}</span>${c.length?` <span class="dn">극단일 때만 ${c.join(' · ')}</span>`:''}`};
+/* 차량 전체 스펙: 현재 → 개발 후(기본 상승분 + 중점). 내가 고른 부품·중점이 어느 항목을 얼마나 올리고 내리는지 */
+function specCard(){const m=ME(),{k,f}=DZ,N=G.teams.length,g=rdGain(m),cl=v=>Math.max(0,Math.min(100,Math.round(v))),sg=v=>(v>0?'+':'')+v;
+ const sim=x=>{const rd={...m.rd},ks=k=='aero'&&rd.fw!=null?AERO3:[k];ks.forEach(j=>rd[j]=Math.min(99,rd[j]+x));if(rd.fw!=null&&(k=='aero'||AERO3.includes(k)))rd.aero=Math.round(AERO3.reduce((a,j)=>a+rd[j],0)/3);return rd},lo=sim(g[0]),hi=sim(g[1]);
+ const cp=focRow(m),np=focRowOf(focPts({...m.foc,[k]:f}));
+ const rows=CARPERF.map(([n,F,s],i)=>{const b=F(m.rd),cur=cl(b+cp[i]),x0=cl(F(lo)+np[i]),x1=cl(F(hi)+np[i]),a0=Math.min(x0,x1),a1=Math.max(x0,x1),d0=a0-cur,d1=a1-cur,fo=np[i]-cp[i],cls=d1<0?'dn':d0>0?'up':d1>0?'up':'';
+  const all=G.teams.map(t=>t.me?cur:perfOf(t.rd,F)),rk=1+all.filter(x=>x>cur).length,rk2=1+all.filter(x=>x>Math.round((a0+a1)/2)).length;
+  const lt=Math.min(cur,a0),w=Math.max(0,(d1<0?cur-a0:a1-cur));
+  return`<div class="sp-r${d0||d1?'':' z'}"><span class="sp-n">${n}<small class="mut">${s}</small></span><span class="sp-b"><i style="width:${lt}%;background:${rateCol(cur)}"></i><u class="${d1<0?'dn':'up'}" style="left:${lt}%;width:${w}%"></u></span><b>${cur}</b><em class="${cls}">${d0||d1?(d0==d1?sg(d0):sg(d0)+'~'+sg(d1)):'–'}</em><strong>${a0==a1?a0:a0+'~'+a1}</strong><span class="sp-k mut">${rk}→${rk2}위</span></div>`}).join('');
+ const P0=focPts(m.foc),P1=focPts({...m.foc,[k]:f}),ex=['tire','dE','dC','dB'].filter(x=>P0[x]||P1[x]).map(x=>{const a=Math.round(P0[x]*10)/10,b=Math.round(P1[x]*10)/10,d=Math.round((b-a)*10)/10;return`<div class="sp-r sp-x"><span class="sp-n">${FOCN[x]}<small class="mut">중점 효과(마모 감소)</small></span><span></span><b>${sg(a)}%</b><em class="${d>0?'up':d<0?'dn':''}">${d?sg(d)+'%':'–'}</em><strong>${sg(b)}%</strong><span></span></div>`}).join('');
+ return`<div class="card pf spx"><h3>🏎️ 차량 스펙 <span class="mut">${partNm(k)} 개발 후 예상 · 기본 +${g[0]}~${g[1]} 에 중점 반영 · ${N}팀 중 순위</span></h3><div class="sp-h"><span>항목</span><span></span><span>현재</span><span>변화</span><span>개발 후</span><span>순위</span></div>${rows}${ex}<p class="mut sp-n2">초록 띠는 오르는 몫, 빨강 띠는 내려가는 몫입니다. 한쪽에 중점을 둬도 반대쪽은 기본 상승분이 유지되고, 극단으로 치우칠 때만 깎입니다.</p></div>`}
+function dzCard(){const m=ME(),{k,f}=DZ,[lo,hi]=rdGain(m),c=rdCost(m,k),ax=FOC[k]||[],
+ why=m.proj.length>=rdSlotMax(m)?'개발 슬롯이 가득 참':m.proj.some(q=>q.p==k)?'이미 개발 중':m.rd[k]>=99?'최대치':atrFull(m,k)?'공력 동시 개발 한도':m.money<c?'자금 부족':'';
+ return`<div class="card dz"><h3>📐 ${partNm(k)} 설계 중점 <span class="mut">개발은 항상 성능을 올립니다 · 어디에 더 쓸지 정하세요</span></h3><div class="dz-top">${partArt(k,'part-art')}<div><b>${partNm(k)}</b><span class="mut">성능 ${m.rd[k]} → +${lo}~${hi} · ${rdTime(m)}경기</span></div></div>
+ ${ax.length?ax.map(([a,l,r,e])=>`<div class="dz-v" id="dzv-${a}">${dzLab(k,a,f[a]||0)}</div><label class="dz-s"><span>${l}</span><input type="range" min="-10" max="10" step="1" value="${f[a]||0}" oninput="dzSet('${a}',this.value)"><span>${r}</span></label>
+ <div class="dz-ex"><div><b>◀ ${l}</b> ${dzTx(e.L)}</div><div><b>${r} ▶</b> ${dzTx(e.R)}</div></div>`).join('')+`<div class="slot-t"><button onclick="dzPreset(-10)">${ax[0][1]} 최대</button><button onclick="dzPreset(0)">균형</button><button onclick="dzPreset(10)">${ax[0][2]} 최대</button></div>`:'<p class="mut">이 부품은 중점 설정 없이 기본 개발만 합니다.</p>'}
+ <div class="slot-t dz-go"><button class="on" ${why?'disabled':''} onclick="dzGo()">${why?why:'이 설계로 개발 시작 · '+c+'💰'}</button><button onclick="DZ=null;rdView()">닫기</button></div></div>`}
+{const rv=rdView;rdView=function(){rv.apply(this,arguments);const s=document.querySelector('#app .rdx-sum');if(s&&DZ)s.insertAdjacentHTML('afterend',dzCard()+specCard())}}
 /* 개발실 배치: 왼쪽 = 부품 목록 · 개발 슬롯, 오른쪽 = 설계 중점 · 성능 수치, 아래 = 장착 슬롯 · 경쟁 팀 비교 (한 화면에 보이도록 DOM 재배치 — 각 카드의 내용·동작은 그대로) */
 function rdLayout(){const R=document.querySelector('#app .rdx'),bt=R&&R.querySelector(':scope>.rdx-bt');if(!bt||R.querySelector('.rdl'))return;
- const mk=c=>{const d=document.createElement('div');d.className=c;return d},ch=s=>R.querySelector(':scope>'+s),sum=ch('.rdx-sum'),dz=ch('.card.dz'),pf=ch('.card.pf'),sl=ch('.card.slc'),ds=ch('.rdx-pn'),parts=bt.children[0],cmp=bt.children[1];
+ const mk=c=>{const d=document.createElement('div');d.className=c;return d},ch=s=>R.querySelector(':scope>'+s),sum=ch('.rdx-sum'),dz=ch('.card.dz'),sp=ch('.card.spx'),pf=ch('.card.pf:not(.spx)'),sl=ch('.card.slc'),ds=ch('.rdx-pn'),parts=bt.children[0],cmp=bt.children[1];
  if(!parts||!cmp||!pf||!ds)return;
  const L=mk('rdl'),A=mk('rdl-a'),B=mk('rdl-b'),H=mk('card dzh');
- H.innerHTML='<h3>📐 설계 중점</h3><p class="mut">왼쪽 부품 목록에서 <b>개발</b> 을 누르면 이곳에서 설계 중점(얻는 것·잃는 것)을 정할 수 있어요.</p>';
- A.append(parts,ds);B.append(dz||H,pf);L.append(A,B);
+ H.innerHTML='<h3>📐 설계 중점</h3><p class="mut">왼쪽 부품 목록에서 부품을 <b>눌러</b> 보세요. 이곳에 설계 중점과 개발 후 차량 스펙 변화가 나옵니다.</p>';
+ A.append(parts,ds);if(dz){B.append(dz,sp);pf.remove()}else B.append(H,pf);L.append(A,B);
  const low=mk('rdl-low');if(sl)low.append(sl);low.append(cmp);bt.remove();
  sum.after(L);L.after(low);
- if(DZ){const b=parts.querySelector(`button[onclick="openDesign('${DZ.k}')"]`);b&&b.closest('.rdx-it')?.classList.add('sel')}}
+ parts.querySelectorAll('.rdx-it').forEach(it=>{const b=it.querySelector('button[onclick^="openDesign"]');if(!b)return;it.classList.add('pick');it.addEventListener('click',e=>{if(!e.target.closest('button'))b.click()});if(DZ&&b.getAttribute('onclick')==`openDesign('${DZ.k}')`)it.classList.add('sel')})}
 {const rv=rdView;rdView=function(){rv.apply(this,arguments);rdLayout()}}
