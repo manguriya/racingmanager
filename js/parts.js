@@ -222,6 +222,7 @@ function verTrim(m){for(const k in m.pspec||{}){const L=m.pspec[k];while(L.lengt
    효과 값은 '성능 점수'(표시되는 차량 스펙과 같은 단위, 좋은 쪽이 +) — cdf 코너 다운포스 · top 최고 속도 · dirty 더티 에어 대응 · pow 엔진 출력 · cb 제동 · bb 오버테이크 출력 · tire 타이어 보호(%) · dE/dC/dB 엔진·섀시·배터리 내구(%).
    [축 id, 왼쪽(−), 오른쪽(+), {R: 오른쪽으로 갈 때 효과, L: 왼쪽으로 갈 때 효과}]  (t=1 일 때의 최대치, + 는 이득 · − 는 손해). 내 팀(me.foc)에만 적용, AI 는 중립. */
 const FOC={
+aero:[['shape','코너 다운포스','직선 속도',{R:{top:4,cdf:-3},L:{cdf:4,top:-3}}]],
 fw:[['load','타이어 보호','코너 다운포스',{R:{cdf:3,tire:-6},L:{tire:6,cdf:-3}}]],
 rw:[['slim','다운포스','드래그 감소',{R:{top:5,cdf:-3},L:{cdf:3,top:-5}}]],
 fl:[['peak','더티 에어 내성','최대 다운포스',{R:{cdf:3,dirty:-8},L:{dirty:8,cdf:-3}}]],

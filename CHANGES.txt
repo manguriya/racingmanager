@@ -183,3 +183,7 @@
 [부품 생산: 차량 1·2 좌우 배치]  수정 파일: css/ui.css, index.html(APP_VER 20261222i), CHANGES.txt
 
 - 부품 카드를 줄여 차량 1·2를 나란히. 좁은 화면에서는 위아래.
+
+[공력 설계 중점 추가]  수정 파일: js/parts.js, index.html(APP_VER 20261222j), CHANGES.txt
+
+- 공력 개발에 코너 다운포스 ↔ 직선 속도 슬라이더 추가. 조절: js/parts.js 의 FOC.aero.
