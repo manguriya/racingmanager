@@ -177,15 +177,15 @@ function slotPick(k,i){if(k)SLOT.k=k;if(i!=null)SLOT.i=i;rdView()}
 const SVP={aero:['L',45,150,40],fw:['L',45,150,40],chs:['L',135,150,135],bat:['L',225,150,215],gbx:['L',340,150,342],fl:['R',100,184,190],cool:['R',215,180,235],eng:['R',305,150,292],rw:['R',400,150,398]};
 const slotWear=v=>v>60?'#4cc38a':v>30?'#ffb43a':'#e5604d';
 /* 가로형(넓은 화면): 차량을 옆에서 눕혀(앞이 왼쪽) 위·아래 두 줄에 슬롯을 놓음 → 세로 길이 절반 이하. HP[부품] = [위/아래, 슬롯 중심 x, 차량 위 점 x, y] (SVG 780×200) */
-const HP={aero:['T',66,84,100],fw:['T',66,84,100],chs:['T',190,232,100],bat:['T',312,318,100],cool:['T',434,400,76],fl:['B',190,286,124],eng:['B',322,430,100],gbx:['B',520,610,100],rw:['B',660,696,100]};
+const HP={aero:['T',53,27,115],fw:['T',53,27,115],chs:['T',157,134,115],bat:['T',261,182,115],cool:['T',367,228,102],fl:['B',53,164,128],eng:['B',157,244,115],gbx:['B',261,345,115],rw:['B',367,393,115]};
 function slotCar(i,keys){const m=ME(),C=m.color||'#ff8a3d',P=parts(i);
  const info=k=>{const dur=k in PRT.list,d=dur?Math.floor(P[k]):null,pf=m.rd[k],bv=dur?d:pf;return{dur,d,pf,bv,col:dur?slotWear(d):rateCol(pf),on:SLOT.i==i&&SLOT.k==k,nm:slotNm(k)}};
  const body=(x,y,w,I)=>`<text x="${x+7}" y="${y+16}" class="sv-n">${I.nm}</text><text x="${x+7}" y="${y+30}" class="sv-s">${I.pf!=null?'성능 '+I.pf:''}${I.dur?(I.pf!=null?' · ':'')+I.d+'%':''}</text><rect x="${x+7}" y="${y+35}" width="${w-14}" height="4" rx="2" class="sv-bt"/><rect x="${x+7}" y="${y+35}" width="${Math.max(2,(w-14)*I.bv/100)}" height="4" rx="2" fill="${I.col}"/>`;
- const chipW=k=>{const[rw,cx,dx,dy]=HP[k],I=info(k),w=96,x=cx-w/2,y=rw=='T'?2:156,ey=rw=='T'?y+44:y;
+ const chipW=k=>{const[rw,cx,dx,dy]=HP[k],I=info(k),w=100,x=cx-w/2,y=rw=='T'?2:184,ey=rw=='T'?y+44:y;
   return`<path d="M${cx} ${ey}V${rw=='T'?ey+6:ey-6}L${dx} ${dy}" class="sv-l"/><circle cx="${dx}" cy="${dy}" r="4.5" class="sv-d ${I.on?'on':''}"/><g class="sv-c ${I.on?'on':''}" onclick="slotPick('${k}',${i})" role="button" tabindex="0"><rect x="${x}" y="${y}" width="${w}" height="44" rx="8"/>${body(x,y,w,I)}</g>`};
  const chipT=k=>{const[sd,cy,dx,dy]=SVP[k],x=sd=='L'?4:212,w=84,I=info(k),ex=sd=='L'?x+w:x;
   return`<path d="M${ex} ${cy}H${sd=='L'?ex+6:ex-6}L${dx} ${dy}" class="sv-l"/><circle cx="${dx}" cy="${dy}" r="4.5" class="sv-d ${I.on?'on':''}"/><g class="sv-c ${I.on?'on':''}" onclick="slotPick('${k}',${i})" role="button" tabindex="0"><rect x="${x}" y="${cy-23}" width="${w}" height="46" rx="8"/>${body(x,cy-23,w,I).replace(/y="(\d+(\.\d+)?)"/g,(q,v)=>`y="${+v-2}"`)}</g>`};
- const carW=`<g class="sv-car"><rect x="36" y="56" width="12" height="88" rx="3" fill="#aeb8c8"/><rect x="32" y="52" width="20" height="7" rx="2" fill="${C}"/><rect x="32" y="141" width="20" height="7" rx="2" fill="${C}"/>
+ const carW=`<g class="sv-car" transform="translate(3.6 59) scale(.56)"><rect x="36" y="56" width="12" height="88" rx="3" fill="#aeb8c8"/><rect x="32" y="52" width="20" height="7" rx="2" fill="${C}"/><rect x="32" y="141" width="20" height="7" rx="2" fill="${C}"/>
  <path d="M48 97L170 91V109L48 103Z" fill="${C}"/><path d="M130 91L140 80M130 109L140 120" stroke="#6b7488" stroke-width="3"/>
  <rect x="108" y="64" width="46" height="17" rx="6" fill="#161b29" stroke="#3a4a70"/><rect x="108" y="119" width="46" height="17" rx="6" fill="#161b29" stroke="#3a4a70"/>
  <path d="M150 90C190 86 215 66 262 64L470 70C520 76 560 90 640 95V105C560 110 520 124 470 130L262 136C215 134 190 114 150 110Z" fill="${C}" stroke="rgba(0,0,0,.35)"/>
@@ -201,7 +201,7 @@ function slotCar(i,keys){const m=ME(),C=m.color||'#ff8a3d',P=parts(i);
  <path d="M122 200H178M120 238H180" stroke="rgba(0,0,0,.22)" stroke-width="2"/><rect x="143" y="262" width="14" height="96" rx="5" fill="rgba(0,0,0,.35)"/><rect x="141" y="196" width="18" height="26" rx="4" fill="rgba(255,255,255,.18)"/>
  <ellipse cx="150" cy="135" rx="10" ry="18" fill="#10141f" stroke="#aeb8c8" stroke-width="1.5"/><circle cx="150" cy="132" r="5" fill="${C}"/>
  <path d="M150 374V392" stroke="#6b7488" stroke-width="4"/><rect x="104" y="390" width="92" height="14" rx="3" fill="#aeb8c8"/><rect x="101" y="386" width="6" height="22" rx="2" fill="${C}"/><rect x="193" y="386" width="6" height="22" rx="2" fill="${C}"/></g>`;
- return`<div class="svc"><div class="svc-h"><b>차량 ${i+1}</b><span>${E(m.drivers[i].name)}</span></div><svg viewBox="0 0 780 200" class="svc-s svc-w" role="img" aria-label="차량 ${i+1} 장착 슬롯">${carW}${keys.map(chipW).join('')}</svg><svg viewBox="0 0 300 430" class="svc-s svc-t" role="img" aria-label="차량 ${i+1} 장착 슬롯">${carT}${keys.map(chipT).join('')}</svg></div>`}
+ return`<div class="svc"><div class="svc-h"><b>차량 ${i+1}</b><span>${E(m.drivers[i].name)}</span></div><svg viewBox="0 0 420 230" class="svc-s svc-w" role="img" aria-label="차량 ${i+1} 장착 슬롯">${carW}${keys.map(chipW).join('')}</svg><svg viewBox="0 0 300 430" class="svc-s svc-t" role="img" aria-label="차량 ${i+1} 장착 슬롯">${carT}${keys.map(chipT).join('')}</svg></div>`}
 function slotDetail(){const m=ME(),sp=spares(),i=SLOT.i,k=SLOT.k,dur=k in PRT.list;
  const cell=(head,body,btn,on)=>`<div class="inv-c ${on?'on':''}">${partArt(k,'inv-a')}<b>${head}</b><span>${body}</span>${btn}</div>`;
  const b=(label,fn,off)=>`<button ${off?'disabled':''} onclick="${fn}">${label}</button>`,now=b('장착 중','',true);

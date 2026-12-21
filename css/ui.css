@@ -1050,6 +1050,6 @@ table.stg td.sgd .sgn{display:inline-block;min-width:20px;text-align:right;margi
 .sv-l{stroke:#5b6a90;stroke-width:1;fill:none;stroke-dasharray:3 3}.sv-d{fill:#5b6a90;stroke:#0c1220;stroke-width:1.5}.sv-d.on{fill:#ffb43a}
 .svd{margin-top:12px}.svd h4{margin:8px 0 6px}
 
-/* 장착 슬롯 가로형: 넓은 화면은 눕힌 차량(세로 절반 이하), 좁은 화면(≤700px)은 세로형 */
-.svc-g{grid-template-columns:repeat(auto-fit,minmax(min(560px,100%),1fr))}.svc-s{max-width:none}.svc-t{display:none;max-width:420px}
+/* 장착 슬롯 가로형: 넓은 화면은 차량 1·2 한 줄에, 눕힌 차량(비율 유지), 좁은 화면(≤700px)은 세로형 */
+.svc-g{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}.svc-s{max-width:540px}.svc-t{display:none;max-width:420px}
 @media(max-width:700px){.svc-w{display:none}.svc-t{display:block}}
