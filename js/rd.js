@@ -79,7 +79,7 @@ const ic=(k,sp={})=>`<i class="tl-ic">${sp[k]||TLICO[k]||'🔩'}</i>`;
 const rdIc=k=>partArt(k,'wic');
 const carRow=([k,[n,d]])=>{const q=m.proj.find(q=>q.p==k),v=m.rd[k],rank=`리그 ${rk(k)}위`+(k=='cool'&&typeof coolF=='function'?` · 50℃ 마모 ×${coolF(m,50).toFixed(2)}`:'');
  if(q){const r=rdQ(m,q);return rdItem(rdIc(k)+n,d,v,rank,`<span class="rdx-on">${q.left}경기 남음</span>`,`<div class="rdx-dev"><span class="rdx-pg"><i style="width:${Math.max(6,r.pct)}%"></i></span><span>예상 +${r.lo}~${r.hi} → ${rateTag(Math.min(99,v+r.lo))} ~ ${rateTag(Math.min(99,v+r.hi))}</span></div>`)}
- return rdItem(rdIc(k)+n,d,v,rank,rdBtn('개발',rdCost(m,k),v>=99,m.money,`startRD('${k}')`,m.proj.length>=rdSlotMax(m)?'슬롯이 가득 참':atrFull(m,k)?'ATR 한도(공력 동시 2건)':''),rdPreview(m,k))};
+ return rdItem(rdIc(k)+n,d,v,rank,rdBtn('개발',rdCost(m,k),v>=99,m.money,`openDesign('${k}')`,m.proj.length>=rdSlotMax(m)?'슬롯이 가득 참':atrFull(m,k)?'ATR 한도(공력 동시 2건)':''),rdPreview(m,k))};
 const car=Object.entries(PART).map(e=>carRow(e)+(e[0]=='aero'&&m.rd.fw!=null?Object.entries(WPART).map(([k,[n,d]])=>carRow([k,['└ '+n,d]])).join(''):'')).join('');
 const crew=Object.entries(CREW).map(([k,[n,d]])=>rdItem(ic(k)+n,d,m.pc[k],'',rdBtn('+5',pcCost(m,k),m.pc[k]>=99,m.money,`trainPC('${k}')`))).join('');
 const staff=keys=>keys.filter(k=>STAFF[k]).map(k=>{const[n,d]=STAFF[k],v=m.st[k]??40;return rdItem(ic(k,TLSICO)+n,d,v,fx[k]||'',rdBtn('+5',stCost(m,k),v>=99,m.money,`upST('${k}')`))}).join('');

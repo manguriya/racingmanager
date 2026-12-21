@@ -141,7 +141,7 @@ if(sancStep(c))return;
 const k=Math.round(c.d/TL),rel=c.d-k*TL;
 if(c.pit&&!c.fin&&k>0&&k<endL(c)&&rel>=pitG().a-54/GS&&rel<pitG().a+90/GS){c.ps=1;c.lkT=c.lkR=0;/* 피트에 들어가면 휠락 상태 해제(피트 안에서는 lockCheck 가 돌지 않아 타이머가 남던 문제) */sancEnter(c);c.pit=false;c.eo=c.off;c.pr0=rel;c.inPit=true;c.pslope=Math.tan(c.yaw||0);c.t3=0;c.pk=k;c.box=k*TL+boxS(c);c.passT=0;c.xm=c.ot=false;c.xg=0;c.slip=c.dirty=0;return}
 const t=c.team,m=MODE[c.mode],q=c.drv.pace/100,kC=ks(c.d),kA=Math.max(Math.abs(kC),Math.abs(ks(c.d+45)),Math.abs(ks(c.d+90))*.8);
-const pE=.93+(t.rd.eng+engPow(t))*.0014,pA=.93+t.rd.aero*.0014,cB=t.rd.chs,bB=t.rd.bat,AS=aeroSplit(t);
+const pE=.93+(t.rd.eng+engPow(t))*.0014,pA=.93+t.rd.aero*.0014,cB=t.rd.chs+focMod(t).cb,bB=t.rd.bat+focMod(t).bb,AS=aeroSplit(t);
 let vd=BASE*((pE+pA)/2)*(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise*(1-kA*(.2-.12*(.25*q+.15*c.drv.tm/100+.35*(c.drv.cor??c.drv.pace)/100+.25*(c.drv.brk??c.drv.pace)/100)));
 const scv=sc?scSpeed(c,o):0;if(sc)vd=Math.min(vd,scv);if(R.t<4)vd*=1+((c.drv.st??50)-50)*.0006*(1-R.t/4);
 let near=null,blk=null;
