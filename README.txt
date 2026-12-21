@@ -2065,6 +2065,49 @@
 - 넓은 화면(701px 이상)에서는 차량을 옆으로 눕혀(앞이 왼쪽) 슬롯을 위·아래 두 줄에 배치. 차량 한 대 높이가 약 520px → 약 240px. 화면이 아주 넓으면 차량 1·2 가 좌우로 나란히. 좁은 화면(700px 이하)은 기존 세로형 그림 유지.
 - 슬롯 위치는 js/parts.js 의 HP(가로형)·SVP(세로형) 표에서 조절.
 
+[장착 슬롯: 차량 1·2 나란히 배치]  수정 파일: js/parts.js, css/ui.css, index.html(APP_VER 20261222c), CHANGES.txt
+(압축을 풀어 같은 경로에 덮어쓰기. 세이브 호환: 새 저장 필드 없음)
+
+- 차량은 비율을 유지한 채 줄이고 점선을 길게. 화면이 넓으면 차량 1·2를 한 줄에 배치.
+
+[장착 슬롯: 차량 그림 비율 수정]  수정 파일: js/parts.js, index.html(APP_VER 20261222d), CHANGES.txt
+
+- 가로로 늘어나 보이던 차량을 세로형 차량 그림(정상 비율)을 눕힌 모양으로 교체.
+
+[차량 설계 화면 배치 정리]  수정 파일: js/parts.js, css/ui.css, index.html(APP_VER 20261222e), CHANGES.txt
+
+- 개발 슬롯을 오른쪽 열로 이동, 부품·설계 버전 인벤토리를 나란히, 경쟁 팀 비교를 전체 폭으로.
+
+[장착 슬롯: 차량 그림 반투명 회색]  수정 파일: js/parts.js, css/ui.css, index.html(APP_VER 20261222f), CHANGES.txt
+- 부품 칸을 아이콘·이름·수치가 있는 아이템 모양으로 변경.
+
+[장착 슬롯: 차량 드라이버 선택]  수정 파일: js/parts.js, css/ui.css, index.html(APP_VER 20261222g), CHANGES.txt
+
+- 차량 1·2의 드라이버를 목록에서 선택(두 드라이버 맞바꿈). 경기 주말 중에는 잠금.
+
+[부품 선택 시 화면 크기 고정]  수정 파일: js/parts.js, css/ui.css, index.html(APP_VER 20261222h), CHANGES.txt
+
+- 설계·스펙 패널 높이 고정, 첫 부품 자동 선택, 개발 슬롯을 왼쪽 부품 목록 아래로.
+
+[부품 생산: 차량 1·2 좌우 배치]  수정 파일: css/ui.css, index.html(APP_VER 20261222i), CHANGES.txt
+
+- 부품 카드를 줄여 차량 1·2를 나란히. 좁은 화면에서는 위아래.
+
+[공력 설계 중점 추가]  수정 파일: js/parts.js, index.html(APP_VER 20261222j), CHANGES.txt
+
+- 공력 개발에 코너 다운포스 ↔ 직선 속도 슬라이더 추가. 조절: js/parts.js 의 FOC.aero.
+
+[섀시 효과 확장 · 중점 밸런스]  수정 파일: js/rd.js, js/race.js, js/parts.js, index.html(APP_VER 20261222k), CHANGES.txt
+(세이브 호환: 새 저장 필드 없음)
+
+- 섀시: 가속(트랙션)·더티 에어 대응에 반영. 조절: js/rd.js 의 AEF.trac · AEF.chsD.
+- 섀시 중점: 내구 ↔ 기계 그립(제동·가속·더티 에어). 공력 중점 수치를 리어윙과 같은 교환비(+5/-3, +3/-5)로 조정.
+
+[개발 규정 추가]  수정 파일: js/rd.js, js/parts.js, js/weekend.js, js/game.js, index.html(APP_VER 20261222l), CHANGES.txt
+(세이브 호환: devS, devBud, atr, atrPrev 추가. 옛 세이브는 자동 지급)
+
+- 시즌 개발 예산 600, 순위별 개발 효율 70~115%, 엔진 따라잡기 +1/+2. 조절: js/rd.js 의 DEVR.
+
 [팀 비교 화면에 프론트윙·리어윙·플로어 표시 (S2-4 ②)]  수정 파일: js/rd.js, js/talent.js, index.html(APP_VER 20261222m), README.txt, 개발 계획.txt, CHANGES.txt
 (압축을 풀어 같은 경로에 덮어쓰기. 세이브 호환: 화면만 변경, 새 저장 필드 없음)
 
@@ -2077,5 +2120,4 @@
 - AI 팀도 마모·고장·피트 수리 적용. 경기 시작 때 (35+메카닉×0.4) 아래 부품 교체(비용·PU 페널티 없음, AISVC)
 - 윙 파손은 지금처럼 내 팀에만 적용
 - 디버그: 내 차 기어박스 강제 고장 버튼 / bump-ver.js: 버전이 내려가지 않게 수정
-(이전 222c~222l 변경 내용은 CHANGES.txt 참고)
 
