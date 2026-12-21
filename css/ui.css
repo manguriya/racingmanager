@@ -973,3 +973,11 @@ table.stg td.sgd .sgn{display:inline-block;min-width:20px;text-align:right;margi
 .rdx-fx{grid-column:1/-1;flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px;font-size:11px}.rdx-fx span{padding:1px 6px;border:1px solid rgba(76,195,138,.5);border-radius:4px}.rdx-fx span.dn{border-color:#e5604d}
 
 .spinv .spi .spic,.spinv .spi .spic svg{filter:none;opacity:1}
+
+/* 카드 버튼 하단 고정 · 장착 슬롯 */
+.spinv .spi button:first-of-type{margin-top:auto}
+.slot-t{display:flex;gap:6px;margin-bottom:8px}.slot-t .on{outline:2px solid #ffb43a}
+.slots,.inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
+.slot,.inv-c{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 5px;border:1px solid #3a4a70;border-radius:10px;background:#111829;color:inherit;font-size:12px;text-align:center}
+.slot.on{border-color:#ffb43a;box-shadow:0 0 0 2px rgba(255,180,58,.45)}.inv-c.on{border-color:#4cc38a}
+.inv-a{width:100%;height:46px}.inv-c button{width:100%;margin-top:auto}

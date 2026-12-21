@@ -157,3 +157,29 @@ const wingPic=partArt;
 {const vp=viewParts;viewParts=function(){vp.apply(this,arguments);const inv=document.querySelector('#app .spinv'),top=document.querySelector('#app .card');if(!inv||!top)return;const m=ME(),sp=spares();
  inv.insertAdjacentHTML('beforeend',Object.entries(WSP).map(([k,[n]])=>{const q=m.build.filter(b=>b.n==k);return`<div class="spi ${sp[k]?'has':''}"><div class="spic">${wingPic(k,'wpic')}<em>×${sp[k]}</em></div><b>${n} 스페어</b><span class="spnum">파손 −${WDM[k]*100}% · 임시 수리 −${WDM[k]*WDM.temp*100}% · 교체 ${WDM.t}초</span><span class="spst">${sp[k]?'보유 중':'재고 없음'}</span><button ${m.money<spBuyCost(k)?'disabled':''} onclick="spBuy('${k}')">구매 ${spBuyCost(k)}💰</button><button ${m.money<spMkCost(k)||m.build.length>=PRT.mkMax?'disabled':''} onclick="spMake('${k}')">제작 ${spMkCost(k)}💰 · ${PRT.mkN}경기</button><span class="spmk">${q.length?'🔨 '+q.map(b=>b.left+'경기 남음').join(', '):''}</span></div>`}).join(''));
  const card=inv.closest('.card');if(card!==top)top.before(card)}}
+
+/* 장착 슬롯·인벤토리: 내구도 부품은 차량별(중고 me.inv + 새 스페어), 설계 버전(me.spec)은 두 차 공용 */
+const SLOT={i:0,k:'eng'},SLOTK=['eng','gbx','chs','bat','fw','rw','fl','cool','aero'];
+const slotNm=k=>(PART[k]||WPART[k]||PRT.list[k]||[k])[0];
+function specSync(m){m.pspec||={};m.pinv||=[];for(const k of SLOTK){const v=m.rd[k];if(v==null||(k=='aero'&&m.rd.fw!=null))continue;const L=m.pspec[k]||=[];if(!L.includes(v))L.push(v)}}
+const slotBusy=(m,k)=>m.proj.some(q=>q.p==k||(q.p=='aero'&&AERO3.includes(k)));
+const slotRacing=()=>typeof R!='undefined'&&R&&R.run;
+/* 새 부품으로 갈 때 떼어낸 중고는 버리지 않고 보관 (종류별 4개, 낮은 것부터 버림) */
+function invKeep(m,n,v){v=Math.floor(v);if(v<=0||v>100)return;m.pinv||=[];m.pinv.push({n,v});const L=m.pinv.filter(x=>x.n==n).sort((a,b)=>b.v-a.v);L.slice(4).forEach(x=>m.pinv.splice(m.pinv.indexOf(x),1))}
+{const pn=partNew;partNew=function(i,n){const v=parts(i)[n];pn(i,n);invKeep(ME(),n,v)}}
+function slotUsed(j){const m=ME(),x=m.pinv[j];if(!x||slotRacing())return;const p=parts(SLOT.i),old=p[x.n];m.pinv.splice(j,1);if(typeof famDrop=='function')famDrop(SLOT.i,x.n);p[x.n]=x.v;invKeep(m,x.n,old);save();rdView()}
+function slotNew(){const n=SLOT.k,sp=spares();if(!(sp[n]>0)||slotRacing()||parts(SLOT.i)[n]>=100)return;sp[n]--;partNew(SLOT.i,n);save();rdView()}
+function slotSpec(v){const m=ME(),k=SLOT.k;if(slotRacing()||slotBusy(m,k)||!(m.pspec[k]||[]).includes(v))return;m.rd[k]=v;rdDerive(m);sync(m);save();rdView()}
+function slotPick(k,i){if(k)SLOT.k=k;if(i!=null)SLOT.i=i;rdView()}
+function slotCard(){const m=ME();specSync(m);const sp=spares(),i=SLOT.i,k=SLOT.k,dur=k in PRT.list,keys=SLOTK.filter(x=>(m.rd[x]!=null||x in PRT.list)&&!(x=='aero'&&m.rd.fw!=null));
+ const cell=(head,body,btn,on)=>`<div class="inv-c ${on?'on':''}">${partArt(k,'inv-a')}<b>${head}</b><span>${body}</span>${btn}</div>`;
+ const b=(label,fn,off)=>`<button ${off?'disabled':''} onclick="${fn}">${label}</button>`,now=b('장착 중','',true);
+ let h='';
+ if(dur){const v=Math.floor(parts(i)[k]);h+=`<h4>차량 ${i+1} ${slotNm(k)} 부품</h4><div class="inv">${cell('장착 부품','내구도 '+v+'%',now,true)}${m.pinv.map((x,j)=>x.n==k?cell('보관 중고','내구도 '+x.v+'%',b('교체 장착',`slotUsed(${j})`)):'').join('')}${cell('새 스페어 ×'+sp[k],'내구도 100%',b(v>=100?'이미 새 부품':sp[k]?'장착':'재고 없음','slotNew()',v>=100||!sp[k]))}</div>`}
+ if(m.rd[k]!=null&&!(k=='aero'&&m.rd.fw!=null)){const busy=slotBusy(m,k),cur=m.rd[k];h+=`<h4>${slotNm(k)} 설계 버전 <span class="mut">두 차 공용${busy?' · 개발 중에는 바꿀 수 없음':''}</span></h4><div class="inv">${m.pspec[k].map((v,n)=>cell('Mk.'+(n+1),'성능 '+v+(v==cur?'':' ('+(v>cur?'+':'')+(v-cur)+')'),v==cur?now:b('장착',`slotSpec(${v})`,busy),v==cur)).join('')}</div>`}
+ else if(!dur)h+=`<p class="mut">공력은 프론트윙·리어윙·플로어의 평균이에요. 세 슬롯에서 바꿔 주세요.</p>`;
+ return`<div class="card"><h3>🧰 장착 슬롯 <span class="mut">슬롯을 누르면 인벤토리가 열립니다</span></h3><div class="slot-t">${[0,1].map(c=>`<button class="${c==i?'on':''}" onclick="slotPick(null,${c})">차량 ${c+1} · ${E(m.drivers[c].name)}</button>`).join('')}</div>
+ <div class="slots">${keys.map(x=>`<button class="slot ${x==k?'on':''}" onclick="slotPick('${x}')">${partArt(x,'inv-a')}<b>${slotNm(x)}</b><span>${m.rd[x]!=null?'성능 '+m.rd[x]:''}${m.rd[x]!=null&&x in PRT.list?' · ':''}${x in PRT.list?Math.floor(parts(i)[x])+'%':''}</span></button>`).join('')}</div>${h}</div>`}
+{const rv=rdView;rdView=function(){rv.apply(this,arguments);const s=document.querySelector('#app .rdx-sum');if(s)s.insertAdjacentHTML('afterend',slotCard())}}
+{const tk=tickRD;tickRD=function(){specSync(ME());const r=tk.apply(this,arguments);specSync(ME());return r}}
+{const ns=nextSeason;nextSeason=function(){const r=ns.apply(this,arguments);const m=ME();m.pinv=[];m.pspec={};return r}}
