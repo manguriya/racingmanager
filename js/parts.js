@@ -278,10 +278,13 @@ function dzCard(){const m=ME(),{k,f,mode}=DZ,[lo,hi]=rdGain(m),c=Math.round(rdCo
 function rdLayout(){const R=document.querySelector('#app .rdx'),bt=R&&R.querySelector(':scope>.rdx-bt');if(!bt||R.querySelector('.rdl'))return;
  const mk=c=>{const d=document.createElement('div');d.className=c;return d},ch=s=>R.querySelector(':scope>'+s),sum=ch('.rdx-sum'),dz=ch('.card.dz'),sp=ch('.card.spx'),pf=ch('.card.pf:not(.spx)'),sl=ch('.card.slc'),ds=ch('.rdx-pn'),parts=bt.children[0],cmp=bt.children[1];
  if(!parts||!cmp||!pf||!ds)return;
+const ob=parts.querySelector('button[onclick^="openDesign"]');
+ if(!dz&&ob&&!DZAUTO){const k=ob.getAttribute('onclick').split("'")[1],m=ME();DZ={k,mode:dzOld(m,k)?'up':'new',f:{...(m.foc&&m.foc[k]),_lv:rdFacLv(m)}};DZAUTO=true;try{rdView()}finally{DZAUTO=false}return}
  const L=mk('rdl'),A=mk('rdl-a'),B=mk('rdl-b'),H=mk('card dzh');
  H.innerHTML='<h3>📐 설계 중점</h3><p class="mut">왼쪽 부품 목록에서 부품을 <b>눌러</b> 보세요. 이곳에 설계 중점과 개발 후 차량 스펙 변화가 나옵니다.</p>';
- A.append(parts);if(dz){B.append(dz,sp);pf.remove()}else B.append(H,pf);B.append(ds);L.append(A,B);
+ A.append(parts,ds);if(dz){B.append(dz,sp);pf.remove()}else B.append(H,pf);L.append(A,B);
  const low=mk('rdl-low');if(sl)low.append(sl);low.append(cmp);bt.remove();
  sum.after(L);L.after(low);
  parts.querySelectorAll('.rdx-it').forEach(it=>{const b=it.querySelector('button[onclick^="openDesign"]');if(!b)return;it.classList.add('pick');it.addEventListener('click',e=>{if(!e.target.closest('button'))b.click()});if(DZ&&b.getAttribute('onclick')==`openDesign('${DZ.k}')`)it.classList.add('sel')})}
+let DZAUTO=false;
 {const rv=rdView;rdView=function(){rv.apply(this,arguments);rdLayout()}}
