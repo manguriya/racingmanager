@@ -140,6 +140,14 @@ function engCardHTML(){const m=ME(),en=engN(),cur=engSup(),left=engLeft();
 /* 새 시즌: 엔진 사용 횟수·후퇴 초기화 */
 {const _ns=nextSeason;nextSeason=function(){_ns.apply(this,arguments);try{const m=ME();m.engN=[1,1];m.engPen=[0,0];if(m.sup&&m.sup!='std'&&m.supT!=null&&G.season>m.supT){m.supX=ENGS[m.sup]?ENGS[m.sup].n:m.sup;m.sup='std';delete m.supT;delete m.supK}}catch(e){}}}
 
-/* 부품 생산실: 윙 생산 카드와 설계→생산→장착 안내 (viewParts 뒤에 붙인다) */
-{const vp=viewParts;viewParts=function(){vp.apply(this,arguments);const top=document.querySelector('#app .card');if(!top)return;const m=ME(),sp=spares();
- top.insertAdjacentHTML('beforebegin',`<div class="card"><h3>🏭 부품 생산 <span class="mut">① 설계에서 성능 개발 → ② 여기서 스페어 생산 → ③ 피트에서 자동 교체</span></h3><div class="wsp">${Object.entries(WSP).map(([k,[n]])=>{const q=m.build.filter(b=>b.n==k);return`<div class="wsp-i"><b>${n} 스페어 ×${sp[k]}</b><span class="mut">${q.length?'제작 중 '+q.length+'개 · '+q[0].left+'경기 남음':'접촉 사고 파손에 대비'}</span><div class="cp"><button ${m.money<spBuyCost(k)?'disabled':''} onclick="spBuy('${k}')">구매 ${spBuyCost(k)}💰</button><button ${m.money<spMkCost(k)||m.build.length>=PRT.mkMax?'disabled':''} onclick="spMake('${k}')">제작 ${spMkCost(k)}💰 · ${PRT.mkN}경기</button></div></div>`}).join('')}</div><button onclick="goTab('dev')">📐 윙 설계로 이동</button></div>`)}}
+/* 윙 그림: 게임의 내 팀 차(리버리)를 크게 그려 앞·뒤 끝을 잘라 가로로 눕힌다 */
+const WIMG={};
+function wingImg(k){const m=ME(),L=m.liv||autoLiv(m),key=k+JSON.stringify(L);if(WIMG[key])return WIMG[key];try{
+ const c=document.createElement('canvas');c.width=800;c.height=440;drawLiv(c,L,48,1);const d=c.getContext('2d').getImageData(0,0,800,440).data;let x0=800,x1=0,y0=440,y1=0;
+ for(let y=0;y<440;y++)for(let x=0;x<800;x++)if(d[(y*800+x)*4+3]>200){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ const w=Math.round((x1-x0)*(k=='fw'?.17:.16)),h=y1-y0+1,o=document.createElement('canvas');o.width=h;o.height=w;const g=o.getContext('2d');g.translate(0,w);g.rotate(-Math.PI/2);g.drawImage(c,k=='fw'?x1-w+1:x0,y0,w,h,0,0,w,h);return WIMG[key]=o.toDataURL()}catch(e){return''}}
+const wingPic=(k,cls)=>`<img class="${cls}" src="${wingImg(k)}" alt="${WSP[k][0]}">`;
+/* 부품 생산실: 윙 스페어를 다른 스페어와 같은 칸에 넣고, 스페어 카드를 맨 위로 올린다 */
+{const vp=viewParts;viewParts=function(){vp.apply(this,arguments);const inv=document.querySelector('#app .spinv'),top=document.querySelector('#app .card');if(!inv||!top)return;const m=ME(),sp=spares();
+ inv.insertAdjacentHTML('beforeend',Object.entries(WSP).map(([k,[n]])=>{const q=m.build.filter(b=>b.n==k);return`<div class="spi ${sp[k]?'has':''}"><div class="spic">${wingPic(k,'wpic')}<em>×${sp[k]}</em></div><b>${n} 스페어</b><span class="spst">${sp[k]?'보유 중':'재고 없음'}</span><button ${m.money<spBuyCost(k)?'disabled':''} onclick="spBuy('${k}')">구매 ${spBuyCost(k)}💰</button><button ${m.money<spMkCost(k)||m.build.length>=PRT.mkMax?'disabled':''} onclick="spMake('${k}')">제작 ${spMkCost(k)}💰 · ${PRT.mkN}경기</button><span class="spmk">${q.length?'🔨 '+q.map(b=>b.left+'경기 남음').join(', '):''}</span></div>`}).join(''));
+ const card=inv.closest('.card');if(card!==top)top.before(card)}}
