@@ -985,3 +985,4 @@ table.stg td.sgd .sgn{display:inline-block;min-width:20px;text-align:right;margi
 .dz-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
 .dz-s{display:grid;grid-template-columns:96px 1fr 96px;gap:8px;align-items:center;margin:8px 0;font-size:13px}.dz-s span:last-child{text-align:right}.dz-s input{width:100%}
 .dz-t{width:100%;font-size:13px}.dz-t td:last-child{text-align:right}.dz-t .up{color:#4cc38a}.dz-t .dn{color:#e5604d}
+.dz-v{text-align:center;font-size:13px;font-weight:700;color:#ffb347;margin:-2px 0 8px}.dz-t th:not(:first-child),.dz-t td:not(:first-child){text-align:right;white-space:nowrap}.dz-n{font-size:12px;margin:6px 0 0}
