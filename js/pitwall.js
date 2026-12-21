@@ -30,7 +30,26 @@ function pwRadio(){const el=$('#pwr');if(!el)return;const L=(R&&R.pwL)||[];
   el.innerHTML=L.map(m=>`<div class="pwm" style="border-color:${m.who.startsWith('피트 월')?'#ffb43a':'#6fd3ff'}"><span class="mut">L${m.lap}</span> <b style="color:${m.who.startsWith('피트 월')?'#ffb43a':m.who.includes('드라이버')?'#6fd3ff':'#9fb0c8'}">${E(m.who)}</b> ${E(m.t)}</div>`).join('')||'<p class="mut">아직 교신이 없어요</p>'}
 const pwBtn=(i,k,v,t)=>`<button data-pw="${i}.${k}.${v}" onclick="pwCmd(${i},'${k}','${v}')" style="padding:4px 9px;font-size:12px">${t}</button>`;
 const pwRow=(l,h)=>`<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:5px"><span class="mut" style="width:44px">${l}</span>${h}</div>`;
-function pwCmdHTML(){return'<div class="dkb">'+R.pl.map((c,i)=>pwBtn(i,'gap','','📻 '+c.code+' 상황 전달')).join('')+'</div><div id="pwr"></div>'}
+/* ---------- 🤝 팀 오더 (S3-2) ----------
+   R.tord = 'free'(기본) | 'hold'(순위 유지) | 'swap'(자리 교환). 내 팀 두 차에만 적용, 세이브 없음. 드라이버는 항상 따름(불이행은 S3-3) */
+const pwOrd=()=>R.tord||'free';
+const pwSay=(t,sec)=>rEv('race:msg',null,{kind:'order',mine:true},'팀 오더: '+t,sec);
+function pwOrder(k){if(!R||R.done||R.pl.length<2)return;const[a,b]=R.pl,me='피트 월 → '+a.code+'·'+b.code;
+  if(a.dnf||a.fin||b.dnf||b.fin)return;
+  const o=order(),f=o.indexOf(a)<o.indexOf(b)?a:b,r=f===a?b:a;
+  if(pwOrd()===k)return;
+  R.pl.forEach(c=>{c.toY=null;c.toYt=0});R.tord=k;
+  if(k==='free'){pwLog(me,'자유 경쟁이다. 깨끗하게 싸워.');pwSay('자유 경쟁',5)}
+  else if(k==='hold'){pwLog(me,'순위 유지. 팀 동료와는 싸우지 마.');pwSay('순위 유지 ('+f.code+' 앞 · '+r.code+' 뒤)',5)}
+  else{f.toY=r;f.ys=f.off>=0?1:-1;pwLog('피트 월 → '+f.code,r.code+' 가 붙으면 비켜 줘.');pwSay(f.code+' → '+r.code+' 자리 교환',5)}
+  pwLog(f.code+' (드라이버)','확인.');pwDraw()}
+function pwSwapEnd(c,a,ok){if(!R||R.tord!=='swap')return;R.tord=ok?'hold':'free';
+  pwSay(ok?'교환 완료, '+a.code+' 앞으로 · 이후 순위 유지':'교환 실패, 자유 경쟁으로',6);pwDraw()}
+const pwOrdHTML=()=>`<div class="mut" style="margin:0 0 4px">🤝 팀 오더 <span id="pwoT"></span></div><div class="dkb">${[['free','자유 경쟁'],['hold','순위 유지'],['swap','자리 교환']].map(([k,t])=>`<button data-pwo="${k}" onclick="pwOrder('${k}')">${t}</button>`).join('')}</div>`;
+function pwOrdDraw(el){if(R.pl.length<2)return;const o=pwOrd(),off=R.done||R.pl.some(c=>c.dnf||c.fin),y=R.pl.find(c=>c.toY);
+  el.querySelectorAll('[data-pwo]').forEach(b=>{b.classList.toggle('on',b.dataset.pwo===o);b.disabled=off});
+  const t=$('#pwoT');if(t)t.textContent='· '+(off?'지금은 지시할 수 없어요':o==='hold'?'두 차 사이 추월 안 함':o==='swap'&&y?y.code+' 가 '+y.toY.code+' 에게 양보':'지시 없음')}
+function pwCmdHTML(){return pwOrdHTML()+'<div class="dkb">'+R.pl.map((c,i)=>pwBtn(i,'gap','','📻 '+c.code+' 상황 전달')).join('')+'</div><div id="pwr"></div>'}
 function pwData(o){const me=R.pl.find(c=>c===R.sel)||R.pl[0];
   return`<p class="mut" style="margin:0 0 6px">Δ = 직전 랩을 ${E(me.code)} 와 비교 (<span style="color:#e5604d">−는 상대가 더 빠름</span>) · 순위표에서 내 드라이버를 누르면 기준이 바뀌어요</p><table class="rt" style="width:100%"><tr><th>P<th>드라이버<th>직전<th>Δ<th>베스트<th>타이어<th>피트</tr>${o.map((c,i)=>{const d=c!==me&&c.last&&me.last?(c.last-me.last)*K:null;
    return`<tr class="${c.pl?'me':''}"><td>${i+1}<td><span class="dot" style="background:${c.team.color}"></span> ${c.code}<td>${c.dnf?'DNF':c.last?ft(c.last):'–'}<td style="color:${d<0?'#e5604d':'#4cc38a'}">${d==null?'':(d>0?'+':'')+d.toFixed(2)}<td>${c.best?ft(c.best):'–'}<td>${tg(c)} ${Math.round(life(c))}%<td>${c.stops}</tr>`}).join('')}</table>`}
@@ -42,7 +61,7 @@ function pwWx(){const l0=Math.max(1,Math.min(LAPS,R.lead)),L=[];for(let l=l0;l<=
   <p class="mut">예보가 틀릴 확률 약 ${w.e}% · 기상 레이더 Lv ${w.lv}</p>`}
 function pwDraw(){const el=$('#pwp');if(!el)return;if(!R||!$('#pwb')){pwClose();return}
   for(const k of['cmd','data','wx']){$('#pwt_'+k).classList.toggle('on',PW.tab===k);$('#pwv_'+k).style.display=PW.tab===k?'':'none'}
-  if(PW.tab==='cmd'){const o=order();R.pl.forEach((c,i)=>{const d=$('#pwd'+i);if(d)d.innerHTML=`<span class="mut">${c.dnf?'리타이어':c.fin?'완주':c.ps?'피트 작업 중':'P'+(o.indexOf(c)+1)+' · 랩 '+c.lap}</span> · 타이어 ${lifeTx(life(c))} (${tyLeft(c)}) · 세트 ${tsRaceTx(c)} · 배터리 ${Math.round(c.bat)}% · 간격 ${gapTx(c)}${c.pit?' · <b style="color:#ffb43a">피트인 예약</b>':''}`;
+  if(PW.tab==='cmd'){pwOrdDraw(el);const o=order();R.pl.forEach((c,i)=>{const d=$('#pwd'+i);if(d)d.innerHTML=`<span class="mut">${c.dnf?'리타이어':c.fin?'완주':c.ps?'피트 작업 중':'P'+(o.indexOf(c)+1)+' · 랩 '+c.lap}</span> · 타이어 ${lifeTx(life(c))} (${tyLeft(c)}) · 세트 ${tsRaceTx(c)} · 배터리 ${Math.round(c.bat)}% · 간격 ${gapTx(c)}${c.pit?' · <b style="color:#ffb43a">피트인 예약</b>':''}`;
      el.querySelectorAll(`[data-pw^="${i}."]`).forEach(b=>{const[,k,v]=b.dataset.pw.split('.');b.classList.toggle('on',k==='box'?!!c.pit:k==='nt'?c.nt===v:k==='mode'?c.mode===v:k==='em'?c.em===v:false);b.disabled=!!(c.fin||c.dnf)})})}
   else if(PW.tab==='data')$('#pwv_data').innerHTML=pwData(order());
   else $('#pwv_wx').innerHTML=pwWx()}

@@ -58,6 +58,7 @@ window.APP_FILES=[
   'js/events-wire.js',
   'js/staff.js',
   'js/pitwall.js',
+  'js/comment.js',
   'js/carfam.js',
   'js/carsetup.js',
   'js/statusbar.js',

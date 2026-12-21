@@ -95,9 +95,9 @@ function grHover(l){const cv=$('#grc'),out=$('#grv');if(!cv||!out)return;const x
 
 /* ---- 4) 우측 도킹 패널: 그래프·피트월·전략·차량은 한 번에 하나만, 트랙은 남은 폭에 맞춤 ---- */
 function dkSync(){if(!document.body.classList.contains('rc'))return;
- for(const[b,p]of[['#pwb','#pwp'],['#stgb','#stg'],['#cdb','#cdp']]){const e=$(b);if(e)e.className=$(p)?'on':''}
- document.body.classList.toggle('dk',!!($('#pwp')||$('#stg')||$('#cdp')||R.grOn));fit()}
-function dkClose(){if($('#pwp'))pwClose();if($('#stg'))stClose();if($('#cdp'))cdClose();if(R&&R.grOn)toggleGr()}
-for(const[n,isOpen]of[['pwToggle',()=>$('#pwp')],['stToggle',()=>$('#stg')],['cdToggle',()=>$('#cdp')],['toggleGr',()=>R&&R.grOn]]){const f=window[n];window[n]=function(){if(!isOpen())dkClose();f();dkSync();if(n==='toggleGr')refreshGr()}}
-for(const n of['pwClose','stClose','cdClose']){const f=window[n];window[n]=function(){const had=$('#pwp')||$('#stg')||$('#cdp');f();if(had)dkSync()}}
+ for(const[b,p]of[['#pwb','#pwp'],['#cmb','#cmp'],['#stgb','#stg'],['#cdb','#cdp']]){const e=$(b);if(e)e.className=$(p)?'on':''}
+ document.body.classList.toggle('dk',!!($('#pwp')||$('#cmp')||$('#stg')||$('#cdp')||R.grOn));fit()}
+function dkClose(){if($('#pwp'))pwClose();if($('#cmp'))cmClose();if($('#stg'))stClose();if($('#cdp'))cdClose();if(R&&R.grOn)toggleGr()}
+for(const[n,isOpen]of[['pwToggle',()=>$('#pwp')],['cmToggle',()=>$('#cmp')],['stToggle',()=>$('#stg')],['cdToggle',()=>$('#cdp')],['toggleGr',()=>R&&R.grOn]]){const f=window[n];window[n]=function(){if(!isOpen())dkClose();f();dkSync();if(n==='toggleGr')refreshGr()}}
+for(const n of['pwClose','cmClose','stClose','cdClose']){const f=window[n];window[n]=function(){const had=$('#pwp')||$('#cmp')||$('#stg')||$('#cdp');f();if(had)dkSync()}}
 {const f=refreshGr;refreshGr=function(){const cv=$('#grc');if(R&&R.grOn&&cv){const w=cv.clientWidth;if(w&&(cv.width!==w||cv.height!==GRH)){cv.width=w;cv.height=GRH}}f()}}
