@@ -164,3 +164,7 @@
 [장착 슬롯: 차량 그림 비율 수정]  수정 파일: js/parts.js, index.html(APP_VER 20261222d), CHANGES.txt
 
 - 가로로 늘어나 보이던 차량을 세로형 차량 그림(정상 비율)을 눕힌 모양으로 교체.
+
+[차량 설계 화면 배치 정리]  수정 파일: js/parts.js, css/ui.css, index.html(APP_VER 20261222e), CHANGES.txt
+
+- 개발 슬롯을 오른쪽 열로 이동, 부품·설계 버전 인벤토리를 나란히, 경쟁 팀 비교를 전체 폭으로.

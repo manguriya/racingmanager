@@ -199,8 +199,8 @@ function slotDetail(){const m=ME(),sp=spares(),i=SLOT.i,k=SLOT.k,dur=k in PRT.li
  const cell=(head,body,btn,on)=>`<div class="inv-c ${on?'on':''}">${partArt(k,'inv-a')}<b>${head}</b><span>${body}</span>${btn}</div>`;
  const b=(label,fn,off)=>`<button ${off?'disabled':''} onclick="${fn}">${label}</button>`,now=b('장착 중','',true);
  let h='';
- if(dur){const v=Math.floor(parts(i)[k]);h+=`<h4>차량 ${i+1} · ${slotNm(k)} 부품 <span class="mut">이 차량에만 적용</span></h4><div class="inv">${cell('장착 부품','내구도 '+v+'%',now,true)}${m.pinv.map((x,j)=>x.n==k?cell('보관 중고','내구도 '+x.v+'%',b('교체 장착',`slotUsed(${j})`)):'').join('')}${cell('새 스페어 ×'+sp[k],'내구도 100%',b(v>=100?'이미 새 부품':sp[k]?'장착':'재고 없음','slotNew()',v>=100||!sp[k]))}</div>`}
- if(m.rd[k]!=null&&!(k=='aero'&&m.rd.fw!=null)){const busy=slotBusy(m,k),cur=m.rd[k];h+=`<h4>${slotNm(k)} 설계 버전 <span class="mut">두 차 공용${busy?' · 개발 중에는 바꿀 수 없음':''}</span></h4><div class="inv">${m.pspec[k].map(({v,f},n)=>{const on=v==cur&&focKey(f)==focKey(m.foc&&m.foc[k]),ft=(FOC[k]||[]).filter(([a])=>f[a]).map(([a,l,r])=>(f[a]>0?r:l)+' '+Math.abs(f[a])).join(', ')||'균형';return cell('Mk.'+(n+1),'성능 '+v+(v==cur?'':' ('+(v>cur?'+':'')+(v-cur)+')')+'<br>'+ft,on?now:b('장착',`slotSpec(${n})`,busy),on)}).join('')}</div>`}
+ if(dur){const v=Math.floor(parts(i)[k]);h+=`<div><h4>차량 ${i+1} · ${slotNm(k)} 부품 <span class="mut">이 차량에만 적용</span></h4><div class="inv">${cell('장착 부품','내구도 '+v+'%',now,true)}${m.pinv.map((x,j)=>x.n==k?cell('보관 중고','내구도 '+x.v+'%',b('교체 장착',`slotUsed(${j})`)):'').join('')}${cell('새 스페어 ×'+sp[k],'내구도 100%',b(v>=100?'이미 새 부품':sp[k]?'장착':'재고 없음','slotNew()',v>=100||!sp[k]))}</div></div>`}
+ if(m.rd[k]!=null&&!(k=='aero'&&m.rd.fw!=null)){const busy=slotBusy(m,k),cur=m.rd[k];h+=`<div><h4>${slotNm(k)} 설계 버전 <span class="mut">두 차 공용${busy?' · 개발 중에는 바꿀 수 없음':''}</span></h4><div class="inv">${m.pspec[k].map(({v,f},n)=>{const on=v==cur&&focKey(f)==focKey(m.foc&&m.foc[k]),ft=(FOC[k]||[]).filter(([a])=>f[a]).map(([a,l,r])=>(f[a]>0?r:l)+' '+Math.abs(f[a])).join(', ')||'균형';return cell('Mk.'+(n+1),'성능 '+v+(v==cur?'':' ('+(v>cur?'+':'')+(v-cur)+')')+'<br>'+ft,on?now:b('장착',`slotSpec(${n})`,busy),on)}).join('')}</div></div>`}
  else if(!dur)h+=`<p class="mut">공력은 프론트윙·리어윙·플로어의 평균이에요. 세 슬롯에서 바꿔 주세요.</p>`;
  return h}
 function slotCard(){const m=ME();specSync(m);const keys=SLOTK.filter(x=>(m.rd[x]!=null||x in PRT.list)&&!(x=='aero'&&m.rd.fw!=null)&&SVP[x]);if(!keys.includes(SLOT.k))SLOT.k=keys[0];
@@ -274,7 +274,7 @@ function rdLayout(){const R=document.querySelector('#app .rdx'),bt=R&&R.querySel
  if(!parts||!cmp||!pf||!ds)return;
  const L=mk('rdl'),A=mk('rdl-a'),B=mk('rdl-b'),H=mk('card dzh');
  H.innerHTML='<h3>📐 설계 중점</h3><p class="mut">왼쪽 부품 목록에서 부품을 <b>눌러</b> 보세요. 이곳에 설계 중점과 개발 후 차량 스펙 변화가 나옵니다.</p>';
- A.append(parts,ds);if(dz){B.append(dz,sp);pf.remove()}else B.append(H,pf);L.append(A,B);
+ A.append(parts);if(dz){B.append(dz,sp);pf.remove()}else B.append(H,pf);B.append(ds);L.append(A,B);
  const low=mk('rdl-low');if(sl)low.append(sl);low.append(cmp);bt.remove();
  sum.after(L);L.after(low);
  parts.querySelectorAll('.rdx-it').forEach(it=>{const b=it.querySelector('button[onclick^="openDesign"]');if(!b)return;it.classList.add('pick');it.addEventListener('click',e=>{if(!e.target.closest('button'))b.click()});if(DZ&&b.getAttribute('onclick')==`openDesign('${DZ.k}')`)it.classList.add('sel')})}
