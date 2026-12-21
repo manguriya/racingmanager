@@ -129,7 +129,7 @@ function rpMount(){
   r.addEventListener('change',()=>r.blur())}
  const bar=$('#rpbar'),v=$('#rpv');bar.hidden=true;v.hidden=true;document.body.classList.remove('rp');
  if(!$('#rpd')){const g=$('#hd .hg.sgm');if(g){g.insertAdjacentHTML('beforebegin','<span class="hg"><details class="dd" id="rpd"><summary title="사고·페널티 장면 다시보기 (R)">🎬 다시보기</summary><div class="ddm" id="rpm"></div></details></span>');
-  $('#rpd').addEventListener('toggle',()=>{if($('#rpd').open)rpMenu()});
+  $('#rpd').addEventListener('toggle',()=>{if($('#rpd').open){dkClose();rpMenu()}fit()});
   $('#rpm').addEventListener('click',e=>{const b=e.target.closest('button.rpi');if(!b||b.disabled)return;$('#rpd').open=false;rpOpen(RPY.ev[+b.dataset.i])})}}}
 
 /* ---------- 기존 함수에 연결 (원래 함수는 고치지 않고 감싼다) ---------- */

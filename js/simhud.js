@@ -103,5 +103,7 @@ function hudTick(){requestAnimationFrame(hudTick);let e=$('#sig');
     if(e.style.right)e.style.right='';if(e.style.transform!=='none')e.style.transform='none';if(e.style.left!==lf+'px')e.style.left=lf+'px';if(e.style.top!==tp)e.style.top=tp;e.style.maxWidth=Math.min(320,Math.round(cr.right-lf)-96)+'px'}
    else{if(e.style.left!==lx)e.style.left=lx;if(e.style.transform!=='translateX(-50%)')e.style.transform='translateX(-50%)';if(e.style.right)e.style.right='';const tp='calc(var(--ht,48px) + 46px)';if(e.style.top!==tp)e.style.top=tp;e.style.maxWidth=Math.max(200,Math.round(cr.width)-24)+'px'}}
   else{if(e.style.left!==lx)e.style.left=lx;if(e.style.transform!=='translateX(-50%)')e.style.transform='translateX(-50%)';if(e.style.right)e.style.right='';const tp='calc(var(--ht,60px) + 40px)';if(e.style.top!==tp)e.style.top=tp;e.style.maxWidth=Math.max(240,Math.round(cr.width)-24)+'px'}
-  const rb=$('#rubi');if(rb&&rb.style.left!==lx)rb.style.left=lx}}
+  const rb=$('#rubi');if(rb){/* 상태 줄은 페널티 열과 줌 버튼(오른쪽 창이 열리면 함께 이동) 사이에만 놓는다 */
+    const s=$('#st')?.getBoundingClientRect(),z=$('#zm')?.getBoundingClientRect(),a=Math.max(cr.left,s&&s.width?s.right:0)+8,b=(z&&z.width?z.left:cr.right)-8,x=Math.round((a+b)/2)+'px',m=Math.max(120,Math.round(b-a))+'px';
+    if(rb.style.left!==x)rb.style.left=x;if(rb.style.maxWidth!==m)rb.style.maxWidth=m}}}
 requestAnimationFrame(hudTick);

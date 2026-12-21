@@ -1085,3 +1085,12 @@ body:not(.rc):has(.fpx) #app{max-width:1840px}
 #app:has(.fpx) .cs2-guide li{padding:5px 10px}#app:has(.fpx) .cs2-guide ol{margin:0}#app:has(.fpx) .cs2-guide>button{display:none}
 @media(max-width:1500px){.fpx{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);grid-template-rows:auto 1fr auto;grid-template-areas:"run set" "rank set" "more more"}}
 @media(max-width:900px){.fpx{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"run" "set" "rank" "more"}#app:has(.fpx) .cs2-guide>button{display:inline-block}}
+
+/* 다시보기 목록: 코멘트 등 오른쪽 창과 같은 자리 (한 번에 하나만) */
+body.rc #rpd .ddm{position:fixed;left:auto;right:8px;top:var(--ht,56px);width:340px;min-width:0;max-width:calc(100vw - 16px);max-height:calc(100vh - var(--ht,56px) - var(--bot,8px) - 8px)}
+@media(max-width:800px){body.rc #rpd .ddm{left:8px;width:auto}}
+/* 모바일(좁거나 낮은 화면): 창이나 목록을 열면 지도 위 부품은 잠시 숨김 */
+@media(max-width:800px),(max-height:500px){body.rc:is(.dk,:has(#rpd[open])) :is(#rubi,#zm,#sig,#mm){visibility:hidden!important}
+body.rc:has(#rpd[open]) #hd{z-index:35}}
+@media(max-height:500px){body.rc :is(#pwp,#cmp,#stg,#cdp,#gr){z-index:35!important;height:auto!important;bottom:8px!important;max-height:calc(100vh - var(--ht,56px) - 16px)!important;background:rgba(8,13,26,.96)!important}
+body.rc #rpd .ddm{max-height:calc(100vh - var(--ht,56px) - 8px)}}

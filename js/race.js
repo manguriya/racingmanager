@@ -33,7 +33,7 @@ const SCC={y:'#f5d142',g:'#4cc38a',p:'#b266ff'};
 /* ---------- layout & camera ---------- */
 function fit(){const cv=$('#cv');if(!cv||!R)return;const d=Math.min(2,devicePixelRatio||1)*(typeof OPT=='object'?OPT.res:1),W=innerWidth,H=innerHeight,B=document.body.classList,G6=6;
 const hd=$('#hd').getBoundingClientRect(),top=hd.bottom+G6;document.documentElement.style.setProperty('--ht',top+'px');
-const left=(B.contains('notw')&&B.contains('noside'))?8:$('#left').getBoundingClientRect().right+G6,dk=$('#pwp')||$('#cmp')||$('#stg')||$('#cdp')||(R.grOn?$('#gr'):null),right=8,
+const left=(B.contains('notw')&&B.contains('noside'))?8:$('#left').getBoundingClientRect().right+G6,dk=$('#pwp')||$('#cmp')||$('#stg')||$('#cdp')||(R.grOn?$('#gr'):null)||($('#rpd')?.open?$('#rpm'):null),right=8,
 ctl=$('#ctl'),bot=ctl&&ctl.innerHTML?H-ctl.getBoundingClientRect().top+G6:8;
 document.documentElement.style.setProperty('--bot',bot+'px');
 const w=Math.max(120,W-left-right),h=Math.max(120,H-top-8);let resized=false;
