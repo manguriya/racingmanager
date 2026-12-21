@@ -34,7 +34,10 @@ function pitPlan(t,di=0){const p=t.pc,base=1.3+(100-p.gun)*.016+(100-p.jack)*.00
 const RDF={max:3,slots:[2,3,4,5],cost:[150,300,520]};
 const rdFacLv=m=>Math.max(0,Math.min(RDF.max,((m.fac&&m.fac.rd)|0))),rdSlotMax=m=>RDF.slots[rdFacLv(m)];
 function buyRdFac(){const m=ME(),lv=rdFacLv(m),c=RDF.cost[lv];if(lv>=RDF.max||m.money<c)return;m.money-=c;m.fac=m.fac||{};m.fac.rd=lv+1;save();facView()}
-function startRD(p){const m=ME(),c=rdCost(m,p);if(m.money<c||m.proj.length>=rdSlotMax(m)||m.proj.some(q=>q.p==p)||m.rd[p]>=99)return;m.money-=c;const[a,b]=rdGain(m);m.proj.push({p,left:rdTime(m),t:rdTime(m),lo:a,hi:b,gain:Math.round(rnd(a,b+.99))});save();rdView()}
+/* ATR(공기역학 테스트 제한): 공력 계열은 동시에 2건까지 */
+const ATR={list:['aero','fw','rw','fl'],max:2};
+const atrFull=(m,p)=>ATR.list.includes(p)&&m.proj.filter(q=>ATR.list.includes(q.p)).length>=ATR.max;
+function startRD(p){if(atrFull(ME(),p))return;const m=ME(),c=rdCost(m,p);if(m.money<c||m.proj.length>=rdSlotMax(m)||m.proj.some(q=>q.p==p)||m.rd[p]>=99)return;m.money-=c;const[a,b]=rdGain(m);m.proj.push({p,left:rdTime(m),t:rdTime(m),lo:a,hi:b,gain:Math.round(rnd(a,b+.99))});save();rdView()}
 function trainPC(k){const m=ME(),c=pcCost(m,k);if(m.money<c||m.pc[k]>=99)return;m.money-=c;m.pc[k]=Math.min(99,m.pc[k]+5);sync(m);save();facView()}
 function upST(k){const m=ME(),c=stCost(m,k);if(m.money<c||m.st[k]>=99)return;m.money-=c;m.st[k]=Math.min(99,m.st[k]+5);save();facView()}
 /* UI-5 ③ R&D 진행 표시 (화면만): q.t=시작 때 기간 · q.lo~q.hi=시작 때 예상 성과(옛 세이브엔 없어 현재 값으로 대체). 실제 성과 q.gain 은 화면에 쓰지 않음 */
@@ -75,7 +78,7 @@ if(typeof trPS=='function'){fx.tc=`성공 확률 ${Math.round(trPS()*100)}%`;fx.
 const ic=(k,sp={})=>`<i class="tl-ic">${sp[k]||TLICO[k]||'🔩'}</i>`;
 const carRow=([k,[n,d]])=>{const q=m.proj.find(q=>q.p==k),v=m.rd[k],rank=`리그 ${rk(k)}위`+(k=='cool'&&typeof coolF=='function'?` · 50℃ 마모 ×${coolF(m,50).toFixed(2)}`:'');
  if(q){const r=rdQ(m,q);return rdItem(ic(WPART[k]?'aero':k)+n,d,v,rank,`<span class="rdx-on">${q.left}경기 남음</span>`,`<div class="rdx-dev"><span class="rdx-pg"><i style="width:${Math.max(6,r.pct)}%"></i></span><span>예상 +${r.lo}~${r.hi} → ${rateTag(Math.min(99,v+r.lo))} ~ ${rateTag(Math.min(99,v+r.hi))}</span></div>`)}
- return rdItem(ic(WPART[k]?'aero':k)+n,d,v,rank,rdBtn('개발',rdCost(m,k),v>=99,m.money,`startRD('${k}')`,m.proj.length>=rdSlotMax(m)?'슬롯이 가득 참':''))};
+ return rdItem(ic(WPART[k]?'aero':k)+n,d,v,rank,rdBtn('개발',rdCost(m,k),v>=99,m.money,`startRD('${k}')`,m.proj.length>=rdSlotMax(m)?'슬롯이 가득 참':atrFull(m,k)?'ATR 한도(공력 동시 2건)':''))};
 const car=Object.entries(PART).map(e=>carRow(e)+(e[0]=='aero'&&m.rd.fw!=null?Object.entries(WPART).map(([k,[n,d]])=>carRow([k,['└ '+n,d]])).join(''):'')).join('');
 const crew=Object.entries(CREW).map(([k,[n,d]])=>rdItem(ic(k)+n,d,m.pc[k],'',rdBtn('+5',pcCost(m,k),m.pc[k]>=99,m.money,`trainPC('${k}')`))).join('');
 const staff=keys=>keys.filter(k=>STAFF[k]).map(k=>{const[n,d]=STAFF[k],v=m.st[k]??40;return rdItem(ic(k,TLSICO)+n,d,v,fx[k]||'',rdBtn('+5',stCost(m,k),v>=99,m.money,`upST('${k}')`))}).join('');
@@ -147,3 +150,8 @@ const E=s=>String(s??'').replace(/[<>&"']/g,''),CL=c=>/^#[0-9a-fA-F]{3,8}$/.test
 const dotT=(c,n)=>`<span class="dot" style="background:${CL(c)}"></span>${E(n)}`;
 const dotTS=(c,n,o)=>`<span class="dot" style="background:${CL(c)}"></span>${tNm(n,o)}`;   /* 팀 이름용: 약칭 + 마우스 올리면 풀네임 */
 
+
+/* 레이스카 성능 패널: 부품 수치를 주행 특성으로 환산해 리그 순위와 함께 보여 줌 (화면 전용) */
+const CARPERF=[['최고 속도',r=>r.eng-.4*((r.rw??r.aero)-r.aero),'엔진 · 리어윙'],['가속',r=>r.eng*.7+r.bat*.3,'엔진 · 배터리'],['코너 다운포스',r=>r.fw==null?r.aero:.3*r.fw+.25*r.rw+.45*r.fl,'프론트윙 · 리어윙 · 플로어'],['더티 에어 대응',r=>r.fl??r.aero,'플로어'],['제동 · 타이어 관리',r=>r.chs,'섀시'],['오버테이크 출력',r=>r.bat,'배터리'],['냉각',r=>r.cool??50,'냉각']];
+function perfCard(){const m=ME(),N=G.teams.length;return`<div class="card pf"><h3>🏎️ 레이스카 성능 <span class="mut">리그 ${N}팀 중 순위</span></h3>${CARPERF.map(([n,f,s])=>{const v=Math.max(0,Math.min(100,Math.round(f(m.rd)))),rk=1+G.teams.filter(t=>f(t.rd)>f(m.rd)).length;return`<div class="pf-r" title="${s}"><span>${n}<small class="mut">${s}</small></span><span class="pf-b"><i style="width:${v}%;background:${rateCol(v)}"></i></span><b>${v}</b><em class="${rk<=3?'up':rk>N-3?'dn':''}">${rk}위</em></div>`}).join('')}</div>`}
+{const rv=rdView;rdView=function(){rv.apply(this,arguments);const s=document.querySelector('#app .rdx-sum');if(s)s.insertAdjacentHTML('afterend',perfCard())}}

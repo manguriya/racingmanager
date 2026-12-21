@@ -10,7 +10,7 @@ document.addEventListener('click',e=>{document.querySelectorAll('details.dd[open
  if(!d.contains(e.target)||(e.target.closest('.ddm button')&&d.id!='pnm'))d.removeAttribute('open')})});
 
 /* ---- 1) 상단 메뉴 ---- */
-const NAV_CAT={season:'시즌',team:'구단 · 선수',car:'차량',fac:'시설',spon:'경영',rec:'기록 · 도감'};   /* 이 탭 앞에 구분선과 카테고리 이름 */
+const NAV_CAT={season:'레이스',team:'팀 · 선수',car:'차량 개발',fac:'시설 · 스태프',spon:'경영',rec:'기록 · 도감'};   /* 이 탭 앞에 구분선과 카테고리 이름 */
 const navLogo=()=>`<div class="mlogo"><div class="ml-r"><img src="icons/icon-192.png" alt=""><b>RACING<br>MANAGER</b></div>${typeof APP_VER=='string'?`<small>v${APP_VER}</small>`:''}</div>`;
 navHTML=function(t,s){NS={tab:t,sub:s||(SUBT[t]?SUBT[t][0][0]:'')};const m=ME(),tr=repTier(m.rep||0);
  let sb='';try{sb=typeof sbHTML=='function'?sbHTML():''}catch(e){}
@@ -18,11 +18,11 @@ navHTML=function(t,s){NS={tab:t,sub:s||(SUBT[t]?SUBT[t][0][0]:'')};const m=ME(),
  return`${CUR==99?'<div class="mn-st"><div class="sbar" style="color:#ffd166">🧪 임시 모드 — 트랙 편집기용 임시 게임이라 진행 내용은 저장되지 않아요 (트랙은 따로 저장됩니다)</div></div>':''}${sb?`<div class="mn-st">${sb}</div>`:''}<div class="mnav">${navLogo()}<div class="mt">${tabs}</div><div class="ms">${sb?'':`<span class="mut">💰 <b style="color:var(--tx)">${Math.round(m.money)}</b></span>`}<span class="rb t${tr}" title="구단 명성">${REP_N[tr]} · ${fmtN(m.rep||0)}</span><details class="dd" id="svm"><summary title="저장 · 불러오기 · 슬롯">💾 저장</summary><div class="ddm"><button onclick="home()" title="시작 화면으로 (자동 저장됨)">🏠 시작 화면</button><button onclick="loadView()" title="슬롯 선택 · JSON 불러오기">📂 슬롯 · 불러오기</button><button onclick="exportJSON()" title="현재 저장을 JSON 파일로 내려받기">📤 JSON 저장</button><button onclick="importPick(CUR)" title="JSON 파일에서 불러오기">📥 JSON 불러오기</button></div></details></div></div>${SUBT[t]?`<div class="msub">${SUBT[t].map(([k,n])=>`<button class="${k==NS.sub?'on':''}" onclick="goTab('${t}','${k}')">${n}</button>`).join('')}</div>`:''}`};
 
 /* ---- 1-2) 하위 탭을 왼쪽 메뉴로 분리 (순위 · 이적 시장 · 부품 · 재정). 기존 goTab('drv','mkt') 같은 호출은 그대로 동작 ---- */
-const NAV_OUT={rank:['season','std'],mkt:['drv','mkt'],parts:['car','parts'],fin:['spon','fin']};
+const NAV_OUT={rank:['season','std'],mkt:['drv','mkt'],dev:['car','dev'],parts:['car','parts'],fin:['spon','fin']};
 {const add=(after,k,n)=>NAVT.splice(NAVT.findIndex(a=>a[0]==after)+1,0,[k,n]);
- add('season','rank','🏆 순위');add('drv','mkt','🔁 이적 시장');add('car','parts','🔩 부품');add('spon','fin','💰 재정');
+ add('season','rank','🏆 순위');add('drv','mkt','🔁 이적 시장');add('car','dev','📐 설계');add('dev','parts','🔩 부품 생산');NAVT.find(a=>a[0]=='car')[1]='🚗 차량 성능';add('spon','fin','💰 재정');
  SUBT.season=SUBT.season.filter(a=>a[0]!='std'&&a[0]!='gra');SUBT.rank=[['std','순위표'],['gra','순위 그래프']];
- SUBT.car=SUBT.car.filter(a=>a[0]!='parts');delete SUBT.drv;delete SUBT.spon;
+ SUBT.car=SUBT.car.filter(a=>a[0]!='parts'&&a[0]!='dev');delete SUBT.drv;delete SUBT.spon;
  const top=(t,s)=>{for(const k in NAV_OUT){const[pt,ps]=NAV_OUT[k];if(t==pt&&(s==ps||(k=='rank'&&s=='gra')))return[k,k=='rank'?s:'']}return[t,s]};
  const nh=navHTML;navHTML=function(t,s){const h=nh(...top(t,s));NS={tab:t,sub:s||(t=="drv"?"my":NS.sub)};return h};/* NS 는 원래 이름 유지 (econ·parts·talent 가 사용) */
  const gt=goTab;goTab=function(t,s){const o=NAV_OUT[t];o?gt(o[0],t=='rank'?s||o[1]:o[1]):gt(t,s)}}

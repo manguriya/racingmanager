@@ -38,7 +38,7 @@ function engSet(k,y){if(!ENGS[k]||dbgRacing())return;const m=ME(),cur=engSup();y
 const PNK={eng:'엔진',gbx:'기어박스',chs:'섀시',bat:'배터리'};
 const parts=i=>{const m=ME();m.parts||=[0,1].map(()=>({eng:100,gbx:100,chs:100,bat:100}));return m.parts[i]};
 const partMin=c=>Math.min(...Object.values(c.pv||parts(c.di)));
-const partPerf=c=>(c.dmgK||1)*(c.pl?(1-Math.max(0,PRT.slow-partMin(c))*PRT.slowK)*(c.fl&&c.fl.gbx?PRT.lmp:1)*(c.fl&&c.fl.chs?PRT.hnd:1):1);
+const partPerf=c=>(c.dmgK||1)*wingK(c)*(c.pl?(1-Math.max(0,PRT.slow-partMin(c))*PRT.slowK)*(c.fl&&c.fl.gbx?PRT.lmp:1)*(c.fl&&c.fl.chs?PRT.hnd:1):1);
 const partRisk=c=>c.pl?1+Math.max(0,PRT.fail-partMin(c))*PRT.failK:1;
 /* 공격 주행으로 달린 시간만큼 더 닳는다 */
 /* Phase 3 ② 레이스 중 실시간 내구도: 지금 값(c.pv) = 시작값(c.pS) − 마모(partK) + 보정(c.pA: 사고 파손 −, 피트 수리 +). 끝날 때 정산(partFinish)도 같은 식.
@@ -54,17 +54,23 @@ function partFail(c,n){
  else if(n=='gbx')partMsg(c,'기어박스 고장 — 속도 제한. 피트 수리 필요');
  else partMsg(c,'섀시 손상 — 핸들링 저하. 피트 수리 필요')}
 /* 사고 파손: 스핀·접촉이면 섀시 손상 */
-function partDmg(c,why,a,b){if(!c.pl||c.dnf||!c.pA)return;const d=Math.round(rnd(a??PRT.dmg[0],b??PRT.dmg[1])*specF(c.team.st.ch));c.pA.chs-=d;partMsg(c,why+'로 섀시 손상 −'+d+'%')}
+function partDmg(c,why,a,b){if(!c.pl||c.dnf||!c.pA)return;const d=Math.round(rnd(a??PRT.dmg[0],b??PRT.dmg[1])*specF(c.team.st.ch));c.pA.chs-=d;if(Math.random()<.5){const k=Math.random()<.75?'fw':'rw';c.wb||={};if(c.wb[k]!==1){c.wb[k]=1;partMsg(c,WSP[k][0]+' 파손 — 피트에서 교체 필요')}}
+ partMsg(c,why+'로 섀시 손상 −'+d+'%')}
 /* 스페어 재고(구단 공용): ME().spare 부품별 개수, ME().build 제작 대기열. 구매=즉시·비쌈, 제작=저렴·PRT.mkN 경기 */
-const spares=()=>{const m=ME();m.spare||={eng:0,gbx:0,chs:0,bat:0};m.build||=[];return m.spare};
-const spBuyCost=n=>Math.ceil(100*PRT.list[n][2]*PRT.buyK*partScale()),spMkCost=n=>Math.ceil(100*PRT.list[n][2]*PRT.mkK*partScale());
+const spares=()=>{const m=ME();m.spare||={eng:0,gbx:0,chs:0,bat:0};m.build||=[];m.spare.fw??=1;m.spare.rw??=1;return m.spare};
+/* 윙 스페어(2026-12-21): 접촉 사고로 윙이 부러지면(c.wb) 피트에서 스페어로 교체, 없으면 임시 수리(손실 절반). [이름, -, 값 비율] */
+const WSP={fw:['프론트 윙',0,.12],rw:['리어 윙',0,.14]},WDM={fw:.04,rw:.03,temp:.5,t:6,tt:4};
+const wingK=c=>c.wb?Object.entries(c.wb).reduce((a,[k,v])=>a*(1-WDM[k]*v),1):1;
+const wingPit=c=>c.pl&&c.wb?Object.entries(c.wb).reduce((a,[k,v])=>a+(spares()[k]>0?WDM.t:v==1?WDM.tt:0),0):0;
+const spBuyCost=n=>Math.ceil(100*(PRT.list[n]||WSP[n])[2]*PRT.buyK*partScale()),spMkCost=n=>Math.ceil(100*(PRT.list[n]||WSP[n])[2]*PRT.mkK*partScale());
 function spBuy(n){const m=ME(),c=spBuyCost(n);spares();if(m.money<c)return;m.money-=c;m.spare[n]++;save();viewParts()}
 function spMake(n){const m=ME(),c=spMkCost(n);spares();if(m.money<c||m.build.length>=PRT.mkMax)return;m.money-=c;m.build.push({n,left:PRT.mkN});save();viewParts()}
 function spTick(){const m=ME();spares();m.build.forEach(b=>b.left--);m.build.filter(b=>b.left<=0).forEach(b=>m.spare[b.n]++);m.build=m.build.filter(b=>b.left>0)}
 /* 피트에서 스페어 교체: 고장 났거나 60 미만인 부품에 스페어가 있으면 갈아 끼움(+PRT.swapT 초/개) */
 const partSwaps=c=>{const sp=spares();return c.pv?Object.keys(PRT.list).filter(n=>sp[n]>0&&((c.fl&&c.fl[n])||c.pv[n]<(puOver(n,c.di)?PRT.fail:PRT.slow))/* 할당을 다 쓴 PU 는 위험 수준일 때만 자동 교체(페널티 방지) */):[]};
-const partPitExtra=c=>partPitRaw(c)*specF(c.team.st.mech),partPitRaw=c=>{if(!c.pl)return 0;const sw=partSwaps(c),fl=c.fl?Object.keys(c.fl).filter(n=>!sw.includes(n)).length:0;return(fl?PRT.repT:0)+sw.length*PRT.swapT};
+const partPitExtra=c=>(partPitRaw(c)+wingPit(c))*specF(c.team.st.mech),partPitRaw=c=>{if(!c.pl)return 0;const sw=partSwaps(c),fl=c.fl?Object.keys(c.fl).filter(n=>!sw.includes(n)).length:0;return(fl?PRT.repT:0)+sw.length*PRT.swapT};
 function partRepair(c){if(!c.pl||!c.pv)return;const sp=spares(),out=[];
+ for(const k in c.wb||{}){if(sp[k]>0){sp[k]--;delete c.wb[k];out.push('스페어 '+WSP[k][0])}else if(c.wb[k]==1){c.wb[k]=WDM.temp;out.push(WSP[k][0]+' 임시 수리')}}
  for(const n of partSwaps(c)){sp[n]--;puUse(n,c.di);c.pA[n]+=100-c.pv[n];c.pv[n]=100;if(c.fl)delete c.fl[n];out.push('스페어 '+PNK[n])}
  const ns=c.fl?Object.keys(c.fl):[];for(const n of ns){c.pA[n]+=Math.max(0,PRT.repTo-c.pv[n]);out.push('수리 '+PNK[n])}
  c.fl=null;if(out.length)partMsg(c,'피트 작업 완료 ('+out.join(' · ')+')')}
@@ -133,3 +139,7 @@ function engCardHTML(){const m=ME(),en=engN(),cur=engSup(),left=engLeft();
  <p class="mut" style="font-size:12px;margin:6px 0 0">엔진을 새것으로 바꿀 때(교체·스페어)마다 1기씩 늘어요. 계약은 레이스 중에는 바꿀 수 없고, 기간 중 다른 계약으로 바꾸면 남은 경기 비용의 ${ENGC.brk*100}%를 해지금으로 내요. 기간이 끝나면 표준 공급으로 돌아가요.</p></div>`}
 /* 새 시즌: 엔진 사용 횟수·후퇴 초기화 */
 {const _ns=nextSeason;nextSeason=function(){_ns.apply(this,arguments);try{const m=ME();m.engN=[1,1];m.engPen=[0,0];if(m.sup&&m.sup!='std'&&m.supT!=null&&G.season>m.supT){m.supX=ENGS[m.sup]?ENGS[m.sup].n:m.sup;m.sup='std';delete m.supT;delete m.supK}}catch(e){}}}
+
+/* 부품 생산실: 윙 생산 카드와 설계→생산→장착 안내 (viewParts 뒤에 붙인다) */
+{const vp=viewParts;viewParts=function(){vp.apply(this,arguments);const top=document.querySelector('#app .card');if(!top)return;const m=ME(),sp=spares();
+ top.insertAdjacentHTML('beforebegin',`<div class="card"><h3>🏭 부품 생산 <span class="mut">① 설계에서 성능 개발 → ② 여기서 스페어 생산 → ③ 피트에서 자동 교체</span></h3><div class="wsp">${Object.entries(WSP).map(([k,[n]])=>{const q=m.build.filter(b=>b.n==k);return`<div class="wsp-i"><b>${n} 스페어 ×${sp[k]}</b><span class="mut">${q.length?'제작 중 '+q.length+'개 · '+q[0].left+'경기 남음':'접촉 사고 파손에 대비'}</span><div class="cp"><button ${m.money<spBuyCost(k)?'disabled':''} onclick="spBuy('${k}')">구매 ${spBuyCost(k)}💰</button><button ${m.money<spMkCost(k)||m.build.length>=PRT.mkMax?'disabled':''} onclick="spMake('${k}')">제작 ${spMkCost(k)}💰 · ${PRT.mkN}경기</button></div></div>`}).join('')}</div><button onclick="goTab('dev')">📐 윙 설계로 이동</button></div>`)}}

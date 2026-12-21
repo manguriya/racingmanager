@@ -952,3 +952,9 @@ table.stg td.sgd .sgn{display:inline-block;min-width:20px;text-align:right;margi
 .cs2-b{display:grid;grid-template-columns:80px 1fr 36px;align-items:center;gap:6px;font-size:12px}
 .cs2-m{height:7px;border-radius:4px;background:rgba(128,128,128,.3);overflow:hidden}.cs2-m i{display:block;height:100%}
 .cs2-s{margin:4px 0 6px}.cs2-l{font-size:12px;margin-bottom:4px}
+
+/* 성능 패널 · 윙 생산 (2026-12-21) */
+.pf-r{display:grid;grid-template-columns:minmax(110px,190px) 1fr 30px 36px;gap:8px;align-items:center;padding:4px 0;border-top:1px solid rgba(128,128,128,.22);font-size:13px}
+.pf-r small{display:block;font-size:11px}.pf-r b{text-align:right}.pf-r em{font-style:normal;text-align:right;opacity:.8}.pf-r em.up{color:#4cc38a;opacity:1}.pf-r em.dn{color:#e5604d;opacity:1}
+.pf-b{height:7px;border-radius:4px;background:rgba(128,128,128,.3);overflow:hidden}.pf-b i{display:block;height:100%}
+.wsp{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.wsp-i{flex:1;min-width:220px;border:1px solid rgba(128,128,128,.35);border-radius:8px;padding:8px}.wsp-i span{display:block;font-size:12px}
