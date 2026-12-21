@@ -29,7 +29,7 @@ function csEnsure(){const w=G&&G.wk;if(!w||w.su&&w.ideal)return;
 const csAcc=(su,id)=>100*Math.exp(-CS.reduce((s,[k,,,,wt])=>s+wt*Math.pow(su[k]-id[k],2),0)/CSC.k);
 /* 예선·경기에 쓰이는 세팅 값: 연습 진행도 + 완성도 보정. 세팅 정보가 없는 옛 주말은 예전 값 그대로 */
 function csEff(di){const w=G&&G.wk;if(!w)return 0;const s=w.set[di]||0;if(!w.su||!w.ideal)return s;
- return Math.max(CSC.lo,Math.min(CSC.hi,s+(csAcc(w.su[di],w.ideal)-CSC.mid)*CSC.gain))}
+ return Math.max(CSC.lo,Math.min(CSC.hi,s+(csAcc(w.su[di],w.ideal)-CSC.mid)*CSC.gain-WGK*Math.abs(wgOf(di)-wgIdeal())))}
 /* 드라이버 피드백: 실제 오차 + 잡음. 엔지니어·분석가·트랙 숙련도가 높고 '세팅 개선' 프로그램이면 더 정확 */
 function csFeedback(di,prog){const w=G.wk,t=ME(),su=w.su[di],id=w.ideal,lv=(stLv(t,'re'+di)+stLv(t,'ana'))/2,q=Math.max(0,Math.min(1,(lv-20)/80)),
  nz=CSC.noise*(1.25-q*.7)*(prog=='set'?.55:1)*(1-proOf(t.drivers[di].name)/100*.3),g=()=>(rnd(-1,1)+rnd(-1,1)+rnd(-1,1))/1.7;
@@ -50,11 +50,19 @@ function csDrv(di){const w=G.wk,d=ME().drivers[di];
  return`<div style="flex:1;min-width:300px"><p style="margin:2px 0 6px"><b>#${di+1} ${d.name}</b></p>${CS.map(([k,nm,lo,hi])=>`<div class="csr"><span class="csn">${nm}</span><span class="mut csl">${lo}</span><span class="csb">${Array.from({length:CSC.lim*2+1},(_,i)=>{const v=i-CSC.lim;return`<i class="${w.su[di][k]==v?'on':''}${v==0?' z':''}" title="${csFmt(v)}" onclick="csSet(${di},'${k}',${v})"></i>`}).join('')}</span><span class="mut csl">${hi}</span><b class="csv">${csFmt(w.su[di][k])}</b></div>`).join('')}
  <div class="cp" style="margin-top:6px"><button onclick="csCopy(${di},${1-di})">${1-di+1}번 차에 복사</button><button onclick="csReset(${di})">초기화</button></div>${csFbHTML(di)}${csLogHTML(di)}</div>`}
 function csCard(){csEnsure();const w=G.wk;if(!w||!w.su)return'';
- return`<div class="card" id="cs-card" style="margin-top:10px"><h3>차량 세팅</h3><p class="mut" style="font-size:12px;margin:0 0 6px">이상값은 서킷·날씨마다 숨겨져 있습니다. 세팅을 바꾼 채 프랙티스를 돌리고, 드라이버 피드백이 알려 주는 방향으로 맞춰 가세요. 예선·경기에는 마지막으로 둔 세팅이 쓰입니다.</p><div class="row">${[0,1].map(csDrv).join('')}</div></div>`}
+ return`<div class="card" id="cs-card" style="margin-top:10px"><h3>차량 세팅</h3><p class="mut" style="font-size:12px;margin:0 0 6px">이상값은 서킷·날씨마다 숨겨져 있습니다. 세팅을 바꾼 채 프랙티스를 돌리고, 드라이버 피드백이 알려 주는 방향으로 맞춰 가세요. 예선·경기에는 마지막으로 둔 세팅이 쓰입니다.</p>${wgCard()}<div class="row">${[0,1].map(csDrv).join('')}</div></div>`}
 function csRedraw(){const e=document.getElementById('cs-card');if(e)e.outerHTML=csCard()}
-function csSet(di,k,v){csEnsure();G.wk.su[di][k]=Math.max(-CSC.lim,Math.min(CSC.lim,v));save();csRedraw()}
-function csCopy(a,b){csEnsure();G.wk.su[b]={...G.wk.su[a]};save();csRedraw()}
-function csReset(di){csEnsure();G.wk.su[di]=csZero();save();csRedraw()}
+/* 윙 사양(-1 저 · 0 중 · 1 고 다운포스, w.wg)과 파크 페르메: 예선 시작 뒤에는 프론트 윙 각도만 조정. 사양을 바꾸면 피트레인 출발(그리드 맨 뒤로 처리), 되돌리면 취소.
+   추천 사양은 숨은 뒤 윙 이상값에서 정함. 한 단계 어긋날 때마다 세팅 값 −WGK */
+const WGK=12,WGN={'-1':'저 다운포스',0:'중 다운포스',1:'고 다운포스'};
+const csLock=()=>{const q=G&&G.wk&&G.wk.q;return!!q&&(q.seg>0||q.ai!=null)};
+const wgOf=di=>(G.wk.wg&&G.wk.wg[di])||0,wgIdeal=()=>{const v=G.wk.ideal?G.wk.ideal.rw:0;return v>=2?1:v<=-2?-1:0};
+const wgPit=di=>{const w=G&&G.wk;return!!(w&&w.wgQ&&wgOf(di)!==w.wgQ[di])};
+function wgSet(di,v){csEnsure();const w=G.wk;if(wgOf(di)===v)return;if(csLock()){w.wgQ||=[wgOf(0),wgOf(1)];if(v!==w.wgQ[di]&&!confirm('파크 페르메: 윙 사양을 바꾸면 피트레인에서 출발합니다. 바꿀까요?'))return}w.wg||=[0,0];w.wg[di]=v;save();csRedraw()}
+const wgCard=()=>`<p class="mut" style="font-size:12px">윙 사양 · 엔지니어 추천: <b>${WGN[wgIdeal()]}</b>${csLock()?' · 🔒 파크 페르메(프론트 윙 각도만 조정 가능)':''}</p>${ME().drivers.map((d,i)=>`<p>${E(d.name)} ${[-1,0,1].map(v=>`<button ${wgOf(i)===v?'disabled':''} onclick="wgSet(${i},${v})">${WGN[v]}${wgOf(i)===v?' ✓':''}</button>`).join(' ')}${wgPit(i)?' <b>⚠️ 피트레인 출발</b>':''}</p>`).join('')}`;
+function csSet(di,k,v){csEnsure();if(csLock()&&k!='fw')return;G.wk.su[di][k]=Math.max(-CSC.lim,Math.min(CSC.lim,v));save();csRedraw()}
+function csCopy(a,b){csEnsure();G.wk.su[b]=csLock()?{...G.wk.su[b],fw:G.wk.su[a].fw}:{...G.wk.su[a]};save();csRedraw()}
+function csReset(di){csEnsure();G.wk.su[di]=csLock()?{...G.wk.su[di],fw:0}:csZero();save();csRedraw()}
 function csMount(){if(!G||!G.wk)return;const c=csCard(),r=document.querySelector('#app .row');if(r&&c)r.insertAdjacentHTML('afterend',c)}
 /* 새 주말·프랙티스/예선 화면에 연결 (기존 함수를 감싼다) */
 {const nw=newWk;newWk=function(){const r=nw.apply(this,arguments);csEnsure();return r}}

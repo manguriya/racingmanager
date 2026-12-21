@@ -80,7 +80,7 @@ function partFinish(){const w=G.wk;if(!R||!w||w.partDone)return;w.partDone=true;
   k=partK(c,done),A=c.pA||{};
   for(const n in p)p[n]=Math.max(0,Math.min(100,p[n]-partRate(c.team,n)*k+(A[n]||0)));
   if(c.dnf)p.chs=Math.max(0,p.chs-10)}
- spTick();for(const c of R.pl)if(c.gp)ME().engPen[c.di]=Math.max(0,(ME().engPen[c.di]||0)-c.gp);save()}
+ spTick();for(const c of R.pl)if(c.pn)ME().engPen[c.di]=Math.max(0,(ME().engPen[c.di]||0)-c.pn);save()}
 EV.on('race:finish',partFinish,0,'부품 내구도');
 const partCost=(i,n)=>Math.ceil((100-parts(i)[n])*PRT.list[n][2]*engCost()*partScale());
 function partNew(i,n){parts(i)[n]=100;puUse(n,i)}
