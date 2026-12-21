@@ -1035,3 +1035,6 @@ table.stg td.sgd .sgn{display:inline-block;min-width:20px;text-align:right;margi
 .rdl .card.dz{padding-bottom:10px}.rdl .dz-top{margin-bottom:2px}.rdl .dz-top .part-art{width:72px;height:34px}.rdl .dz .dz-ex{margin:4px 0 0}.rdl .dz .slot-t{margin-top:6px}.rdl .dz-v{margin-top:2px}
 
 .dz-md{margin:8px 0 0}.dz-md button{flex:1;display:flex;flex-direction:column;gap:2px;align-items:center;font-size:13px}.dz-md button small{font-size:11px;opacity:.75;font-weight:400}.dz-c{font-size:12px;margin:8px 0 0;text-align:right}.dz-c b{color:#ffb347}
+/* 차량 스펙 표: 소수 첫째 자리 표기가 줄바꿈되지 않도록 열 폭 확대 */
+.sp-h,.sp-r{grid-template-columns:minmax(90px,130px) minmax(30px,1fr) 44px 86px 92px 50px}.sp-r b,.sp-r em,.sp-r strong{white-space:nowrap}
+@media(max-width:520px){.sp-h,.sp-r{grid-template-columns:minmax(64px,84px) minmax(0,1fr) 38px 74px 78px;gap:4px;font-size:11.5px}.sp-r b,.sp-r strong{font-size:12.5px}}
