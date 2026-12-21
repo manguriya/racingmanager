@@ -52,17 +52,17 @@ const fpRunsHTML=L=>L.length?`<table style="font-size:12px"><tr><th>드라이버
 function fpTable(res){const b=res[0].t;return`<table><tr><th>#<th>드라이버<th>팀<th>기록<th>격차<th>타이어</tr>${res.map((x,i)=>{const{t,d}=entTag(x);return`<tr class="${t.me?'me':''}"><td>${i+1}<td>${d.name}<td><span class="dot" style="background:${t.color}"></span>${tNm(t)}<td>${FQ(x.t)}<td>${i?'+'+(x.t-b).toFixed(3):''}<td>${tg({tire:x.tire})}${x.tl?` <span class="mut" title="${tlMark(x.tl)}">⛔</span>`:''}</tr>`}).join('')}</table>`}
 function fpView(){const w=G.wk,me=ME(),n=w.fp,done=n>=3,S=w.ss||{laps:[0,0],runs:[],res:null},bar=(v,c)=>`<span class="bar" style="width:80px"><i style="width:${v}%;background:${c}"></i></span>`;
 $('#app').innerHTML=`${wkHead('프랙티스')}${wkTabs('fp')}
-<div class="row"><div class="card"><h3>${done?'프랙티스 종료 (3/3)':'FP'+(n+1)+' 진행 중 ('+n+'/3 완료)'}</h3>
+<div class="fpx"><div class="card fpx-run"><h3>${done?'프랙티스 종료 (3/3)':'FP'+(n+1)+' 진행 중 ('+n+'/3 완료)'}</h3>
 ${done?'':me.drivers.map((d,i)=>{const left=FPS.laps-S.laps[i];return`<p style="margin:6px 0 4px"><b>#${i+1} ${d.name}</b> <span class="mut">남은 랩 ${left}/${FPS.laps}</span></p><div class="cp">${FPP.map(([k,nm,ds])=>{const tk=tsFpTyre(k);return`<button class="${w.fpp[i]==k?'on':''}" title="${ds}${tk?' · 주행마다 세트 1개 (새 세트 '+tsLeft(i,tk)+')':' · 세트를 쓰지 않음'}" ${tsFpOut(i,k)?'disabled':''} onclick="fpPick(${i},'${k}')">${tk?`<img src="${tyreImg(tk)}" alt="" style="width:22px;height:22px;vertical-align:middle;margin-right:4px">`:'🔧 '}${nm}${tk?` <span class="mut">${tsLeft(i,tk)}</span>`:''}</button>`}).join('')}</div><div class="cp"><span class="mut">주행 길이</span>${FPS.runs.map(v=>`<button class="${(w.fpn||[5,5])[i]==v?'on':''}" onclick="fpLen(${i},${v})">${v}랩</button>`).join('')} <button ${left<FPS.runs[0]?'disabled':''} onclick="fpRun(${i})">▶ ${Math.max(0,fpN(i))}랩 주행</button></div>`}).join('')}
 <p><button class="big" ${S.res?'':'disabled'} onclick="fpEnd()">FP${Math.min(3,n+1)} 종료</button> <button onclick="wkGo('q')">${done?'예선으로 →':'예선으로 넘어가기 →'}</button></p>
-${S.runs.length?'<h3>이번 세션 주행 기록</h3>'+fpRunsHTML(S.runs):w.lastRuns?'<h3>지난 세션 주행 기록</h3>'+fpRunsHTML(w.lastRuns):''}
 <h3>누적 준비도</h3>${me.drivers.map((d,i)=>`<div class="pr"><b>${d.name.split(' ')[0]}</b><span class="mut">세팅</span>${bar(w.set[i],'#f5b942')}<span>${Math.round(w.set[i])}%</span><span class="mut">예선 연습</span><span>${+w.qb[i].toFixed(1)}/3</span></div>`).join('')}
-${tsCardHTML()}${tsRetHTML()}
-${partsCard()}
+${S.runs.length?'<h3>이번 세션 주행 기록</h3>'+fpRunsHTML(S.runs):w.lastRuns?'<h3>지난 세션 주행 기록</h3>'+fpRunsHTML(w.lastRuns):''}
+</div><div id="fp-set"></div><div class="card fpx-more"><h3>타이어 · 부품 · 데이터</h3><div><section>${tsCardHTML()}${tsRetHTML()}</section>
+<section>${partsCard()}</section><section>
 <div class="pr"><b>트랙 숙련도</b>${me.drivers.map(d=>`<span>${d.name} ${bar(Math.round(proOf(d.name)),'#4cc38a')}</span>`).join('')}</div>
 <div class="pr"><b>타이어 데이터</b>${Object.keys(TIRE).map(k=>`<span>${tg({tire:k})} ${bar(Math.round((w.kn[k]||0)/3*100),'#6fd3ff')}</span>`).join('')}</div>
-<p class="mut" style="font-size:12px">세션마다 드라이버당 ${FPS.laps}랩을 나눠 씁니다. 주행 효과는 랩 수에 비례하며, 주행 사이에 차량 세팅을 바꿔 다시 확인할 수 있습니다.</p></div>
-<div class="card"><h3>${w.fpRes?'FP'+(S.res?n+1:n)+' 순위':'기록 없음'}</h3>${w.fpRes?fpTable(w.fpRes):'<p class="mut">주행하면 전 팀의 기록이 표시됩니다.</p>'}</div></div>`}
+<p class="mut" style="font-size:12px">세션마다 드라이버당 ${FPS.laps}랩을 나눠 씁니다. 주행 효과는 랩 수에 비례하며, 주행 사이에 차량 세팅을 바꿔 다시 확인할 수 있습니다.</p></section></div></div>
+<div class="card fpx-rank"><h3>${w.fpRes?'FP'+(S.res?n+1:n)+' 순위':'기록 없음'}</h3>${w.fpRes?fpTable(w.fpRes):'<p class="mut">주행하면 전 팀의 기록이 표시됩니다.</p>'}</div></div>`}
 /* --- qualifying --- */
 const qCut=()=>{const c=Math.round(G.teams.length*2/4);return[c,c]};
 /* 세션(Q1~Q3)마다 여러 번 시도, 가장 빠른 랩을 채택 */

@@ -1072,3 +1072,16 @@ table.stg td.sgd .sgn{display:inline-block;min-width:20px;text-align:right;margi
 .pdw .ptl .part-art{width:72px;height:34px;margin:0 auto}
 .pdw .ptv{flex-wrap:wrap}.pdw .ptv>b{font-size:17px}.pdw .ptv>span{font-size:11px}
 .pdw .ptl .pd{display:none}.pdw .ptl .pd.pw{display:block;font-size:11px}
+
+/* 프랙티스: 주행 | 차량 세팅 | 순위 한 화면 배치 */
+body:not(.rc):has(.fpx) #app{max-width:1840px}
+.fpx{display:grid;gap:8px;align-items:start;grid-template-columns:minmax(360px,1fr) minmax(600px,1.6fr) minmax(400px,1.1fr);grid-template-areas:"run set rank" "more more more"}
+.fpx>.card{margin:0;min-width:0;overflow-x:auto}
+.fpx-run{grid-area:run}.fpx>#cs-card{grid-area:set;margin-top:0!important}.fpx-rank{grid-area:rank}.fpx-more{grid-area:more}
+.fpx-run .cp{gap:4px}.fpx-run .cp button{padding:5px 8px;font-size:12px}
+.fpx-rank table{font-size:12px;width:100%}.fpx-rank td,.fpx-rank th{padding:4px;white-space:nowrap}
+.fpx-more>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:16px}
+.fpx-more section{min-width:0;overflow-x:auto}
+#app:has(.fpx) .cs2-guide li{padding:5px 10px}#app:has(.fpx) .cs2-guide ol{margin:0}#app:has(.fpx) .cs2-guide>button{display:none}
+@media(max-width:1500px){.fpx{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);grid-template-rows:auto 1fr auto;grid-template-areas:"run set" "rank set" "more more"}}
+@media(max-width:900px){.fpx{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"run" "set" "rank" "more"}#app:has(.fpx) .cs2-guide>button{display:inline-block}}

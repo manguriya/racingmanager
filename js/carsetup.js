@@ -98,7 +98,7 @@ const wgCard=()=>`<p class="mut" style="font-size:12px">윙 사양 · 엔지니�
 function csSet(di,k,v){csEnsure();if(csLock()&&k!='fw')return;G.wk.su[di][k]=Math.max(-CSC.lim,Math.min(CSC.lim,v));save();csRedraw()}
 function csCopy(a,b){csEnsure();G.wk.su[b]=csLock()?{...G.wk.su[b],fw:G.wk.su[a].fw}:{...G.wk.su[a]};save();csRedraw()}
 function csReset(di){csEnsure();G.wk.su[di]=csLock()?{...G.wk.su[di],fw:0}:csZero();save();csRedraw()}
-function csMount(){if(!G||!G.wk)return;const c=csCard(),r=document.querySelector('#app .row');if(r&&c){r.insertAdjacentHTML('afterend',c);r.insertAdjacentHTML('beforebegin',csGuide())}}
+function csMount(){if(!G||!G.wk)return;const c=csCard(),h=document.getElementById('fp-set');if(h){if(c){h.outerHTML=c;document.querySelector('.fpx').insertAdjacentHTML('beforebegin',csGuide())}return}const r=document.querySelector('#app .row');if(r&&c){r.insertAdjacentHTML('afterend',c);r.insertAdjacentHTML('beforebegin',csGuide())}}
 /* 새 주말·프랙티스/예선 화면에 연결 (기존 함수를 감싼다) */
 {const nw=newWk;newWk=function(){const r=nw.apply(this,arguments);csEnsure();return r}}
 {const f=fpView;fpView=function(){const r=f.apply(this,arguments);csMount();return r}}
