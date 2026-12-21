@@ -26,7 +26,9 @@ function aeroSplit(t){const r=t.rd;if(r.fw==null)return{ae:r.aero,df:.93+r.aero*
 function sync(t){rdDerive(t);t.car=Math.round((t.rd.eng+t.rd.aero+t.rd.chs+t.rd.bat)/4);t.crew=Math.round(avg(t.pc));if(!t.me&&t.rd.cool!=null)t.rd.cool=t.car/* S2-4: AI 의 냉각은 팀 종합을 따라간다(개발 대상 아님, 효과 0). AI 가 직접 냉각을 개발하는 것은 S2-5 */}
 const rdCost=(t,p)=>Math.round((55+t.rd[p]*1.6)*(p=='fl'?WCOST*2:WPART[p]?WCOST:1));/* 플로어는 효과가 커서 2배(2026-12-21 랩타임 측정) */
 const rdTime=t=>t.st.eng>=70?1:2;
-const rdGain=t=>[Math.round(1+t.st.eng/40),Math.round(3+t.st.eng/30)];
+/* R&D 센터 레벨(Lv)이 높을수록: 상승 폭 최소 +round(.7×Lv)·최대 +Lv, 뽑기는 높은 쪽으로 치우침(rdRoll), 설계 중점의 손해는 늦게 시작하고 작아짐(parts.js focRamp) */
+const rdGain=t=>{const l=rdFacLv(t);return[Math.round(1+t.st.eng/40)+Math.round(l*.7),Math.round(3+t.st.eng/30)+l]};
+const rdRoll=(a,b,l)=>Math.round(a+(b+.99-a)*Math.pow(Math.random(),1/(1+.35*l)));
 const pcCost=(t,k)=>Math.round(30+t.pc[k]*.8),stCost=(t,k)=>Math.round(45+t.st[k]*1.1);
 function pitPlan(t,di=0){const p=t.pc,base=1.3+(100-p.gun)*.016+(100-p.jack)*.006+(100-p.rel)*.004,err=Math.random()<(.02+.14*(1-avg(p)/100))*specF(t.st&&t.st['re'+di]);return{t:base+(err?rnd(1,2.6):0)+rnd(0,.25),err}}
 /* 시설 (2026-12-20): R&D 센터 레벨이 오를수록 동시에 진행할 수 있는 개발 슬롯이 늘어난다. m.fac.rd = 레벨(없으면 0, 옛 세이브 그대로 호환)
@@ -37,7 +39,8 @@ function buyRdFac(){const m=ME(),lv=rdFacLv(m),c=RDF.cost[lv];if(lv>=RDF.max||m.
 /* ATR(공기역학 테스트 제한): 공력 계열은 동시에 2건까지 */
 const ATR={list:['aero','fw','rw','fl'],max:2};
 const atrFull=(m,p)=>ATR.list.includes(p)&&m.proj.filter(q=>ATR.list.includes(q.p)).length>=ATR.max;
-function startRD(p){if(atrFull(ME(),p))return;const m=ME(),c=rdCost(m,p);if(m.money<c||m.proj.length>=rdSlotMax(m)||m.proj.some(q=>q.p==p)||m.rd[p]>=99)return;m.money-=c;const[a,b]=rdGain(m);m.proj.push({p,left:rdTime(m),t:rdTime(m),lo:a,hi:b,gain:Math.round(rnd(a,b+.99))});save();rdView()}
+/* mul = 개발비 배율(설계 중점 단계·업그레이드 할인), ex = 개발 항목에 같이 저장할 값(f 중점 · up 업그레이드 대상) */
+function startRD(p,mul,ex){if(atrFull(ME(),p))return;const m=ME(),c=Math.round(rdCost(m,p)*(mul||1));if(m.money<c||m.proj.length>=rdSlotMax(m)||m.proj.some(q=>q.p==p)||m.rd[p]>=99)return;m.money-=c;const[a,b]=rdGain(m);m.proj.push({p,left:rdTime(m),t:rdTime(m),lo:a,hi:b,gain:rdRoll(a,b,rdFacLv(m)),...(ex||{})});save();rdView()}
 function trainPC(k){const m=ME(),c=pcCost(m,k);if(m.money<c||m.pc[k]>=99)return;m.money-=c;m.pc[k]=Math.min(99,m.pc[k]+5);sync(m);save();facView()}
 function upST(k){const m=ME(),c=stCost(m,k);if(m.money<c||m.st[k]>=99)return;m.money-=c;m.st[k]=Math.min(99,m.st[k]+5);save();facView()}
 /* UI-5 ③ R&D 진행 표시 (화면만): q.t=시작 때 기간 · q.lo~q.hi=시작 때 예상 성과(옛 세이브엔 없어 현재 값으로 대체). 실제 성과 q.gain 은 화면에 쓰지 않음 */
@@ -50,8 +53,8 @@ const rdSlotCards=m=>{const mx=rdSlotMax(m),tot=RDF.slots[RDF.max];/* 부품실�
   const r=rdQ(m,q),v=m.rd[q.p];
   return`<div class="dvs on"><div class="dvs-h"><span>슬롯 ${i+1}</span><em>${q.left}경기 남음</em></div><div class="dvs-b"><span class="dvs-ic">${(typeof TLICO!='undefined'&&TLICO[WPART[q.p]?'aero':q.p])||'🔩'}</span><b>${partNm(q.p)}</b><span class="dvs-pg"><i style="width:${Math.max(6,r.pct)}%"></i></span><span class="mut">${r.done}/${r.t}경기 · 예상 +${r.lo}~${r.hi}</span><span>${rateTag(Math.min(99,v+r.lo))} ~ ${rateTag(Math.min(99,v+r.hi))}</span></div></div>`}).join('')}</div>`};
 /* 시설 카드: R&D 센터 (기상 레이더 카드는 js/weather.js radarCardHTML) */
-const rdFacCardHTML=m=>{const lv=rdFacLv(m),mx=RDF.max,c=RDF.cost[lv],can=lv<mx&&m.money>=c,row=i=>`<tr class="${i==lv?'me':''}"><td>Lv ${i}<td>동시 개발 ${RDF.slots[i]}칸<td class="mut">${i?RDF.cost[i-1]+'💰':'기본'}</tr>`;
- return`<div class="card"><h3>🧪 시설 · R&D 센터 <span class="mut">Lv ${lv}/${mx}</span></h3><p class="mut">레벨을 올릴수록 차량 개발을 동시에 진행할 수 있는 슬롯이 늘어납니다. 여러 부품을 한꺼번에 개발할 수도 있지만, 개발마다 비용이 먼저 들어갑니다.</p>
+const rdFacCardHTML=m=>{const lv=rdFacLv(m),mx=RDF.max,c=RDF.cost[lv],can=lv<mx&&m.money>=c,row=i=>`<tr class="${i==lv?'me':''}"><td>Lv ${i}<td>동시 개발 ${RDF.slots[i]}칸<td>성능 +${rdGain({st:m.st,fac:{rd:i}}).join('~')} · 중점 손해 −${i*15}%<td class="mut">${i?RDF.cost[i-1]+'💰':'기본'}</tr>`;
+ return`<div class="card"><h3>🧪 시설 · R&D 센터 <span class="mut">Lv ${lv}/${mx}</span></h3><p class="mut">레벨을 올릴수록 개발 슬롯이 늘고, 개발로 오르는 성능의 폭과 평균이 높아지며, 설계 중점의 손해는 늦게 시작해 작아집니다. 여러 부품을 한꺼번에 개발할 수도 있지만, 개발마다 비용이 먼저 들어갑니다.</p>
  <div class="pr"><b>R&D 센터</b><span class="bar"><i style="width:${lv/mx*100}%;background:#ffb347"></i></span><span>Lv ${lv}</span><span style="flex:1"></span><button ${can?'':'disabled'} onclick="buyRdFac()">${lv>=mx?'최대 레벨':'Lv '+(lv+1)+' 업그레이드 · '+c+'💰'}</button></div>
  <table class="rt rt2" style="margin-top:6px"><tr><th>레벨<th>개발 슬롯<th>비용</tr>${Array.from({length:mx+1},(_,i)=>row(i)).join('')}</table></div>`};
 /* 개발 중인 부품 막대: 현재 값 + 예상 성과 구간(옅은 띠: 최소~최대) */
