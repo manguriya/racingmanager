@@ -79,7 +79,7 @@ function csCard(){csEnsure();const w=G.wk;if(!w||!w.su)return'';
 function csRedraw(){const e=document.getElementById('cs-card');if(e)e.outerHTML=csCard();const g=document.getElementById('cs-guide');if(g)g.outerHTML=csGuide()}
 /* 윙 사양(-1 저 · 0 중 · 1 고 다운포스, w.wg)과 파크 페르메: 예선 시작 뒤에는 프론트 윙 각도만 조정. 사양을 바꾸면 피트레인 출발(그리드 맨 뒤로 처리), 되돌리면 취소.
    추천 사양은 숨은 뒤 윙 이상값에서 정함. 한 단계 어긋날 때마다 세팅 값 −WGK */
-const WGK=12,WGN={'-1':'저 다운포스',0:'중 다운포스',1:'고 다운포스'};
+const WGK=50,WGN={'-1':'저 다운포스',0:'중 다운포스',1:'고 다운포스'};
 const csLock=()=>{const q=G&&G.wk&&G.wk.q;return!!q&&(q.seg>0||q.ai!=null)};
 const wgOf=di=>(G.wk.wg&&G.wk.wg[di])||0,wgIdeal=()=>{const v=G.wk.ideal?G.wk.ideal.rw:0;return v>=2?1:v<=-2?-1:0};
 const wgPit=di=>{const w=G&&G.wk;return!!(w&&w.wgQ&&wgOf(di)!==w.wgQ[di])};

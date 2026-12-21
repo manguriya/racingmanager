@@ -24,7 +24,7 @@ function aeroSplit(t){const r=t.rd;if(r.fw==null)return{ae:r.aero,df:.93+r.aero*
  const dv=(r.fw-ae)**2+(r.rw-ae)**2+(r.fl-ae)**2;
  return{ae,df:(.93+(AEF.wF*r.fw+AEF.wR*r.rw+AEF.wL*r.fl)*.0014)*(1-AEF.bal*dv),rw:r.rw,drag:1-AEF.drag*(r.rw-ae),wear:1+AEF.wear*(r.fw-ae),dirty:cl(1-AEF.dirty*(r.fl-ae),.5,1.5)}}
 function sync(t){rdDerive(t);t.car=Math.round((t.rd.eng+t.rd.aero+t.rd.chs+t.rd.bat)/4);t.crew=Math.round(avg(t.pc));if(!t.me&&t.rd.cool!=null)t.rd.cool=t.car/* S2-4: AI 의 냉각은 팀 종합을 따라간다(개발 대상 아님, 효과 0). AI 가 직접 냉각을 개발하는 것은 S2-5 */}
-const rdCost=(t,p)=>Math.round((55+t.rd[p]*1.6)*(WPART[p]?WCOST:1));
+const rdCost=(t,p)=>Math.round((55+t.rd[p]*1.6)*(p=='fl'?WCOST*2:WPART[p]?WCOST:1));/* 플로어는 효과가 커서 2배(2026-12-21 랩타임 측정) */
 const rdTime=t=>t.st.eng>=70?1:2;
 const rdGain=t=>[Math.round(1+t.st.eng/40),Math.round(3+t.st.eng/30)];
 const pcCost=(t,k)=>Math.round(30+t.pc[k]*.8),stCost=(t,k)=>Math.round(45+t.st[k]*1.1);

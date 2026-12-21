@@ -59,7 +59,7 @@ function partDmg(c,why,a,b){if(!c.pl||c.dnf||!c.pA)return;const d=Math.round(rnd
 /* 스페어 재고(구단 공용): ME().spare 부품별 개수, ME().build 제작 대기열. 구매=즉시·비쌈, 제작=저렴·PRT.mkN 경기 */
 const spares=()=>{const m=ME();m.spare||={eng:0,gbx:0,chs:0,bat:0};m.build||=[];m.spare.fw??=1;m.spare.rw??=1;return m.spare};
 /* 윙 스페어(2026-12-21): 접촉 사고로 윙이 부러지면(c.wb) 피트에서 스페어로 교체, 없으면 임시 수리(손실 절반). [이름, -, 값 비율] */
-const WSP={fw:['프론트 윙',0,.12],rw:['리어 윙',0,.14]},WDM={fw:.04,rw:.03,temp:.5,t:6,tt:4};
+const WSP={fw:['프론트 윙',0,.12],rw:['리어 윙',0,.14]},WDM={fw:.02,rw:.015,temp:.5,t:6,tt:4};
 const wingK=c=>c.wb?Object.entries(c.wb).reduce((a,[k,v])=>a*(1-WDM[k]*v),1):1;
 const wingPit=c=>c.pl&&c.wb?Object.entries(c.wb).reduce((a,[k,v])=>a+(spares()[k]>0?WDM.t:v==1?WDM.tt:0),0):0;
 const spBuyCost=n=>Math.ceil(100*(PRT.list[n]||WSP[n])[2]*PRT.buyK*partScale()),spMkCost=n=>Math.ceil(100*(PRT.list[n]||WSP[n])[2]*PRT.mkK*partScale());
