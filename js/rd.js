@@ -25,6 +25,20 @@ const devN=(t,g)=>{const v=g*devEff(t),f=Math.floor(v);return f+(Math.random()<v
 const aduo=t=>{const best=Math.max(...G.teams.map(x=>x.rd.eng)),gap=1-t.rd.eng/best;return gap>=DEVR.aduo[1]?2:gap>=DEVR.aduo[0]?1:0};
 const devInfo=()=>{const m=ME(),n=devRank(m),a=aduo(m);return`<span title="시즌마다 새로 지급되며 개발에만 씁니다">개발 예산 <b>${devLeft(m)}</b> / ${DEVR.bud}</span><span title="순위가 낮을수록 개발 효율이 높아요. 시즌 시작과 중반에 갱신">개발 효율 <b>${Math.round(devEff(m)*100)}%</b>${n==null?'':' ('+(n+1)+'위 기준)'}</span>${a?`<span title="선두 엔진과 차이가 커서 엔진 개발에 추가 상승">엔진 따라잡기 <b>+${a}</b></span>`:''}`};
 function rdAdd(t,p,g){if(p==='eng')g+=aduo(t);if(p==='aero'&&t.rd.fw!=null)AERO3.forEach(k=>t.rd[k]=Math.min(99,t.rd[k]+g));else t.rd[p]=Math.min(99,t.rd[p]+g);rdDerive(t)}
+/* S2-5c: AI 의 공력 개발은 윙·플로어에 나눠 담는다. 세 값의 상승 합은 3×g 그대로라 공력 평균(=차량 종합)은 예전과 같고 배분만 다르다.
+   쉬움(iq0): 무작위로 2점 옮김(편차 허용 8) · 보통(iq1): 팀마다 정해진 성향으로 1점(허용 3) · 어려움(iq2): 효과가 큰 플로어로 1점(허용 4).
+   평균과의 차이가 cap 을 넘으면 똑같이 올린다. 99 를 넘친 점수는 낮은 부품으로 옮긴다. 조정값: AIAERO */
+const AIAERO={step:[2,1,1],cap:[8,3,4]};
+function aiAdd(t,p,g){if(p!=='aero'||t.rd.fw==null)return rdAdd(t,p,g);
+ const q=Math.max(0,Math.min(2,AIQ())),r=t.rd,i=Math.max(0,G.teams.indexOf(t));let up,dn;
+ if(q>=2){up='fl';dn=r.fw>=r.rw?'fw':'rw'}
+ else if(q==1){up=AERO3[i%3];dn=AERO3[(i%3+1+Math.floor(i/3)%2)%3]}
+ else{up=pick(AERO3);dn=pick(AERO3.filter(k=>k!=up))}
+ const s=Math.min(AIAERO.step[q],g),ae=(r.fw+r.rw+r.fl)/3,c=AIAERO.cap[q],
+  ok=r[up]+s-ae<=c&&ae-(r[dn]-s)<=c;
+ let over=0;AERO3.forEach(k=>{const v=r[k]+g+(ok?(k==up?s:k==dn?-s:0):0);over+=Math.max(0,v-99);r[k]=Math.min(99,v)});
+ for(;over>0;over--){const k=AERO3.filter(k=>r[k]<99).sort((a,b)=>r[a]-r[b])[0];if(!k)break;r[k]++}
+ rdDerive(t)}
 
 /* S2-2 윙·플로어 분리 효과 (같은 값 fw=rw=fl=aero 이면 기존과 완전히 같다 — 평균 ae 와의 차이만 작용)
    fw 프론트윙: 코너 다운포스(가중 .30) · 앞 타이어 마모↑(ae 보다 높으면)

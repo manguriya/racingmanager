@@ -184,12 +184,12 @@ function aiPitNow(c,rem,sc){const TH={S:50,M:58,H:66,I:60,W:65}[c.tire]||58,q=c.
 /* 경기 중 개발: iq 1 = 예전과 같음 */
 function aiRdTick(t){const q=AIQ(),pr=(.35+t.st.eng/250)*(q<=0?.75:q>=2?1.15:1);if(Math.random()>=pr)return;
  const P=Object.keys(PART).filter(k=>k!='cool'),p=q>=2?P.map(k=>[k,99-t.rd[k]+rnd(0,6)]).sort((a,b)=>b[1]-a[1])[0][0]:pick(P);
- rdAdd(t,p,devN(t,q>=2&&Math.random()<.4?2:1))}
+ aiAdd(t,p,devN(t,q>=2&&Math.random()<.4?2:1))}
 /* 시즌 사이 성장: iq 1 = 예전과 같음 (부품 2개 무작위 +1~4 · 크루 1개 +3) */
 function aiSeasonGrow(t){const q=AIQ(),P=Object.keys(PART).filter(k=>k!='cool'),C=Object.keys(CREW);
- if(q<2){for(let k=0;k<(q<=0?1:2);k++){const p=pick(P);rdAdd(t,p,devN(t,Math.round(rnd(1,4))))}const c=pick(C);t.pc[c]=Math.min(99,t.pc[c]+3);return}
+ if(q<2){for(let k=0;k<(q<=0?1:2);k++){const p=pick(P);aiAdd(t,p,devN(t,Math.round(rnd(1,4))))}const c=pick(C);t.pc[c]=Math.min(99,t.pc[c]+3);return}
  const low=(o,ks)=>ks.slice().sort((a,b)=>o[a]-o[b]);
- low(t.rd,P).slice(0,2).forEach(p=>{rdAdd(t,p,devN(t,Math.round(rnd(1,4))))});
+ low(t.rd,P).slice(0,2).forEach(p=>{aiAdd(t,p,devN(t,Math.round(rnd(1,4))))});
  {const c=low(t.pc,C)[0];t.pc[c]=Math.min(99,t.pc[c]+3)}
  if(t.st){const ks=['eng','mech','pu','ch','ana'].filter(k=>typeof t.st[k]=='number');if(ks.length){const k=low(t.st,ks)[0];t.st[k]=Math.min(99,t.st[k]+3)}}
  (t.drivers||[]).forEach(d=>{if(!d)return;const ks=['brk','cor','ovt','def','wet','st','con','cmp','ene'].filter(k=>typeof d[k]=='number');low(d,ks).slice(0,2).forEach(k=>{d[k]=Math.min(95,d[k]+1)})})}
