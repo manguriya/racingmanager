@@ -24,9 +24,12 @@ const engFee=()=>{const m=ME(),k=engSup();return Math.round(ENGS[k].fee*(k=='std
 const engLeft=()=>{const m=ME();return engSup()=='std'?0:Math.max(0,(m.supT-G.season)*RACES+RACES-G.race)};
 const engBreak=()=>Math.round(engFee()*engLeft()*ENGC.brk);
 const engPow=t=>t.me?ENGS[ENGS[t.sup]?t.sup:'std'].p:0,engWear=t=>t.me?ENGS[ENGS[t.sup]?t.sup:'std'].w:1;
-const engN=()=>{const m=ME();m.engN||=[1,1];m.engPen||=[0,0];return m.engN};
+/* 파워 유닛 시즌 할당: 엔진(ICE·터보·배기) ENGLIM.n, 배터리(ES·MGU-K·CE) 그보다 1 적게. 첫 초과 pen×2(기본 10칸), 이후 pen(5칸). 새 시즌마다 초기화(me.engS = 세고 있는 시즌) */
+const puLim=n=>n=='bat'?Math.max(1,ENGLIM.n-1):ENGLIM.n;
+const engN=()=>{const m=ME();if(m.engS!==G.season){if(m.engS!=null||!G.race){m.engN=[1,1];m.batN=[1,1];m.engPen=[0,0]}m.engS=G.season}m.engN||=[1,1];m.batN||=[1,1];m.engPen||=[0,0];return m.engN};
 const engPenalty=di=>{engN();return ME().engPen[di]||0};
-function engUse(i){const m=ME();engN();m.engN[i]++;if(m.engN[i]>ENGLIM.n)m.engPen[i]+=ENGLIM.pen}
+function puUse(n,i){if(n!='eng'&&n!='bat')return;const m=ME();engN();const a=n=='eng'?m.engN:m.batN,o=++a[i]-puLim(n);if(o>0)m.engPen[i]+=ENGLIM.pen*(o==1?2:1)}
+const puOver=(n,i)=>{if(n!='eng'&&n!='bat')return false;engN();return(n=='eng'?ME().engN:ME().batN)[i]>=puLim(n)};
 function engSet(k,y){if(!ENGS[k]||dbgRacing())return;const m=ME(),cur=engSup();y=k=='std'?0:(ENGC.k[y]?+y:1);
  if(k==cur&&k=='std')return;if(k==cur){m.supT=Math.max(m.supT,G.season+y-1);m.supK=ENGC.k[y];save();viewParts();return}/* 같은 계약은 연장(해지금 없음) */
  const brk=cur!='std'&&engLeft()>0?engBreak():0;
@@ -59,10 +62,10 @@ function spBuy(n){const m=ME(),c=spBuyCost(n);spares();if(m.money<c)return;m.mon
 function spMake(n){const m=ME(),c=spMkCost(n);spares();if(m.money<c||m.build.length>=PRT.mkMax)return;m.money-=c;m.build.push({n,left:PRT.mkN});save();viewParts()}
 function spTick(){const m=ME();spares();m.build.forEach(b=>b.left--);m.build.filter(b=>b.left<=0).forEach(b=>m.spare[b.n]++);m.build=m.build.filter(b=>b.left>0)}
 /* 피트에서 스페어 교체: 고장 났거나 60 미만인 부품에 스페어가 있으면 갈아 끼움(+PRT.swapT 초/개) */
-const partSwaps=c=>{const sp=spares();return c.pv?Object.keys(PRT.list).filter(n=>sp[n]>0&&((c.fl&&c.fl[n])||c.pv[n]<PRT.slow)):[]};
+const partSwaps=c=>{const sp=spares();return c.pv?Object.keys(PRT.list).filter(n=>sp[n]>0&&((c.fl&&c.fl[n])||c.pv[n]<(puOver(n,c.di)?PRT.fail:PRT.slow))/* 할당을 다 쓴 PU 는 위험 수준일 때만 자동 교체(페널티 방지) */):[]};
 const partPitExtra=c=>partPitRaw(c)*specF(c.team.st.mech),partPitRaw=c=>{if(!c.pl)return 0;const sw=partSwaps(c),fl=c.fl?Object.keys(c.fl).filter(n=>!sw.includes(n)).length:0;return(fl?PRT.repT:0)+sw.length*PRT.swapT};
 function partRepair(c){if(!c.pl||!c.pv)return;const sp=spares(),out=[];
- for(const n of partSwaps(c)){sp[n]--;if(n=='eng')engUse(c.di);c.pA[n]+=100-c.pv[n];c.pv[n]=100;if(c.fl)delete c.fl[n];out.push('스페어 '+PNK[n])}
+ for(const n of partSwaps(c)){sp[n]--;puUse(n,c.di);c.pA[n]+=100-c.pv[n];c.pv[n]=100;if(c.fl)delete c.fl[n];out.push('스페어 '+PNK[n])}
  const ns=c.fl?Object.keys(c.fl):[];for(const n of ns){c.pA[n]+=Math.max(0,PRT.repTo-c.pv[n]);out.push('수리 '+PNK[n])}
  c.fl=null;if(out.length)partMsg(c,'피트 작업 완료 ('+out.join(' · ')+')')}
 function partStep(dt){for(const c of R.pl)if(!c.fin&&!c.dnf){c.tAll=(c.tAll||0)+dt;if(c.mode=='push')c.tPush=(c.tPush||0)+dt;
@@ -80,13 +83,13 @@ function partFinish(){const w=G.wk;if(!R||!w||w.partDone)return;w.partDone=true;
  spTick();for(const c of R.pl)if(c.gp)ME().engPen[c.di]=Math.max(0,(ME().engPen[c.di]||0)-c.gp);save()}
 EV.on('race:finish',partFinish,0,'부품 내구도');
 const partCost=(i,n)=>Math.ceil((100-parts(i)[n])*PRT.list[n][2]*engCost()*partScale());
-function partNew(i,n){parts(i)[n]=100;if(n=='eng')engUse(i)}
+function partNew(i,n){parts(i)[n]=100;puUse(n,i)}
 function partFix(i,n){const m=ME(),sp=spares(),c=partCost(i,n);if(!c)return;
  if(sp[n]>0)sp[n]--;else{if(m.money<c)return;m.money-=c}
 
  partNew(i,n);save();if(typeof NS!='undefined'&&NS.tab=='car'&&NS.sub=='parts')viewParts();else fpView()}
 function partFixAll(i){const m=ME(),sp=spares();for(const n in PRT.list){const c=partCost(i,n);if(!c)continue;if(sp[n]>0){sp[n]--;partNew(i,n)}else if(m.money>=c){m.money-=c;partNew(i,n)}}save();viewParts()}
-function partsCard(){return`<div class="parts"><b>부품 내구도</b> <span class="mut">${PRT.slow} 미만 성능 저하 · ${PRT.fail} 미만 고장 급증</span>${ME().drivers.map((d,i)=>`<div class="cp"><span>${d.name}</span>${Object.entries(PRT.list).map(([n,[kr]])=>{const v=Math.floor(parts(i)[n]),cost=partCost(i,n);
+function partsCard(){return`<div class="parts"><b>부품 내구도</b> <span class="mut">${PRT.slow} 미만 성능 저하 · ${PRT.fail} 미만 고장 급증</span>${ME().drivers.map((d,i)=>`<div class="cp"><span>${d.name} <small class="mut">엔진 ${engN()[i]}/${puLim('eng')} · 배터리 ${ME().batN[i]}/${puLim('bat')}</small></span>${Object.entries(PRT.list).map(([n,[kr]])=>{const v=Math.floor(parts(i)[n]),cost=partCost(i,n);
  return`<button ${!cost||(ME().money<cost&&!spares()[n])?'disabled':''} onclick="partFix(${i},'${n}')" style="border-bottom:3px solid ${v<PRT.fail?'#e5604d':v<PRT.slow?'#f5d142':'#4cc38a'}">${kr} ${v}%${cost?(spares()[n]?' · 스페어 교체':' · 교체 '+cost):''}</button>`}).join('')}</div>`).join('')}</div>`}
 
 /* 차량 > 부품 탭: 드라이버별 4개 부품의 내구도·상태·교체 비용 */
