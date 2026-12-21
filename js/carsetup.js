@@ -46,12 +46,23 @@ function csFbHTML(di){const f=G.wk.fb[di];if(!f)return'<p class="mut" style="fon
  return`<div style="margin:4px 0;font-size:12px"><b style="color:#f5b942">FP${f.n} 피드백</b>${f.prog=='set'?'':' <span class="mut">(세팅 개선 프로그램이 아니면 큰 문제만 잡힙니다)</span>'}${f.items.map(x=>{const [nm]=CS.find(c=>c[0]==x.k).slice(1);return`<div>· ${x.w} — ${CST[x.k][x.up?0:1]}${x.h?` <span class="mut">→ 엔지니어: ${nm} ${x.up?'↓':'↑'}</span>`:''}</div>`}).join('')}</div>`}
 function csLogHTML(di){const L=G.wk.suLog.filter(x=>x.di==di).slice(-4);if(!L.length)return'';const b=Math.min(...L.map(x=>x.t));
  return`<table style="font-size:12px;margin-top:4px"><tr><th>FP<th>세팅 (${CS.map(c=>c[1].replace('브레이크 밸런스','브레이크').replace('타이어 압력','압력')).join(' ')})<th>기록</tr>${L.map(x=>`<tr><td>${x.n}<td>${CS.map(([k])=>csFmt(x.su[k])).join(' ')}<td>${FQ(x.t)}${x.t==b?'':' <span class="mut">+'+(x.t-b).toFixed(2)+'</span>'}</tr>`).join('')}</table><p class="mut" style="font-size:12px;margin:2px 0 0">기록에는 타이어·주행 프로그램과 잡음이 섞여 있어 피드백과 함께 판단하세요.</p>`}
+const CSX={fw:'+ 코너에서 앞이 잘 돎 · − 앞이 밀림',rw:'+ 코너 안정, 직선 느림 · − 직선 빠름, 뒤 불안',rh:'+ 덜 긁힘, 접지↓ · − 접지↑, 바닥 긁힘',gr:'+ 최고속 · − 가속',bb:'+ 앞 제동 · − 뒤 제동',tp:'타이어 반응과 접지의 균형'};
+function csTip(di,k){const f=G.wk.fb[di];if(!f)return'<span class="cs2-t">주행하면 조언이 나옵니다</span>';
+ const x=f.items.find(x=>x.k==k);if(!x)return'<span class="cs2-t">언급 없음 · 유지</span>';
+ const L=G.wk.suLog.filter(l=>l.di==di).pop();if(L&&L.su[k]!==G.wk.su[di][k])return'<span class="cs2-t done">조정함 · 다시 주행해 확인</span>';
+ return`<span class="cs2-t fix" title="${CST[k][x.up?0:1]}">${x.up?'▼ 낮추세요':'▲ 높이세요'} (${x.w})</span>`}
 function csDrv(di){const w=G.wk,d=ME().drivers[di];
- return`<div style="flex:1;min-width:300px"><p style="margin:2px 0 6px"><b>#${di+1} ${d.name}</b></p>${CS.map(([k,nm,lo,hi])=>`<div class="csr"><span class="csn">${nm}</span><span class="mut csl">${lo}</span><span class="csb">${Array.from({length:CSC.lim*2+1},(_,i)=>{const v=i-CSC.lim;return`<i class="${w.su[di][k]==v?'on':''}${v==0?' z':''}" title="${csFmt(v)}" onclick="csSet(${di},'${k}',${v})"></i>`}).join('')}</span><span class="mut csl">${hi}</span><b class="csv">${csFmt(w.su[di][k])}</b></div>`).join('')}
- <div class="cp" style="margin-top:6px"><button onclick="csCopy(${di},${1-di})">${1-di+1}번 차에 복사</button><button onclick="csReset(${di})">초기화</button></div>${csFbHTML(di)}${csLogHTML(di)}</div>`}
+ return`<div class="cs2-d"><p><b>#${di+1} ${d.name}</b> <span class="mut">세팅 준비도 ${Math.round(w.set[di])}%</span></p>${CS.map(([k,nm,lo,hi])=>{const v=w.su[di][k],off=csLock()&&k!='fw',b=(s,l)=>`<button aria-label="${nm} ${l}" ${off||Math.abs(v+s)>CSC.lim?'disabled':''} onclick="csSet(${di},'${k}',${v+s})">${l}</button>`;
+  return`<div class="cs2-r"><div class="cs2-h"><b>${off?'🔒 ':''}${nm}</b>${csTip(di,k)}</div><div class="mut cs2-x">${CSX[k]}</div><div class="cs2-c">${b(-1,'−')}<span class="mut">${lo}</span><span class="cs2-g"><i style="left:${(v+CSC.lim)/(CSC.lim*2)*100}%"></i></span><span class="mut">${hi}</span>${b(1,'+')}<b class="cs2-v">${csFmt(v)}</b></div></div>`}).join('')}
+  <div class="cp"><button onclick="csCopy(${di},${1-di})">${2-di}번 차에 복사</button><button onclick="csReset(${di})">초기화</button></div><details><summary>드라이버 피드백 · 지난 기록</summary>${csFbHTML(di)}${csLogHTML(di)}</details></div>`}
+function csGuide(){const w=G.wk,q=w.ph=='q',has=w.fb.some(x=>x);
+ const S=q?[['타이어와 주행 강도 고르기','소프트가 가장 빠릅니다. 강하게 달릴수록 빠르지만 실수 위험이 커집니다'],['어택 시도','Q1 → Q2 → Q3. 하위권은 단계마다 탈락합니다'],['전략 설정으로 이동','잠긴 세팅은 프론트 윙만 바꿀 수 있습니다']]
+  :[['추천 윙 사양 선택','아래 차량 세팅 맨 위에서 고릅니다'],['‘세팅 개선’ 프로그램으로 주행','피드백이 가장 정확합니다'],['▲▼ 조언대로 조절 → 다시 주행','FP는 3번. 마지막 세팅이 예선·경기에 쓰입니다']];
+ const now=q?(w.q.seg>=3?2:csLock()?1:0):(has?2:wgOf(0)==wgIdeal()&&wgOf(1)==wgIdeal()?1:0);
+ return`<div class="card cs2-guide" id="cs-guide"><h3>${q?'예선':'프랙티스'} — 이렇게 하세요</h3><ol>${S.map(([a,b],i)=>`<li class="${i==now?'now':''}"><b>${a}</b><span class="mut">${b}</span></li>`).join('')}</ol><button onclick="document.getElementById('cs-card').scrollIntoView({behavior:'smooth'})">차량 세팅으로 ↓</button></div>`}
 function csCard(){csEnsure();const w=G.wk;if(!w||!w.su)return'';
- return`<div class="card" id="cs-card" style="margin-top:10px"><h3>차량 세팅</h3><p class="mut" style="font-size:12px;margin:0 0 6px">이상값은 서킷·날씨마다 숨겨져 있습니다. 세팅을 바꾼 채 프랙티스를 돌리고, 드라이버 피드백이 알려 주는 방향으로 맞춰 가세요. 예선·경기에는 마지막으로 둔 세팅이 쓰입니다.</p>${wgCard()}<div class="row">${[0,1].map(csDrv).join('')}</div></div>`}
-function csRedraw(){const e=document.getElementById('cs-card');if(e)e.outerHTML=csCard()}
+ return`<div class="card" id="cs-card" style="margin-top:10px"><h3>차량 세팅</h3><p class="mut">정답은 숨겨져 있습니다. <b>주행 → 조언 확인 → −/+ 조절</b>을 반복해 맞추세요.</p>${wgCard()}<div class="row">${[0,1].map(csDrv).join('')}</div></div>`}
+function csRedraw(){const e=document.getElementById('cs-card');if(e)e.outerHTML=csCard();const g=document.getElementById('cs-guide');if(g)g.outerHTML=csGuide()}
 /* 윙 사양(-1 저 · 0 중 · 1 고 다운포스, w.wg)과 파크 페르메: 예선 시작 뒤에는 프론트 윙 각도만 조정. 사양을 바꾸면 피트레인 출발(그리드 맨 뒤로 처리), 되돌리면 취소.
    추천 사양은 숨은 뒤 윙 이상값에서 정함. 한 단계 어긋날 때마다 세팅 값 −WGK */
 const WGK=12,WGN={'-1':'저 다운포스',0:'중 다운포스',1:'고 다운포스'};
@@ -63,7 +74,7 @@ const wgCard=()=>`<p class="mut" style="font-size:12px">윙 사양 · 엔지니�
 function csSet(di,k,v){csEnsure();if(csLock()&&k!='fw')return;G.wk.su[di][k]=Math.max(-CSC.lim,Math.min(CSC.lim,v));save();csRedraw()}
 function csCopy(a,b){csEnsure();G.wk.su[b]=csLock()?{...G.wk.su[b],fw:G.wk.su[a].fw}:{...G.wk.su[a]};save();csRedraw()}
 function csReset(di){csEnsure();G.wk.su[di]=csLock()?{...G.wk.su[di],fw:0}:csZero();save();csRedraw()}
-function csMount(){if(!G||!G.wk)return;const c=csCard(),r=document.querySelector('#app .row');if(r&&c)r.insertAdjacentHTML('afterend',c)}
+function csMount(){if(!G||!G.wk)return;const c=csCard(),r=document.querySelector('#app .row');if(r&&c){r.insertAdjacentHTML('afterend',c);r.insertAdjacentHTML('beforebegin',csGuide())}}
 /* 새 주말·프랙티스/예선 화면에 연결 (기존 함수를 감싼다) */
 {const nw=newWk;newWk=function(){const r=nw.apply(this,arguments);csEnsure();return r}}
 {const f=fpView;fpView=function(){const r=f.apply(this,arguments);csMount();return r}}
