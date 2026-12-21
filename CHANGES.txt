@@ -187,3 +187,9 @@
 [공력 설계 중점 추가]  수정 파일: js/parts.js, index.html(APP_VER 20261222j), CHANGES.txt
 
 - 공력 개발에 코너 다운포스 ↔ 직선 속도 슬라이더 추가. 조절: js/parts.js 의 FOC.aero.
+
+[섀시 효과 확장 · 중점 밸런스]  수정 파일: js/rd.js, js/race.js, js/parts.js, index.html(APP_VER 20261222k), CHANGES.txt
+(세이브 호환: 새 저장 필드 없음)
+
+- 섀시: 가속(트랙션)·더티 에어 대응에 반영. 조절: js/rd.js 의 AEF.trac · AEF.chsD.
+- 섀시 중점: 내구 ↔ 기계 그립(제동·가속·더티 에어). 공력 중점 수치를 리어윙과 같은 교환비(+5/-3, +3/-5)로 조정.

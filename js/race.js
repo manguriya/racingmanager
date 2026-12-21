@@ -233,7 +233,7 @@ const dq=(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise,perf=pE*dq,pa=AS.df*dq;
 let top=195*perf*AS.drag*(1+.085*(c.tow||0))*(c.xm?1+.015*c.xg:.985)*(c.ot?1+.05*c.otK:1)*(c.sm||1);c.pot=top/((1+.085*(c.tow||0))*(c.sm||1));/* 순수 주행 능력(슬립스트림·교통·양보 제한 전) — 블루 플래그에서 선두보다 확실히 빠른지 비교 */if(sc)top=Math.min(top,scv);top=Math.min(top,fcap);if(c.bfC&&c.yld)top=Math.min(top,Math.max(c.bfC.v*.85,BASE*.4));
 if(i&&R.t-R.greenAt<.9)top=Math.min(top,Math.max(c.v,BASE*.35));/* 재출발: 뒤차는 반응이 한 박자 늦다 */
 const mK=massK(c),ft=fatigue(c);c.fuelKg=fuelKg(c);c.fat=ft;top*=mK**FUEL.top;
-drive(c,dt,top,135*pa**3*(1+.25*(.4*q+.6*c.drv.tm/100-.6))*(1-.18*c.dirty*AS.dirty)*mK**FUEL.lat*(1-FAT.lat*ft),mK**FUEL.brk*(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+((c.drv.brk??c.drv.pace)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*perf*mK**FUEL.pwr*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
+drive(c,dt,top,135*pa**3*(1+.25*(.4*q+.6*c.drv.tm/100-.6))*(1-.18*c.dirty*AS.dirty)*mK**FUEL.lat*(1-FAT.lat*ft),mK**FUEL.brk*(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+((c.drv.brk??c.drv.pace)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*perf*(1+AEF.trac*(t.rd.chs-t.rd.eng)+.0014*focMod(t).acc)*mK**FUEL.pwr*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
 /* 휠락: 아주 강하게 제동하다 가끔 앞바퀴가 잠긴다(제동 능력치 낮음·비·마모된 타이어일수록 잘 걸림). 연기·짙은 자국은 js/fx2.js, 여기서는 타이어 마모만 조금 더한다 */
 lockCheck(c,dt,sc);
 c.wear=Math.min(100,c.wear+(c.drv.tr=='공격형'?1.1:c.drv.tr=='안정형'?.9:1)*(TL/1900)*WK*TW.w*(R.twf||1)*chTyre(c)*TIRE[c.tire].w*m.w*tyreWearK(c.tire,R.rain)*AS.wear*(1+.5*c.dirty*AS.dirty)*(1+FUEL.wear*(fuelKg(c)/FUEL.max-.5))*(1-SLP.wear*(c.tow||0))*(1.25-c.drv.tm*.005)*(1.1-cB*.002)*(c.w2w>R.t?1.15:1)*c.v*dt/TL);

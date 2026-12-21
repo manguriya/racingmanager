@@ -18,11 +18,11 @@ function rdAdd(t,p,g){if(p==='aero'&&t.rd.fw!=null)AERO3.forEach(k=>t.rd[k]=Math
    fl 플로어:  코너 다운포스(가중 .45, 가장 큼) · 더티 에어 손실↓
    불균형 감점(bal): 세 값이 평균에서 벌어질수록(Σ편차²) 코너 다운포스가 깎여, 한 부품 올인이 항상 최선이 되지 않는다(같은 값이면 0)
    조정값: AEF */
-const AEF={wF:.30,wR:.25,wL:.45,drag:.0006,wear:.0015,dirty:.015,xm:.00006,bal:.000012};
+const AEF={wF:.30,wR:.25,wL:.45,drag:.0006,wear:.0015,dirty:.015,chsD:.005,trac:.0003,xm:.00006,bal:.000012};
 function aeroSplit(t){const r=t.rd;if(r.fw==null)return{ae:r.aero,df:.93+r.aero*.0014,rw:r.aero,drag:1,wear:1,dirty:1};
  const ae=(r.fw+r.rw+r.fl)/3,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
  const dv=(r.fw-ae)**2+(r.rw-ae)**2+(r.fl-ae)**2;
- return{ae,df:(.93+(AEF.wF*r.fw+AEF.wR*r.rw+AEF.wL*r.fl)*.0014)*(1-AEF.bal*dv),rw:r.rw,drag:1-AEF.drag*(r.rw-ae),wear:1+AEF.wear*(r.fw-ae),dirty:cl(1-AEF.dirty*(r.fl-ae),.5,1.5)}}
+ return{ae,df:(.93+(AEF.wF*r.fw+AEF.wR*r.rw+AEF.wL*r.fl)*.0014)*(1-AEF.bal*dv),rw:r.rw,drag:1-AEF.drag*(r.rw-ae),wear:1+AEF.wear*(r.fw-ae),dirty:cl(1-AEF.dirty*(r.fl-ae)-AEF.chsD*(r.chs-ae),.5,1.5)}}
 function sync(t){rdDerive(t);t.car=Math.round((t.rd.eng+t.rd.aero+t.rd.chs+t.rd.bat)/4);t.crew=Math.round(avg(t.pc));if(!t.me&&t.rd.cool!=null)t.rd.cool=t.car/* S2-4: AI 의 냉각은 팀 종합을 따라간다(개발 대상 아님, 효과 0). AI 가 직접 냉각을 개발하는 것은 S2-5 */}
 const rdCost=(t,p)=>Math.round((55+t.rd[p]*1.6)*(p=='fl'?WCOST*2:WPART[p]?WCOST:1));/* 플로어는 효과가 커서 2배(2026-12-21 랩타임 측정) */
 const rdTime=t=>t.st.eng>=70?1:2;
@@ -156,7 +156,7 @@ const dotTS=(c,n,o)=>`<span class="dot" style="background:${CL(c)}"></span>${tNm
 
 
 /* 레이스카 성능 패널: 부품 수치를 주행 특성으로 환산해 리그 순위와 함께 보여 줌 (화면 전용) */
-const CARPERF=[['최고 속도',r=>r.eng-.4*((r.rw??r.aero)-r.aero),'엔진 · 리어윙'],['가속',r=>r.eng*.7+r.bat*.3,'엔진 · 배터리'],['코너 다운포스',r=>r.fw==null?r.aero:.3*r.fw+.25*r.rw+.45*r.fl,'프론트윙 · 리어윙 · 플로어'],['더티 에어 대응',r=>r.fl??r.aero,'플로어'],['제동 · 타이어 관리',r=>r.chs,'섀시'],['오버테이크 출력',r=>r.bat,'배터리'],['냉각',r=>r.cool??50,'냉각']];
+const CARPERF=[['최고 속도',r=>r.eng-.4*((r.rw??r.aero)-r.aero),'엔진 · 리어윙'],['가속',r=>r.eng*.55+r.bat*.25+r.chs*.2,'엔진 · 배터리 · 섀시'],['코너 다운포스',r=>r.fw==null?r.aero:.3*r.fw+.25*r.rw+.45*r.fl,'프론트윙 · 리어윙 · 플로어'],['더티 에어 대응',r=>(r.fl??r.aero)*.75+r.chs*.25,'플로어 · 섀시'],['제동 · 타이어 관리',r=>r.chs,'섀시'],['오버테이크 출력',r=>r.bat,'배터리'],['냉각',r=>r.cool??50,'냉각']];
 const perfOf=(rd,f)=>Math.max(0,Math.min(100,Math.round(f(rd))));
 function perfCard(){const m=ME(),N=G.teams.length;return`<div class="card pf"><h3>🏎️ 레이스카 성능 <span class="mut">수치 · 리그 평균 대비 · 1위 값 · ${N}팀 중 순위</span></h3>${CARPERF.map(([n,f,s],i)=>{const v=Math.max(0,Math.min(100,Math.round(f(m.rd)+(typeof focRow=='function'?focRow(m)[i]:0)))),all=G.teams.map(t=>t.me?v:perfOf(t.rd,f)),d=v-Math.round(all.reduce((a,x)=>a+x,0)/N),rk=1+all.filter(x=>x>v).length;return`<div class="pf-r"><span>${n}<small class="mut">${s}</small></span><span class="pf-b"><i style="width:${v}%;background:${rateCol(v)}"></i></span><b>${v}</b><em class="${d>0?'up':d<0?'dn':''}">${d>0?'+':''}${d}</em><em>${Math.max(...all)}</em><em>${rk}위</em></div>`}).join('')}</div>`}
 /* 개발 완료 시 성능 항목이 얼마나 오르는지 (최소~최대 예상) */

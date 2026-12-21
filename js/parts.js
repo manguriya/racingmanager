@@ -222,25 +222,25 @@ function verTrim(m){for(const k in m.pspec||{}){const L=m.pspec[k];while(L.lengt
    효과 값은 '성능 점수'(표시되는 차량 스펙과 같은 단위, 좋은 쪽이 +) — cdf 코너 다운포스 · top 최고 속도 · dirty 더티 에어 대응 · pow 엔진 출력 · cb 제동 · bb 오버테이크 출력 · tire 타이어 보호(%) · dE/dC/dB 엔진·섀시·배터리 내구(%).
    [축 id, 왼쪽(−), 오른쪽(+), {R: 오른쪽으로 갈 때 효과, L: 왼쪽으로 갈 때 효과}]  (t=1 일 때의 최대치, + 는 이득 · − 는 손해). 내 팀(me.foc)에만 적용, AI 는 중립. */
 const FOC={
-aero:[['shape','코너 다운포스','직선 속도',{R:{top:4,cdf:-3},L:{cdf:4,top:-3}}]],
+aero:[['shape','코너 다운포스','직선 속도',{R:{top:5,cdf:-3},L:{cdf:3,top:-5}}]],
 fw:[['load','타이어 보호','코너 다운포스',{R:{cdf:3,tire:-6},L:{tire:6,cdf:-3}}]],
 rw:[['slim','다운포스','드래그 감소',{R:{top:5,cdf:-3},L:{cdf:3,top:-5}}]],
 fl:[['peak','더티 에어 내성','최대 다운포스',{R:{cdf:3,dirty:-8},L:{dirty:8,cdf:-3}}]],
 eng:[['pow','내구','출력',{R:{pow:4,dE:-10},L:{dE:10,pow:-4}}]],
-chs:[['brk','내구','제동 성능',{R:{cb:7,dC:-10},L:{dC:10,cb:-7}}]],
+chs:[['brk','내구','기계 그립',{R:{cb:5,acc:3,dirty:3,dC:-10},L:{dC:10,cb:-5,acc:-3,dirty:-3}}]],
 bat:[['out','내구','오버테이크 출력',{R:{bb:7,dB:-10},L:{dB:10,bb:-7}}]],
 cool:[['air','드래그 감소','냉각 강화',{R:{dE:8,dB:8,top:-2},L:{top:2,dE:-8,dB:-8}}]]};
-const FOCN={cdf:'코너 다운포스',top:'최고 속도',tire:'타이어 보호',dirty:'더티 에어 대응',pow:'엔진 출력',cb:'제동 성능',bb:'오버테이크 출력',dE:'엔진 내구',dC:'섀시 내구',dB:'배터리 내구'},FOCPCT={tire:1,dE:1,dC:1,dB:1};
+const FOCN={cdf:'코너 다운포스',top:'최고 속도',tire:'타이어 보호',dirty:'더티 에어 대응',pow:'엔진 출력',cb:'제동 성능',acc:'가속',bb:'오버테이크 출력',dE:'엔진 내구',dC:'섀시 내구',dB:'배터리 내구'},FOCPCT={tire:1,dE:1,dC:1,dB:1};
 const FOCX=Object.keys(FOCN);
 /* 손해(−)는 R&D 센터 레벨이 높을수록 시작이 늦고(±5 → 레벨당 +.5) 작아짐(레벨당 −15%). 레벨은 개발 시작 때 중점 f._lv 로 버전에 저장 */
 const focRamp=(v,l)=>{l|=0;const d=.5+.05*l,r=Math.max(0,(v-d)/(1-d));return r*r*(1-.15*l)};
 function focPts(f){const o={};FOCX.forEach(x=>o[x]=0);
  for(const k in f||{})for(const[a,,,e] of FOC[k]||[]){const s=(f[k][a]||0)/10;if(!s)continue;const v=Math.abs(s),E=e[s>0?'R':'L'],l=f[k]._lv|0;for(const x in E)o[x]+=E[x]>0?E[x]*v:E[x]*focRamp(v,l)}return o}
 /* 성능 점수 → 주행 계산 단위: 코너 다운포스 1점 = .0014 · 최고 속도 1점 = .0015 · 더티 에어 1점 = .015 · 내구 1% = 마모 1% */
-function focSum(f){const p=focPts(f);return{p,df:p.cdf*.0014,drag:p.top*.0015,wear:-p.tire/100,dirty:-p.dirty*.015,pow:p.pow,cb:p.cb,bb:p.bb,dur:{eng:-p.dE/100,chs:-p.dC/100,bat:-p.dB/100,gbx:0}}}
+function focSum(f){const p=focPts(f);return{p,df:p.cdf*.0014,drag:p.top*.0015,wear:-p.tire/100,dirty:-p.dirty*.015,pow:p.pow,acc:p.acc,cb:p.cb,bb:p.bb,dur:{eng:-p.dE/100,chs:-p.dC/100,bat:-p.dB/100,gbx:0}}}
 const focMod=t=>focSum(t&&t.foc),durK=(t,n)=>1+focMod(t).dur[n];
 /* 표시용: CARPERF(최고 속도·가속·코너 다운포스·더티 에어·제동·오버테이크·냉각) 순서의 점수 변화 */
-const focRowOf=p=>[p.top+p.pow,.7*p.pow+.3*p.bb,p.cdf,p.dirty,p.cb,p.bb,0],focRow=m=>focRowOf(focPts(m&&m.foc));
+const focRowOf=p=>[p.top+p.pow,.55*p.pow+.25*p.bb+p.acc,p.cdf,p.dirty,p.cb,p.bb,0],focRow=m=>focRowOf(focPts(m&&m.foc));
 {const as=aeroSplit;aeroSplit=function(t){const S=as(t),F=focMod(t);return{...S,df:S.df+F.df,drag:S.drag*(1+F.drag),wear:S.wear*(1+F.wear),dirty:S.dirty*(1+F.dirty)}}}
 /* 설계 화면 */
 let DZ=null;
