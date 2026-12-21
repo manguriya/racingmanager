@@ -32,13 +32,14 @@ function csEff(di){const w=G&&G.wk;if(!w)return 0;const s=w.set[di]||0;if(!w.su|
  return Math.max(CSC.lo,Math.min(CSC.hi,s+(csAcc(w.su[di],w.ideal)-CSC.mid)*CSC.gain-WGK*Math.abs(wgOf(di)-wgIdeal())))}
 /* 드라이버 피드백: 실제 오차 + 잡음. 엔지니어·분석가·트랙 숙련도가 높고 '세팅 개선' 프로그램이면 더 정확 */
 function csFeedback(di,prog){const w=G.wk,t=ME(),su=w.su[di],id=w.ideal,lv=(stLv(t,'re'+di)+stLv(t,'ana'))/2,q=Math.max(0,Math.min(1,(lv-20)/80)),
- nz=CSC.noise*(1.25-q*.7)*(prog=='set'?.55:1)*(1-proOf(t.drivers[di].name)/100*.3),g=()=>(rnd(-1,1)+rnd(-1,1)+rnd(-1,1))/1.7;
- const p=CS.map(([k])=>({k,e:su[k]-id[k]+g()*nz})).filter(x=>Math.abs(x.e)>=CSC.thr).sort((a,b)=>Math.abs(b.e)-Math.abs(a.e)).slice(0,prog=='set'?3:2);
+ nz=CSC.noise*(1.25-q*.7)*(prog=='set'?.55:1)*(1-proOf(t.drivers[di].name)/100*.3),g=()=>(rnd(-1,1)+rnd(-1,1)+rnd(-1,1))/1.7,
+ n=w.suLog.filter(l=>l.di==di).length+Math.min(3,csMem(di)?csMem(di).n:0),k0=1/(1+.8*n);/* 이 트랙에서 모은 주행이 많을수록 조언이 정확 */
+ const p=CS.map(([k])=>({k,e:su[k]-id[k]+g()*nz*k0,d:su[k]-id[k]})).filter(x=>x.e*x.d>0&&Math.abs(x.e)>=CSC.thr).sort((a,b)=>Math.abs(b.e)-Math.abs(a.e)).slice(0,prog=='set'?3:2);
  const hint=stLv(t,'re'+di)>=60;
  return p.map(x=>({k:x.k,up:x.e>0,w:Math.abs(x.e)>=3.5?'심하게':Math.abs(x.e)>=2.5?'꽤':'약간',h:hint}))}
 /* 프랙티스 1회가 끝날 때(fpRun) 내 드라이버의 피드백과 기록을 남긴다 */
 function csFpDone(res,only){csEnsure();const w=G.wk;ME().drivers.forEach((d,di)=>{if(only!=null&&di!=only)return;const prog=w.fpp[di],x=res.find(r=>r.ti==0&&r.di==di),items=csFeedback(di,prog);
- w.fb[di]={n:w.fp+1,prog,items};w.suLog.push({n:w.fp+1,di,su:{...w.su[di]},t:x?x.t:0,prog,bad:items.length});if(w.suLog.length>CSC.log)w.suLog.shift()})}
+ w.fb[di]={n:w.fp+1,prog,items};const sat=Math.round(csAcc(w.su[di],w.ideal));csRemember(di,sat);w.suLog.push({sat,n:w.fp+1,di,su:{...w.su[di]},t:x?x.t:0,prog,bad:items.length});if(w.suLog.length>CSC.log)w.suLog.shift()})}
 /* --- 화면 --- */
 const csFmt=v=>(v>0?'+':'')+v;
 function csFbHTML(di){const f=G.wk.fb[di];if(!f)return'<p class="mut" style="font-size:12px;margin:4px 0">프랙티스를 진행하면 드라이버 피드백이 나옵니다.</p>';
@@ -47,13 +48,26 @@ function csFbHTML(di){const f=G.wk.fb[di];if(!f)return'<p class="mut" style="fon
 function csLogHTML(di){const L=G.wk.suLog.filter(x=>x.di==di).slice(-4);if(!L.length)return'';const b=Math.min(...L.map(x=>x.t));
  return`<table style="font-size:12px;margin-top:4px"><tr><th>FP<th>세팅 (${CS.map(c=>c[1].replace('브레이크 밸런스','브레이크').replace('타이어 압력','압력')).join(' ')})<th>기록</tr>${L.map(x=>`<tr><td>${x.n}<td>${CS.map(([k])=>csFmt(x.su[k])).join(' ')}<td>${FQ(x.t)}${x.t==b?'':' <span class="mut">+'+(x.t-b).toFixed(2)+'</span>'}</tr>`).join('')}</table><p class="mut" style="font-size:12px;margin:2px 0 0">기록에는 타이어·주행 프로그램과 잡음이 섞여 있어 피드백과 함께 판단하세요.</p>`}
 const CSX={fw:'+ 코너에서 앞이 잘 돎 · − 앞이 밀림',rw:'+ 코너 안정, 직선 느림 · − 직선 빠름, 뒤 불안',rh:'+ 덜 긁힘, 접지↓ · − 접지↑, 바닥 긁힘',gr:'+ 최고속 · − 가속',bb:'+ 앞 제동 · − 뒤 제동',tp:'타이어 반응과 접지의 균형'};
-function csTip(di,k){const f=G.wk.fb[di];if(!f)return'<span class="cs2-t">주행하면 조언이 나옵니다</span>';
- const x=f.items.find(x=>x.k==k);if(!x)return'<span class="cs2-t">언급 없음 · 유지</span>';
- const L=G.wk.suLog.filter(l=>l.di==di).pop();if(L&&L.su[k]!==G.wk.su[di][k])return'<span class="cs2-t done">조정함 · 다시 주행해 확인</span>';
- return`<span class="cs2-t fix" title="${CST[k][x.up?0:1]}">${x.up?'▼ 낮추세요':'▲ 높이세요'} (${x.w})</span>`}
+/* 트랙·드라이버별 세팅 기록 G.suMem: 지난 주말(또는 이번 주말)의 가장 만족스러웠던 값 */
+const csKey=di=>ME().drivers[di].name,csMem=di=>G.suMem&&G.suMem[TK().id]&&G.suMem[TK().id][csKey(di)];
+function csRemember(di,sat){const all=(G.suMem||={}),tr=(all[TK().id]||={}),o=tr[csKey(di)],wid=G.season+'-'+G.race,keep=o&&o.wid==wid&&o.sat>sat;
+ tr[csKey(di)]={wid,su:keep?o.su:{...G.wk.su[di]},sat:keep?o.sat:sat,n:(o?o.n:0)+1}}
+function csLoad(di){const m=csMem(di);if(!m)return;const w=G.wk;w.su[di]=csLock()?{...w.su[di],fw:m.su.fw}:{...m.su};save();csRedraw()}
+const csLast=di=>G.wk.suLog.filter(l=>l.di==di).pop();
+function csTip(di,k){const f=G.wk.fb[di],L=csLast(di),tag=(c,s,h)=>`<span class="cs2-t ${c}" title="${h}">${s}</span>`;
+ if(!f||!L)return tag('','–','주행하면 조언이 나옵니다');
+ if(L.su[k]!==G.wk.su[di][k])return tag('','↻ 재주행','바꾼 값은 다시 주행해 확인');
+ const d=L.su[k]-G.wk.ideal[k];if(!d)return tag('done','✓ 만족','이 값은 그대로 두세요');
+ const x=f.items.find(x=>x.k==k);if(x)return tag('fix',`${x.up?'▼ 낮춤':'▲ 높임'}`,`${x.w} — ${CST[k][x.up?0:1]}`);
+ return Math.abs(d)<=1?tag('','≈ 거의','거의 맞습니다'):tag('','? 불확실','주행을 더 하면 드러납니다')}
+function csHead(di){const L=csLast(di),s=L&&L.sat!=null?L.sat:null,m=csMem(di),
+  bar=(n,v,c)=>`<div class="cs2-b"><span>${n}</span><span class="cs2-m"><i style="width:${v}%;background:${c}"></i></span><b>${v}%</b></div>`;
+ const sc=s==null?'#888':s>=80?'#4cc38a':s>=50?'#f5b942':'#e5604d';
+ return`<div class="cs2-s">${s==null?'<div class="cs2-b"><span>만족도</span><span class="mut">주행 전</span></div>':bar((s>=80?'😄':s>=50?'😐':'😟')+' 만족도',s,sc)}${bar('차량 숙련',Math.round(famArr()[di]),'#6fd3ff')}${bar('트랙 숙련',Math.round(proOf(csKey(di))),'#b58cff')}</div>
+ ${m?`<button class="cs2-l" onclick="csLoad(${di})">📂 이 트랙 기록 세팅 불러오기 (만족도 ${m.sat}%)</button>`:''}`}
 function csDrv(di){const w=G.wk,d=ME().drivers[di];
- return`<div class="cs2-d"><p><b>#${di+1} ${d.name}</b> <span class="mut">세팅 준비도 ${Math.round(w.set[di])}%</span></p>${CS.map(([k,nm,lo,hi])=>{const v=w.su[di][k],off=csLock()&&k!='fw',b=(s,l)=>`<button aria-label="${nm} ${l}" ${off||Math.abs(v+s)>CSC.lim?'disabled':''} onclick="csSet(${di},'${k}',${v+s})">${l}</button>`;
-  return`<div class="cs2-r"><div class="cs2-h"><b>${off?'🔒 ':''}${nm}</b>${csTip(di,k)}</div><div class="mut cs2-x">${CSX[k]}</div><div class="cs2-c">${b(-1,'−')}<span class="mut">${lo}</span><span class="cs2-g"><i style="left:${(v+CSC.lim)/(CSC.lim*2)*100}%"></i></span><span class="mut">${hi}</span>${b(1,'+')}<b class="cs2-v">${csFmt(v)}</b></div></div>`}).join('')}
+ return`<div class="cs2-d"><p><b>#${di+1} ${d.name}</b></p>${csHead(di)}${CS.map(([k,nm,lo,hi])=>{const v=w.su[di][k],off=csLock()&&k!='fw',b=(s,l)=>`<button aria-label="${nm} ${l}" ${off||Math.abs(v+s)>CSC.lim?'disabled':''} onclick="csSet(${di},'${k}',${v+s})">${l}</button>`;
+  return`<div class="cs2-r" title="${CSX[k]}"><span class="cs2-n">${off?'🔒':''}${nm.replace('브레이크 밸런스','브레이크').replace('타이어 압력','압력')}</span>${b(-1,'−')}<span class="cs2-g"><i style="left:${(v+CSC.lim)/(CSC.lim*2)*100}%"></i></span>${b(1,'+')}<b>${csFmt(v)}</b>${csTip(di,k)}</div>`}).join('')}
   <div class="cp"><button onclick="csCopy(${di},${1-di})">${2-di}번 차에 복사</button><button onclick="csReset(${di})">초기화</button></div><details><summary>드라이버 피드백 · 지난 기록</summary>${csFbHTML(di)}${csLogHTML(di)}</details></div>`}
 function csGuide(){const w=G.wk,q=w.ph=='q',has=w.fb.some(x=>x);
  const S=q?[['타이어와 주행 강도 고르기','소프트가 가장 빠릅니다. 강하게 달릴수록 빠르지만 실수 위험이 커집니다'],['어택 시도','Q1 → Q2 → Q3. 하위권은 단계마다 탈락합니다'],['전략 설정으로 이동','잠긴 세팅은 프론트 윙만 바꿀 수 있습니다']]
@@ -61,7 +75,7 @@ function csGuide(){const w=G.wk,q=w.ph=='q',has=w.fb.some(x=>x);
  const now=q?(w.q.seg>=3?2:csLock()?1:0):(has?2:wgOf(0)==wgIdeal()&&wgOf(1)==wgIdeal()?1:0);
  return`<div class="card cs2-guide" id="cs-guide"><h3>${q?'예선':'프랙티스'} — 이렇게 하세요</h3><ol>${S.map(([a,b],i)=>`<li class="${i==now?'now':''}"><b>${a}</b><span class="mut">${b}</span></li>`).join('')}</ol><button onclick="document.getElementById('cs-card').scrollIntoView({behavior:'smooth'})">차량 세팅으로 ↓</button></div>`}
 function csCard(){csEnsure();const w=G.wk;if(!w||!w.su)return'';
- return`<div class="card" id="cs-card" style="margin-top:10px"><h3>차량 세팅</h3><p class="mut">정답은 숨겨져 있습니다. <b>주행 → 조언 확인 → −/+ 조절</b>을 반복해 맞추세요.</p>${wgCard()}<div class="row">${[0,1].map(csDrv).join('')}</div></div>`}
+ return`<div class="card" id="cs-card" style="margin-top:10px"><h3>차량 세팅</h3><p class="mut">정답은 숨겨져 있습니다. <b>주행 → 조언 확인 → −/+ 조절</b>을 반복해 맞추세요.</p>${wgCard()}<details><summary>세팅 항목 설명 (− / + 의 뜻)</summary>${CS.map(([k,nm,lo,hi])=>`<div style="font-size:12px"><b>${nm}</b> (− ${lo} / + ${hi}) · ${CSX[k]}</div>`).join('')}</details><div class="row">${[0,1].map(csDrv).join('')}</div></div>`}
 function csRedraw(){const e=document.getElementById('cs-card');if(e)e.outerHTML=csCard();const g=document.getElementById('cs-guide');if(g)g.outerHTML=csGuide()}
 /* 윙 사양(-1 저 · 0 중 · 1 고 다운포스, w.wg)과 파크 페르메: 예선 시작 뒤에는 프론트 윙 각도만 조정. 사양을 바꾸면 피트레인 출발(그리드 맨 뒤로 처리), 되돌리면 취소.
    추천 사양은 숨은 뒤 윙 이상값에서 정함. 한 단계 어긋날 때마다 세팅 값 −WGK */
