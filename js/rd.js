@@ -76,10 +76,10 @@ const x=n=>'×'+n.toFixed(2);
 const fx={mech:'고장 확률 '+x(1.3-m.st.mech*.006),eng:`개발 ${rdTime(m)}경기 · +${rdGain(m).join('~')}`,pu:'마모 '+x(specF(m.st.pu)),ch:'마모 '+x(specF(m.st.ch)),ana:'세팅 개선 '+x(2-specF(m.st.ana)),re0:'피트 실수 '+x(specF(m.st.re0)),re1:'피트 실수 '+x(specF(m.st.re1))};
 if(typeof trPS=='function'){fx.tc=`성공 확률 ${Math.round(trPS()*100)}%`;fx.fa=`보너스 확률 ${Math.round(trBS()*100)}%`}
 const ic=(k,sp={})=>`<i class="tl-ic">${sp[k]||TLICO[k]||'🔩'}</i>`;
-const rdIc=k=>(k=='fw'||k=='rw')&&typeof wingPic=='function'?wingPic(k,'wic'):ic(WPART[k]?'aero':k);
+const rdIc=k=>partArt(k,'wic');
 const carRow=([k,[n,d]])=>{const q=m.proj.find(q=>q.p==k),v=m.rd[k],rank=`리그 ${rk(k)}위`+(k=='cool'&&typeof coolF=='function'?` · 50℃ 마모 ×${coolF(m,50).toFixed(2)}`:'');
  if(q){const r=rdQ(m,q);return rdItem(rdIc(k)+n,d,v,rank,`<span class="rdx-on">${q.left}경기 남음</span>`,`<div class="rdx-dev"><span class="rdx-pg"><i style="width:${Math.max(6,r.pct)}%"></i></span><span>예상 +${r.lo}~${r.hi} → ${rateTag(Math.min(99,v+r.lo))} ~ ${rateTag(Math.min(99,v+r.hi))}</span></div>`)}
- return rdItem(rdIc(k)+n,d,v,rank,rdBtn('개발',rdCost(m,k),v>=99,m.money,`startRD('${k}')`,m.proj.length>=rdSlotMax(m)?'슬롯이 가득 참':atrFull(m,k)?'ATR 한도(공력 동시 2건)':''))};
+ return rdItem(rdIc(k)+n,d,v,rank,rdBtn('개발',rdCost(m,k),v>=99,m.money,`startRD('${k}')`,m.proj.length>=rdSlotMax(m)?'슬롯이 가득 참':atrFull(m,k)?'ATR 한도(공력 동시 2건)':''),rdPreview(m,k))};
 const car=Object.entries(PART).map(e=>carRow(e)+(e[0]=='aero'&&m.rd.fw!=null?Object.entries(WPART).map(([k,[n,d]])=>carRow([k,['└ '+n,d]])).join(''):'')).join('');
 const crew=Object.entries(CREW).map(([k,[n,d]])=>rdItem(ic(k)+n,d,m.pc[k],'',rdBtn('+5',pcCost(m,k),m.pc[k]>=99,m.money,`trainPC('${k}')`))).join('');
 const staff=keys=>keys.filter(k=>STAFF[k]).map(k=>{const[n,d]=STAFF[k],v=m.st[k]??40;return rdItem(ic(k,TLSICO)+n,d,v,fx[k]||'',rdBtn('+5',stCost(m,k),v>=99,m.money,`upST('${k}')`))}).join('');
@@ -154,5 +154,9 @@ const dotTS=(c,n,o)=>`<span class="dot" style="background:${CL(c)}"></span>${tNm
 
 /* 레이스카 성능 패널: 부품 수치를 주행 특성으로 환산해 리그 순위와 함께 보여 줌 (화면 전용) */
 const CARPERF=[['최고 속도',r=>r.eng-.4*((r.rw??r.aero)-r.aero),'엔진 · 리어윙'],['가속',r=>r.eng*.7+r.bat*.3,'엔진 · 배터리'],['코너 다운포스',r=>r.fw==null?r.aero:.3*r.fw+.25*r.rw+.45*r.fl,'프론트윙 · 리어윙 · 플로어'],['더티 에어 대응',r=>r.fl??r.aero,'플로어'],['제동 · 타이어 관리',r=>r.chs,'섀시'],['오버테이크 출력',r=>r.bat,'배터리'],['냉각',r=>r.cool??50,'냉각']];
-function perfCard(){const m=ME(),N=G.teams.length;return`<div class="card pf"><h3>🏎️ 레이스카 성능 <span class="mut">리그 ${N}팀 중 순위</span></h3>${CARPERF.map(([n,f,s])=>{const v=Math.max(0,Math.min(100,Math.round(f(m.rd)))),rk=1+G.teams.filter(t=>f(t.rd)>f(m.rd)).length;return`<div class="pf-r" title="${s}"><span>${n}<small class="mut">${s}</small></span><span class="pf-b"><i style="width:${v}%;background:${rateCol(v)}"></i></span><b>${v}</b><em class="${rk<=3?'up':rk>N-3?'dn':''}">${rk}위</em></div>`}).join('')}</div>`}
+const perfOf=(rd,f)=>Math.max(0,Math.min(100,Math.round(f(rd))));
+function perfCard(){const m=ME(),N=G.teams.length;return`<div class="card pf"><h3>🏎️ 레이스카 성능 <span class="mut">수치 · 리그 평균 대비 · 1위 값 · ${N}팀 중 순위</span></h3>${CARPERF.map(([n,f,s])=>{const v=perfOf(m.rd,f),all=G.teams.map(t=>perfOf(t.rd,f)),d=v-Math.round(all.reduce((a,x)=>a+x,0)/N),rk=1+all.filter(x=>x>v).length;return`<div class="pf-r"><span>${n}<small class="mut">${s}</small></span><span class="pf-b"><i style="width:${v}%;background:${rateCol(v)}"></i></span><b>${v}</b><em class="${d>0?'up':d<0?'dn':''}">${d>0?'+':''}${d}</em><em>${Math.max(...all)}</em><em>${rk}위</em></div>`}).join('')}</div>`}
+/* 개발 완료 시 성능 항목이 얼마나 오르는지 (최소~최대 예상) */
+function rdPreview(m,k){const g=rdGain(m),sim=x=>{const rd={...m.rd},ks=k=='aero'&&rd.fw!=null?AERO3:[k];ks.forEach(j=>rd[j]=Math.min(99,rd[j]+x));if(rd.fw!=null&&(k=='aero'||AERO3.includes(k)))rd.aero=Math.round(AERO3.reduce((a,j)=>a+rd[j],0)/3);return rd},lo=sim(g[0]),hi=sim(g[1]);
+ const L=CARPERF.map(([n,f])=>{const v=perfOf(m.rd,f),a=perfOf(lo,f)-v,b=perfOf(hi,f)-v,s=x=>(x>0?'+':'')+x;return a||b?`<span class="${b<0?'dn':''}">${n} ${a==b?s(a):s(a)+'~'+s(b)}</span>`:''}).join('');return`<div class="rdx-fx">${L||'<span>주행 성능 항목 변화 없음</span>'}</div>`}
 {const rv=rdView;rdView=function(){rv.apply(this,arguments);const s=document.querySelector('#app .rdx-sum');if(s)s.insertAdjacentHTML('afterend',perfCard())}}
