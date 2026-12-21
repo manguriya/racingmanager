@@ -51,7 +51,13 @@ function aeroSplit(t){const r=t.rd;if(r.fw==null)return{ae:r.aero,df:.93+r.aero*
  const ae=(r.fw+r.rw+r.fl)/3,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
  const dv=(r.fw-ae)**2+(r.rw-ae)**2+(r.fl-ae)**2;
  return{ae,df:(.93+(AEF.wF*r.fw+AEF.wR*r.rw+AEF.wL*r.fl)*.0014)*(1-AEF.bal*dv),rw:r.rw,drag:1-AEF.drag*(r.rw-ae),wear:1+AEF.wear*(r.fw-ae),dirty:cl(1-AEF.dirty*(r.fl-ae)-AEF.chsD*(r.chs-ae),.5,1.5)}}
-function sync(t){rdDerive(t);t.car=Math.round((t.rd.eng+t.rd.aero+t.rd.chs+t.rd.bat)/4);t.crew=Math.round(avg(t.pc));if(!t.me&&t.rd.cool!=null)t.rd.cool=t.car/* S2-4: AI 의 냉각은 팀 종합을 따라간다(개발 대상 아님, 효과 0). AI 가 직접 냉각을 개발하는 것은 S2-5 */}
+/* S2-5d: AI 냉각 개발. 여유분(cool − car)을 상태로 써서 새 저장 필드가 없다. 목표 여유분: 쉬움 0 · 보통 팀별 2/5/8 · 어려움 10.
+   난수를 쓰지 않고 다른 부품의 개발 기회도 빼앗지 않는다. 조정값: AICOOL */
+const AICOOL={cap:[0,[2,5,8],10]};
+const aiCoolCap=t=>{const c=AICOOL.cap[Math.max(0,Math.min(2,AIQ()))];return Array.isArray(c)?c[Math.max(0,G.teams.indexOf(t))%c.length]:c};
+const aiCoolGap=(t,d)=>Math.max(0,Math.min(aiCoolCap(t),d||0));
+function aiCool(t,g){if(t.rd.cool==null||t.car==null)return;t.rd.cool=Math.min(99,t.car+aiCoolGap(t,t.rd.cool-t.car+g))}
+function sync(t){rdDerive(t);const d=t.rd.cool-t.car;t.car=Math.round((t.rd.eng+t.rd.aero+t.rd.chs+t.rd.bat)/4);t.crew=Math.round(avg(t.pc));if(!t.me&&t.rd.cool!=null)t.rd.cool=Math.min(99,t.car+aiCoolGap(t,d))/* AI 냉각: 팀 종합이 올라도 여유분 유지 */}
 const rdCost=(t,p)=>Math.round((55+t.rd[p]*1.6)*(p=='fl'?WCOST*2:WPART[p]?WCOST:1));/* 플로어는 효과가 커서 2배(2026-12-21 랩타임 측정) */
 const rdTime=t=>t.st.eng>=70?1:2;
 /* R&D 센터 레벨(Lv)이 높을수록: 상승 폭 최소 +round(.7×Lv)·최대 +Lv, 뽑기는 높은 쪽으로 치우침(rdRoll), 설계 중점의 손해는 늦게 시작하고 작아짐(parts.js focRamp) */

@@ -19,8 +19,12 @@ function makeCtx(){
   document:{querySelector:()=>el,querySelectorAll:()=>[],getElementById:()=>el,createElement:()=>el,body:{classList:{add(){},remove(){},toggle(){}},style:{},insertAdjacentHTML(){}},addEventListener(){}},
   location:{protocol:'file:',search:'',hash:''},addEventListener(){},ResizeObserver:function(){this.observe=()=>{}},Blob:function(){},URL:{createObjectURL:()=>''},performance:{now:()=>Date.now()},navigator:{}};
  sb.window=sb;vm.createContext(sb);return sb}
-const SCRIPTS=['data/tracks-builtin.js','js/core.js','js/events.js','js/track.js','js/tracks.js','js/trackio.js','js/migrate.js','js/nation.js','js/game.js','js/weekend.js','js/race.js','js/sanction.js','js/render.js','js/meta.js','js/rd.js','js/records.js','js/econ.js','js/sponsor.js','js/fame.js','js/finance.js','js/weather.js','js/atlas.js','js/parts.js','js/save.js','js/events-wire.js','js/staff.js'];
-function loadGame(){const c=makeCtx();for(const f of SCRIPTS)vm.runInContext(fs.readFileSync(path.join(ROOT,f),'utf8'),c,{filename:f});return c}
+const SCRIPTS=['data/tracks-builtin.js','js/core.js','js/events.js','js/track.js','js/tracks.js','js/trackio.js','js/migrate.js','js/nation.js','js/game.js','js/weekend.js','js/race.js','js/sanction.js','js/render.js','js/meta.js','js/rd.js','js/records.js','js/econ.js','js/sponsor.js','js/sponsordata.js','js/fame.js','js/finance.js','js/weather.js','js/atlas.js','js/parts.js','js/save.js','js/events-wire.js','js/staff.js'];
+function loadGame(){const c=makeCtx();for(const f of SCRIPTS)vm.runInContext(fs.readFileSync(path.join(ROOT,f),'utf8'),c,{filename:f});
+ /* identity.js 는 화면 코드라 통째로 못 읽는다 → 타이틀 스폰서 함수만 꺼내 읽고, 표시용 값은 대신 채운다 */
+ for(const l of fs.readFileSync(path.join(ROOT,'js/identity.js'),'utf8').split('\n'))if(/^(const|function) +(tiFix|spTt\w*|TI\w*)\b/.test(l))vm.runInContext(l,c,{filename:'identity.js'});
+ vm.runInContext("var TLICO={},TLSICO={};function tDisp(x){return typeof x=='string'?x:(x&&x.name)||''}",c);
+ return c}
 
 /* ---------- 시뮬레이션 본체 (게임 컨텍스트 안에서 실행) ---------- */
 const SIM=`
@@ -72,7 +76,7 @@ function manage(pol){const m=ME();if(G.race>=RACES)return;
  /* 3) 투자 */
  if(pol=='frugal')return;
  const keep=pol=='spender'?20:reserve(3)+60,spend=()=>m.money-keep;
- const tryR=()=>{const ps=Object.keys(PART).sort((a,b)=>m.rd[a]-m.rd[b]);for(const p of ps){if(m.proj.length>=2)break;if(m.proj.some(q=>q.p==p)||m.rd[p]>=99)continue;if(rdCost(m,p)<=spend())startRD(p)}};
+ const tryR=()=>{const ps=[...Object.keys(PART),...Object.keys(WPART)].sort((a,b)=>m.rd[a]-m.rd[b]);for(const p of ps){if(m.proj.length>=2)break;if(m.proj.some(q=>q.p==p)||m.rd[p]>=99)continue;if(rdCost(m,p)<=spend())startRD(p)}};
  tryR();
  const cheap=(o,costF)=>Object.keys(o).sort((a,b)=>o[a]-o[b]);
  for(let n=0;n<3;n++){const k=cheap(m.pc)[0];if(m.pc[k]<99&&pcCost(m,k)<=spend()*.5)trainPC(k)}

@@ -121,7 +121,7 @@ function dbgToolHTML(){if(!G)return'<p class="mut">게임을 불러온 뒤에 �
  <h3>세이브</h3><div class="dbgc"><button onclick="trkDownload('racingmanager_debug_S'+G.season+'_R'+(G.race+1)+'.json',JSON.stringify(G,null,1))">현재 G 내려받기 (JSON)</button></div>`}
 function dbgToolState(){const s=document.getElementById('dbgSea'),r=document.getElementById('dbgRace');if(!s||!r||!G)return;const racing=dbgRacing();
  const sh=G.race>=RACES?'<span class="mut">시즌이 끝났어요. 시즌 화면에서 다음 시즌으로 넘어가세요.</span>':`<button ${racing?'disabled':''} onclick="dbgSkip()">⏭ 남은 ${RACES-G.race}경기 빠르게 처리 → 시즌 종료</button><span class="mut" style="font-size:12px">순위·포인트만 처리 (상금·수입·기록·개발 진행은 건너뜀)</span>`;
- const me=racing?R.pl:[],rh=racing?`${me.map((c,i)=>`<button ${c.dnf||c.fin?'disabled':''} onclick="dbgDnf(${i})">#${c.num} ${E(c.code)} 리타이어</button><button ${c.dnf||c.fin||c.stopT>0?'disabled':''} onclick="dbgSpin(${i})">#${c.num} ${E(c.code)} 스핀</button><button ${c.dnf||c.fin||!c.pA?'disabled':''} onclick="dbgFail(${i})">#${c.num} ${E(c.code)} 기어박스 고장</button>`).join('')}<button ${R.flag==2?'disabled':''} onclick="dbgSC()">🚨 세이프티카</button><button onclick="dbgDnf(-1)">무작위 상대 리타이어</button>`:'<span class="mut">레이스 화면에서 쓸 수 있어요.</span>';
+ const me=racing?R.pl:[],rh=racing?`${me.map((c,i)=>`<button ${c.dnf||c.fin?'disabled':''} onclick="dbgDnf(${i})">#${c.num} ${E(c.code)} 리타이어</button><button ${c.dnf||c.fin||c.stopT>0?'disabled':''} onclick="dbgSpin(${i})">#${c.num} ${E(c.code)} 스핀</button>${[['eng','엔진 블로우'],['gbx','기어박스 고장'],['chs','섀시 손상'],['bat','배터리 고장']].map(([n,l])=>`<button ${c.dnf||c.fin||!c.pA||(c.fl&&c.fl[n])?'disabled':''} onclick="dbgFail(${i},'${n}')">#${c.num} ${E(c.code)} ${l}</button>`).join('')}<button ${c.dnf||c.fin||!c.pA?'disabled':''} onclick="dbgWear(${i})">#${c.num} ${E(c.code)} 섀시 40%로 마모</button>`).join('')}<button ${R.flag==2?'disabled':''} onclick="dbgSC()">🚨 세이프티카</button><button onclick="dbgDnf(-1)">무작위 상대 리타이어</button>`:'<span class="mut">레이스 화면에서 쓸 수 있어요.</span>';
  if(s.dataset.h!==sh){s.innerHTML=sh;s.dataset.h=sh}if(r.dataset.h!==rh){r.innerHTML=rh;r.dataset.h=rh}}
 function dbgAct(act,fn,data){if(!G)return;fn();G.dbg=(G.dbg||0)+1;save();EV.emit('debug:action',{act,...(data||{})});
  if(!dbgRacing()&&document.querySelector('.mnav'))try{goTab(NS.tab,NS.sub)}catch(e){}dbgRender()}
@@ -144,4 +144,6 @@ if(/[?&]debug\b/.test(location.search))dbgFab();
 {const _s=setup;setup=function(){_s.apply(this,arguments);const a=$('#app');if(a)a.insertAdjacentHTML('beforeend',`<div class="card"><h3>개발자 도구</h3><p class="mut">사건 기록, 구독자 오류, 세이브 점검, 테스트용 도구(자금·시즌 건너뛰기·강제 고장)를 볼 수 있어요. 주소 뒤에 <code>?debug</code>를 붙여 열면 어느 화면에서나 🐞 버튼이 보여요.</p><button onclick="dbgOpen()">🐞 디버그 화면 열기</button></div>`)}}
 
 /* S2-6: 강제 부품 고장(피트 수리 흐름 시험용) */
-function dbgFail(i){const c=R&&R.pl[i];if(!c||c.dnf||c.fin||!c.pA)return;partFail(c,'gbx');dbgRender()}
+function dbgFail(i,n){const c=R&&R.pl[i];if(!c||c.dnf||c.fin||!c.pA)return;dbgRaceAct('fail',()=>partFail(c,n),{code:c.code,part:n})}
+/* 성능 저하 단계: 섀시 내구도를 40% 로 낮춘다(60 미만 = 저하) */
+function dbgWear(i){const c=R&&R.pl[i];if(!c||c.dnf||c.fin||!c.pA)return;partLive(c);dbgRaceAct('wear',()=>{c.pA.chs-=Math.max(0,c.pv.chs-40);partLive(c)},{code:c.code})}
