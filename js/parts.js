@@ -172,15 +172,33 @@ function slotUsed(j){const m=ME(),x=m.pinv[j];if(!x||slotRacing())return;const p
 function slotNew(){const n=SLOT.k,sp=spares();if(!(sp[n]>0)||slotRacing()||parts(SLOT.i)[n]>=100)return;sp[n]--;partNew(SLOT.i,n);save();rdView()}
 function slotSpec(n){const m=ME(),k=SLOT.k,x=(m.pspec[k]||[])[n];if(slotRacing()||slotBusy(m,k)||!x)return;m.rd[k]=x.v;(m.foc||={})[k]={...x.f};rdDerive(m);sync(m);save();rdView()}
 function slotPick(k,i){if(k)SLOT.k=k;if(i!=null)SLOT.i=i;rdView()}
-function slotCard(){const m=ME();specSync(m);const sp=spares(),i=SLOT.i,k=SLOT.k,dur=k in PRT.list,keys=SLOTK.filter(x=>(m.rd[x]!=null||x in PRT.list)&&!(x=='aero'&&m.rd.fw!=null));
+/* 장착 슬롯 (차량 1·2 따로): 위에서 본 차량 그림 위, 부품이 실제로 달리는 자리에 슬롯을 놓는다. 슬롯을 누르면 아래에 그 차량·부품의 인벤토리가 열림.
+   SVP[부품] = [쪽, 슬롯 칸 중심 y, 차량 위 점 x, y] (SVG 좌표 300×430, 차량 중심 x=150, 앞쪽이 위) */
+const SVP={aero:['L',45,150,40],fw:['L',45,150,40],chs:['L',135,150,135],bat:['L',225,150,215],gbx:['L',340,150,342],fl:['R',100,184,190],cool:['R',215,180,235],eng:['R',305,150,292],rw:['R',400,150,398]};
+const slotWear=v=>v>60?'#4cc38a':v>30?'#ffb43a':'#e5604d';
+function slotCar(i,keys){const m=ME(),C=m.color||'#ff8a3d',P=parts(i);
+ const chip=k=>{const[sd,cy,dx,dy]=SVP[k],x=sd=='L'?4:212,w=84,on=SLOT.i==i&&SLOT.k==k,dur=k in PRT.list,d=dur?Math.floor(P[k]):null,pf=m.rd[k],bv=dur?d:pf,col=dur?slotWear(d):rateCol(pf);
+  const ex=sd=='L'?x+w:x,line=`<path d="M${ex} ${cy}H${sd=='L'?ex+6:ex-6}L${dx} ${dy}" class="sv-l"/><circle cx="${dx}" cy="${dy}" r="4.5" class="sv-d ${on?'on':''}"/>`;
+  return line+`<g class="sv-c ${on?'on':''}" onclick="slotPick('${k}',${i})" role="button" tabindex="0"><rect x="${x}" y="${cy-23}" width="${w}" height="46" rx="8"/><text x="${x+7}" y="${cy-7}" class="sv-n">${slotNm(k)}</text><text x="${x+7}" y="${cy+8}" class="sv-s">${pf!=null?'성능 '+pf:''}${dur?(pf!=null?' · ':'')+d+'%':''}</text><rect x="${x+7}" y="${cy+13}" width="${w-14}" height="4" rx="2" class="sv-bt"/><rect x="${x+7}" y="${cy+13}" width="${Math.max(2,(w-14)*bv/100)}" height="4" rx="2" fill="${col}"/></g>`};
+ const car=`<g class="sv-car"><rect x="98" y="16" width="104" height="13" rx="3" fill="#aeb8c8"/><rect x="95" y="12" width="6" height="22" rx="2" fill="${C}"/><rect x="199" y="12" width="6" height="22" rx="2" fill="${C}"/>
+ <path d="M144 29H156L160 104H140Z" fill="${C}"/><path d="M118 85H142M158 85H182M122 318H142M158 318H178" stroke="#6b7488" stroke-width="3"/>
+ <rect x="96" y="64" width="22" height="40" rx="6" fill="#161b29" stroke="#3a4a70"/><rect x="182" y="64" width="22" height="40" rx="6" fill="#161b29" stroke="#3a4a70"/>
+ <rect x="90" y="296" width="30" height="58" rx="7" fill="#161b29" stroke="#3a4a70"/><rect x="180" y="296" width="30" height="58" rx="7" fill="#161b29" stroke="#3a4a70"/>
+ <path d="M142 98C136 146 118 168 112 198L116 268C122 300 138 326 142 374H158C162 326 178 300 184 268L188 198C182 168 164 146 158 98Z" fill="${C}" stroke="rgba(0,0,0,.35)"/>
+ <path d="M122 200H178M120 238H180" stroke="rgba(0,0,0,.22)" stroke-width="2"/><rect x="143" y="262" width="14" height="96" rx="5" fill="rgba(0,0,0,.35)"/><rect x="141" y="196" width="18" height="26" rx="4" fill="rgba(255,255,255,.18)"/>
+ <ellipse cx="150" cy="135" rx="10" ry="18" fill="#10141f" stroke="#aeb8c8" stroke-width="1.5"/><circle cx="150" cy="132" r="5" fill="${C}"/>
+ <path d="M150 374V392" stroke="#6b7488" stroke-width="4"/><rect x="104" y="390" width="92" height="14" rx="3" fill="#aeb8c8"/><rect x="101" y="386" width="6" height="22" rx="2" fill="${C}"/><rect x="193" y="386" width="6" height="22" rx="2" fill="${C}"/></g>`;
+ return`<div class="svc"><div class="svc-h"><b>차량 ${i+1}</b><span>${E(m.drivers[i].name)}</span></div><svg viewBox="0 0 300 430" class="svc-s" role="img" aria-label="차량 ${i+1} 장착 슬롯">${car}${keys.map(chip).join('')}</svg></div>`}
+function slotDetail(){const m=ME(),sp=spares(),i=SLOT.i,k=SLOT.k,dur=k in PRT.list;
  const cell=(head,body,btn,on)=>`<div class="inv-c ${on?'on':''}">${partArt(k,'inv-a')}<b>${head}</b><span>${body}</span>${btn}</div>`;
  const b=(label,fn,off)=>`<button ${off?'disabled':''} onclick="${fn}">${label}</button>`,now=b('장착 중','',true);
  let h='';
- if(dur){const v=Math.floor(parts(i)[k]);h+=`<h4>차량 ${i+1} ${slotNm(k)} 부품</h4><div class="inv">${cell('장착 부품','내구도 '+v+'%',now,true)}${m.pinv.map((x,j)=>x.n==k?cell('보관 중고','내구도 '+x.v+'%',b('교체 장착',`slotUsed(${j})`)):'').join('')}${cell('새 스페어 ×'+sp[k],'내구도 100%',b(v>=100?'이미 새 부품':sp[k]?'장착':'재고 없음','slotNew()',v>=100||!sp[k]))}</div>`}
+ if(dur){const v=Math.floor(parts(i)[k]);h+=`<h4>차량 ${i+1} · ${slotNm(k)} 부품 <span class="mut">이 차량에만 적용</span></h4><div class="inv">${cell('장착 부품','내구도 '+v+'%',now,true)}${m.pinv.map((x,j)=>x.n==k?cell('보관 중고','내구도 '+x.v+'%',b('교체 장착',`slotUsed(${j})`)):'').join('')}${cell('새 스페어 ×'+sp[k],'내구도 100%',b(v>=100?'이미 새 부품':sp[k]?'장착':'재고 없음','slotNew()',v>=100||!sp[k]))}</div>`}
  if(m.rd[k]!=null&&!(k=='aero'&&m.rd.fw!=null)){const busy=slotBusy(m,k),cur=m.rd[k];h+=`<h4>${slotNm(k)} 설계 버전 <span class="mut">두 차 공용${busy?' · 개발 중에는 바꿀 수 없음':''}</span></h4><div class="inv">${m.pspec[k].map(({v,f},n)=>{const on=v==cur&&focKey(f)==focKey(m.foc&&m.foc[k]),ft=(FOC[k]||[]).filter(([a])=>f[a]).map(([a,l,r])=>(f[a]>0?r:l)+' '+Math.abs(f[a])).join(', ')||'균형';return cell('Mk.'+(n+1),'성능 '+v+(v==cur?'':' ('+(v>cur?'+':'')+(v-cur)+')')+'<br>'+ft,on?now:b('장착',`slotSpec(${n})`,busy),on)}).join('')}</div>`}
  else if(!dur)h+=`<p class="mut">공력은 프론트윙·리어윙·플로어의 평균이에요. 세 슬롯에서 바꿔 주세요.</p>`;
- return`<div class="card slc"><h3>🧰 장착 슬롯 <span class="mut">슬롯을 누르면 인벤토리가 열립니다</span></h3><div class="slot-t">${[0,1].map(c=>`<button class="${c==i?'on':''}" onclick="slotPick(null,${c})">차량 ${c+1} · ${E(m.drivers[c].name)}</button>`).join('')}</div>
- <div class="slots">${keys.map(x=>`<button class="slot ${x==k?'on':''}" onclick="slotPick('${x}')">${partArt(x,'inv-a')}<b>${slotNm(x)}</b><span>${m.rd[x]!=null?'성능 '+m.rd[x]:''}${m.rd[x]!=null&&x in PRT.list?' · ':''}${x in PRT.list?Math.floor(parts(i)[x])+'%':''}</span></button>`).join('')}</div>${h}</div>`}
+ return h}
+function slotCard(){const m=ME();specSync(m);const keys=SLOTK.filter(x=>(m.rd[x]!=null||x in PRT.list)&&!(x=='aero'&&m.rd.fw!=null)&&SVP[x]);if(!keys.includes(SLOT.k))SLOT.k=keys[0];
+ return`<div class="card slc"><h3>🧰 장착 슬롯 <span class="mut">차량 그림에서 부품이 달린 자리를 누르면 아래에 인벤토리가 열립니다</span></h3><div class="svc-g">${[0,1].map(i=>slotCar(i,keys)).join('')}</div><div class="svd">${slotDetail()}</div></div>`}
 {const rv=rdView;rdView=function(){rv.apply(this,arguments);const s=document.querySelector('#app .rdx-sum');if(s)s.insertAdjacentHTML('afterend',slotCard())}}
 {const tk=tickRD;tickRD=function(){const m=ME();specSync(m);const before=[...m.proj],r=tk.apply(this,arguments);before.forEach(q=>{if(!m.proj.includes(q)){if(q.f)(m.foc||={})[q.p]=q.f;if(q.up&&m.pspec&&m.pspec[q.p]){const L=m.pspec[q.p],i=L.findIndex(x=>x.v==q.up.v&&focKey(x.f)==q.up.key);if(i>=0&&!(m.rd[q.p]==q.up.v&&focKey((m.foc||{})[q.p])==q.up.key))L.splice(i,1)}}});specSync(m);verTrim(m);return r}}
 /* 새로 개발한 버전이 쌓이면 부품마다 DZC.keep 개까지만 보관(장착 중인 버전은 유지, 성능이 낮은 것부터 버림) */
