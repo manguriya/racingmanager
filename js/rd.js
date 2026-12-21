@@ -9,6 +9,8 @@ const AERO3=['fw','rw','fl'];
 /* S2-4: 개발실의 공력 단품 개발. PART 에는 넣지 않는다(표·AI 개발 대상은 그대로). 비용 = 같은 값 부품의 WCOST 배 */
 const WPART={fw:['프론트윙','코너 다운포스 · 공력 평균보다 높으면 앞 타이어 마모 증가'],rw:['리어윙','코너 안정·X-모드 · 공력 평균보다 높으면 직선 최고속 감소'],fl:['플로어','코너 다운포스(가장 큼) · 더티 에어 손실 감소']},WCOST=.35;
 const partNm=p=>(PART[p]||WPART[p])[0];
+/* S2-4 ②: 팀 비교 화면의 부품 순서. 공력 뒤에 윙·플로어(옛 값이 없으면 공력으로 표시) */
+const cmpKeys=()=>Object.keys(PART).flatMap(k=>k=='aero'?[k,...Object.keys(WPART)]:[k]),rdVal=(t,k)=>t.rd[k]??t.rd.aero;
 function rdDerive(t){if(t.rd.fw!=null)t.rd.aero=Math.round(AERO3.reduce((a,k)=>a+t.rd[k],0)/3)}
 /* 개발 규정: 시즌 개발 예산(모든 팀 같은 금액) · 순위별 개발 효율(ATR) · 엔진 따라잡기(ADUO). 조절: DEVR */
 const DEVR={bud:600,top:.7,last:1.15,aduo:[.05,.10]};
@@ -107,7 +109,7 @@ if(w=='car'){$('#app').innerHTML=`<div class="top"><h1>차량 설계</h1><div>�
 ${rateLegend()}</div>
 ${panel('🧪 개발 슬롯',`R&D 센터 Lv ${lv}/${RDF.max} · 최대 ${mxs}칸`+(lv<RDF.max?' · <a href="#" onclick="goTab(\'fac\');return false">시설에서 확장 ›</a>':''),rdSlotCards(m))}
 <div class="rdx-bt">${panel('🚗 차량 부품 개발',`${rdTime(m)}경기 · +${rdGain(m).join('~')}`,car)}
-<div class="card"><h3>🆚 경쟁 팀 비교</h3><table class="rt"><tr><th>팀<th>⚙️ 엔진<th>🌬️ 공력<th>🏎️ 섀시<th>🔋 배터리<th>❄️ 냉각<th>⏱️ 크루</tr>${[m,...ai].map(t=>`<tr class="${t.me?'me':''}"><td><span class="dot" style="background:${t.color}"></span>${tNm(t)}${Object.keys(PART).map(k=>`<td>${rateTag(t.rd[k])}`).join('')}<td>${rateTag(t.crew)}</tr>`).join('')}</table></div></div></div>`;return}
+<div class="card"><h3>🆚 경쟁 팀 비교</h3><table class="rt"><tr><th>팀<th>⚙️ 엔진<th>🌬️ 공력<th>프론트윙<th>리어윙<th>플로어<th>🏎️ 섀시<th>🔋 배터리<th>❄️ 냉각<th>⏱️ 크루</tr>${[m,...ai].map(t=>`<tr class="${t.me?'me':''}"><td><span class="dot" style="background:${t.color}"></span>${tNm(t)}${cmpKeys().map(k=>`<td>${rateTag(rdVal(t,k))}`).join('')}<td>${rateTag(t.crew)}</tr>`).join('')}</table></div></div></div>`;return}
 $('#app').innerHTML=`<div class="top"><h1>시설 · 스태프</h1><div>💰 <b>${Math.round(m.money)}</b></div></div>
 <div class="rdx">
 <div class="rdx-sum"><button onclick="hub()">팀 본부로</button>
