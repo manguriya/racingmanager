@@ -1061,3 +1061,4 @@ table.stg td.sgd .sgn{display:inline-block;min-width:20px;text-align:right;margi
 .svd{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 28px}.svd>div{min-width:0;max-width:100%}
 .svd .inv{display:flex;flex-wrap:wrap}.svd .inv-c{width:116px}
 .rdl-a>*{flex:1;display:flex;flex-direction:column}.rdl-a .rdx-it{flex:1 0 auto}
+.svc .sv-car{opacity:.55}.sv-c .sv-ic{pointer-events:none}

@@ -168,3 +168,6 @@
 [차량 설계 화면 배치 정리]  수정 파일: js/parts.js, css/ui.css, index.html(APP_VER 20261222e), CHANGES.txt
 
 - 개발 슬롯을 오른쪽 열로 이동, 부품·설계 버전 인벤토리를 나란히, 경쟁 팀 비교를 전체 폭으로.
+
+[장착 슬롯: 차량 그림 반투명 회색]  수정 파일: js/parts.js, css/ui.css, index.html(APP_VER 20261222f), CHANGES.txt
+- 부품 칸을 아이콘·이름·수치가 있는 아이템 모양으로 변경.
