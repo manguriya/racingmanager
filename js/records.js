@@ -221,7 +221,7 @@ function viewCar(sub){ensure();const m=ME(),bar=(v,c)=>`<span class="bar" style=
  ${m.proj.length?`<p>🔧 개발 중: ${m.proj.map(q=>partNm(q.p)+' '+q.left+'경기 남음').join(', ')}</p>`:'<p class="mut">진행 중인 개발이 없습니다.</p>'}<button onclick="goTab('rd')">🔧 차량 개발로 이동</button></div>
  <div class="card"><h3>리버리</h3><canvas id="carliv" width="400" height="150" style="max-width:360px;background:linear-gradient(135deg,#2b3446,#1d2433)"></canvas><p><button onclick="goTab('car','liv')">🎨 리버리 디자이너</button></p></div></div>
  <div class="card"><h3>경쟁 팀 비교</h3>${rateLegend()}<table><tr><th>팀<th>엔진<th>공력<th>섀시<th>배터리<th>냉각<th>종합<th>크루</tr>${[m,...ai].sort((a,b)=>b.car-a.car).map(t=>`<tr class="${t.me?'me':''}"><td>${dotTS(t.color,t.name)}${Object.keys(PART).map(k=>`<td>${rateTag(t.rd[k])}`).join('')}<td>${rateTag(t.car)}<td>${rateTag(t.crew)}</tr>`).join('')}</table></div>`;
- try{drawLiv($('#carliv'),m.liv||autoLiv(m),12,1)}catch(e){}
+ try{drawLiv($('#carliv'),{...(m.liv||autoLiv(m)),hm:typeof brHelmOf=='function'&&m.drivers[0]?brHelmOf(m.drivers[0]):null},12,1)}catch(e){}
  injectNav('car','spec')}
 
 /* ---------- 스폰서 ---------- */

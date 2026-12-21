@@ -876,6 +876,7 @@ body:not(.rc) .rdx .card>h3 .mut{font-size:12px;font-weight:500;margin-left:6px}
 .skh b{display:flex;align-items:center;gap:0}
 .brhd{display:flex;gap:14px;align-items:center;margin:0 36px 10px 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
 .brhd .bi{margin:0}.brhd>img.bif{border-radius:8px}
+.brcar{width:156px;height:88px;max-width:36%;object-fit:contain;border-radius:8px;background:#2b2f37;margin:0}
 .brhm{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
 .brsp{display:flex;align-items:center;gap:6px;font-size:13px}.brsp .bi{margin:0 2px 0 0}
 .brdrs{display:flex;flex-wrap:wrap;gap:6px 16px}

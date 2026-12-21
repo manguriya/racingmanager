@@ -226,10 +226,13 @@ for(const s of[-1,1]){x.strokeStyle='#1d2027';x.lineWidth=.14;x.beginPath();x.mo
 /* 9) 코크핏 · 헬멧 · 헤일로 · 에어박스 */
 x.fillStyle='#090b0f';x.beginPath();x.ellipse(1,0,1.9,1.2,0,0,7);x.fill();x.strokeStyle='#2b2e37';x.lineWidth=.2;x.stroke();
 rr('#171a20',-.95,-.85,.55,1.7,.22);/* 헤드레스트 */
+/* 선수 개인 헬멧(L.hm: 무늬·색·바이저)이 있으면 그 디자인대로 위에서 본 모습을 그리고, 없으면 팀색 헬멧 */
+if(L.hm&&typeof brHelmTop=='function'){brHelmTop(x,L.hm,.9,0,1)}else{
 x.fillStyle=p;x.beginPath();x.arc(.9,0,1,0,7);x.fill();x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.arc(1.15,.25,.8,0,7);x.fill();
 x.strokeStyle=b;x.lineWidth=.16;x.beginPath();x.moveTo(.2,-.9);x.quadraticCurveTo(.1,0,.2,.9);x.stroke();/* 헬멧 팀색 띠 */
 x.fillStyle='#07090c';x.beginPath();x.ellipse(1.55,0,.42,.72,0,0,7);x.fill();
 x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.arc(.45,-.4,.28,0,7);x.fill();
+}
 {const halo=(c,w,dy)=>{x.strokeStyle=c;x.lineWidth=w;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(-.8,-1.75+dy);x.quadraticCurveTo(2.7,-1.5+dy,2.7,0);x.quadraticCurveTo(2.7,1.5-dy,-.8,1.75-dy);x.moveTo(2.7,0);x.lineTo(3.8,0);x.stroke()};
  halo('#14161b',.6,0);halo('#3b3f4b',.3,0);halo('rgba(255,255,255,.4)',.07,-.08)}
 x.fillStyle='#07090c';x.beginPath();x.moveTo(-1,-.8);x.lineTo(-1,.8);x.quadraticCurveTo(-2.7,.8,-2.7,0);x.quadraticCurveTo(-2.7,-.8,-1,-.8);x.fill();x.strokeStyle=b;x.lineWidth=.22;x.stroke();
@@ -299,7 +302,7 @@ function dmBody(x,D,num){if(!(D&(64|128|4096)))return;D&=DM_DAMAGE;const r=dmRng
  x.restore()}
 /* 경기 화면용: 같은 그림을 한 번만 그려 캐시(차 20대 × 매 프레임 그리지 않도록) */
 const _carCache=new Map();
-function carSprite(L,num,D){D=(D|0)&DM_BODY;const k=[L.pat,L.b,L.p,L.a,L.fin,L.num?1:0,num,D].join('|');let s=_carCache.get(k);if(!s){if(_carCache.size>240)_carCache.clear();const S=10,cv=document.createElement('canvas');cv.width=26*S;cv.height=16*S;const g=cv.getContext('2d');g.translate(cv.width/2,cv.height/2);g.scale(S,S);paint(g,L,num,true,D);s={cv,w:26,h:16};_carCache.set(k,s)}return s}
+function carSprite(L,num,D){D=(D|0)&DM_BODY;const k=[L.pat,L.b,L.p,L.a,L.fin,L.num?1:0,num,D,L.hk||''].join('|');let s=_carCache.get(k);if(!s){if(_carCache.size>240)_carCache.clear();const S=10,cv=document.createElement('canvas');cv.width=26*S;cv.height=16*S;const g=cv.getContext('2d');g.translate(cv.width/2,cv.height/2);g.scale(S,S);paint(g,L,num,true,D);s={cv,w:26,h:16};_carCache.set(k,s)}return s}
 function paintFast(x,L,num,D){const s=carSprite(L,num,D);x.drawImage(s.cv,-s.w/2,-s.h/2,s.w,s.h)}
 /* ---------- 세이프티카: 슈퍼카 (AMG GT R 풍, 탑뷰) ----------
    길이 ≈ 22, 폭 ≈ 12.8(타이어 포함). 앞 +x. 실루엣 · 유리 · 후드 벤트 · 고정 리어윙 · 스플리터 · 지붕 라이트바(앰버 교대 점멸) ·

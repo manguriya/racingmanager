@@ -212,6 +212,11 @@ function brHelmTop(x,o,cx,cy,r){const c1=brHex(o.c1),c2=brHex(o.c2),c3=brHex(o.c
 function brHelmOf(x){const d=brFindD(x);if(d&&d.hm)return d.hm;let tc=null;try{const m=typeof ME=='function'?ME():null;if(d&&m&&m.drivers.includes(d))tc=m.color}catch(e){}return brHelmDef(brNameOf(x),tc,d&&d.nat)}
 const _brHm=new Map();
 function brHelmSrc(o){const k=JSON.stringify(o);let u=_brHm.get(k);if(!u){if(_brHm.size>400)_brHm.clear();u=brUri(brHelmSVG(o));_brHm.set(k,u)}return u}
+/* 선수 개인 헬멧을 쓴 차량 탑뷰 그림(정보창용). 팀 리버리 + 선수 헬멧, 같은 조합은 한 번만 만든다 */
+const _brCar=new Map();
+function brCarSrc(t,o,num){try{if(typeof drawLiv!='function'||typeof autoLiv!='function')return'';const L=t.liv||autoLiv(t),k=JSON.stringify([L,o,num]);let u=_brCar.get(k);if(!u){if(_brCar.size>80)_brCar.clear();
+  const cv=document.createElement('canvas');cv.width=156;cv.height=88;drawLiv(cv,{...L,hm:o},5.6,num);u=cv.toDataURL('image/png');_brCar.set(k,u)}return u}catch(e){console.error(e);return''}}
+function brDrvCar(d){try{const t=G.teams.find(t=>t.drivers.includes(d));if(!t)return'';const u=brCarSrc(t,brHelmOf(d),t.drivers.indexOf(d)+1);return u?`<img class="brcar" alt="" title="차량 탑뷰 · 개인 헬멧" src="${u}">`:''}catch(e){return''}}
 function brHelm(x,px){px=px||22;return`<img class="bi bih" width="${px}" height="${px}" alt="" src="${brHelmSrc(brHelmOf(x))}">`}
 
 /* ====================== 화면 곳곳의 이름 앞에 아이콘 붙이기 ======================
@@ -229,7 +234,7 @@ function brTeamHead(t){const tt=typeof tiTitleOf=='function'?tiTitleOf(t):'',own
  const dr=t.drivers.filter(Boolean).map(d=>`<div class="brdc">${brFace(d,48)}${brHelm(d,48)}<span><b>${E(d.name)}</b><span class="mut">${d.age||''}${d.age?'세':''}</span></span></div>`).join('');
  return`<div class="brhd">${brTeam(t,84)}<div class="brhm"><div class="brsp">${tt?`<span class="mut">메인 스폰서</span> ${brSpN(tt,22)}<b>${E(tt)}</b>`:'<span class="mut">메인 스폰서 없음</span>'}</div><div class="brdrs">${dr}</div>${own?`<button class="brbtn" onclick="brStudio('game')">🎨 로고 · 드라이버 · 헬멧 꾸미기</button>`:''}</div></div>`}
 function brDrvHead(d,name){const own=d&&typeof tlOwn=='function'&&tlOwn(d);
- return`<div class="brhd">${brFace(d||name,96)}${brHelm(d||name,96)}<div class="brhm">${own?`<button class="brbtn" onclick="brStudio('game',${ME().drivers.indexOf(d)+1})">🎨 얼굴 · 헬멧 꾸미기</button>`:''}<span class="mut" style="font-size:12px">${E(d?d.name:name)}</span></div></div>`}
+ return`<div class="brhd">${brFace(d||name,96)}${brHelm(d||name,96)}${d?brDrvCar(d):''}<div class="brhm">${own?`<button class="brbtn" onclick="brStudio('game',${ME().drivers.indexOf(d)+1})">🎨 얼굴 · 헬멧 꾸미기</button>`:''}<span class="mut" style="font-size:12px">${E(d?d.name:name)}</span></div></div>`}
 {const f=tlTeamHTML;tlTeamHTML=function(n){let h=f.apply(this,arguments);try{const t=G.teams.find(x=>x.name===n);if(t)h=brTeamHead(t)+h}catch(e){console.error(e)}return h}}
 {const f=tlDrvHTML;tlDrvHTML=function(n){let h=f.apply(this,arguments);try{h=brDrvHead(brFindD(n),n)+h}catch(e){console.error(e)}return h}}
 
