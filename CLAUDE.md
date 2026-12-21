@@ -1,5 +1,10 @@
 # 작업 규칙 (AI 코딩용)
 
+## 테스트 범위 (사용자 방침 · 아래 다른 규칙과 개발 계획의 완료 조건보다 우선)
+- 업데이트마다 하는 확인은 오류 테스트만: 고친 JS `node --check` + `index-test.html` 에서 `window.__errors`·`window.__lf` 가 비었는지.
+- 저장·마이그레이션을 건드렸으면 `python3 test/test-save.py --no-race`.
+- 시뮬레이션·밸런스 측정(wk-balance · race-stat · econ-sim --check · 다시즌 반복)은 하지 않음. 나중에 사용자와 통합적으로 확인.
+
 ## 테스트는 index-test.html 로
 - 동작 확인은 `index.html` 이 아니라 `index-test.html` 로 합니다. 로딩 화면·시작 배경 없이 `test/test-start.js` 설정으로 바로 시작합니다.
 - 화면 지정: `index-test.html?screen=hub|fp|q|st|race|editor|home&track=<id>&seed=1&speed=4`
