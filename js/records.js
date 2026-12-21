@@ -218,7 +218,7 @@ function viewDrivers(){ensure();const me=ME(),db=G.db,up=(l,c,f,d)=>`<button ${m
 function viewCar(sub){ensure();const m=ME(),bar=(v,c)=>`<span class="bar" style="width:140px"><i style="width:${v}%;background:${c}"></i></span>`,rk=k=>1+G.teams.filter(t=>t.rd[k]>m.rd[k]).length,ai=G.teams.filter(t=>!t.me);
  $('#app').innerHTML=`<div class="top"><h1>차량</h1><div>💰 <b>${Math.round(m.money)}</b> · 종합 ${m.car}</div></div>
  <div class="grid2"><div class="card"><h3>차량 현황</h3>${Object.entries(PART).map(([k,[n,d]])=>`<div class="pi"><div class="pr"><b>${n}</b>${bar(m.rd[k],rateCol(m.rd[k]))}<span>${rateTag(m.rd[k])} <span class="mut">(${rk(k)}위/${G.teams.length})</span></span></div><div class="pd">${d}</div></div>`).join('')}
- ${m.proj.length?`<p>🔧 개발 중: ${m.proj.map(q=>PART[q.p][0]+' '+q.left+'경기 남음').join(', ')}</p>`:'<p class="mut">진행 중인 개발이 없습니다.</p>'}<button onclick="goTab('rd')">🔧 차량 개발로 이동</button></div>
+ ${m.proj.length?`<p>🔧 개발 중: ${m.proj.map(q=>partNm(q.p)+' '+q.left+'경기 남음').join(', ')}</p>`:'<p class="mut">진행 중인 개발이 없습니다.</p>'}<button onclick="goTab('rd')">🔧 차량 개발로 이동</button></div>
  <div class="card"><h3>리버리</h3><canvas id="carliv" width="400" height="150" style="max-width:360px;background:linear-gradient(135deg,#2b3446,#1d2433)"></canvas><p><button onclick="goTab('car','liv')">🎨 리버리 디자이너</button></p></div></div>
  <div class="card"><h3>경쟁 팀 비교</h3>${rateLegend()}<table><tr><th>팀<th>엔진<th>공력<th>섀시<th>배터리<th>냉각<th>종합<th>크루</tr>${[m,...ai].sort((a,b)=>b.car-a.car).map(t=>`<tr class="${t.me?'me':''}"><td>${dotTS(t.color,t.name)}${Object.keys(PART).map(k=>`<td>${rateTag(t.rd[k])}`).join('')}<td>${rateTag(t.car)}<td>${rateTag(t.crew)}</tr>`).join('')}</table></div>`;
  try{drawLiv($('#carliv'),m.liv||autoLiv(m),12,1)}catch(e){}
