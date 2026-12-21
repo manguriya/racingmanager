@@ -10,7 +10,19 @@ const AERO3=['fw','rw','fl'];
 const WPART={fw:['프론트윙','코너 다운포스 · 공력 평균보다 높으면 앞 타이어 마모 증가'],rw:['리어윙','코너 안정·X-모드 · 공력 평균보다 높으면 직선 최고속 감소'],fl:['플로어','코너 다운포스(가장 큼) · 더티 에어 손실 감소']},WCOST=.35;
 const partNm=p=>(PART[p]||WPART[p])[0];
 function rdDerive(t){if(t.rd.fw!=null)t.rd.aero=Math.round(AERO3.reduce((a,k)=>a+t.rd[k],0)/3)}
-function rdAdd(t,p,g){if(p==='aero'&&t.rd.fw!=null)AERO3.forEach(k=>t.rd[k]=Math.min(99,t.rd[k]+g));else t.rd[p]=Math.min(99,t.rd[p]+g);rdDerive(t)}
+/* 개발 규정: 시즌 개발 예산(모든 팀 같은 금액) · 순위별 개발 효율(ATR) · 엔진 따라잡기(ADUO). 조절: DEVR */
+const DEVR={bud:600,top:.7,last:1.15,aduo:[.05,.10]};
+const devLeft=m=>{if(m.devS!==G.season){m.devS=G.season;m.devBud=DEVR.bud}return m.devBud};
+/* 컨스트럭터 순위(팀 번호 → 0부터). 점수가 아직 없으면 null */
+function devOrder(){const a=G.teams.map((t,i)=>[t.pts||0,i]);if(!a.some(x=>x[0]))return null;const o=[];a.sort((x,y)=>y[0]-x[0]).forEach(([,i],n)=>o[i]=n);return o}
+/* 시즌 시작(지난 시즌 순위)과 시즌 중반에 한 번씩 갱신 */
+function devRank(t){const h=G.race>=Math.floor(RACES/2)?1:0,c=G.atr;if(!c||c.s!==G.season||c.h!==h)G.atr={s:G.season,h,o:(h?devOrder():null)||G.atrPrev||null};return G.atr.o?G.atr.o[G.teams.indexOf(t)]:null}
+function devEff(t){const n=devRank(t);return n==null?1:DEVR.top+(DEVR.last-DEVR.top)*n/Math.max(1,G.teams.length-1)}
+/* 효율을 곱한 상승폭 (소수점은 확률로 올림) */
+const devN=(t,g)=>{const v=g*devEff(t),f=Math.floor(v);return f+(Math.random()<v-f?1:0)};
+const aduo=t=>{const best=Math.max(...G.teams.map(x=>x.rd.eng)),gap=1-t.rd.eng/best;return gap>=DEVR.aduo[1]?2:gap>=DEVR.aduo[0]?1:0};
+const devInfo=()=>{const m=ME(),n=devRank(m),a=aduo(m);return`<span title="시즌마다 새로 지급되며 개발에만 씁니다">개발 예산 <b>${devLeft(m)}</b> / ${DEVR.bud}</span><span title="순위가 낮을수록 개발 효율이 높아요. 시즌 시작과 중반에 갱신">개발 효율 <b>${Math.round(devEff(m)*100)}%</b>${n==null?'':' ('+(n+1)+'위 기준)'}</span>${a?`<span title="선두 엔진과 차이가 커서 엔진 개발에 추가 상승">엔진 따라잡기 <b>+${a}</b></span>`:''}`};
+function rdAdd(t,p,g){if(p==='eng')g+=aduo(t);if(p==='aero'&&t.rd.fw!=null)AERO3.forEach(k=>t.rd[k]=Math.min(99,t.rd[k]+g));else t.rd[p]=Math.min(99,t.rd[p]+g);rdDerive(t)}
 
 /* S2-2 윙·플로어 분리 효과 (같은 값 fw=rw=fl=aero 이면 기존과 완전히 같다 — 평균 ae 와의 차이만 작용)
    fw 프론트윙: 코너 다운포스(가중 .30) · 앞 타이어 마모↑(ae 보다 높으면)
@@ -27,7 +39,7 @@ function sync(t){rdDerive(t);t.car=Math.round((t.rd.eng+t.rd.aero+t.rd.chs+t.rd.
 const rdCost=(t,p)=>Math.round((55+t.rd[p]*1.6)*(p=='fl'?WCOST*2:WPART[p]?WCOST:1));/* 플로어는 효과가 커서 2배(2026-12-21 랩타임 측정) */
 const rdTime=t=>t.st.eng>=70?1:2;
 /* R&D 센터 레벨(Lv)이 높을수록: 상승 폭 최소 +round(.7×Lv)·최대 +Lv, 뽑기는 높은 쪽으로 치우침(rdRoll), 설계 중점의 손해는 늦게 시작하고 작아짐(parts.js focRamp) */
-const rdGain=t=>{const l=rdFacLv(t);return[Math.round(1+t.st.eng/40)+Math.round(l*.7),Math.round(3+t.st.eng/30)+l]};
+const rdGain=t=>{const l=rdFacLv(t),e=devEff(t);return[Math.round(1+t.st.eng/40)+Math.round(l*.7),Math.round(3+t.st.eng/30)+l].map(v=>Math.max(1,Math.round(v*e)))};
 const rdRoll=(a,b,l)=>Math.round(a+(b+.99-a)*Math.pow(Math.random(),1/(1+.35*l)));
 const pcCost=(t,k)=>Math.round(30+t.pc[k]*.8),stCost=(t,k)=>Math.round(45+t.st[k]*1.1);
 function pitPlan(t,di=0){const p=t.pc,base=1.3+(100-p.gun)*.016+(100-p.jack)*.006+(100-p.rel)*.004,err=Math.random()<(.02+.14*(1-avg(p)/100))*specF(t.st&&t.st['re'+di]);return{t:base+(err?rnd(1,2.6):0)+rnd(0,.25),err}}
@@ -40,7 +52,7 @@ function buyRdFac(){const m=ME(),lv=rdFacLv(m),c=RDF.cost[lv];if(lv>=RDF.max||m.
 const ATR={list:['aero','fw','rw','fl'],max:2};
 const atrFull=(m,p)=>ATR.list.includes(p)&&m.proj.filter(q=>ATR.list.includes(q.p)).length>=ATR.max;
 /* mul = 개발비 배율(설계 중점 단계·업그레이드 할인), ex = 개발 항목에 같이 저장할 값(f 중점 · up 업그레이드 대상) */
-function startRD(p,mul,ex){if(atrFull(ME(),p))return;const m=ME(),c=Math.round(rdCost(m,p)*(mul||1));if(m.money<c||m.proj.length>=rdSlotMax(m)||m.proj.some(q=>q.p==p)||m.rd[p]>=99)return;m.money-=c;const[a,b]=rdGain(m);m.proj.push({p,left:rdTime(m),t:rdTime(m),lo:a,hi:b,gain:rdRoll(a,b,rdFacLv(m)),...(ex||{})});save();rdView()}
+function startRD(p,mul,ex){if(atrFull(ME(),p))return;const m=ME(),c=Math.round(rdCost(m,p)*(mul||1));if(devLeft(m)<c||m.proj.length>=rdSlotMax(m)||m.proj.some(q=>q.p==p)||m.rd[p]>=99)return;m.devBud-=c;const[a,b]=rdGain(m);m.proj.push({p,left:rdTime(m),t:rdTime(m),lo:a,hi:b,gain:rdRoll(a,b,rdFacLv(m)),...(ex||{})});save();rdView()}
 function trainPC(k){const m=ME(),c=pcCost(m,k);if(m.money<c||m.pc[k]>=99)return;m.money-=c;m.pc[k]=Math.min(99,m.pc[k]+5);sync(m);save();facView()}
 function upST(k){const m=ME(),c=stCost(m,k);if(m.money<c||m.st[k]>=99)return;m.money-=c;m.st[k]=Math.min(99,m.st[k]+5);save();facView()}
 /* UI-5 ③ R&D 진행 표시 (화면만): q.t=시작 때 기간 · q.lo~q.hi=시작 때 예상 성과(옛 세이브엔 없어 현재 값으로 대체). 실제 성과 q.gain 은 화면에 쓰지 않음 */
@@ -82,7 +94,7 @@ const ic=(k,sp={})=>`<i class="tl-ic">${sp[k]||TLICO[k]||'🔩'}</i>`;
 const rdIc=k=>partArt(k,'wic');
 const carRow=([k,[n,d]])=>{const q=m.proj.find(q=>q.p==k),v=m.rd[k],rank=`리그 ${rk(k)}위`+(k=='cool'&&typeof coolF=='function'?` · 50℃ 마모 ×${coolF(m,50).toFixed(2)}`:'');
  if(q){const r=rdQ(m,q);return rdItem(rdIc(k)+n,d,v,rank,`<span class="rdx-on">${q.left}경기 남음</span>`,`<div class="rdx-dev"><span class="rdx-pg"><i style="width:${Math.max(6,r.pct)}%"></i></span><span>예상 +${r.lo}~${r.hi} → ${rateTag(Math.min(99,v+r.lo))} ~ ${rateTag(Math.min(99,v+r.hi))}</span></div>`)}
- return rdItem(rdIc(k)+n,d,v,rank,rdBtn('개발',rdCost(m,k),v>=99,m.money,`openDesign('${k}')`,m.proj.length>=rdSlotMax(m)?'슬롯이 가득 참':atrFull(m,k)?'ATR 한도(공력 동시 2건)':''),rdPreview(m,k))};
+ return rdItem(rdIc(k)+n,d,v,rank,rdBtn('개발',rdCost(m,k),v>=99,devLeft(m),`openDesign('${k}')`,m.proj.length>=rdSlotMax(m)?'슬롯이 가득 참':atrFull(m,k)?'ATR 한도(공력 동시 2건)':''),rdPreview(m,k))};
 const car=Object.entries(PART).map(e=>carRow(e)+(e[0]=='aero'&&m.rd.fw!=null?Object.entries(WPART).map(([k,[n,d]])=>carRow([k,['└ '+n,d]])).join(''):'')).join('');
 const crew=Object.entries(CREW).map(([k,[n,d]])=>rdItem(ic(k)+n,d,m.pc[k],'',rdBtn('+5',pcCost(m,k),m.pc[k]>=99,m.money,`trainPC('${k}')`))).join('');
 const staff=keys=>keys.filter(k=>STAFF[k]).map(k=>{const[n,d]=STAFF[k],v=m.st[k]??40;return rdItem(ic(k,TLSICO)+n,d,v,fx[k]||'',rdBtn('+5',stCost(m,k),v>=99,m.money,`upST('${k}')`))}).join('');

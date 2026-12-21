@@ -45,4 +45,4 @@ $('#app').innerHTML=`<div class="top"><h1>시즌 ${G.season} 캘린더</h1><div>
 function buy(k,i){const m=ME();let c;if(k=='car'){c=80+m.car*2;if(m.money<c)return;m.money-=c;m.car=Math.min(100,m.car+3)}
 else if(k=='crew'){c=40+m.crew;if(m.money<c)return;m.money-=c;m.crew=Math.min(100,m.crew+6)}
 else{const d=m.drivers[i];c=40+d.pace;if(m.money<c)return;m.money-=c;d.pace=Math.min(100,d.pace+2);d.tm=Math.min(100,d.tm+1)}save();viewDrivers()}
-function nextSeason(){G.teams.forEach(t=>{t.rep=Math.round((t.rep||0)*RP.decay)});const dn=tickRD(true);age();G.season++;G.cal=newCal();G.sp=[];G.race=0;G.teams.forEach(t=>{t.pts=0;t.drivers.forEach(d=>d.pts=0);if(!t.me){aiSeasonGrow(t)}sync(t)});save();pre();if(dn.length)alert('프리시즌 개발 완료: '+dn.join(', '))}
+function nextSeason(){G.atrPrev=devOrder();G.teams.forEach(t=>{t.rep=Math.round((t.rep||0)*RP.decay)});const dn=tickRD(true);age();G.season++;G.cal=newCal();G.sp=[];G.race=0;G.teams.forEach(t=>{t.pts=0;t.drivers.forEach(d=>d.pts=0);if(!t.me){aiSeasonGrow(t)}sync(t)});save();pre();if(dn.length)alert('프리시즌 개발 완료: '+dn.join(', '))}
