@@ -178,6 +178,10 @@ const SVP={aero:['L',45,150,40],fw:['L',45,150,40],chs:['L',135,150,135],bat:['L
 const slotWear=v=>v>60?'#4cc38a':v>30?'#ffb43a':'#e5604d';
 /* 가로형(넓은 화면): 차량을 옆에서 눕혀(앞이 왼쪽) 위·아래 두 줄에 슬롯을 놓음 → 세로 길이 절반 이하. HP[부품] = [위/아래, 슬롯 중심 x, 차량 위 점 x, y] (SVG 780×200) */
 const HP={aero:['T',53,74,115],fw:['T',53,74,115],chs:['T',157,150,115],bat:['T',261,214,115],cool:['T',367,240,91],fl:['B',53,194,142],eng:['B',157,276,115],gbx:['B',261,316,115],rw:['B',367,360,115]};
+// 차량 드라이버 선택: 팀의 두 드라이버를 맞바꿈 (부품·내구도는 차량에 남음). 경기 주말 중에는 잠금
+const seatBusy=()=>!!(G.wk&&G.wk.race===G.race);
+const seatSel=i=>{const d=ME().drivers;return`<select class="svc-dr" aria-label="차량 ${i+1} 드라이버" ${seatBusy()?'disabled title="경기 주말 중에는 바꿀 수 없어요"':''} onchange="seatPick(${i},+this.value)">${d.map((x,k)=>x?`<option value="${k}" ${k==i?'selected':''}>${E(x.name)}</option>`:'').join('')}</select>`};
+function seatPick(i,k){const d=ME().drivers;if(seatBusy()||k==i||!d[i]||!d[k])return;[d[i],d[k]]=[d[k],d[i]];save();rdView()}
 function slotCar(i,keys){const m=ME(),C='#a9b0bd',P=parts(i);
  const info=k=>{const dur=k in PRT.list,d=dur?Math.floor(P[k]):null,pf=m.rd[k],bv=dur?d:pf;return{dur,d,pf,bv,col:dur?slotWear(d):rateCol(pf),on:SLOT.i==i&&SLOT.k==k,nm:slotNm(k)}};
  // 아이템 칸: 아이콘 틀 + 이름 + 수치 + 게이지 (높이 68)
@@ -196,7 +200,7 @@ function slotCar(i,keys){const m=ME(),C='#a9b0bd',P=parts(i);
  <ellipse cx="150" cy="135" rx="10" ry="18" fill="#10141f" stroke="#aeb8c8" stroke-width="1.5"/><circle cx="150" cy="132" r="5" fill="#8d96a8"/>
  <path d="M150 374V392" stroke="#6b7488" stroke-width="4"/><rect x="104" y="390" width="92" height="14" rx="3" fill="#aeb8c8"/><rect x="101" y="386" width="6" height="22" rx="2" fill="#8d96a8"/><rect x="193" y="386" width="6" height="22" rx="2" fill="#8d96a8"/></g>`;
  const carW=carT.replace('class="sv-car"','class="sv-car" transform="translate(42 253) scale(.8) rotate(-90)"');
- return`<div class="svc"><div class="svc-h"><b>차량 ${i+1}</b><span>${E(m.drivers[i].name)}</span></div><svg viewBox="0 0 420 266" class="svc-s svc-w" role="img" aria-label="차량 ${i+1} 장착 슬롯">${carW}${keys.map(chipW).join('')}</svg><svg viewBox="0 0 300 440" class="svc-s svc-t" role="img" aria-label="차량 ${i+1} 장착 슬롯">${carT}${keys.map(chipT).join('')}</svg></div>`}
+ return`<div class="svc"><div class="svc-h"><b>차량 ${i+1}</b>${seatSel(i)}</div><svg viewBox="0 0 420 266" class="svc-s svc-w" role="img" aria-label="차량 ${i+1} 장착 슬롯">${carW}${keys.map(chipW).join('')}</svg><svg viewBox="0 0 300 440" class="svc-s svc-t" role="img" aria-label="차량 ${i+1} 장착 슬롯">${carT}${keys.map(chipT).join('')}</svg></div>`}
 function slotDetail(){const m=ME(),sp=spares(),i=SLOT.i,k=SLOT.k,dur=k in PRT.list;
  const cell=(head,body,btn,on)=>`<div class="inv-c ${on?'on':''}">${partArt(k,'inv-a')}<b>${head}</b><span>${body}</span>${btn}</div>`;
  const b=(label,fn,off)=>`<button ${off?'disabled':''} onclick="${fn}">${label}</button>`,now=b('장착 중','',true);

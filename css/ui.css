@@ -1062,3 +1062,4 @@ table.stg td.sgd .sgn{display:inline-block;min-width:20px;text-align:right;margi
 .svd .inv{display:flex;flex-wrap:wrap}.svd .inv-c{width:116px}
 .rdl-a>*{flex:1;display:flex;flex-direction:column}.rdl-a .rdx-it{flex:1 0 auto}
 .svc .sv-car{opacity:.55}.sv-c .sv-ic{pointer-events:none}
+.svc-dr{width:auto;max-width:180px;margin:0;padding:3px 8px;font:inherit;font-size:12px;color:var(--tx,#e8ecf6);background:#111829;border:1px solid #3a4a70;border-radius:8px;cursor:pointer}.svc-dr:disabled{opacity:.55;cursor:default}

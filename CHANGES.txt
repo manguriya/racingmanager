@@ -171,3 +171,7 @@
 
 [장착 슬롯: 차량 그림 반투명 회색]  수정 파일: js/parts.js, css/ui.css, index.html(APP_VER 20261222f), CHANGES.txt
 - 부품 칸을 아이콘·이름·수치가 있는 아이템 모양으로 변경.
+
+[장착 슬롯: 차량 드라이버 선택]  수정 파일: js/parts.js, css/ui.css, index.html(APP_VER 20261222g), CHANGES.txt
+
+- 차량 1·2의 드라이버를 목록에서 선택(두 드라이버 맞바꿈). 경기 주말 중에는 잠금.
