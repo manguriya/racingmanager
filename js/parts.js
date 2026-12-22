@@ -14,7 +14,15 @@ const partScale=()=>{const c=PRT.cs,v=c[0]+((ME().car||50)-50)*c[1];return Math.
 /* 스태프 전문성: 50=배율 1.0, 100=0.8, 0=1.2 (파워유닛 엔지니어=엔진·배터리, 섀시 엔지니어=섀시·기어박스) */
 const PSPEC={eng:'pu',bat:'pu',gbx:'ch',chs:'ch'},specF=v=>1.2-.004*(v??50),partRate=(t,n,tt)=>PRT.list[n][1]*specF(t.st[PSPEC[n]])*(n=='eng'||n=='bat'?engWear(t)*coolF(t,tt):1)*durK(t,n);
 /* 엔진 공급 계약 · 사용 횟수 제한 (me.sup, me.engN[드라이버] 이번 시즌 쓴 엔진 수, me.engPen[드라이버] 다음 경기 그리드 후퇴) */
-const ENGS={std:{n:'표준 공급',p:0,w:1,fee:0,d:'무난한 기본 계약'},wk:{n:'워크스 고성능',p:8,w:1.15,fee:40,d:'엔진 출력 +8(R&D 수준 환산, 개발 2회분) · 엔진·배터리 마모 ×1.15 · 경기당 40💰'},dur:{n:'내구 중시',p:-4,w:.8,fee:15,d:'엔진 출력 −4 · 엔진·배터리 마모 ×0.8 · 경기당 15💰'}};
+/* 공급사(가상 회사): n 회사 이름 · t 성향 · m 엠블럼 · c 색 · p 출력(R&D 환산) · w 엔진·배터리 마모 배수 · fee 경기당 비용. std·wk·dur 키는 옛 세이브 호환용 */
+const ENGS={
+ std:{n:'유니온 파워트레인',t:'표준 공급',m:'UP',c:'#8a96ad',p:0,w:1,fee:0,d:'누구에게나 공급하는 무난한 기본 엔진'},
+ wk:{n:'벨로체 모토리',t:'워크스 고성능',m:'VM',c:'#e5484d',p:8,w:1.15,fee:40,d:'출력을 끌어올린 대신 빨리 닳아요'},
+ dur:{n:'노르트베르크',t:'내구 중시',m:'NB',c:'#3b82f6',p:-4,w:.8,fee:15,d:'힘은 조금 부족해도 오래 버텨요'},
+ hay:{n:'하야테 기연',t:'균형형',m:'HY',c:'#3fbf6a',p:4,w:1,fee:28,d:'마모 부담 없이 출력을 올려요'},
+ alb:{n:'알비온 엔지니어링',t:'가성비 튜닝',m:'AE',c:'#f0932b',p:3,w:1.1,fee:18,d:'저렴하게 출력을 보강해요'},
+ zen:{n:'제니스 다이내믹스',t:'프리미엄',m:'ZD',c:'#a66cff',p:10,w:1.05,fee:65,d:'가장 강력하지만 가장 비싸요'},
+ eco:{n:'볼타 일렉트릭',t:'초내구',m:'VE',c:'#22c3c9',p:-2,w:.7,fee:30,d:'부품 교체를 줄이고 싶은 팀에게'}};
 const ENGLIM={n:3,pen:5};
 /* 엔진 계약 기간 (2026-12-11): 1시즌 정가 · 2시즌 경기당 15% 할인. 기간 안에 다른 계약으로 바꾸면 해지금 = 경기당 비용 × 남은 경기 × 0.5
    세이브: me.supT(계약 마지막 시즌) · me.supK(비용 배수) — cv7 그대로, 옛 세이브는 '이번 시즌까지' 로 봄 */
@@ -141,12 +149,16 @@ function viewParts(){ensure();const m=ME(),sp=spares(),mk=1.3-m.st.mech*.006,key
  injectNav('car','parts')}
 
 function engCardHTML(){const m=ME(),en=engN(),cur=engSup(),left=engLeft();
- const btn=(k,y)=>{const e=ENGS[k],on=k==cur&&(k=='std'||(m.supK||1)==ENGC.k[y]);return`<button class="engb ${on?'on':''}" onclick="engSet('${k}',${y})"><b>${e.n}${y?' · '+y+'시즌':''}${on?' ✓':''}</b><span class="mut">${e.d}${y==2?' · 경기당 '+Math.round(e.fee*ENGC.k[2])+'💰(−15%)':''}</span></button>`};
+ const card=k=>{const e=ENGS[k],on=k==cur,fee=y=>Math.round(e.fee*(ENGC.k[y]||1));
+  const btn=(y,tx)=>`<button class="${on&&(!y||(m.supK||1)==ENGC.k[y])?'on':''}" onclick="engSet('${k}',${y})">${tx}</button>`;
+  return`<div class="esup${on?' on':''}" style="--sc:${e.c}"><div class="esh"><i>${e.m}</i><span><b>${e.n}</b><small>${e.t}${on?' · ✓ 계약 중':''}</small></span></div><p>${e.d}</p>
+  <dl><dt>출력</dt><dd style="color:${e.p>0?'#4cc38a':e.p<0?'#ff7a6e':'inherit'}">${e.p>0?'+':''}${e.p}</dd><dt>마모</dt><dd style="color:${e.w<1?'#4cc38a':e.w>1?'#ff7a6e':'inherit'}">×${e.w}</dd><dt>경기당</dt><dd>${e.fee?e.fee+'💰':'무료'}</dd></dl>
+  <div class="esb">${k=='std'?btn(0,'표준 공급 선택'):btn(1,'1시즌 '+fee(1)+'💰')+btn(2,'2시즌 '+fee(2)+'💰')}</div></div>`};
  const pips=i=>{const n=en[i];return Array.from({length:Math.max(ENGLIM.n,n)},(_,k)=>`<i class="${k>=ENGLIM.n?'x':k<n?'on':''}"></i>`).join('')};
  return`<div class="card"><h3>엔진 공급 계약 · 사용 횟수 <span class="mut" style="font-weight:400">시즌당 드라이버별 ${ENGLIM.n}기까지 · 초과 1기마다 다음 경기 그리드 −${ENGLIM.pen}</span></h3>
  <div class="engw"><div class="engc">${cur=='std'?'현재 <b>표준 공급</b><span class="mut">기간 없음 · 무료</span>':`현재 <b>${ENGS[cur].n}</b><span class="mut">시즌 ${m.supT}까지 (남은 ${left}경기) · 경기당 ${engFee()}💰<br>지금 바꾸면 해지금 <b>${engBreak()}💰</b></span>`}${m.supX?`<span style="color:#f5d142;font-size:12px">지난 계약(${E(m.supX)})이 끝나 표준으로 돌아왔어요</span>`:''}</div>
  ${m.drivers.map((d,i)=>`<div class="engu"><span>차량 ${i+1} <span class="mut">${E(d.name)}</span></span><span class="pips">${pips(i)}</span><b style="color:${en[i]>ENGLIM.n?'#e5604d':en[i]==ENGLIM.n?'#f5d142':'inherit'}">${en[i]}/${ENGLIM.n}</b>${(m.engPen[i]||0)?`<span style="color:#e5604d;font-size:12px">그리드 −${m.engPen[i]}</span>`:''}</div>`).join('')}</div>
- <div class="engg">${btn('std',0)}${Object.keys(ENGS).filter(k=>k!='std').map(k=>btn(k,1)+btn(k,2)).join('')}</div>
+ <div class="engg">${Object.keys(ENGS).map(card).join('')}</div>
  <p class="mut" style="font-size:12px;margin:6px 0 0">엔진을 새것으로 바꿀 때(교체·스페어)마다 1기씩 늘어요. 계약은 레이스 중에는 바꿀 수 없고, 기간 중 다른 계약으로 바꾸면 남은 경기 비용의 ${ENGC.brk*100}%를 해지금으로 내요. 기간이 끝나면 표준 공급으로 돌아가요.</p></div>`}
 /* 새 시즌: 엔진 사용 횟수·후퇴 초기화 */
 {const _ns=nextSeason;nextSeason=function(){_ns.apply(this,arguments);try{const m=ME();m.engN=[1,1];m.engPen=[0,0];if(m.sup&&m.sup!='std'&&m.supT!=null&&G.season>m.supT){m.supX=ENGS[m.sup]?ENGS[m.sup].n:m.sup;m.sup='std';delete m.supT;delete m.supK}}catch(e){}}}
