@@ -2,20 +2,32 @@
 (()=>{
 const tm=t=>{const h=Math.floor(t/3600),m=Math.floor(t/60)%60,s=(t%60).toFixed(3).padStart(6,'0');return h?h+':'+String(m).padStart(2,'0')+':'+s:m+':'+s};
 const TK4=[['bl','랩 레코드','결승'],['pt','폴 레코드','예선'],['tr','트랙 레코드','전 세션'],['bw','최단 레이스','총 시간']];
-const F=[['w','우승'],['pts','승점'],['p','포디움'],['pl','폴'],['fl','패스트랩']];
-/* 모든 최다 기록: {키:{n:이름, who, v, s, me}} */
-function book(){const db=G.db,B={},my=ME().name;
- const put=(k,n,who,v,s,me)=>{if(v>0&&(!B[k]||v>B[k].v))B[k]={n,who,v,s,me}};
- const T={},tt=(s,n)=>T[s+'|'+n]||(T[s+'|'+n]={s,n,w:0,pts:0,p:0});
- Object.values(db.drv).forEach(d=>{const me=d.team==my;
-  [...F,['ch','챔피언'],['r','출전']].forEach(([f,l])=>put('dc'+f,'통산 최다 '+l,d.n,d[f],0,me));
-  Object.entries(d.sea).forEach(([s,x])=>{F.forEach(([f,l])=>put('ds'+f,'한 시즌 최다 '+l,d.n,x[f],+s,x.t==my));tt(s,x.t).pts+=x.pts})});
- const run={};let last='',c=0;
- db.races.forEach(r=>{if(r.wt)tt(r.s,r.wt).w++;(r.podT||[]).forEach(n=>tt(r.s,n).p++);
-  c=r.w&&r.w==last?c+1:1;last=r.w;if(r.w)put('dcrun','최다 연속 우승',r.w,c,0,r.wt==my)});
- Object.values(T).forEach(x=>[['w','우승'],['pts','승점'],['p','포디움']].forEach(([f,l])=>put('ts'+f,'한 시즌 최다 '+l,x.n,x[f],+x.s,x.n==my)));
- Object.values(db.team).forEach(t=>[...F,['ch','타이틀']].forEach(([f,l])=>put('tc'+f,'통산 최다 '+l,t.n,t[f],0,t.n==my)));
- return B}
+const F=[['w','우승'],['pts','승점'],['p','포디움'],['pl','폴 포지션'],['fl','패스트랩']];
+const CAT={d:{s:[...F,['pw','폴투윈'],['ht','해트트릭 (폴·우승·패스트랩)']],c:[...F,['pw','폴투윈'],['ht','해트트릭'],['ch','챔피언'],['r','출전']],
+  x:[['sw','연속 우승'],['sp','연속 포디움'],['spt','연속 득점'],['sf','연속 완주'],['spl','연속 폴'],['up','한 경기 최다 순위 상승'],['low','가장 뒤 출발 우승 (그리드)']]},
+ t:{s:[...F,['ot','원투 피니시'],['dp','더블 포디움']],c:[...F,['ot','원투 피니시'],['dp','더블 포디움'],['ch','타이틀']],x:[['sw','연속 우승'],['sp','연속 포디움 경기']]}};
+/* 드라이버별 전 경기 [시즌,경기,출발,결과(0=리타이어)] — rs(최근 12경기)를 계속 옮겨 담는다 */
+function hist(){const H=G.db.hist||(G.db.hist={});Object.values(G.db.drv).forEach(d=>{const h=H[d.n]||(H[d.n]=[]);(d.rs||[]).forEach(x=>{if(!h.some(y=>y[0]==x.s&&y[1]==x.r))h.push([x.s,x.r,x.g,x.p])})});return H}
+const streak=(a,f)=>a.reduce((o,x)=>{o.c=f(x)?o.c+1:0;o.m=Math.max(o.m,o.c);return o},{c:0,m:0}).m;
+/* 순위 목록: {키:[{who,v,s,me}]} (큰 값부터) */
+function ranks(){const db=G.db,L={},my=ME().name,H=hist(),T={},D={};
+ const put=(k,who,v,s,me)=>{if(v>0)(L[k]||(L[k]=[])).push({who,v,s,me})};
+ const at=(M,s,n)=>M[s+'|'+n]||(M[s+'|'+n]={s:+s,n,w:0,pts:0,p:0,pl:0,fl:0,pw:0,ht:0,ot:0,dp:0});
+ db.races.forEach(r=>{const tOf=n=>db.drv[n]?.sea[r.s]?.t,pt=tOf(r.pole);
+  if(r.wt)at(T,r.s,r.wt).w++;(r.podT||[]).forEach(n=>at(T,r.s,n).p++);if(pt)at(T,r.s,pt).pl++;if(r.flT)at(T,r.s,r.flT).fl++;
+  if(r.wt&&r.podT?.[1]==r.wt)at(T,r.s,r.wt).ot++;new Set((r.podT||[]).filter((n,i,a)=>a.indexOf(n)!=i)).forEach(n=>at(T,r.s,n).dp++);
+  if(r.w&&r.w==r.pole){at(D,r.s,r.w).pw++;if(r.fl==r.w)at(D,r.s,r.w).ht++}});
+ Object.values(db.drv).forEach(d=>{const me=d.team==my,h=(H[d.n]||[]).slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  Object.entries(d.sea).forEach(([s,x])=>{const e={...x,...(({pw,ht})=>({pw,ht}))(at(D,s,d.n))};CAT.d.s.forEach(([f])=>put('ds'+f,d.n,e[f],+s,x.t==my));at(T,s,x.t).pts+=x.pts});
+  const sum=f=>Object.values(D).filter(x=>x.n==d.n).reduce((a,x)=>a+x[f],0),c={...d,pw:sum('pw'),ht:sum('ht')};CAT.d.c.forEach(([f])=>put('dc'+f,d.n,c[f],0,me));
+  Object.entries({sw:x=>x[3]==1,sp:x=>x[3]>0&&x[3]<4,spt:x=>x[3]>0&&x[3]<=PTS.length,sf:x=>x[3]>0,spl:x=>x[2]==1}).forEach(([k,f])=>put('dx'+k,d.n,streak(h,f),0,me));
+  put('dxup',d.n,Math.max(0,...h.map(x=>x[3]?x[2]-x[3]:0)),0,me);put('dxlow',d.n,Math.max(0,...h.filter(x=>x[3]==1).map(x=>x[2])),0,me)});
+ Object.values(T).forEach(x=>CAT.t.s.forEach(([f])=>put('ts'+f,x.n,x[f],x.s,x.n==my)));
+ Object.values(db.team).forEach(t=>{const sum=f=>Object.values(T).filter(x=>x.n==t.n).reduce((a,x)=>a+x[f],0),c={...t,ot:sum('ot'),dp:sum('dp')};CAT.t.c.forEach(([f])=>put('tc'+f,t.n,c[f],0,t.n==my));
+  put('txsw',t.n,streak(db.races,r=>r.wt==t.n),0,t.n==my);put('txsp',t.n,streak(db.races,r=>r.podT?.includes(t.n)),0,t.n==my)});
+ Object.values(L).forEach(a=>a.sort((x,y)=>y.v-x.v));return L}
+const book=()=>Object.fromEntries(Object.entries(ranks()).map(([k,a])=>[k,a[0]]));
+const label=k=>(k[0]=='d'?'드라이버 ':'구단 ')+({s:'한 시즌 ',c:'통산 ',x:''})[k[1]]+CAT[k[0]][k[1]].find(c=>c[0]==k.slice(2))[1];
 function toast(title,lines,ms){if(!lines.length)return;document.getElementById('rrToast')?.remove();
  const d=document.createElement('div');d.id='rrToast';d.innerHTML='<b>'+title+'</b>'+lines.map(x=>'<div>'+x+'</div>').join('');d.onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),ms)}
 const _settle=settle;
@@ -23,7 +35,7 @@ settle=function(tp){dbInit();const id=TK().id,a=book(),ta={...(G.db.trk[id]||{})
  const out=_settle.apply(this,arguments);
  try{const b=book(),tb=G.db.trk[id]||{},log=G.db.recLog||(G.db.recLog=[]),msg=[];
   TK4.forEach(([k,l])=>{const o=ta[k],n=tb[k];if(o&&n&&n.t<o.t){const x=`${E(TK().n)} ${l} ${tm(n.t)} · ${E(n.d)} (−${(o.t-n.t).toFixed(3)}초)`;msg.push(x);log.unshift({s,r:rn,x})}});
-  if(done)Object.keys(b).forEach(k=>{const o=a[k],n=b[k];if(o&&n.v>o.v&&(n.who!=o.who||n.s!=o.s)){const x=`${k[0]=='d'?'드라이버':'구단'} ${n.n} ${n.v} · ${E(n.who)} (이전 ${E(o.who)} ${o.v})`;msg.push(x);log.unshift({s,r:rn,x})}});
+  if(done)Object.keys(b).forEach(k=>{const o=a[k],n=b[k];if(o&&n.v>o.v&&(n.who!=o.who||n.s!=o.s)){const x=`${label(k)} ${n.v} · ${E(n.who)} (이전 ${E(o.who)} ${o.v})`;msg.push(x);log.unshift({s,r:rn,x})}});
   log.length=Math.min(log.length,200);save();toast('🏆 기록 갱신',msg,12000)}catch(e){console.warn(e)}
  return out};
 /* 레이스 중 랩 레코드 경신 알림 */
@@ -31,12 +43,19 @@ let key='',best=0;
 setInterval(()=>{try{if(!document.body.classList.contains('rc')||TSIM||!R?.cars){key='';return}
  const rec=G.db?.trk?.[TK().id]?.bl;if(!rec)return;const k=TK().id+G.season+'/'+G.race;if(k!=key){key=k;best=rec.t}
  R.cars.forEach(c=>{const t=c.best*K;if(c.best&&t<best){best=t;toast('⏱ 랩 레코드 경신',[`${E(c.drv.name)} ${tm(t)}`],6000)}})}catch(e){}},1000);
-const who=(x,c)=>x?`<td class="${x.me?'up':''}"><b>${x.v}</b> ${E(x.who)}${x.s?` <small>S${x.s}</small>`:''}${x.s==G.season?' <em>이번 시즌</em>':''}`:'<td class="mut">–';
-function board(){const B=book(),log=G.db.recLog||[];
- const tbl=(p,title,rows)=>`<div class="card"><h3>${title}</h3><table class="rt rt2"><tr><th>항목<th>한 시즌 최다<th>통산 최다</tr>${rows.map(([f,l])=>`<tr><th>${l}${who(B[p+'s'+f])}${who(B[p+'c'+f])}</tr>`).join('')}</table></div>`;
- const cur=log.filter(x=>x.s==G.season);
- return`<div class="card"><h3>시즌 ${G.season}에 갱신된 기록 (${cur.length})</h3>${cur.length?`<div class="rrlog">${cur.map(x=>`<div><small>R${x.r}</small> ${x.x}</div>`).join('')}</div>`:'<p class="mut">아직 없습니다. 서킷 기록은 바로, 최다 기록은 첫 시즌을 마친 뒤부터 갱신 내역이 쌓입니다.</p>'}</div>
- <div class="rrgrid">${tbl('d','드라이버',[...F,['run','연속 우승'],['ch','챔피언'],['r','출전']])}${tbl('t','구단',[...F,['ch','타이틀']])}</div>`}
+const RR={k:'d',c:'s'};
+window.rrSet=(a,v)=>{RR[a]=v;viewRec('all')};
+function board(){const L=ranks(),log=(G.db.recLog||[]).filter(x=>x.s==G.season),{k,c}=RR;
+ const seg=(a,o)=>`<div class="rrseg">${o.map(([v,n])=>`<button class="${RR[a]==v?'on':''}" onclick="rrSet('${a}','${v}')">${n}</button>`).join('')}</div>`;
+ const name=x=>k=='d'?E(x.who):tNm(x.who);
+ return`<div class="rrbar">${seg('k',[['d','드라이버'],['t','구단']])}${seg('c',[['s','한 시즌 최다'],['c','통산 누적'],['x','연속·진기록']])}</div>
+ <div class="rrcards">${CAT[k][c].map(([f,l])=>{const a=(L[k+c+f]||[]).slice(0,3);return`<div class="card rrc"><h3>${l}</h3>${a.length?a.map((x,i)=>`<div class="rrow${i?'':' first'}${x.me?' mine':''}"><i>${i+1}</i><span>${name(x)}${x.me?' <u>내 팀</u>':''}${x.s?` <small>S${x.s}</small>`:''}</span><b>${x.v}</b></div>`).join(''):'<p class="mut">아직 기록 없음</p>'}</div>`}).join('')}</div>
+ <div class="card"><h3>시즌 ${G.season}에 갱신된 기록 (${log.length})</h3>${log.length?`<div class="rrlog">${log.map(x=>`<div><small>R${x.r}</small> ${x.x}</div>`).join('')}</div>`:'<p class="mut">서킷 기록은 바로, 최다 기록은 첫 시즌 이후부터 쌓입니다.</p>'}</div>`}
+/* 드라이버 탭: 최고 옆에 최저·평균 순위 (리타이어 제외) */
+function addRanks(){const H=hist(),th=[...document.querySelectorAll('#app th')].find(e=>e.textContent.trim().startsWith('최고'));if(!th)return;
+ const i=th.cellIndex,t=th.closest('table');
+ [...t.rows].forEach(tr=>{const head=tr.cells[0].tagName=='TH',n=tr.cells[1]?.textContent.trim(),p=(H[n]||[]).map(x=>x[3]).filter(x=>x>0);
+  (head?['최저','평균']:p.length?[Math.max(...p)+'위',(p.reduce((a,b)=>a+b,0)/p.length).toFixed(1)+'위']:['–','–']).forEach((v,j)=>{const e=document.createElement(head?'th':'td');e.textContent=v;tr.insertBefore(e,tr.cells[i+1+j]||null)})})}
 function tracks(){const L=CIRC.map(c=>({c,r:G.db.trk[c.id]})).filter(x=>x.r),log=G.db.recLog||[];
  if(!L.length)return'<div class="card"><p class="mut">레이스를 치르면 서킷 기록이 쌓입니다.</p></div>';
  return`<div class="rrgrid">${L.map(({c,r})=>{const n={};r.w.forEach(x=>n[x.d]=(n[x.d]||0)+1);const king=Object.entries(n).sort((a,b)=>b[1]-a[1])[0];
@@ -45,8 +64,15 @@ function tracks(){const L=CIRC.map(c=>({c,r:G.db.trk[c.id]})).filter(x=>x.r),log
 SUBT.rec.unshift(['all','기록판']);
 const _view=viewRec;
 viewRec=function(sub){sub=sub||'all';if(sub=='all'||sub=='trk'){ensure();$('#app').innerHTML=`<div class="top"><h1>기록실</h1><div class="mut">레이스 ${G.db.races.length}회 · 완료 시즌 ${G.db.seasons.length}회</div></div><div class="rr2">${sub=='all'?board():tracks()}</div>`;injectNav('rec',sub)}
- else{_view(sub);$('#app').classList.add('rrx')}};
+ else{_view(sub);$('#app').classList.add('rrx');if(sub=='drv')addRanks()}};
 const st=document.createElement('style');st.textContent=`
+.rrbar{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:12px}.rrseg{display:flex;gap:4px}.rrseg button.on{background:var(--ac);color:#111}
+.rrcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:10px;margin-bottom:10px}.rrc{margin:0!important}
+.rrow{display:flex;align-items:center;gap:8px;padding:6px 4px;border-top:1px solid var(--line);color:#e9eefb}.rrow span{flex:1}
+.rrow i{font-style:normal;color:var(--mut);width:14px}.rrow b{font-size:17px;font-variant-numeric:tabular-nums}
+.rrow.first b{font-size:30px;color:var(--ac)}.rrow.first{font-size:15px;font-weight:700}
+.rrow.mine{box-shadow:inset 3px 0 #5aa9ff;background:#5aa9ff14}.rrow u{text-decoration:none;font-size:10px;border:1px solid #5aa9ff;color:#9ccbff;border-radius:3px;padding:0 3px}
+.rrow span *{color:inherit!important}
 .rrgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:10px;align-items:start}
 .rr2 .card{overflow-x:auto;margin-bottom:10px}.rr2 table{width:100%}.rr2 td,.rr2 th{text-align:left;padding:7px 8px}
 .rr2 td b,.rrx .rt td{font-variant-numeric:tabular-nums}.rr2 em{font-style:normal;font-size:11px;color:var(--ac)}
