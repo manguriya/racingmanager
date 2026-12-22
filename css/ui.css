@@ -1137,3 +1137,10 @@ body.rc #rpd .ddm{max-height:calc(100vh - var(--ht,56px) - 8px)}}
 .fpx>#cs-card .row{gap:10px}.fpx>#cs-card .cs2-r{grid-template-columns:44px 24px minmax(60px,1fr) 24px 18px 54px;gap:3px}
 .fpx>#cs-card .cs2-r button{padding:3px 0;min-width:0;width:100%}
 .fpx-more section h3{margin-left:0!important;margin-right:0!important;width:auto!important}
+/* 예선: 프랙티스와 같은 배치 */
+.qx-ty{display:flex;gap:4px;flex-wrap:wrap}.qx-ty button{flex:1;min-width:90px}.qx-ty img{width:24px;height:24px}
+.fpx button.on .mut{color:#111}.qx-push button{flex:1}
+.qx-laps{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}.qx-laps>span{background:#0d121e;border-radius:6px;padding:2px 8px}
+.qx .fpx-run .fpb-run{padding:9px}
+.qx-fin{display:flex;justify-content:space-between;align-items:center}.qx-fin strong{font-size:28px;color:var(--ac)}
+.fpx>#cs-card .cs2-r{grid-template-columns:62px 24px minmax(50px,1fr) 24px 18px 54px}.fpx>#cs-card .cs2-r>:first-child{white-space:nowrap}
