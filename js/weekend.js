@@ -130,11 +130,13 @@ stEnsure();
 const pl=me.drivers.map((d,i)=>stCard(i,g.findIndex(c=>c.pl&&c.di==i)+1)).join('');
 const ok=tsAllOK(),rows=gq.map((x,i)=>{const{t,d,num}=entTag(x);return`<tr class="${t.me?'me':''}" title="${E(t.name)}"><td class="sgp">${i+1}<td class="sgd"><span class="dot" style="background:${t.color}"></span><span class="mut sgn">${num}</span>${d.name}<td class="sgq">${FQ(x.t[x.out==null?2:x.out])}</tr>`}).join('');
 $('#app').innerHTML=`${wkHead('전략 · 스타팅 그리드')}${wkTabs('st')}
-<div class="stv"><div class="stv-l"><div class="card"><h3>스타팅 그리드</h3><table class="stg"><tr><th class="sgp">P<th class="sgd">드라이버<th class="sgq">예선</tr>${rows}</table></div></div>
-<div class="stv-r">${g.filter(c=>c.banned).map(c=>`<div class="card" style="color:#ff9a4d">⛔ ${E(c.banned)} — 벌점 누적으로 이번 경기 출전 정지. ${E(c.drv.name)} 선수가 맨 뒤에서 출발합니다.</div>`).join('')}<div class="stv-i"><div class="card"><h3>타이어 · 남은 세트</h3>${tp}<p class="mut" style="font-size:12px;margin:4px 0 0">${TK().l}랩 · 타이어 마모 <b>×${TW.w.toFixed(2)}</b> (급코너 ${Math.round(TW.hi*100)}% · 코너 ${TW.cn}개 · 노면 ×${TW.ab}) · 노면 평균 ${Math.round(wxForeAvg())}° → 온도 마모 <b>×${twFactor(wxForeAvg()).toFixed(2)}</b> · 세트: 예선 출전·타이어 테스트마다 1개, 레이스는 시작·피트인마다 1개</p></div>
-<div class="card"><h3>랩별 날씨 예보</h3>${fcHTML(1)}</div></div>
-<div class="card"><div class="stv-h"><h3>피트스톱 전략 <span class="mut" style="font-size:12px">(경기 중에도 수동 변경 가능)</span></h3><span class="sp"></span>${ok?'':'<span style="color:#ff9a4d;font-size:12px">세트가 부족한 전략이 있어요</span> <button onclick="tsFixAll()">⚙ 남은 세트에 맞게 자동 보정</button>'}<button class="big" ${ok?'':'disabled'} onclick="startRace()">🏁 레이스 시작</button></div><div class="sp2">${pl}</div></div>
-<details class="card stv-rule"><summary><b>레이스 규정</b> <span class="mut" style="font-size:12px">(펼치기)</span></summary>${rulesHTML().replace('<h3>레이스 규정</h3>','')}</details></div></div>`}
+<div class="stv2"><div class="card st-grid"><h3>① 스타팅 그리드</h3><table class="stg"><tr><th class="sgp">P<th class="sgd">드라이버<th class="sgq">예선</tr>${rows}</table></div>
+${g.filter(c=>c.banned).map(c=>`<div class="card" style="color:#ff9a4d">⛔ ${E(c.banned)} — 벌점 누적으로 이번 경기 출전 정지. ${E(c.drv.name)} 선수가 맨 뒤에서 출발합니다.</div>`).join('')}<div class="card st-ty"><h3>② 타이어 · 남은 세트</h3>${tp}<p class="mut" style="font-size:12px;margin:4px 0 0">${TK().l}랩 · 타이어 마모 <b>×${TW.w.toFixed(2)}</b> (급코너 ${Math.round(TW.hi*100)}% · 코너 ${TW.cn}개 · 노면 ×${TW.ab}) · 노면 평균 ${Math.round(wxForeAvg())}° → 온도 마모 <b>×${twFactor(wxForeAvg()).toFixed(2)}</b> · 세트: 예선 출전·타이어 테스트마다 1개, 레이스는 시작·피트인마다 1개</p></div>
+<div class="card st-wx"><h3>③ 랩별 날씨 예보</h3>${fcHTML(1)}</div>
+<div class="stv-r"></div>
+<div class="card st-plan"><h3>⑤ 피트스톱 전략 <span class="mut" style="font-size:12px">(경기 중에도 수동 변경 가능)</span></h3><div class="sp2">${pl}</div></div>
+<div class="card st-end"><details class="stv-rule"><summary><b>레이스 규정</b> <span class="mut" style="font-size:12px">(펼치기)</span></summary>${rulesHTML().replace('<h3>레이스 규정</h3>','')}</details>
+<div class="st-go"><b>⑥ 출발</b>${ok?'<span class="mut">목표와 전략을 확인했으면 시작하세요</span>':'<span style="color:#ff9a4d">세트가 부족한 전략이 있어요</span> <button onclick="tsFixAll()">⚙ 남은 세트에 맞게 자동 보정</button>'}<button class="big" ${ok?'':'disabled'} onclick="startRace()">🏁 레이스 시작</button></div></div></div>`}
 
 
 /* ================= AI 지능 (난이도 iq: 0 쉬움 · 1 보통 = 예전과 같은 동작 · 2 어려움) =================

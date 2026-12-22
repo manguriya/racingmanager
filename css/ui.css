@@ -509,18 +509,9 @@ body:not(.rc) .dh+div>h3:first-child{margin-top:0}
 .pr[title]{cursor:help}
 
 /* 전략 · 스타팅 그리드 화면 한눈에 보기 배치 (Phase 4 ③ UI) */
-body:not(.rc):has(.stv) #app{max-width:1560px}
-.stv{display:grid;grid-template-columns:270px minmax(0,1fr);gap:10px;align-items:start}
-.stv-l{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
-.stv-l .card,.stv-r>.card,.stv-i>.card{margin:0}
-.stv-r{display:flex;flex-direction:column;gap:10px;min-width:0}
-.stv-i{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px;align-items:start}
 .stg td,.stg th,.stt td,.stt th{padding:2px 6px}.stg{width:100%;font-size:12px}.stt{width:100%;font-size:12px}
 .stt td{white-space:nowrap}.stt .tyre{width:18px;height:18px}
-.stv-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}.stv-h h3{margin:0}.stv-h .sp{flex:1}
 .stv-rule summary{cursor:pointer}.stv-rule[open] summary{margin-bottom:6px}
-@media(max-width:1100px){.stv-i{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:860px){.stv{grid-template-columns:minmax(0,1fr)}.stv-l{position:static;max-height:none}}
 
 /* 전략 플랜 A·B·C · 타이어 마모 그래프 (stplan.js) */
 .stc{background:#0f1628}
@@ -1144,3 +1135,17 @@ body.rc #rpd .ddm{max-height:calc(100vh - var(--ht,56px) - 8px)}}
 .qx .fpx-run .fpb-run{padding:9px}
 .qx-fin{display:flex;justify-content:space-between;align-items:center}.qx-fin strong{font-size:28px;color:var(--ac)}
 .fpx>#cs-card .cs2-r{grid-template-columns:62px 24px minmax(50px,1fr) 24px 18px 54px}.fpx>#cs-card .cs2-r>:first-child{white-space:nowrap}
+
+/* 전략: 그리드 → 타이어 → 날씨 → 목표 → 전략 → 출발 */
+body:not(.rc):has(.stv2) #app{max-width:none;margin:0;padding-left:18px;padding-right:18px}
+.stv2{display:grid;gap:8px;grid-template-columns:280px minmax(0,1.7fr) minmax(0,1fr);grid-template-areas:"grid ty wx" "grid goal goal"}
+.stv2>.card{margin:0;min-width:0;grid-column:1/-1}
+.stv2>.st-grid{grid-area:grid}.stv2>.st-ty{grid-area:ty;overflow-x:auto}.stv2>.st-wx{grid-area:wx;overflow-x:auto}
+.stv2>.stv-r{grid-area:goal;min-width:0}.stv-r>.card{margin:0;height:100%}
+.st-grid table{width:100%;height:calc(100% - 44px)}
+#bdg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:12px}
+.stv2 button.on .mut{color:#111}
+.st-end{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.st-end .stv-rule{flex:1;min-width:240px}
+.st-go{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}.st-go .big{font-size:17px;padding:12px 28px;margin:0}
+@media(max-width:1349px){.stv2{grid-template-columns:260px minmax(0,1fr);grid-template-areas:"grid ty" "grid wx" "goal goal"}}
+@media(max-width:860px){.stv2{grid-template-columns:minmax(0,1fr);grid-template-areas:"grid" "ty" "wx" "goal"}}

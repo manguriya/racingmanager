@@ -72,7 +72,7 @@ function bdPickHTML(){const g=G.grid||[];
 <div class="bdg-r">성공 <b style="color:#4cc38a">+${L[1]}💰 · 명성 +${L[3]}</b> / 실패 <b style="color:#e5604d">−${L[2]}💰 · 명성 ${L[4]}</b></div></div>`}).join('')}
 function bdDraw(){const el=$('#bdg');if(el)el.innerHTML=bdPickHTML()}
 {const f=prepView;prepView=function(){const r=f.apply(this,arguments),el=document.querySelector('#app .stv-r');
-  if(el){el.insertAdjacentHTML('afterbegin',`<div class="card"><h3>🎯 이사회 경기 목표 <span class="mut" style="font-size:12px">드라이버별 선택 · 레이스를 시작하면 고정</span></h3><div id="bdg"></div></div>`);bdDraw()}return r}}
+  if(el){el.insertAdjacentHTML('afterbegin',`<div class="card"><h3>④ 이사회 경기 목표 <span class="mut" style="font-size:12px">드라이버별 선택 · 레이스를 시작하면 고정</span></h3><div id="bdg"></div></div>`);bdDraw()}return r}}
 {const f=startRace;startRace=function(){const old=typeof R!=='undefined'?R:null,g=(G.grid||[]).slice(),
   picks=g.filter(c=>c.pl).map(c=>({di:c.di,lv:bdLv(c.di),pos:bdTargets(c,g)[bdLv(c.di)-1]})),r=f.apply(this,arguments);
   if(typeof R!=='undefined'&&R&&R!==old)R.bdg=picks;return r}}
