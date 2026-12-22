@@ -27,7 +27,7 @@ function rpSnap(){const W=R.ix,s={t:R.t,flag:R.flag,scPh:R.scPh,scD:R.scD,scOff:
  if(W){s.deb=W.deb.filter(p=>p.live).map(p=>[p.d,p.off,p.a,p.w,p.h,p.col,p.wh?1:0]);
   s.fx=W.fx.slice(0,90).map(f=>[f.k,f.x,f.y,f.r,f.life,f.t]);s.oil=W.oil.map(o=>[o.a,o.b]);
   s.sw=(W.sw||[]).map(m=>[m.x,m.y,m.f||0,m.run?1:0,m.st,m.i,m.ph,m.carry||0]);
-  s.lv=(W.leave||[]).map(e=>[e.k,e.d,e.off,e.rel,R.cars.indexOf(e.c)])}
+  s.lv=(W.leave||[]).concat(W.cl?[W.cl.e]:[]).map(e=>[e.k,e.d,e.off,e.rel,R.cars.indexOf(e.c)])}
  return s}
 function rpRec(){
  if(!R||!R.cars||R.loading||R.cd>0||R.intro||R.done||RPY.on||!document.body.classList.contains('rc'))return;

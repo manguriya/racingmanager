@@ -207,7 +207,7 @@ function incWorld(dt){
  W.deb=W.deb.filter(p=>p.live);
  /* 오일 */
  W.oil=W.oil.filter(o=>o.live);
- if(W.oil.length)for(const c of R.cars){if(c.ix||c.dnf||c.ps||c.fin||!(c.v>60))continue;
+ if(W.oil.length&&!incNeutral())for(const c of R.cars){if(c.ix||c.dnf||c.ps||c.fin||!(c.v>60))continue;
   for(const o of W.oil)if(sWrap(c.d-o.a,TL)>0&&sWrap(c.d-o.b,TL)<0&&Math.abs(c.off)<36&&Math.random()<dt*.55*(1-.5*(c.drv.tm||50)/100)){incStart(c,'spin','오일');break}}
  /* 펑크 난 타이어는 급격히 닳는다 */
  for(const c of R.cars)if(c.leak&&!c.dnf&&!c.ps)c.wear=Math.min(100,c.wear+dt*9);
@@ -295,7 +295,7 @@ function incFinish(c){const x=c.ix;if(!x)return;
 /* 차가 치워져도 트랙 위 파편은 남는다(마셜이 수거). 코스 밖으로 튄 조각만 함께 정리 */
 function incDebOff(c){for(const p of incW().deb)if(p.src===c&&Math.abs(p.off)>=INCSW.edge)p.live=false}
 function incClearAll(){if(!R)return;for(const c of R.cars)if(c.ix){c.wp=null;if(c.dnf){c.ix.st='gone';c.ix.hot=false}else{c.ix=null;c.stopT=0;c.spin=0}}
- const W=incW();W.deb=[];W.oil=[];W.fx=[];W.haz=[];W.sw=[];W.neuT=0;W.debT=0;W.swMsg=W.swDone=false}
+ const W=incW();W.deb=[];W.oil=[];W.cl=null;W.oilT=0;W.fx=[];W.haz=[];W.sw=[];W.neuT=0;W.debT=0;W.swMsg=W.swDone=false}
 function incRepair(c){c.dmgK=1;c.leak=0;c.dm=0}
 /* ⑦ SC · VSC · 적기: 사고의 정도로 결정 */
 function incCall(c){
@@ -365,7 +365,30 @@ function incLeave(W,dt){const L=W.leave;if(!L||!L.length)return;
    · 중립화 없이 트랙 위 파편이 많이 남으면(INCSW.vscN 개 이상 또는 바퀴) VSC 를 불러 치운다 */
 const incNeutral=()=>!!R&&(R.flag>=2||!!R.red);
 const debOn=p=>p.live&&Math.abs(p.off)<INCSW.edge;
-function debBusy(){const W=R&&R.ix;if(!W)return false;return W.deb.some(debOn)||(W.sw||[]).some(m=>m.st!=='off')}
+function debBusy(){const W=R&&R.ix;if(!W)return false;return W.deb.some(debOn)||(W.sw||[]).some(m=>m.st!=='off')||W.oil.some(o=>o.live)}
+/* ⑩-2 오일 청소차: SC·VSC·적기 중 코스에 들어와 기름띠를 따라가며 지운다. 중립화가 없으면 VSC 를 부른다 */
+const INCOIL={time:14/* 한 구간을 닦는 최대 시간(초) */,min:30/* 최소 속도(트랙 거리/초) */};
+function incOil(W,dt,neu){
+ const o=W.oil.find(o=>o.live);let C=W.cl;
+ if(C&&(!neu||C.o!==o)){const e=C.e;e.st='leave';e.t=0;(W.leave||(W.leave=[])).push(e);C=W.cl=null}
+ if(!o){W.oilT=0;return}
+ if(!neu){if(!R.done&&R.cd<=0){W.oilT=(W.oilT||0)+dt;if(W.oilT>INCSW.vscAfter){W.oilT=0;rcCaution('','debris',0,1)}}return}
+ W.oilT=0;
+ if(W.neuT>INCSW.limit){o.live=false;return}
+ if(W.neuT<=INCSW.react)return;
+ if(!C){C=W.cl={o,st:'in',e:incSpawnEnt({d:o.a,off:1},'sweep')};
+  rEv('race:msg',null,{kind:'sweep'},'청소차 투입 · 트랙 위 오일 제거 중',5)}
+ const e=C.e;if(Math.abs(e.off)<42)W.haz.push({d:e.d,off:e.off});
+ if(C.st==='in'){if(incDrive(e,dt,o.a,0,INC.towV)<8){C.st='clean';C.sp=Math.max(INCOIL.min,sWrap(o.b-o.a,TL)/INCOIL.time)}return}
+ const left=sWrap(o.b-o.a,TL),step=C.sp*dt;
+ if(left<=step){o.live=false;rEv('race:msg',null,{kind:'sweep'},'오일 제거 완료',5);return}
+ o.a+=step;e.d=o.a;e.off=0;e.rel=0}
+function incSweepCar(x,e,now){const q=pt(e.d,e.off);x.save();x.translate(q[0],q[1]);x.rotate(q[2]+e.rel);
+ x.fillStyle='rgba(0,0,0,.3)';x.fillRect(-13,-6,30,17);
+ x.fillStyle='#f2bd1d';x.fillRect(-15,-8,30,16);x.fillStyle='#2b2d31';x.fillRect(6,-7,8,14);x.fillStyle='#8fd0ff';x.fillRect(9,-6,3,12);
+ x.fillStyle='#e8e8e4';x.beginPath();x.arc(-6,0,6,0,7);x.fill();
+ x.save();x.translate(-17,0);x.rotate(now*9);x.strokeStyle='#c9ced6';x.lineWidth=2;for(let i=0;i<3;i++){x.rotate(Math.PI/3);x.beginPath();x.moveTo(-7,0);x.lineTo(7,0);x.stroke()}x.restore();
+ x.fillStyle=Math.floor(now*4)%2?'#ff8a00':'#ffe27a';x.beginPath();x.arc(2,0,2.6,0,7);x.fill();x.restore()}
 function incPostAt(d){const M=R.ms&&R.ms.posts;
  if(M&&M.length){let b=M[0],bq=1e9;for(const P of M){const q=Math.abs(sWrap(P.s-d,TL));if(q<bq){bq=q;b=P}}return{x:b.x,y:b.y}}
  const q=pt(d-40/GS,roB(d,1)+10);return{x:q[0],y:q[1]}}
@@ -393,6 +416,7 @@ function incSweep(W,dt){
    if(r>2.5){const s=Math.min(r,INCSW.v*dt);m.x+=dx/r*s;m.y+=dy/r*s;m.run=true}else{m.st='off';m.run=false}}}
  if(neu)for(const p of W.deb)if(debOn(p)&&!p.sw)W.haz.push({d:p.d,off:p.off});/* 아직 안 치운 파편도 SC 중에는 차들이 비켜 간다 */
  W.sw=L.filter(m=>m.st!=='off');
+ incOil(W,dt,neu);
  const clear=!W.sw.length&&!W.deb.some(debOn);
  if(W.swMsg&&!W.swDone&&clear){W.swDone=true;rEv('race:msg',null,{kind:'sweep'},'파편 수거 완료 · 트랙 정리됨',5)}
  if(!neu&&clear)W.swMsg=W.swDone=false}
@@ -407,8 +431,9 @@ function incDraw(x,V){
   else{x.fillStyle=p.col;x.fillRect(-p.w/2,-p.h/2,p.w,p.h)}x.restore()}
  const ents=[];for(const c of R.cars)if(c.ix&&c.ix.crew){const C=c.ix.crew;if(c.ix.st==='gone')continue;for(const m of C.men)if(m.st!=='off')incMan(x,m,now);if(C.truck)ents.push([C.truck,c]);if(C.med)ents.push([C.med,c])}
  if(W.leave)for(const e of W.leave)ents.push([e,e.c]);
+  if(W.cl)ents.push([W.cl.e]);
  for(const[e,c]of ents){if(e.k==='tow'&&c.ix&&c.ix.hook){const q=pt(e.d,e.off),a=q[2]+e.rel,r=pt(c.d,c.off);x.strokeStyle='#222';x.lineWidth=1.3;x.beginPath();x.moveTo(q[0]-Math.cos(a)*17,q[1]-Math.sin(a)*17);x.lineTo(r[0],r[1]);x.stroke()}
-  incVeh(x,e,now)}
+  e.k==='sweep'?incSweepCar(x,e,now):incVeh(x,e,now)}
  for(const m of W.sw||[]){incMan(x,m,now);if(m.carry){x.save();x.translate(m.x,m.y);x.rotate(m.f||0);x.fillStyle=m.carry>1?'#1b1c20':'#2a2d33';
   if(m.carry>1){x.beginPath();x.arc(5,0,2.6,0,7);x.fill()}else x.fillRect(3,-2,5,3.2);x.restore()}}
  for(const f of W.fx){const u=f.t/f.life;
