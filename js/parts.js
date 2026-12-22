@@ -106,8 +106,8 @@ function partFix(i,n){const m=ME(),sp=spares(),c=partCost(i,n);if(!c)return;
 
  partNew(i,n);save();if(typeof NS!='undefined'&&NS.tab=='car'&&NS.sub=='parts')viewParts();else fpView()}
 function partFixAll(i){const m=ME(),sp=spares();for(const n in PRT.list){const c=partCost(i,n);if(!c)continue;if(sp[n]>0){sp[n]--;partNew(i,n)}else if(m.money>=c){m.money-=c;partNew(i,n)}}save();viewParts()}
-function partsCard(){return`<div class="parts"><b>부품 내구도</b> <span class="mut">${PRT.slow} 미만 성능 저하 · ${PRT.fail} 미만 고장 급증</span>${ME().drivers.map((d,i)=>`<div class="cp"><span>${d.name} <small class="mut">엔진 ${engN()[i]}/${puLim('eng')} · 배터리 ${ME().batN[i]}/${puLim('bat')}</small></span>${Object.entries(PRT.list).map(([n,[kr]])=>{const v=Math.floor(parts(i)[n]),cost=partCost(i,n);
- return`<button ${!cost||(ME().money<cost&&!spares()[n])?'disabled':''} onclick="partFix(${i},'${n}')" style="border-bottom:3px solid ${v<PRT.fail?'#e5604d':v<PRT.slow?'#f5d142':'#4cc38a'}">${kr} ${v}%${cost?(spares()[n]?' · 스페어 교체':' · 교체 '+cost):''}</button>`}).join('')}</div>`).join('')}</div>`}
+function partsCard(){const L=Object.entries(PRT.list);return`<div class="parts"><b>부품 내구도</b> <span class="mut">${PRT.slow} 미만 성능 저하 · ${PRT.fail} 미만 고장 급증</span><table class="ptb"><tr><th>드라이버${L.map(([n,[kr]])=>`<th>${kr}`).join('')}</tr>${ME().drivers.map((d,i)=>`<tr><td>${d.name}<small class="mut">엔진 ${engN()[i]}/${puLim('eng')} · 배터리 ${ME().batN[i]}/${puLim('bat')}</small>${L.map(([n])=>{const v=Math.floor(parts(i)[n]),cost=partCost(i,n),c=v<PRT.fail?'#e5604d':v<PRT.slow?'#f5d142':'#4cc38a';
+ return`<td><b>${v}%</b><i><i style="width:${v}%;background:${c}"></i></i>${cost?`<button ${ME().money<cost&&!spares()[n]?'disabled':''} onclick="partFix(${i},'${n}')">${spares()[n]?'스페어 교체':'교체 '+cost}</button>`:''}`}).join('')}</tr>`).join('')}</table></div>`}
 
 /* 차량 > 부품 탭: 드라이버별 4개 부품의 내구도·상태·교체 비용 */
 const PEFF={eng:'엔진 블로우 → 즉시 리타이어',gbx:'기어박스 고장 → 속도 제한 (피트 수리)',chs:'섀시 손상 → 핸들링 저하 (피트 수리)',bat:'배터리 고장 → 오버테이크·충전 불가 (피트 수리)'};

@@ -94,7 +94,7 @@ const csLock=()=>{const q=G&&G.wk&&G.wk.q;return!!q&&(q.seg>0||q.ai!=null)};
 const wgOf=di=>(G.wk.wg&&G.wk.wg[di])||0,wgIdeal=()=>{const v=G.wk.ideal?csIdeal().rw:0;return v>=2?1:v<=-2?-1:0};
 const wgPit=di=>{const w=G&&G.wk;return!!(w&&w.wgQ&&wgOf(di)!==w.wgQ[di])};
 function wgSet(di,v){csEnsure();const w=G.wk;if(wgOf(di)===v)return;if(csLock()){w.wgQ||=[wgOf(0),wgOf(1)];if(v!==w.wgQ[di]&&!confirm('파크 페르메: 윙 사양을 바꾸면 피트레인에서 출발합니다. 바꿀까요?'))return}w.wg||=[0,0];w.wg[di]=v;save();csRedraw()}
-const wgCard=()=>`<p class="mut" style="font-size:12px">윙 사양 · 엔지니어 추천: <b>${WGN[wgIdeal()]}</b>${csLock()?' · 🔒 파크 페르메(프론트 윙 각도만 조정 가능)':''}</p>${ME().drivers.map((d,i)=>`<p>${E(d.name)} ${[-1,0,1].map(v=>`<button ${wgOf(i)===v?'disabled':''} onclick="wgSet(${i},${v})">${WGN[v]}${wgOf(i)===v?' ✓':''}</button>`).join(' ')}${wgPit(i)?' <b>⚠️ 피트레인 출발</b>':''}</p>`).join('')}`;
+const wgCard=()=>`<p class="mut" style="font-size:12px">윙 사양 · 엔지니어 추천: <b>${WGN[wgIdeal()]}</b>${csLock()?' · 🔒 파크 페르메(프론트 윙 각도만 조정 가능)':''}</p>${ME().drivers.map((d,i)=>`<div class="wgr"><span>${E(d.name)}</span><div class="fpb-seg">${[-1,0,1].map(v=>`<button class="${wgOf(i)===v?'on':''}" aria-pressed="${wgOf(i)===v}" onclick="${wgOf(i)===v?'':`wgSet(${i},${v})`}">${WGN[v]}</button>`).join('')}</div>${wgPit(i)?'<b>⚠️ 피트레인 출발</b>':''}</div>`).join('')}`;
 function csSet(di,k,v){csEnsure();if(csLock()&&k!='fw')return;G.wk.su[di][k]=Math.max(-CSC.lim,Math.min(CSC.lim,v));save();csRedraw()}
 function csCopy(a,b){csEnsure();G.wk.su[b]=csLock()?{...G.wk.su[b],fw:G.wk.su[a].fw}:{...G.wk.su[a]};save();csRedraw()}
 function csReset(di){csEnsure();G.wk.su[di]=csLock()?{...G.wk.su[di],fw:0}:csZero();save();csRedraw()}
