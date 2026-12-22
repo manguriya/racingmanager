@@ -1076,16 +1076,16 @@ table.stg td.sgd .sgn{display:inline-block;min-width:20px;text-align:right;margi
 
 /* 프랙티스: 주행 | 차량 세팅 | 순위 한 화면 배치 */
 body:not(.rc):has(.fpx) #app{max-width:1840px}
-.fpx{display:grid;gap:8px;align-items:start;grid-template-columns:minmax(360px,1fr) minmax(600px,1.6fr) minmax(400px,1.1fr);grid-template-areas:"run set rank" "more more more"}
+.fpx{display:grid;gap:8px;align-items:stretch;grid-template-columns:minmax(540px,1.6fr) minmax(320px,.95fr) minmax(360px,1.05fr);grid-template-areas:"set run out" "more more end"}
 .fpx>.card{margin:0;min-width:0;overflow-x:auto}
-.fpx-run{grid-area:run}.fpx>#cs-card{grid-area:set;margin-top:0!important}.fpx-rank{grid-area:rank}.fpx-more{grid-area:more}
+.fpx-run{grid-area:run}.fpx>#cs-card{grid-area:set;margin-top:0!important}.fpx-out{grid-area:out}.fpx-more{grid-area:more}.fpx-end{grid-area:end}
 .fpx-run .cp{gap:4px}.fpx-run .cp button{padding:5px 8px;font-size:12px}
 .fpx-rank table{font-size:12px;width:100%}.fpx-rank td,.fpx-rank th{padding:4px;white-space:nowrap}
-.fpx-more>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:16px}
+.fpx-more>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:16px}
 .fpx-more section{min-width:0;overflow-x:auto}
 #app:has(.fpx) .cs2-guide li{padding:5px 10px}#app:has(.fpx) .cs2-guide ol{margin:0}#app:has(.fpx) .cs2-guide>button{display:none}
-@media(max-width:1500px){.fpx{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);grid-template-rows:auto 1fr auto;grid-template-areas:"run set" "rank set" "more more"}}
-@media(max-width:900px){.fpx{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"run" "set" "rank" "more"}#app:has(.fpx) .cs2-guide>button{display:inline-block}}
+@media(max-width:1299px){.fpx{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-areas:"set run" "out out" "more end"}}
+@media(max-width:900px){.fpx{grid-template-columns:minmax(0,1fr);grid-template-areas:"set" "run" "out" "end" "more"}#app:has(.fpx) .cs2-guide>button{display:inline-block}}
 
 /* 다시보기 목록: 코멘트 등 오른쪽 창과 같은 자리 (한 번에 하나만) */
 body.rc #rpd .ddm{position:fixed;left:auto;right:8px;top:var(--ht,56px);width:340px;min-width:0;max-width:calc(100vw - 16px);max-height:calc(100vh - var(--ht,56px) - var(--bot,8px) - 8px)}
@@ -1120,3 +1120,20 @@ body.rc #rpd .ddm{max-height:calc(100vh - var(--ht,56px) - 8px)}}
 .ptb{width:100%;font-size:12px;margin-top:6px}.ptb td,.ptb th{padding:5px 4px;vertical-align:top}.ptb small{display:block}
 .ptb i{display:block;height:4px;border-radius:2px;background:#263250;margin:3px 0;overflow:hidden}.ptb i>i{height:100%;margin:0}
 .ptb button{padding:2px 8px;font-size:11px;margin:0}
+
+/* 프랙티스: 세팅 → 주행 → 결과 → 마무리 */
+.fpx-out{display:flex;flex-direction:column;gap:8px;min-width:0}.fpx-out>.card{margin:0;overflow-x:auto}
+.fpx-rank{flex:1 1 0;min-height:260px;overflow:auto!important}
+.fpx-log table,.fpx-rank table{width:100%;font-size:11.5px}.fpx-log td,.fpx-log th{padding:3px 4px}
+.fpx-log{max-height:340px;overflow:auto!important}
+.fpx-rank td:nth-child(3),.fpx-rank th:nth-child(3){display:none}
+.fpx>#cs-card>h3::before{content:'① '}
+.fpx-end{display:flex;flex-direction:column}.fpx-end>p:last-child{display:flex;gap:8px;margin:auto 0 0;padding-top:10px;justify-content:flex-end;flex-wrap:wrap;order:1}
+.fpx-end>p:last-child .big{order:2}
+.fpx-end .cp{gap:4px;margin-bottom:8px}.fpx-end .cp>b{width:100%}.fpx-end .cp button{padding:4px 8px;font-size:12px;margin:0}
+.fpx-more .pr{flex-wrap:wrap}.fpx-more .parts+.pr{margin-top:12px}
+.fpx>#cs-card .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.fpx>#cs-card .row>*{min-width:0}
+@media(max-width:700px){.fpx>#cs-card .row{grid-template-columns:minmax(0,1fr)}}
+.fpx>#cs-card .row{gap:10px}.fpx>#cs-card .cs2-r{grid-template-columns:44px 24px minmax(60px,1fr) 24px 18px 54px;gap:3px}
+.fpx>#cs-card .cs2-r button{padding:3px 0;min-width:0;width:100%}
+.fpx-more section h3{margin-left:0!important;margin-right:0!important;width:auto!important}
