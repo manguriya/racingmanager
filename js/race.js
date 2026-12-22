@@ -242,10 +242,10 @@ const dq=(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise,perf=pE*dq,pa=AS.df*dq;c.perf
 let top=195*perf*AS.drag*(1+.085*(c.tow||0))*(c.xm?1+.015*c.xg:.985)*(c.ot?1+.05*c.otK:1)*(c.sm||1);c.pot=top/((1+.085*(c.tow||0))*(c.sm||1));/* 순수 주행 능력(슬립스트림·교통·양보 제한 전) — 블루 플래그에서 선두보다 확실히 빠른지 비교 */if(sc)top=Math.min(top,scv);top=Math.min(top,fcap);if(c.bfC&&c.yld)top=Math.min(top,Math.max(c.bfC.v*.85,BASE*.4));
 if(i&&R.t-R.greenAt<.9)top=Math.min(top,Math.max(c.v,BASE*.35));/* 재출발: 뒤차는 반응이 한 박자 늦다 */
 const mK=massK(c),ft=fatigue(c);c.fuelKg=fuelKg(c);c.fat=ft;top*=mK**FUEL.top;
-drive(c,dt,top,135*pa**3*(1+.25*(.4*q+.6*c.drv.tm/100-.6))*(1-.18*c.dirty*AS.dirty)*mK**FUEL.lat*(1-FAT.lat*ft),mK**FUEL.brk*(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+((c.drv.brk??c.drv.pace)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*perf*(1+AEF.trac*(t.rd.chs-t.rd.eng)+.0014*focMod(t).acc)*mK**FUEL.pwr*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
+drive(c,dt,top,135*m.lat*pa**3*(1+.25*(.4*q+.6*c.drv.tm/100-.6))*(1-.18*c.dirty*AS.dirty)*mK**FUEL.lat*(1-FAT.lat*ft),mK**FUEL.brk*m.brk*(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+((c.drv.brk??c.drv.pace)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*m.pw*perf*(1+AEF.trac*(t.rd.chs-t.rd.eng)+.0014*focMod(t).acc)*mK**FUEL.pwr*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
 /* 휠락: 아주 강하게 제동하다 가끔 앞바퀴가 잠긴다(제동 능력치 낮음·비·마모된 타이어일수록 잘 걸림). 연기·짙은 자국은 js/fx2.js, 여기서는 타이어 마모만 조금 더한다 */
 lockCheck(c,dt,sc);
-c.wear=Math.min(100,c.wear+(c.drv.tr=='공격형'?1.1:c.drv.tr=='안정형'?.9:1)*(TL/1900)*WK*TW.w*(R.twf||1)*chTyre(c)*TIRE[c.tire].w*m.w*tyreWearK(c.tire,R.rain)*AS.wear*(1+.5*c.dirty*AS.dirty)*(1+FUEL.wear*(fuelKg(c)/FUEL.max-.5))*(1-SLP.wear*(c.tow||0))*(1.25-c.drv.tm*.005)*(1.1-cB*.002)*(c.w2w>R.t?1.15:1)*c.v*dt/TL);
+c.wear=Math.min(100,c.wear+(c.drv.tr=='공격형'?1.1:c.drv.tr=='안정형'?.9:1)*(TL/1900)*WK*TW.w*(R.twf||1)*chTyre(c)*TIRE[c.tire].w*(neu?1:m.w)*tyreLoad(c,neu,dt)*/* SC·VSC 중엔 모드 계수 대신 실제 부하만 */tyreWearK(c.tire,R.rain)*AS.wear*(1+.5*c.dirty*AS.dirty)*(1+FUEL.wear*(fuelKg(c)/FUEL.max-.5))*(1-SLP.wear*(c.tow||0))*(1.25-c.drv.tm*.005)*(1.1-cB*.002)*(c.w2w>R.t?1.15:1)*c.v*dt/TL);
 book(c,o,neu)});
 sepStep(dt);
 for(const c of R.cars)pose(c,dt);
@@ -366,6 +366,16 @@ const SCR={lead:.42,max:.72,min:.25,gap:32,k:1.8};
 function scSpeed(c,o){if(c===o.find(a=>!a.dnf&&!a.fin&&!a.ps&&!(a.stopT>0)))return scLeadSp();
  let g=1e9,a=null;for(const x of R.cars){if(x===c||x.dnf||x.fin||x.ps||x.stopT>0)continue;const q=((x.d-c.d)%TL+TL)%TL;if(q<g){g=q;a=x}}
  if(!a)return BASE*SCR.lead;return Math.max(BASE*SCR.min,Math.min(BASE*SCR.max,a.v+(g-SCR.gap)*SCR.k))}
+/* 타이어 부하 마모(그린·SC·VSC 공통). 마모 = 구르는 마모(roll) + 지금 타이어가 받는 부하에 비례하는 마모.
+   부하 = 코너(횡G 사용률²) + 제동² + 코너 탈출 가속(트랙션) + 차체 미끄러짐. 코너 능력은 코너·트랙션 부하를, 제동 능력은 제동 부하를 줄인다.
+   기준 = 이 경기 그린 주행(피트 제외)의 거리당 평균 부하 → 평균 배율은 약 1. SC·VSC 는 부하가 작아 덜 닳는다.
+   skill: 능력치 1 당 부하 감소(기준 70) · max: 순간 배율 상한 · init·initD: 출발 직후 기준 부하와 그 무게(거리) */
+const TLD={roll:.3,brk:.5,trac:.35,slide:.3,skill:.005,max:4,init:.3,initD:20000};
+function tyreLoad(c,neu,dt){const g=c.gLat||0,b=c.bkp||0,tr=Math.max(0,c.gLon||0)/AEROG.gAcc,d=c.drv,
+  ld=(g*g+TLD.trac*tr*(.3+g))*(1-TLD.skill*((d.cor??d.pace)-70))+TLD.brk*b*b*(1-TLD.skill*((d.brk??d.pace)-70))+TLD.slide*Math.abs(c.sl||0),ds=c.v*dt;
+ if(R.ldD===undefined){R.ldS=TLD.init*TLD.initD;R.ldD=TLD.initD}
+ if(!neu&&!c.ps){R.ldS+=ld*ds;R.ldD+=ds}
+ return Math.min(TLD.max,TLD.roll+(1-TLD.roll)*ld/(R.ldS/R.ldD))}
 function book(c,o,sc){const t=c.team;
 if(c.d>=0&&c.lapStart===null)c.lapStart=R.t;
 if(c.d>=0){const sec=Math.floor(((c.d%TL)/TL)*3);if(c.sec<0){c.sec=sec;c.ss=R.t}else if(sec!==c.sec){const tm=R.t-c.ss,p=c.sec;c.sec=sec;c.ss=R.t;c.sc[p]=tm<=R.gb[p]?'p':tm<=c.sb[p]?'g':'y';if(tm<R.gb[p])R.gb[p]=tm;if(tm<c.sb[p])c.sb[p]=tm}}
