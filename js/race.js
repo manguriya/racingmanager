@@ -184,7 +184,7 @@ if(c.passT>0){to=c.pa.off+c.psgn*18;if(Math.abs(to)>30){c.psgn*=-1;to=c.pa.off+c
 /* 1) 방어: 뒤차가 붙었을 때 진로 변경 횟수 제한 */
 let ch=null;if(act)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;const g=c.d-a.d;if(g>0&&g<30&&Math.abs(a.off-c.off)<16&&(!ch||g<c.d-ch.d))ch=a}c.cp=ch?1:0;/* 뒤차가 바짝 붙음 → 침착함 압박(prsOf) */
 c.dfCd-=dt;
-if(ch&&(kA<.25||bz)&&!(c.toY&&ch===c.toY)){c.dfT=3;if(c.dfAct<=0&&c.dfCd<=0&&Math.random()<dt*(ch.ft&&ch.ft.a===c&&ch.ft.ph==='bait'&&c.df<RU.def.free?4:.6)*(.4+(c.drv.def??50)/100)*(c.drv.tr=='공격형'?1.3:c.drv.tr=='안정형'?.7:1)){c.dfCd=.6;const pb=(c.drv.tr=='공격형'?.06:c.drv.tr=='안정형'?.008:.02)*cmpX(c,1.5,1);
+if(ch&&(kA<.25||bz)&&!(c.toY&&ch===c.toY)){c.dfT=3;if(c.dfAct<=0&&c.dfCd<=0&&Math.random()<dt*(ch.ft&&ch.ft.a===c&&ch.ft.ph==='bait'&&c.df<RU.def.free?(ch.ft.read?.15:4):.6)*(.4+(c.drv.def??50)/100)*(c.drv.tr=='공격형'?1.3:c.drv.tr=='안정형'?.7:1)){c.dfCd=.6;const pb=(c.drv.tr=='공격형'?.06:c.drv.tr=='안정형'?.008:.02)*cmpX(c,1.5,1);
 if(bz){if(Math.random()<pb*.7){c.dfAct=.5;c.dfTo=Math.max(-26,Math.min(26,ch.off+rnd(-3,3)));rcEv(c,'브레이킹 중 진로 변경',RU.brk.s);rcBrkHit(c,ch)}}else if(c.df<RU.def.free||Math.random()<pb){c.df++;c.dfAct=.7;c.dfTo=Math.max(-26,Math.min(26,ch.off+rnd(-3,3)));if(c.df>RU.def.free)rcEv(c,'방어 진로 변경 반복',RU.def.s)}}}
 else if((c.dfT-=dt)<=0)c.df=0;
 if(c.dfAct>0){c.dfAct-=dt;to=c.dfTo}
@@ -225,7 +225,7 @@ if(c.toY){const a=c.toY;if(R.tord!=='swap'||c.dnf||c.fin||a.dnf||a.fin)c.toY=nul
 else if(act){/* 양보 중인 주회 차를 추월하는 쪽: 그 차가 비킨 반대쪽 차선으로 돌아 지나간다 */
 for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin||!a.yld)continue;const L=c.d-a.d,k=Math.round(L/TL),ph=a.d+k*TL-c.d;if(k>=1&&ph>-16&&ph<70&&Math.abs(c.off-a.off)<22){to=Math.max(-27,Math.min(27,a.off-a.ys*22));break}}}
 }
-if(c.ft){to=feintTo(c);c.tuck=0;if(c.ft.ph==='go')c.sm*=FNT.boost}
+if(c.ft){to=feintTo(c);c.tuck=0;if(c.ft.ph==='go')c.sm*=1+(.01+.035*fntOvt(c))*(1-Math.min(1,R.rain||0)*(1-(c.drv.wet??50)/100))}
 /* 피트에 들어갈 차는 입구 앞에서 미리 피트 쪽 가장자리로 붙는다 (반대편에서 가로질러 꺾어 들어가지 않도록) */
 if(c.pit&&!c.fin&&c.d>0){const P=pitG(),ah=(((P.a-c.d)%TL)+TL)%TL,kk=Math.round((c.d+ah)/TL);
  if(ah<PITX.lean&&kk>0&&kk<endL(c))to+=(P.side*PITX.edge-to)*q5(Math.min(1,(1-ah/PITX.lean)/.72))}/* 입구 훨씬 앞(lean)부터 q5 곡선으로 천천히 피트 쪽 가장자리에 붙고, 입구 앞 28% 지점에서 완전히 붙는다 */
@@ -253,17 +253,21 @@ R.flag=R.flag>=2?R.flag:(yel?1:0);
 if(R.fin.length+R.dnf.length==R.cars.length){R.fin.sort((a,b)=>endL(b)-endL(a)||a.finT+a.pen/K-(b.finT+b.pen/K));if(R.cars.some(c=>c.pen))rEv('race:msg',null,{kind:'final'},'페널티 반영 최종 순위 확정',8);R.done=true;lpApply();$('#done').innerHTML='<div class="card"><button class="big" onclick="podium()">🏆 시상식</button> <button onclick="results()">결과 보기</button></div>';setTimeout(podium,1500)}}
 /* 페인트 추월: 확실히 빠른 차(perfQ 비율 pace 이상)가 near 안에 wait 초 막히면 ① 한쪽(side)으로 빠져 방어를 유도하고
    ② 앞차가 방어(1회 허용, RULES.def)에 들어가거나 bait 초가 지나면 반대쪽으로 갈아타 go 초 동안 밀어붙인다. 다시 막으면 방어 반복 페널티. 앞차는 양보하지 않는다 */
-const FNT={pace:1.03,near:32,cut:22,wait:.25,bait:.9,go:3.2,cool:.8,in:14,out:23,boost:1.03};
+/* 능력치·트랙 반영: 추월(ovt)↑ = 빨리 시도·짧은 직선에서도 시도·덜 망설임·공격 가속↑ / 앞차 방어(def)·침착함이 추월보다 높으면 속임수를 읽고 안 따라간다 /
+   우천은 wet 낮을수록 공격 이득 감소 / 앞에 남은 직선이 짧은 트랙·구간에서는 시도하지 않는다. 차량 성능은 perfQ 와 최고속에 이미 반영 */
+const fntOvt=c=>(c.drv.ovt??50)/100,fntRead=(d,c)=>Math.max(.1,Math.min(.85,.45+(.7*(d.drv.def??50)+.3*cmpOf(d.drv))/100-fntOvt(c)));
+function fntRun(d){let x=0;while(x<400&&Math.abs(ks(d+x))<.35)x+=20;return x}
+const FNT={pace:1.03,near:32,cut:22,go:3.2,cool:.8,in:14,out:23};
 function feintStep(c,dt,neu,blk,kA){let f=c.ft;
  if(f){const d=f.a,g=d.d-c.d;f.t+=dt;
   if(neu||c.noPass||c.fin||d.dnf||d.ps||d.fin||d.stopT>0||g<-22||g>75||(f.ph==='go'&&f.t>FNT.go)){c.ft=null;c.ftCd=R.t+FNT.cool;return}
-  if(f.ph==='bait'&&(d.dfAct>0||f.t>FNT.bait||g<FNT.cut)){f.ph='go';f.t=0;f.side*=-1;f.from=d.dfAct>0?d.dfTo:d.off;
+  if(f.ph==='bait'&&(d.dfAct>0||f.t>1.2-.6*fntOvt(c)||g<FNT.cut)&&(f.lag-=dt)<=0){f.ph='go';f.t=0;f.side*=-1;f.from=d.dfAct>0?d.dfTo:d.off;
    if(c.pl||d.pl)rEv('race:msg',c,{kind:'battle',vs:d.code},'#'+c.num+' '+c.code+' 페인트! #'+d.num+' '+d.code+' 반대쪽으로 파고듭니다',4)}
   return}
- if(neu||!blk||c.noPass||c.d<=0||c.ftCd>R.t||blk.stopT>0||!(c.perfQ>blk.perfQ*FNT.pace)||blk.d-c.d>FNT.near){c.ftT=0;return}
- if((c.ftT=(c.ftT||0)+dt)<FNT.wait||kA>.35)return;/* 방어 유도는 직선에서 */
+ if(neu||!blk||c.noPass||c.d<=0||c.ftCd>R.t||blk.stopT>0||!(c.perfQ>blk.perfQ*(FNT.pace+.01-.02*fntOvt(c)))||blk.d-c.d>FNT.near){c.ftT=0;return}
+ if((c.ftT=(c.ftT||0)+dt)<.45-.35*fntOvt(c)||fntRun(c.d)<200-140*fntOvt(c))return;/* 방어 유도는 직선에서 */
  const d=R.cars.find(a=>a.num===blk.num);if(!d||d.d<c.d)return;/* 같은 랩의 순위 경쟁만 (백마커는 블루 플래그) */
- c.ft={a:d,ph:'bait',t:0,side:d.off>10?-1:d.off<-10?1:(c.off>=d.off?1:-1)};c.ftT=0;c.passT=0}
+ c.ft={a:d,ph:'bait',t:0,read:Math.random()<fntRead(d,c),lag:(1-awOf(c))*.5*Math.random(),side:d.off>10?-1:d.off<-10?1:(c.off>=d.off?1:-1)};c.ftT=0;c.passT=0}
 /* 페인트 중인 차의 목표 옆위치 */
 function feintTo(c){const f=c.ft,d=f.a;
  if(f.ph==='bait')return Math.max(-30,Math.min(30,d.off+f.side*FNT.in));
