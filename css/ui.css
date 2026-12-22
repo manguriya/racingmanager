@@ -790,7 +790,7 @@ body.rc #ctl{container:ctl/inline-size}
 #sig.sigc button{font-size:11px;padding:3px 8px;margin-top:3px;min-height:0}
 
 /* 스타팅 그리드 소개 (js/render.js introShow): 엇갈린 2열 — 왼쪽 홀수 순위, 오른쪽 짝수 순위(반 칸 아래). 카드: 이름(왼쪽) · 차량(오른쪽) · 선수 번호(작게) */
-#intro{width:min(880px,96vw)!important}
+#intro{transform:none;z-index:20}
 .ip.ig{padding:10px 14px 14px}
 .ig .iph b{font-size:16px;letter-spacing:.14em;font-style:italic}
 .igb{display:flex;gap:18px;align-items:flex-start}
@@ -812,8 +812,7 @@ body.rc #ctl{container:ctl/inline-size}
 .igk .igcv{flex:none;width:132px;height:50px;margin-top:6px}
 .igk .igcv canvas{background:transparent!important;display:block;width:132px;height:50px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
 .igk .igcd.lt{color:#10141f}.igk .igcd.lt .igtx{text-shadow:none}.igk .igcd.lt .ign{background:rgba(0,0,0,.6);color:#fff}
-@media(max-width:700px){#intro{top:calc(var(--ht,60px) + 8px)!important}.ig .iph{flex-wrap:nowrap;gap:6px}.ig .iph b{font-size:13px;letter-spacing:.08em;white-space:nowrap}.ig .iph .mut{display:none}.ig .iph button{white-space:nowrap;padding:4px 8px;font-size:12px}
- .igb{gap:6px}.igr{padding-top:23px}.igl,.igr{gap:6px}.igk{gap:4px}.igk .igp{width:26px;font-size:16px;border-radius:6px}.igk .igcd{height:44px;padding:0 2px 0 6px;border-radius:6px}.igk .igtx small{font-size:9px}.igk .igtx b{font-size:13px}.igk .igtm{display:none}.igk .ign{font-size:9px;top:2px;right:3px;padding:0 3px}.igk .igcv{width:58px;height:22px;margin-top:8px}.igk .igcv canvas{width:58px;height:22px}}
+@media(max-width:700px){.ig .iph{flex-wrap:nowrap;gap:6px}.ig .iph b{font-size:13px;letter-spacing:.08em;white-space:nowrap}.ig .iph .mut{display:none}.ig .iph button{white-space:nowrap;padding:4px 8px;font-size:12px}.igb{gap:6px}.igk{gap:4px}}
 /* S2-4: 개발실 경쟁 팀 비교 표 — 열이 6→7개(냉각 추가)가 되어 좁은 카드에서 넘치지 않게 좌우 여백만 줄임 */
 .rdx-bt table.rt:not(.rt2) th,.rdx-bt table.rt:not(.rt2) td{padding-left:6px;padding-right:6px}
 
@@ -1149,3 +1148,54 @@ body:not(.rc):has(.stv2) #app{max-width:none;margin:0;padding-left:18px;padding-
 .st-go{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}.st-go .big{font-size:17px;padding:12px 28px;margin:0}
 @media(max-width:1349px){.stv2{grid-template-columns:260px minmax(0,1fr);grid-template-areas:"grid ty" "grid wx" "goal goal"}}
 @media(max-width:860px){.stv2{grid-template-columns:minmax(0,1fr);grid-template-areas:"grid" "ty" "wx" "goal"}}
+
+/* ---- 스타팅 그리드 (2026-12-22): 카드 크기는 --ch(render.js igPlace) 하나로 조절 ---- */
+#intro .ip.ig{max-height:none;padding:8px 12px 12px}
+.ig .iph{margin-bottom:6px}
+.igl,.igr{gap:5px}.igr{padding-top:calc((var(--ch,44px) + 5px)/2)}
+.igk .igp{width:calc(var(--ch,44px)*.9);font-size:calc(var(--ch,44px)*.48)}
+.igk .igcd{height:var(--ch,44px);padding:0 4px 0 8px;container-type:inline-size}
+.igk .igtx small{font-size:max(9px,calc(var(--ch,44px)*.23))}
+.igk .igtx b{font-size:calc(var(--ch,44px)*.39)}
+.igk .igtx{flex:0 0 auto;max-width:62%}.igk .igcd .igtm{flex:1 1 0}
+.igk .igtm small{font-size:max(9px,calc(var(--ch,44px)*.21))}.igk .igtm b{font-size:max(10px,calc(var(--ch,44px)*.25))}
+.igk .igcd .ign{font-size:9px;top:2px;right:3px;padding:0 3px}
+.igk .igcv,.igk .igcv canvas{width:calc(var(--ch,44px)*1.85);height:calc(var(--ch,44px)*.7)}.igk .igcv{margin-top:0}
+#intro.tiny .igtx small,#intro.tiny .igtm small{display:none}
+@container (max-width:200px){.igk .igcd .igtm{display:none!important}.igk .igcv,.igk .igcv canvas{width:calc(var(--ch,44px)*1.5);height:calc(var(--ch,44px)*.57)}}
+@container (max-width:130px){.igk .igcv{display:none}}
+.igk.act{will-change:auto}
+
+/* ---- 재정 탭 (2026-12-22): 수입 = 초록 ▲ · 지출 = 빨강 ▼ ---- */
+.fn-in{color:#4cc38a}.fn-out{color:#ff6b5e}.fn-zero{color:#8b97b3}
+.fn-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.fn-kpi .card{margin:0;padding:12px 16px;border-left:5px solid var(--line)}
+.fn-kpi small{display:block;font-size:13px;color:var(--mut)}.fn-kpi b{display:block;font-size:30px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums}
+.fn-kpi .in{border-left-color:#4cc38a}.fn-kpi .in b{color:#4cc38a}.fn-kpi .out{border-left-color:#ff6b5e}.fn-kpi .out b{color:#ff6b5e}
+.fn-kpi .net.in{background:rgba(76,195,138,.13)}.fn-kpi .net.out{background:rgba(255,107,94,.14)}
+.fn-bar{display:block;height:8px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden}.fn-bar i{display:block;height:100%;border-radius:5px}
+.fn-cmp{margin-bottom:8px}.fn-fl{display:grid;grid-template-columns:44px minmax(0,1fr) 72px;align-items:center;gap:10px;margin:6px 0;font-weight:700}
+.fn-fl .fn-bar{height:18px}.fn-fl b{text-align:right;font-size:16px}.fn-fl.in{color:#4cc38a}.fn-fl.in i{background:#4cc38a}.fn-fl.out{color:#ff6b5e}.fn-fl.out i{background:#ff6b5e}
+.fn-cmp p,.fn-col p{margin:8px 0 0;font-size:12px}
+.fn-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}.fn-cols .card{margin:0}
+.fn-col.in{border-top:3px solid #4cc38a}.fn-col.out{border-top:3px solid #ff6b5e}
+.fn-hd{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:8px;margin-bottom:4px;border-bottom:1px solid var(--line);font-size:16px}
+.fn-hd strong{font-size:22px}.fn-col.in .fn-hd{color:#4cc38a}.fn-col.out .fn-hd{color:#ff6b5e}
+.fn-it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:7px 0;font-size:14px}.fn-it .fn-bar{grid-column:1/-1}
+.fn-it b{font-variant-numeric:tabular-nums}.fn-col.in .fn-it b{color:#4cc38a}.fn-col.out .fn-it b{color:#ff6b5e}.fn-col.in i{background:#4cc38a}.fn-col.out i{background:#ff6b5e}
+.fn-off{opacity:.45}
+.fn-dr{display:grid;grid-template-columns:minmax(84px,150px) minmax(0,1fr) 72px;gap:10px;align-items:center;min-height:30px;border-bottom:1px solid rgba(255,255,255,.05)}
+.fn-dr>span:last-child{text-align:right}.fn-dh{font-size:12px;color:var(--mut)}
+.fn-axis{display:grid;grid-template-columns:1fr 1fr;align-self:stretch;align-items:center}
+.fn-axis>span{display:flex;height:14px}.fn-axis .l{justify-content:flex-end;border-right:1px solid #8b97b3;height:100%;align-items:center}.fn-axis .r{align-items:center;height:100%}
+.fn-axis i{display:block;height:14px}.fn-axis .l i{background:#ff6b5e;border-radius:4px 0 0 4px}.fn-axis .r i{background:#4cc38a;border-radius:0 4px 4px 0}
+.fn-dh em{font-style:normal;font-weight:700;padding:0 6px}.fn-dh em:first-child{text-align:right}
+.fn-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.fn-sum>div{background:rgba(255,255,255,.05);border-radius:8px;padding:8px 12px}.fn-sum small{display:block;color:var(--mut);font-size:12px}.fn-sum b{font-size:20px}
+.fn-more{margin-top:8px}.fn-rl>div{display:flex;gap:16px;padding:3px 0}
+.fn-log{border-bottom:1px solid var(--line)}.fn-log summary{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:8px 0;cursor:pointer}
+.fn-log summary>span:first-child{font-weight:700;min-width:96px}.fn-log .net{margin-left:auto;padding:2px 10px;border-radius:99px}
+.fn-log .net.good{background:rgba(76,195,138,.16)}.fn-log .net.bad{background:rgba(255,107,94,.18)}
+.fn-lg{padding:0 0 10px}.fn-lg>div{display:flex;justify-content:space-between;gap:10px;padding:4px 10px;border-left:3px solid var(--line);margin-bottom:2px}
+.fn-lg .in{border-left-color:#4cc38a;background:rgba(76,195,138,.07)}.fn-lg .out{border-left-color:#ff6b5e;background:rgba(255,107,94,.07)}
+@media(max-width:700px){.fn-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.fn-kpi b{font-size:24px}.fn-cols{grid-template-columns:minmax(0,1fr)}.fn-dr{grid-template-columns:84px minmax(0,1fr) 52px;gap:6px;font-size:12px}}

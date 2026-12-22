@@ -601,23 +601,38 @@ function introShow(){const o=order(),T=TK?.(),dark=h=>{const m=/^#?([0-9a-f]{6})
  L=o.filter((c,i)=>i%2==0).map(c=>card(c,o.indexOf(c))).join(''),Rt=o.filter((c,i)=>i%2==1).map(c=>card(c,o.indexOf(c))).join('');
  let e=$('#intro');if(!e){e=document.createElement('div');e.id='intro';document.body.appendChild(e)}
  e.innerHTML=`<div class="ip ig"><div class="iph"><b>STARTING GRID</b><span class="mut">${T&&T.n?T.n+' · ':''}폴 포지션 ${o[0].code}</span><span style="flex:1"></span><button onclick="introEnd()">건너뛰기 ⏭</button></div><div class="igb"><div class="igl">${L}</div><div class="igr">${Rt}</div></div></div>`;
- e.querySelectorAll('canvas[data-ci]').forEach(cv=>{const c=o[+cv.dataset.ci],x=cv.getContext('2d');if(!c)return;try{x.translate(cv.width/2,cv.height/2);x.scale(10.2,10.2);paintFast(x,carLiv(c,c.team.color),c.num,0);drawCarWheels(x,0,null)}catch(err){console.error(err)}})}
-/* 중계식 소개: 맨 뒤(꼴찌)부터 한 장씩 화면 가운데에 크게 보여준 뒤 자기 그리드 칸으로 날아가 앉는다. 폴 포지션은 더 길게.
+ e.querySelectorAll('canvas[data-ci]').forEach(cv=>{const c=o[+cv.dataset.ci],x=cv.getContext('2d');if(!c)return;try{x.translate(cv.width/2,cv.height/2);x.scale(10.2,10.2);paintFast(x,carLiv(c,c.team.color),c.num,0);drawCarWheels(x,0,null)}catch(err){console.error(err)}});
+ igPlace()}
+/* 중계식 소개: 맨 뒤 줄부터 두 대씩 트랙 화면 가운데에 크게 보여준 뒤 자기 그리드 칸으로 날아가 앉는다. 폴 포지션은 더 길게.
    시간은 실제 시간(레이스 배속과 무관)으로 잰다 */
-/* 한 장: 나타남 IG_POP → 확대 상태로 머묾(IG_HOLD / 폴은 IG_HOLDP) → 칸으로 이동 IG_FLY (초) */
-const IG_T0=.7,IG_POP=.22,IG_FLY=.55,IG_HOLD=.9,IG_HOLDP=1.9,IG_SLOT=IG_POP+IG_HOLD+IG_FLY,IG_POLE=IG_POP+IG_HOLDP+IG_FLY,IG_TAIL=.9;
+/* 한 줄(2대): 나타남 IG_POP → 확대 상태로 머묾(IG_HOLD / 폴이 있는 앞줄은 IG_HOLDP) → 칸으로 이동 IG_FLY (초) */
+const IG_T0=.7,IG_POP=.22,IG_FLY=.55,IG_HOLD=1.2,IG_HOLDP=2.1,IG_SLOT=IG_POP+IG_HOLD+IG_FLY,IG_POLE=IG_POP+IG_HOLDP+IG_FLY,IG_TAIL=.9;
 function igSched(n){const T=[];let t=IG_T0;for(let j=0;j<n;j++){T.push(t);t+=(j==n-1)?IG_POLE:IG_SLOT}return{T,end:t+IG_TAIL}}
-function igReveal(i,pole){const e=$('#intro');if(!e)return;const el=e.querySelector('.igk[data-i="'+i+'"]'),bx=e.querySelector('.igb');if(!el||!bx)return;
- el.classList.remove('pend');el.classList.add('act');bx.classList.add('focus');if(pole)el.classList.add('pole');
- const r=el.getBoundingClientRect(),b=bx.getBoundingClientRect(),dx=b.left+b.width/2-(r.left+r.width/2),dy=b.top+b.height/2-(r.top+r.height/2),
-  sc=Math.max(1,Math.min(2.2,Math.min(innerWidth*.94,b.width+28)/r.width,innerHeight*.5/r.height)),dur=(pole?IG_POLE:IG_SLOT)*1000,
-  big='translate('+dx+'px,'+dy+'px) scale('+sc+')',fin=()=>{el.classList.remove('act','pole');bx.classList.remove('focus');el.getAnimations().forEach(a=>a.cancel())};
- if(!el.animate){fin();return}
- const an=el.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+sc*.7+')',opacity:0,offset:0},{transform:big,opacity:1,offset:IG_POP/(dur/1000),easing:'ease-out'},{transform:big,opacity:1,offset:1-IG_FLY/(dur/1000),easing:'cubic-bezier(.3,0,.2,1)'},{transform:'translate(0,0) scale(1)',opacity:1,offset:1}],{duration:dur,fill:'forwards'});
- an.onfinish=()=>{const nx=e.querySelectorAll('.igk.act');if(nx.length<=1)bx.classList.remove('focus');el.classList.remove('act','pole');an.cancel()};an.oncancel=()=>el.classList.remove('act','pole')}
-function introStep(dt){const I=R.intro;if(!I.sc){const n=order().length;I.sc=igSched(n);I.n=n}
- const el=(performance.now()-I.t0)/1000;I.t=el;
- while(I.k<I.n&&el>=I.sc.T[I.k]){const i=I.n-1-I.k;igReveal(i,i==0);I.k++}
+/* 순위표·헤더·조작판에 가리지 않는 트랙 영역 */
+function igArea(){const W=innerWidth,H=innerHeight,hd=$('#hd'),lf=$('#left'),ct=$('#ctl');let l=8,r=W-8,t=(hd?hd.getBoundingClientRect().bottom:48)+6,b=H-8;
+ if(lf&&lf.offsetWidth){const x=lf.getBoundingClientRect().right+8;if(r-x>=520)l=x}
+ if(ct&&ct.offsetHeight){const y=ct.getBoundingClientRect().top-8;if(y-t>=420)b=y}
+ return{l,r,t,b,w:r-l,h:b-t}}
+function igPlace(){const e=$('#intro');if(!e)return;const A=igArea(),n=e.querySelectorAll('.igk').length,key=[A.l,A.r,A.t,A.b,n].map(Math.round).join();if(e.dataset.k==key)return;e.dataset.k=key;
+ const rows=Math.ceil(n/2),w=Math.min(720,A.w),ip=e.firstElementChild,ch=Math.max(22,Math.min(46,Math.floor((A.h-84)/(rows+.5))-5));
+ e.style.setProperty('--ch',ch+'px');e.classList.toggle('tiny',ch<34);e.style.width=w+'px';e.style.left=(A.l+(A.w-w)/2)+'px';
+ e.style.top=(A.t+Math.max(0,(A.h-ip.offsetHeight)/2))+'px'}
+addEventListener('resize',()=>igPlace());
+/* ids = 같은 줄의 순위 index (왼쪽 칸 먼저) */
+function igReveal(ids,pole){const e=$('#intro');if(!e)return;const bx=e.querySelector('.igb'),els=ids.map(i=>e.querySelector('.igk[data-i="'+i+'"]')).filter(Boolean);if(!bx||!els.length)return;
+ els.forEach(el=>{el.classList.remove('pend');el.classList.add('act');if(pole)el.classList.add('pole')});bx.classList.add('focus');
+ const A=igArea(),R0=els.map(el=>el.getBoundingClientRect()),cw=R0[0].width,chh=R0[0].height,two=els.length>1,side=two&&A.w>=560,
+  sc=Math.max(1,Math.min(1.5,side?(A.w*.97-16)/(2*cw):A.w*.94/cw,A.h*(two&&!side?.22:.4)/chh)),cx=A.l+A.w/2,cy=A.t+A.h/2,
+  dur=(pole?IG_POLE:IG_SLOT)*1000;
+ els.forEach((el,k)=>{const r=R0[k],d=two?(k?1:-1):0,
+   tx=cx+(side?d*(cw*sc+16)/2:0),ty=cy+(side?d*chh*sc*.22:d*(chh*sc+10)/2),
+   dx=tx-(r.left+r.width/2),dy=ty-(r.top+r.height/2),big='translate('+dx+'px,'+dy+'px) scale('+sc+')';
+  if(!el.animate){el.classList.remove('act','pole');bx.classList.remove('focus');return}
+  const an=el.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+sc*.7+')',opacity:0,offset:0},{transform:big,opacity:1,offset:IG_POP/(dur/1000),easing:'ease-out'},{transform:big,opacity:1,offset:1-IG_FLY/(dur/1000),easing:'cubic-bezier(.3,0,.2,1)'},{transform:'translate(0,0) scale(1)',opacity:1,offset:1}],{duration:dur,fill:'forwards'});
+  an.onfinish=()=>{el.classList.remove('act','pole');an.cancel();if(!e.querySelector('.igk.act'))bx.classList.remove('focus')};an.oncancel=()=>el.classList.remove('act','pole')})}
+function introStep(dt){const I=R.intro;if(!I.sc){const n=order().length;I.n=n;I.rows=Math.ceil(n/2);I.sc=igSched(I.rows)}
+ const el=(performance.now()-I.t0)/1000;I.t=el;igPlace();
+ while(I.k<I.rows&&el>=I.sc.T[I.k]){const row=I.rows-1-I.k;igReveal([row*2,row*2+1].filter(i=>i<I.n),row==0);I.k++}
  if(el>=I.sc.end)introEnd()}
 function introEnd(){const I=R&&R.intro;if(!I)return;R.intro=null;const e=$('#intro');if(e)e.remove()}
 function closePod(){const e=$('#pod');if(e)e.remove();results()}
