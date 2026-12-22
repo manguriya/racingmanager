@@ -51,3 +51,37 @@ ${bdLine('시즌 말 자금',b.cash+' 이상',money,money>=b.cash)}</table></div
   if(last&&p&&p.s===G.season&&b&&b.res){p.bd={exp:b.exp,cash:b.cash,...b.res};save()}return r}}
 {const f=viewReport;viewReport=function(s){const r=f.apply(this,arguments),L=G.reports||[],p=L.find(x=>x.s==s)||L[0],d=p&&p.bd;
   if(d)$('#app').insertAdjacentHTML('beforeend',`<div class="card"><h3>🏛️ 이사회 평가</h3><div class="tw"><table class="rt rt2"><tr><th>항목<th>목표<th>결과<th>평가</tr>${bdLine('컨스트럭터 순위',d.exp+'위 이내',d.pos+'위',d.ok)}${bdLine('시즌 말 자금',d.cash+' 이상',d.money,d.cashOk)}</table></div></div>`);return r}}
+
+/* ---------- 🎯 경기별 드라이버 개인 목표 (5단계) ----------
+   전략 화면에서 드라이버마다 고르고, 레이스 시작 때 R.bdg 로 고정. 선택은 G.wk.goal (lazy, 주말과 함께 지워짐).
+   기대 순위 = (전력 순위 + 출발 순위) / 2. 여기서 +4 · +2 · 0 · −2 · −4 가 1~5단계 목표. 리타이어·실격은 실패. */
+/* 조정값 (임시): [이름, 성공 보너스, 실패 벌금, 성공 명성, 실패 명성] */
+const BDG=[['안정',10,20,1,-3],['무난',18,18,1,-2],['표준',30,15,2,-2],['도전',48,12,3,-1],['극한',75,10,5,-1]];
+const bdStr=c=>c.team.car+c.drv.pace;
+function bdTargets(c,g){const n=g.length,rank=[...g].sort((a,b)=>bdStr(b)-bdStr(a)||(a.pl?-1:b.pl?1:0)).indexOf(c)+1,
+  e=Math.round((rank+g.indexOf(c)+1)/2),t=[4,2,0,-2,-4].map(d=>e+d);
+  /* 5단계가 모두 다른 순위가 되게: 1 ≤ 목표 ≤ 출전 수−1, 단계가 오를수록 엄격 */
+  t[0]=Math.min(t[0],n-1);for(let i=1;i<5;i++)t[i]=Math.min(t[i],t[i-1]-1);
+  for(let i=4;i>=0;i--)t[i]=Math.max(t[i],i<4?t[i+1]+1:1);return t}
+const bdLv=di=>(G.wk&&G.wk.goal&&G.wk.goal[di])||3;
+function bdPick(di,lv){if(!G.wk)return;(G.wk.goal||(G.wk.goal=[3,3]))[di]=lv;save();bdDraw()}
+function bdPickHTML(){const g=G.grid||[];
+  return g.filter(c=>c.pl).sort((a,b)=>a.di-b.di).map(c=>{const t=bdTargets(c,g),lv=bdLv(c.di),L=BDG[lv-1];
+    return`<div class="bdg"><div><b>${E(c.drv.name)}</b> <span class="mut">출발 P${g.indexOf(c)+1}</span></div>
+<div class="bdg-b">${BDG.map((x,i)=>`<button class="${lv===i+1?'on':''}" onclick="bdPick(${c.di},${i+1})"><b>${x[0]}</b><span>P${t[i]} 이내</span></button>`).join('')}</div>
+<div class="bdg-r">성공 <b style="color:#4cc38a">+${L[1]}💰 · 명성 +${L[3]}</b> / 실패 <b style="color:#e5604d">−${L[2]}💰 · 명성 ${L[4]}</b></div></div>`}).join('')}
+function bdDraw(){const el=$('#bdg');if(el)el.innerHTML=bdPickHTML()}
+{const f=prepView;prepView=function(){const r=f.apply(this,arguments),el=document.querySelector('#app .stv-r');
+  if(el){el.insertAdjacentHTML('afterbegin',`<div class="card"><h3>🎯 이사회 경기 목표 <span class="mut" style="font-size:12px">드라이버별 선택 · 레이스를 시작하면 고정</span></h3><div id="bdg"></div></div>`);bdDraw()}return r}}
+{const f=startRace;startRace=function(){const old=typeof R!=='undefined'?R:null,g=(G.grid||[]).slice(),
+  picks=g.filter(c=>c.pl).map(c=>({di:c.di,lv:bdLv(c.di),pos:bdTargets(c,g)[bdLv(c.di)-1]})),r=f.apply(this,arguments);
+  if(typeof R!=='undefined'&&R&&R!==old)R.bdg=picks;return r}}
+/* 결과: R.bdg 마다 성공 여부 */
+const bdResults=()=>((typeof R!=='undefined'&&R&&R.bdg)||[]).map(p=>{const c=R.pl.find(x=>x.di===p.di);if(!c)return null;
+  const at=R.fin.indexOf(c)+1,ok=at>0&&at<=p.pos,L=BDG[p.lv-1];
+  return{name:c.drv.name,lv:L[0],pos:p.pos,at,ok,money:ok?L[1]:-L[2],rep:ok?L[3]:L[4]}}).filter(Boolean);
+EV.on('settle:income',function bdRacePay(e){for(const x of bdResults())
+  e.add(`경기 목표 ${x.ok?'성공':'실패'} (${x.name} · ${x.lv} P${x.pos} 이내)`,x.money,'prize')},5,'이사회: 경기 목표 정산');
+EV.on('race:settle',function bdRaceRep(){for(const x of bdResults()){repAdd(ME(),x.rep,`경기 목표 ${x.ok?'성공':'실패'} (${x.name})`);
+  tlNews(`🎯 ${x.name} 경기 목표 ${x.ok?'성공':'실패'} — ${x.lv} P${x.pos} 이내 → ${x.at?'P'+x.at:'리타이어'} (${x.money>0?'+':'−'}${Math.abs(x.money)})`,true,'club')}
+  if(R)R.bdg=null},160,'이사회: 경기 목표 평가');
