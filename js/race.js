@@ -171,9 +171,10 @@ c.slip=dw*(1-Math.min(1,kA*2));c.towBy=c.slip>.01?near:null;/* 화면 표시용:
 const fcap=flagLimit(c,near);vd=Math.min(vd,fcap);if(c.noPass||neu)c.passT=0;
 /* 팀 오더 '순위 유지'(js/pitwall.js pwOrder): 바로 앞의 같은 팀 차는 추월하지 않고 속도를 맞춘다. 서 있거나 아주 느린 차는 제외 */
 if(c.pl&&R.tord==='hold'&&near&&near.pl&&!near.ps&&!(near.stopT>0)&&near.v>=BLKG.slow&&near.d-c.d<40){c.noPass=true;c.passT=0;if(near.d-c.d<32)vd=Math.min(vd,Math.max(near.v*.995,BASE*.3))}
-tyreYield(c,dt,neu);
+feintStep(c,dt,neu,blk,kA);if(c.ft){c.passT=0;
+  if(c.ft.ph==='go'&&blk&&blk.num===c.ft.a.num&&blk.d-c.d>13)blk=null;/* 반대쪽으로 갈아타며 뒤를 가로지를 때는 속도를 죽이지 않는다 */}
  if(c.passT>0){c.passT-=dt;if(!c.pa||c.d>c.pa.d+24||c.passT<=0)c.passT=0}
-else if(blk&&!neu&&!c.noPass&&!c.tyY&&vd>blk.v*1.008&&Math.random()<(1-RFX.pass*c.vis)*1.6*dt*(c.drv.tr=='공격형'?1.5:c.drv.tr=='안정형'?.7:1)*(.6+.8*(c.drv.ovt??50)/100)*(1.35-.7*(blk.drv.def??50)/100)*(1+2.5*(c.tow||0)*(kA<.25?1:.3))*(c.tuck>R.t?0:vd<blk.v*1.025&&LAPS-c.lap>1&&c.drv.tr!='공격형'?1-.7*awOf(c):1)){c.passT=2.5;c.pa=blk;c.psgn=blk.off>8?-1:blk.off<-8?1:(Math.random()<.5?1:-1);{const aw=awOf(c),f=x=>laneScore(c,Math.max(-30,Math.min(30,x)),vd,90);if(Math.random()<.25+.75*aw){const A=f(blk.off+18),B=f(blk.off-18);if(A!=B)c.psgn=A>B?1:-1}}}
+else if(blk&&!neu&&!c.noPass&&!c.ft&&!(c.ftT>0)&&vd>blk.v*1.008&&Math.random()<(1-RFX.pass*c.vis)*1.6*dt*(c.drv.tr=='공격형'?1.5:c.drv.tr=='안정형'?.7:1)*(.6+.8*(c.drv.ovt??50)/100)*(1.35-.7*(blk.drv.def??50)/100)*(1+2.5*(c.tow||0)*(kA<.25?1:.3))*(c.tuck>R.t?0:vd<blk.v*1.025&&LAPS-c.lap>1&&c.drv.tr!='공격형'?1-.7*awOf(c):1)){c.passT=2.5;c.pa=blk;c.psgn=blk.off>8?-1:blk.off<-8?1:(Math.random()<.5?1:-1);{const aw=awOf(c),f=x=>laneScore(c,Math.max(-30,Math.min(30,x)),vd,90);if(Math.random()<.25+.75*aw){const A=f(blk.off+18),B=f(blk.off-18);if(A!=B)c.psgn=A>B?1:-1}}}
 const rl=RL(c.d+c.v*.3*(1-.7*RLH(c.d)),.45+.55*(c.drv.cor??c.drv.pace)/100);/* 조금 앞을 보고 라인을 잡는다 */c.tlT-=dt;c.lt-=dt;if(c.passT<=0&&c.lt<=0)laneFind(c,vd,kA,rl,blk,sc);
 let to=Math.max(-33.5,Math.min(33.5,rl+(near&&near.d-c.d<30?c.lane*7*(1-Math.min(1,Math.abs(kC)*1.5)):0)+Math.sin(c.d*.011+c.num)*4*(1-(c.drv.con??50)/100)));/* 라인이 연석 직전(±31)까지 가므로, 흔들림·옆차 간격이 더해져도 흰 선(트랙 리미트) 밖으로 나가지 않게 ±33.5 로 제한 */if(c.tl!=null&&c.tlT>0&&c.passT<=0)to=c.tl;
 /* 슬립스트림 활용: 직선에서 앞차 뒤로 정렬해 바람막이를 받고, 가까워지면 옆으로 빠지며 추월 (판단력 높을수록 정확하게 붙음) */
@@ -183,7 +184,7 @@ if(c.passT>0){to=c.pa.off+c.psgn*18;if(Math.abs(to)>30){c.psgn*=-1;to=c.pa.off+c
 /* 1) 방어: 뒤차가 붙었을 때 진로 변경 횟수 제한 */
 let ch=null;if(act)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;const g=c.d-a.d;if(g>0&&g<30&&Math.abs(a.off-c.off)<16&&(!ch||g<c.d-ch.d))ch=a}c.cp=ch?1:0;/* 뒤차가 바짝 붙음 → 침착함 압박(prsOf) */
 c.dfCd-=dt;
-if(ch&&!c.tyY&&(kA<.25||bz)&&!(c.toY&&ch===c.toY)){c.dfT=3;if(c.dfAct<=0&&c.dfCd<=0&&Math.random()<dt*.6*(.4+(c.drv.def??50)/100)*(c.drv.tr=='공격형'?1.3:c.drv.tr=='안정형'?.7:1)){c.dfCd=.6;const pb=(c.drv.tr=='공격형'?.06:c.drv.tr=='안정형'?.008:.02)*cmpX(c,1.5,1);
+if(ch&&(kA<.25||bz)&&!(c.toY&&ch===c.toY)){c.dfT=3;if(c.dfAct<=0&&c.dfCd<=0&&Math.random()<dt*(ch.ft&&ch.ft.a===c&&ch.ft.ph==='bait'&&c.df<RU.def.free?4:.6)*(.4+(c.drv.def??50)/100)*(c.drv.tr=='공격형'?1.3:c.drv.tr=='안정형'?.7:1)){c.dfCd=.6;const pb=(c.drv.tr=='공격형'?.06:c.drv.tr=='안정형'?.008:.02)*cmpX(c,1.5,1);
 if(bz){if(Math.random()<pb*.7){c.dfAct=.5;c.dfTo=Math.max(-26,Math.min(26,ch.off+rnd(-3,3)));rcEv(c,'브레이킹 중 진로 변경',RU.brk.s);rcBrkHit(c,ch)}}else if(c.df<RU.def.free||Math.random()<pb){c.df++;c.dfAct=.7;c.dfTo=Math.max(-26,Math.min(26,ch.off+rnd(-3,3)));if(c.df>RU.def.free)rcEv(c,'방어 진로 변경 반복',RU.def.s)}}}
 else if((c.dfT-=dt)<=0)c.df=0;
 if(c.dfAct>0){c.dfAct-=dt;to=c.dfTo}
@@ -193,8 +194,8 @@ advStep(c);
 if(c.sqT>0){c.sqT-=dt;c.sm*=.93}
 const cin=ak>.35?(kC>=0?1:-1):(kU>=0?1:-1),inC=ak>.35||bz;
 let rv=null;if(act&&inC)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;if(Math.abs(a.d-c.d)<14&&Math.abs(a.off-c.off)<26&&(!rv||Math.abs(a.off-c.off)<Math.abs(rv.off-c.off)))rv=a}
-if(act&&bz&&blk&&!c.noPass&&!c.tyY&&c.passT<=0&&near&&near.d-c.d<26&&Math.random()<dt*1.3*(c.drv.tr=='공격형'?1.5:c.drv.tr=='안정형'?.6:1)*(.5+(c.drv.ovt??50)/100)){c.passT=2.5;c.pa=blk;c.psgn=cin;if(Math.random()<.12*(c.drv.tr=='공격형'?1.6:c.drv.tr=='안정형'?.4:1)*(1.5-(c.drv.brk??50)/100)){c.dive=1.6;c.dvX=false}}
-if(rv&&!c.tyY&&!rv.tyY){const gap=Math.abs(c.off-rv.off),inside=c.off*cin>rv.off*cin,away=c.off>=rv.off?1:-1;c.w2w=R.t+.6;c.w2wR=rv;/* 휠투휠 상대(순위표 아이콘 테두리 색) */c.sm*=.992;
+if(act&&bz&&blk&&!c.noPass&&!c.ft&&c.passT<=0&&near&&near.d-c.d<26&&Math.random()<dt*1.3*(c.drv.tr=='공격형'?1.5:c.drv.tr=='안정형'?.6:1)*(.5+(c.drv.ovt??50)/100)){c.passT=2.5;c.pa=blk;c.psgn=cin;if(Math.random()<.12*(c.drv.tr=='공격형'?1.6:c.drv.tr=='안정형'?.4:1)*(1.5-(c.drv.brk??50)/100)){c.dive=1.6;c.dvX=false}}
+if(rv){const gap=Math.abs(c.off-rv.off),inside=c.off*cin>rv.off*cin,away=c.off>=rv.off?1:-1;c.w2w=R.t+.6;c.w2wR=rv;/* 휠투휠 상대(순위표 아이콘 테두리 색) */c.sm*=.992;
 if(bz&&inside&&c.d>rv.d-8&&!(c.ent===rv&&c.entU>R.t)){c.ent=rv;c.entU=R.t+1.8;c.entC=cin;if(c.pl||rv.pl){rEv('race:msg',c,{kind:'battle',vs:rv.code},'#'+c.num+' '+c.code+' vs #'+rv.num+' '+rv.code+' 휠 투 휠',4)}}
 const rEnt=rv.ent===c&&rv.entU>R.t,cEnt=c.ent===rv&&c.entU>R.t,chain=(cEnt&&c.entC!==cin)||(rEnt&&rv.entC!==cin);
 if(rEnt||cEnt){
@@ -214,7 +215,7 @@ if(!act||a.dnf||a.ps||a.fin||k<1||ph>=40||ph<-BFR-50){if(ph>=40&&k>=1)c.bfRel={a
 if(c.bfRel){const a=c.bfRel.a,L=a.d-c.d,k=Math.round(L/TL),ph=L-k*TL;/* 양보해 준 뒤 45초 안에 도로 추월하면 그 상대는 다시 양보하지 않는다(양보→추월 반복 방지) */
  if(R.t-c.bfRel.t>45||k<1||a.dnf)c.bfRel=null;else if(ph<0&&ph>-BFR){c.bfIg={a,t:R.t+90};c.bfRel=null}}
 if(!c.bfC&&lf){c.bfC=lf.a;c.yld=true;c.ign=false;c.ys=Math.abs(c.off)>14?Math.sign(c.off):(c.off>=lf.a.off?1:-1);if(c.pl){rEv('race:msg',c,{kind:'blue'},'#'+c.num+' '+c.code+' 블루플래그',4)}}
-if(rv&&!c.tyY&&!rv.tyY&&!(c.tuck>R.t)&&c.off*cin<=rv.off*cin&&rv.d>c.d-3&&LAPS-c.lap>0&&Math.random()<dt*.9*awOf(c)*(c.drv.tr=='공격형'?.35:c.drv.tr=='안정형'?1.5:1)*(c.wear>55?1.5:1)){c.tuck=R.t+1.8;c.tuckA=rv;c.passT=0}
+if(rv&&!c.ft&&!(c.tuck>R.t)&&c.off*cin<=rv.off*cin&&rv.d>c.d-3&&LAPS-c.lap>0&&Math.random()<dt*.9*awOf(c)*(c.drv.tr=='공격형'?.35:c.drv.tr=='안정형'?1.5:1)*(c.wear>55?1.5:1)){c.tuck=R.t+1.8;c.tuckA=rv;c.passT=0}
 if(c.tuck>R.t){const a=c.tuckA;if(!a.dnf&&!a.ps){to=a.off;if(a.d-c.d<18)c.sm*=.975}}
 if(c.bfC&&c.yld){to=c.ys*26;c.sm*=.9}
 /* 팀 오더 '자리 교환': 뒤차(c.toY)가 110px 안으로 붙으면 비켜 주고 감속. 뒤차가 8px 이상 앞서면 완료, 25초 안에 못 지나가면 포기. SC·VSC 중에는 기다린다 */
@@ -224,9 +225,7 @@ if(c.toY){const a=c.toY;if(R.tord!=='swap'||c.dnf||c.fin||a.dnf||a.fin)c.toY=nul
 else if(act){/* 양보 중인 주회 차를 추월하는 쪽: 그 차가 비킨 반대쪽 차선으로 돌아 지나간다 */
 for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin||!a.yld)continue;const L=c.d-a.d,k=Math.round(L/TL),ph=a.d+k*TL-c.d;if(k>=1&&ph>-16&&ph<70&&Math.abs(c.off-a.off)<22){to=Math.max(-27,Math.min(27,a.off-a.ys*22));break}}}
 }
-/* 타이어 열화 추월 (tyreYield): 느린 차는 한쪽으로, 뒤에서 오는 빠른 차는 반대쪽으로 */
-if(c.tyY){to=c.ys*24;c.sm*=.93;c.tuck=0}
-else if(c.d>0&&!c.fin&&!neu&&!c.bfC)for(const a of R.cars){if(a===c||!a.tyY||a.ps||a.dnf||!(c.perfQ>a.perfQ))continue;const g=a.d-c.d;if(g>-16&&g<70&&Math.abs(c.off-a.off)<24){to=Math.max(-30,Math.min(30,a.off-a.ys*24));c.passT=0;break}}
+if(c.ft){to=feintTo(c);c.tuck=0;if(c.ft.ph==='go')c.sm*=FNT.boost}
 /* 피트에 들어갈 차는 입구 앞에서 미리 피트 쪽 가장자리로 붙는다 (반대편에서 가로질러 꺾어 들어가지 않도록) */
 if(c.pit&&!c.fin&&c.d>0){const P=pitG(),ah=(((P.a-c.d)%TL)+TL)%TL,kk=Math.round((c.d+ah)/TL);
  if(ah<PITX.lean&&kk>0&&kk<endL(c))to+=(P.side*PITX.edge-to)*q5(Math.min(1,(1-ah/PITX.lean)/.72))}/* 입구 훨씬 앞(lean)부터 q5 곡선으로 천천히 피트 쪽 가장자리에 붙고, 입구 앞 28% 지점에서 완전히 붙는다 */
@@ -241,8 +240,7 @@ if(!neu&&c.d>0&&c.v>BASE*.55&&kA<.3&&Math.abs(ks(c.d+85))>.5&&Math.random()<dt*I
 if(!c.ot&&!(c.fl&&c.fl.bat))c.bat=Math.min(100,c.bat+dt*(c.brk>0?7+c.brk*.1:.8)*(.8+bB*.004)*puRegen(c)*batRegen(c)*((c.em=='auto'?c.am:c.em)=='off'?1.35:1));
 const dq=(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise,perf=pE*dq,pa=AS.df*dq;c.perfQ=perf;
 let top=195*perf*AS.drag*(1+.085*(c.tow||0))*(c.xm?1+.015*c.xg:.985)*(c.ot?1+.05*c.otK:1)*(c.sm||1);c.pot=top/((1+.085*(c.tow||0))*(c.sm||1));/* 순수 주행 능력(슬립스트림·교통·양보 제한 전) — 블루 플래그에서 선두보다 확실히 빠른지 비교 */if(sc)top=Math.min(top,scv);top=Math.min(top,fcap);if(c.bfC&&c.yld)top=Math.min(top,Math.max(c.bfC.v*.85,BASE*.4));
-if(c.tyY&&c.tyA&&Math.abs(c.off-c.tyA.off)>=12)top=Math.min(top,Math.max(c.tyA.v*TYP.slow,top*.8));/* 옆이 벌어진 뒤에 감속 (최대 20% — 뒤차가 멈춰도 따라 기지 않게) */
- if(i&&R.t-R.greenAt<.9)top=Math.min(top,Math.max(c.v,BASE*.35));/* 재출발: 뒤차는 반응이 한 박자 늦다 */
+if(i&&R.t-R.greenAt<.9)top=Math.min(top,Math.max(c.v,BASE*.35));/* 재출발: 뒤차는 반응이 한 박자 늦다 */
 const mK=massK(c),ft=fatigue(c);c.fuelKg=fuelKg(c);c.fat=ft;top*=mK**FUEL.top;
 drive(c,dt,top,135*pa**3*(1+.25*(.4*q+.6*c.drv.tm/100-.6))*(1-.18*c.dirty*AS.dirty)*mK**FUEL.lat*(1-FAT.lat*ft),mK**FUEL.brk*(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+((c.drv.brk??c.drv.pace)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*perf*(1+AEF.trac*(t.rd.chs-t.rd.eng)+.0014*focMod(t).acc)*mK**FUEL.pwr*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
 /* 휠락: 아주 강하게 제동하다 가끔 앞바퀴가 잠긴다(제동 능력치 낮음·비·마모된 타이어일수록 잘 걸림). 연기·짙은 자국은 js/fx2.js, 여기서는 타이어 마모만 조금 더한다 */
@@ -253,18 +251,24 @@ sepStep(dt);
 for(const c of R.cars)pose(c,dt);
 R.flag=R.flag>=2?R.flag:(yel?1:0);
 if(R.fin.length+R.dnf.length==R.cars.length){R.fin.sort((a,b)=>endL(b)-endL(a)||a.finT+a.pen/K-(b.finT+b.pen/K));if(R.cars.some(c=>c.pen))rEv('race:msg',null,{kind:'final'},'페널티 반영 최종 순위 확정',8);R.done=true;lpApply();$('#done').innerHTML='<div class="card"><button class="big" onclick="podium()">🏆 시상식</button> <button onclick="results()">결과 보기</button></div>';setTimeout(podium,1500)}}
-/* 타이어 열화 추월: 마모가 심해 느려진 차(wear 이상) 뒤에 확실히 빠른 차(perfQ 비율 pace 이상)가 near 안에 wait 초 붙어 있으면,
-   느린 차는 방어를 멈추고 한쪽으로 비켜 감속하고 뒤차는 반대쪽으로 지나간다. 빠른 차가 rng 안에 남아 있는 동안 유지(기차 전체가 통과). SC·VSC 중에는 없음 */
-const TYP={wear:55,pace:1.03,near:45,rng:100,keep:35,wait:.8,slow:.92};
-function tyreYield(c,dt,neu){let best=null,bg=1e9;
- if(!neu&&c.d>0&&!c.fin&&!c.bfC&&!c.toY&&c.wear>=TYP.wear)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin||a.stopT>0||!(a.perfQ>c.perfQ*TYP.pace))continue;
-  const g=c.d-a.d;if(g<=(c.tyY?-TYP.keep:0)||g>=(c.tyY?TYP.rng:TYP.near)||(c.pl&&a.pl&&R.tord==='hold'))continue;
-  if(Math.abs(g)<bg){best=a;bg=Math.abs(g)}}
- if(!best){c.tyY=false;c.tyT=0;return}
- c.tyA=best;if(c.tyY)return;
- if((c.tyT=(c.tyT||0)+dt)<TYP.wait)return;
- c.tyY=true;c.passT=c.dfAct=0;c.ys=Math.abs(c.off)>14?Math.sign(c.off):(c.off>=best.off?1:-1);
- if(c.pl)rEv('race:msg',c,{kind:'blue'},'#'+c.num+' '+c.code+' 타이어 열화 — 뒤차에 길을 내줍니다',4)}
+/* 페인트 추월: 확실히 빠른 차(perfQ 비율 pace 이상)가 near 안에 wait 초 막히면 ① 한쪽(side)으로 빠져 방어를 유도하고
+   ② 앞차가 방어(1회 허용, RULES.def)에 들어가거나 bait 초가 지나면 반대쪽으로 갈아타 go 초 동안 밀어붙인다. 다시 막으면 방어 반복 페널티. 앞차는 양보하지 않는다 */
+const FNT={pace:1.03,near:32,cut:22,wait:.25,bait:.9,go:3.2,cool:.8,in:14,out:23,boost:1.03};
+function feintStep(c,dt,neu,blk,kA){let f=c.ft;
+ if(f){const d=f.a,g=d.d-c.d;f.t+=dt;
+  if(neu||c.noPass||c.fin||d.dnf||d.ps||d.fin||d.stopT>0||g<-22||g>75||(f.ph==='go'&&f.t>FNT.go)){c.ft=null;c.ftCd=R.t+FNT.cool;return}
+  if(f.ph==='bait'&&(d.dfAct>0||f.t>FNT.bait||g<FNT.cut)){f.ph='go';f.t=0;f.side*=-1;f.from=d.dfAct>0?d.dfTo:d.off;
+   if(c.pl||d.pl)rEv('race:msg',c,{kind:'battle',vs:d.code},'#'+c.num+' '+c.code+' 페인트! #'+d.num+' '+d.code+' 반대쪽으로 파고듭니다',4)}
+  return}
+ if(neu||!blk||c.noPass||c.d<=0||c.ftCd>R.t||blk.stopT>0||!(c.perfQ>blk.perfQ*FNT.pace)||blk.d-c.d>FNT.near){c.ftT=0;return}
+ if((c.ftT=(c.ftT||0)+dt)<FNT.wait||kA>.35)return;/* 방어 유도는 직선에서 */
+ const d=R.cars.find(a=>a.num===blk.num);if(!d||d.d<c.d)return;/* 같은 랩의 순위 경쟁만 (백마커는 블루 플래그) */
+ c.ft={a:d,ph:'bait',t:0,side:d.off>10?-1:d.off<-10?1:(c.off>=d.off?1:-1)};c.ftT=0;c.passT=0}
+/* 페인트 중인 차의 목표 옆위치 */
+function feintTo(c){const f=c.ft,d=f.a;
+ if(f.ph==='bait')return Math.max(-30,Math.min(30,d.off+f.side*FNT.in));
+ const base=d.dfAct>0?d.dfTo:d.off;let to=base+f.side*FNT.out;if(Math.abs(to)>31){f.side*=-1;to=base+f.side*FNT.out}
+ return Math.max(-31,Math.min(31,to))}
 const curAt=s=>R.cur[Math.floor(((s%TL)+TL)%TL/TL*800)%800];
 /* 트래픽 회피: 앞차에 막히면 빈 차선을 찾아 우회. 시야·판단 속도·정확도는 추월/일관성/속도 능력치에 비례 */
 /* 배터리 소모·회수량은 '차량' 몫: R&D 배터리 개발 단계(bB, 위 drain·regen 식) + 파워유닛 스태프(puRegen) + 배터리 부품 내구도(60% 미만이면 효율↓: 소모 +0.4%·회수 −0.4% / 1%p, 내 팀 차만).
