@@ -14,7 +14,7 @@ const HM_Q=.3;
    ② 시작 화면은 그 HM_N 개 장면만 돌려 가며 보여 준다(다시 굽지 않는다). 새 서킷은 앱을 껐다 켤 때만 새로 고른다.
    장면 하나 = 데모용 G·R(구운 배경 포함) + 서킷 전역 상태(TR · TL · CROWD · RO …)를 찍어 둔 사본(sv).
    트랙 전역은 한 벌뿐이라, 장면을 바꿀 때 sv 를 다시 끼워 넣는다(hmPut). 쓰는 동안 고무 자국 캔버스는 활성 장면만 갖는다(메모리). */
-const HM_N=5;
+const HM_N=3;
 const HMC={sc:[],stage:null};
 const hmShuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
 const hmPool=()=>CIRC.filter(t=>t.p&&t.p.length>=60);

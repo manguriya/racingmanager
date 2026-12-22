@@ -43,13 +43,14 @@ let key='',best=0;
 setInterval(()=>{try{if(!document.body.classList.contains('rc')||TSIM||!R?.cars){key='';return}
  const rec=G.db?.trk?.[TK().id]?.bl;if(!rec)return;const k=TK().id+G.season+'/'+G.race;if(k!=key){key=k;best=rec.t}
  R.cars.forEach(c=>{const t=c.best*K;if(c.best&&t<best){best=t;toast('⏱ 랩 레코드 경신',[`${E(c.drv.name)} ${tm(t)}`],6000)}})}catch(e){}},1000);
-const RR={k:'d',c:'s'};
+const RR={k:'d',c:'s',open:{}};
+window.rrMore=k=>{const y=scrollY;RR.open[k]=!RR.open[k];viewRec('all');scrollTo(0,y)};
 window.rrSet=(a,v)=>{RR[a]=v;viewRec('all')};
 function board(){const L=ranks(),log=(G.db.recLog||[]).filter(x=>x.s==G.season),{k,c}=RR;
  const seg=(a,o)=>`<div class="rrseg">${o.map(([v,n])=>`<button class="${RR[a]==v?'on':''}" onclick="rrSet('${a}','${v}')">${n}</button>`).join('')}</div>`;
  const name=x=>k=='d'?E(x.who):tNm(x.who);
  return`<div class="rrbar">${seg('k',[['d','드라이버'],['t','구단']])}${seg('c',[['s','한 시즌 최다'],['c','통산 누적'],['x','연속·진기록']])}</div>
- <div class="rrcards">${CAT[k][c].map(([f,l])=>{const a=(L[k+c+f]||[]).slice(0,3);return`<div class="card rrc"><h3>${l}</h3>${a.length?a.map((x,i)=>`<div class="rrow${i?'':' first'}${x.me?' mine':''}"><i>${i+1}</i><span>${name(x)}${x.me?' <u>내 팀</u>':''}${x.s?` <small>S${x.s}</small>`:''}</span><b>${x.v}</b></div>`).join(''):'<p class="mut">아직 기록 없음</p>'}</div>`}).join('')}</div>
+ <div class="rrcards">${CAT[k][c].map(([f,l])=>{const id=k+c+f,all=L[id]||[],a=RR.open[id]?all:all.slice(0,3);return`<div class="card rrc"><h3>${l}</h3>${a.length?a.map((x,i)=>`<div class="rrow${i?'':' first'}${x.me?' mine':''}"><i>${i+1}</i><span>${name(x)}${x.me?' <u>내 팀</u>':''}${x.s?` <small>S${x.s}</small>`:''}</span><b>${x.v}</b></div>`).join(''):'<p class="mut">아직 기록 없음</p>'}${all.length>3?`<button class="rrmore" onclick="rrMore('${id}')">${RR.open[id]?'접기':`더보기 (${all.length-3}명 더)`.replace('명',k=='t'?'팀':'명')}</button>`:''}</div>`}).join('')}</div>
  <div class="card"><h3>시즌 ${G.season}에 갱신된 기록 (${log.length})</h3>${log.length?`<div class="rrlog">${log.map(x=>`<div><small>R${x.r}</small> ${x.x}</div>`).join('')}</div>`:'<p class="mut">서킷 기록은 바로, 최다 기록은 첫 시즌 이후부터 쌓입니다.</p>'}</div>`}
 /* 드라이버 탭: 최고 옆에 최저·평균 순위 (리타이어 제외) */
 function addRanks(){const H=hist(),th=[...document.querySelectorAll('#app th')].find(e=>e.textContent.trim().startsWith('최고'));if(!th)return;
@@ -67,7 +68,7 @@ viewRec=function(sub){sub=sub||'all';if(sub=='all'||sub=='trk'){ensure();$('#app
  else{_view(sub);$('#app').classList.add('rrx');if(sub=='drv')addRanks()}};
 const st=document.createElement('style');st.textContent=`
 .rrbar{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:12px}.rrseg{display:flex;gap:4px}.rrseg button.on{background:var(--ac);color:#111}
-.rrcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:10px;margin-bottom:10px}.rrc{margin:0!important}
+.rrcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:10px;margin-bottom:10px;align-items:start}.rrc{margin:0!important;max-height:460px;overflow:auto}.rrmore{width:100%;margin-top:6px}
 .rrow{display:flex;align-items:center;gap:8px;padding:6px 4px;border-top:1px solid var(--line);color:#e9eefb}.rrow span{flex:1}
 .rrow i{font-style:normal;color:var(--mut);width:14px}.rrow b{font-size:17px;font-variant-numeric:tabular-nums}
 .rrow.first b{font-size:30px;color:var(--ac)}.rrow.first{font-size:15px;font-weight:700}
