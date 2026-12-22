@@ -98,24 +98,27 @@ function tlInit(){if(!G||!G.teams)return;G.news||=[];G.ret||=[];G.nid||=0;G.nsee
 if(typeof ECON!='undefined'&&ECON.cost&&ECON.cost.sc==null)ECON.cost.sc=.05;
 
 /* ---------- 성장 ---------- */
-function tlGain(d,k,a){const o=d[k]??50,mx=(d.mx&&d.mx[k])||99;d[k]=a>=0?Math.max(o,Math.min(o+a,mx)):Math.max(25,o+a);if(k=='pace')d.pot=d.mx.pace;return d[k]-o}
+function tlGain(d,k,a){const o=d[k]??50,mx=(d.mx&&d.mx[k])||99;d[k]=a>=0?Math.max(o,Math.min(o+a,mx)):Math.max(25,o+a);if(k=='pace')d.pot=d.mx.pace;if(G&&d.name&&typeof tlLog=='function')tlLog(d,k,d[k]-o);return d[k]-o}
 function tlTrainGain(d,k){prof(d);const am=tlAM(d.age)*(d.gr||1),room=(d.mx[k]||99)-(d[k]??50);if(am<=0||room<=0)return 0;return Math.min(room,Math.max(1,Math.round(2*am)))}
 /* 경기를 치를 때마다: 어리면 성장(완주·어릴수록 확률↑), 31세부터는 가끔 하락(속도·출발 먼저, 경험 능력은 3년 늦게).
    변화는 d.lg 에 최근 8개까지 남겨 선수 화면에 보여 주고, 내 선수는 소식으로 알린다 */
 const TLN={pace:'속도',tm:'타이어 관리',brk:'브레이킹',cor:'코너링',ovt:'추월',def:'수비',wet:'웨트 주행',st:'출발 반응',con:'일관성',cmp:'침착함',ene:'에너지 관리'};
-function tlLog(d,k,v){if(!v)return;d.lg=[{s:G.season,r:G.race,k,v},...(d.lg||[])].slice(0,8)}
+function tlLog(d,k,v){if(!v)return;d.lg=[{s:G.season,r:G.race,k,v},...(d.lg||[])].slice(0,24)}
+const tlChTx=(d,ch)=>ch.map(([k,v])=>`${TLN[k]} ${v>0?'+':''}${v} (${d[k]-v} → ${d[k]})`).join(' · ');
+/* 이번 라운드(가장 최근에 변한 시점)에 오르내린 수치 — 능력치 옆 표시 */
+function tlRise(d,k){const L=d.lg||[],h=L[0];if(!h)return'';const v=L.filter(x=>x.s==h.s&&x.r==h.r&&x.k==k).reduce((a,x)=>a+x.v,0);
+ return v?` <b style="font-size:11px;color:${v>0?'#4cc38a':'#ff7a6e'}">${v>0?'▲':'▼'}${Math.abs(v)}</b>`:''}
 function tlRaceXp(d,fin){const am=tlAM(d.age),ch=[];
   const up=()=>{const ks=TLT.ST.filter(k=>d[k]<(d.mx[k]||99));if(ks.length){const k=pick(ks),v=tlGain(d,k,1);if(v)ch.push([k,v])}};
   if(am>0&&Math.random()<.28*am*(d.gr||1)*(fin?1.1:.7))up();
   const ks=TLT.ST.filter(k=>(TLT.EXP.includes(k)?d.age-3:d.age)>=31&&d[k]>25);
   if(ks.length&&Math.random()<Math.min(.4,.06*(d.age-30))){const k=pick(ks),v=tlGain(d,k,-1);if(v)ch.push([k,v])}
-  ch.forEach(([k,v])=>tlLog(d,k,v));
-  if(ch.length&&tlOwn(d))tlNews(`${ch[0][1]>0?'📈':'📉'} ${d.name} (${d.age}세) 경기 후 ${ch.map(([k,v])=>TLN[k]+' '+(v>0?'+':'')+v).join(' · ')}`,1)}
+  if(ch.length&&tlOwn(d))tlNews(`${ch[0][1]>0?'📈':'📉'} ${d.name} (${d.age}세) 경기 후 ${tlChTx(d,ch)}`,1)}
 /* 시즌이 바뀔 때 (나이를 먹은 뒤 불린다): 어릴수록·재능이 클수록·한계에 멀수록 크게 오르고, 31세부터 내려간다 */
 function tlYear(d){const a=d.age;
   for(const k of TLT.ST){const ea=TLT.EXP.includes(k)?a-3:a,room=Math.max(0,(d.mx[k]||99)-d[k]);let g;
     if(ea>=31){const e=(ea-30)*.55*(k=='pace'||k=='st'?1.2:1);g=-rnd(0,2*e)}else g=tlAM(ea)*(d.gr||1)*(.6+room*.14)*rnd(.6,1.4);
-    tlLog(d,k,tlGain(d,k,Math.round(g)))}
+    tlGain(d,k,Math.round(g))}
   if(a>=31)TLT.ST.forEach(k=>{d.mx[k]=Math.max(d[k],d.mx[k]-1)});d.pot=d.mx.pace}
 const tlRetire=d=>d.age>=d.ra||(d.age>=33&&d.pace<46)||(d.age>=d.ra-2&&Math.random()<.2);
 
@@ -128,7 +131,8 @@ function tlFillAi(t,i,from){const sc=new Map(G.mk.filter(x=>!x.xc).map(x=>[x,tlV
   G.mk=G.mk.filter(x=>x!==c);c.yrs=Math.round(rnd(1,3));c.sal=tlSal(c);c.xc=0;c.fy=0;c.tmp=0;t.drivers[i]=c;
   if(c.from&&c.from!==t.name)tlNews(`🔁 ${c.name} 이적 — ${c.from} → ${tDisp(t,1)}`);else if(c.age<=21&&!c.from)tlNews(`🌱 신인 ${c.name} (${c.age}세) ${tDisp(t,1)} 입단`);c.from=t.name;return c}
 function age(){tlInit();const S=G.season;
-  G.teams.forEach(t=>t.drivers.forEach(d=>{prof(d);d.age++;d.yrs--;tlYear(d)}));
+  G.teams.forEach(t=>t.drivers.forEach(d=>{prof(d);d.age++;d.yrs--;const b={...d};tlYear(d);
+    if(tlOwn(d)){const ch=TLT.ST.filter(k=>d[k]!=b[k]).map(k=>[k,d[k]-b[k]]);if(ch.length)tlNews(`📊 ${d.name} (${d.age}세) 비시즌 능력치 변화: ${tlChTx(d,ch)}`,1)}}));
   G.mk.forEach(d=>{prof(d);d.age++;tlYear(d);d.fy=(d.fy||0)+1});
   const ret=(d,t)=>{const r=G.db&&G.db.drv&&G.db.drv[d.name];G.ret.push({name:d.name,age:d.age,s:S,team:t?t.name:''});G.ret=G.ret.slice(-120);
     tlNews(`🎖 ${d.name} (${d.age}세) 은퇴${t?' · '+tDisp(t,1):''}${r&&r.w?' · 통산 '+r.w+'승':''}`,t&&t.me)};
@@ -204,10 +208,10 @@ function transfer(){tlInit();const m=ME(),open=G.race==0,prow=(d,sel)=>{const p=
 /* ---------- 내 선수 화면: 능력치 한계 · 훈련 효율 ---------- */
 /* 나이에 따른 자연 변화 안내 + 최근 변화 */
 function tlTrend(d){const t=d.age<31?(tlAM(d.age)>0?'📈 경기를 치르며 자연 성장하는 나이':'➖ 능력이 유지되는 나이'):'📉 경기를 치를수록 서서히 하락할 수 있는 나이';
- const L=(d.lg||[]).map(x=>`<b style="color:${x.v>0?'#4cc38a':'#ff7a6e'}" title="시즌 ${x.s} · ${x.r}경기째">${TLN[x.k]} ${x.v>0?'+':''}${x.v}</b>`).join(' · ');
- return`${t}<br><span class="mut">최근 자연 변화:</span> ${L||'<span class="mut">아직 없음</span>'}`}
+ const L=(d.lg||[]).slice(0,8).map(x=>`<b style="color:${x.v>0?'#4cc38a':'#ff7a6e'}" title="시즌 ${x.s} · ${x.r}경기째">${TLN[x.k]} ${x.v>0?'+':''}${x.v}</b>`).join(' · ');
+ return`${t}<br><span class="mut">최근 변화:</span> ${L||'<span class="mut">아직 없음</span>'}`}
 function statPanel(d,i){tlInit();prof(d);return`<div style="margin:4px 0 10px"><h3>📈 세부 능력치 <span class="mut" style="font-size:12px">${tlStage(d.age)} · 성장 속도 ×${(tlAM(d.age)*d.gr).toFixed(2)} · 흰 띠 = 예상 성장 한계 (스카우터가 좋을수록 좁아짐)</span></h3>${rateLegend()}<p style="font-size:12px;margin:4px 0">${tlTrend(d)}</p><div class="stg">${statGrouped(([k,n])=>{const v=d[k]??50,mx=d.mx[k],g=tlTrainGain(d,k),c=25+Math.round(v/2),cp=tlCap(d,k,mx,v);
-  return`<div class="pr"${statAttr(k)}><b>${n}${typeof trStar=='function'?trStar(d,k):''}</b><span class="bar" style="position:relative"><i style="width:${v}%;background:${tlCol(v)}"></i>${tlCapMark(cp)}</span><span>${rateTag(v)} <span class="mut">/ ${cp.t}</span></span><button ${ME().money<c||g<=0?'disabled':''} ${g>0&&typeof trTip=='function'?'title="'+trTip(d,k,g)+'"':''} onclick="trainStat(${i},'${k}')">${g>0?(typeof trLabel=='function'?trLabel(d,k,g):'+'+g)+' · '+c+'💰':'한계'}</button></div>`})}</div></div>`}
+  return`<div class="pr"${statAttr(k)}><b>${n}${typeof trStar=='function'?trStar(d,k):''}${tlRise(d,k)}</b><span class="bar" style="position:relative"><i style="width:${v}%;background:${tlCol(v)}"></i>${tlCapMark(cp)}</span><span>${rateTag(v)} <span class="mut">/ ${cp.t}</span></span><button ${ME().money<c||g<=0?'disabled':''} ${g>0&&typeof trTip=='function'?'title="'+trTip(d,k,g)+'"':''} onclick="trainStat(${i},'${k}')">${g>0?(typeof trLabel=='function'?trLabel(d,k,g):'+'+g)+' · '+c+'💰':'한계'}</button></div>`})}</div></div>`}
 function trainStat(i,k){const m=ME(),d=m.drivers[i];prof(d);const g=tlTrainGain(d,k),c=25+Math.round((d[k]??50)/2);if(g<=0||m.money<c)return;m.money-=c;tlGain(d,k,g);window.dOpen=i;save();viewDrivers()}
 {const f=buy;buy=function(k,i){if(k!='tr')return f.apply(this,arguments);const m=ME(),d=m.drivers[i];prof(d);const c=40+d.pace,g=tlTrainGain(d,'pace');if(g<=0||m.money<c)return;
   m.money-=c;tlGain(d,'pace',g);if(tlTrainGain(d,'tm')>0)tlGain(d,'tm',1);save();viewDrivers()}}

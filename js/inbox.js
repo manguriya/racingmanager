@@ -32,14 +32,16 @@ EV.on('season:end',function ibSeason(){const s=G.db.seasons[G.db.seasons.length-
   tlNews(`🏆 시즌 ${s.s} 종료 — 챔피언 ${s.cch.tm}${s.dch?' · 드라이버 '+s.dch.n:''} · 내 팀 ${s.my.pos}위 (${s.my.pts}점)`,true,'club')},0,'소식함: 시즌 결산');
 
 /* ---- 화면 ---- */
+/* 경기별 구분선: 서킷 이름은 같은 라운드의 경기 결과 소식에서 가져온다 */
+function ibHead(n){const g=ibNews().filter(x=>x.s===n.s&&x.r===n.r),race=g.find(x=>x.c==='race'),tr=race?race.txt.split(' — ')[0].replace('🏁 ',''):'';
+  return`<div class="ibd"><b>시즌 ${n.s} · ${n.r>=RACES?'시즌 말':(n.r+1)+'라운드'}</b>${tr?`<span>${E(tr)}</span>`:''}<small>${g.length}건</small></div>`}
 function ibView(){ensure();const seen=G.ibRead||0,all=ibNews(),
   L=all.filter(n=>IB.f==='all'||(IB.f==='me'?n.me:ibCat(n)===IB.f)),
-  F=[['all','전체'],['me','내 팀'],...Object.entries(IBC).map(([k,v])=>[k,v[0]])],
-  when=n=>`S${n.s} · ${n.r>=RACES?'시즌 말':'R'+(n.r+1)}`;
+  F=[['all','전체'],['me','내 팀'],...Object.entries(IBC).map(([k,v])=>[k,v[0]])];
   if(G.ibRead!==(G.nid||0)){G.ibRead=G.nid||0;save()}
   $('#app').innerHTML=`<div class="top"><h1>소식함</h1><div class="mut">최근 ${IB.max}건까지 보관</div></div>
 <div class="card"><div class="ibf">${F.map(([k,t])=>`<button class="${IB.f===k?'on':''}" onclick="IB.f='${k}';ibView()">${t}</button>`).join('')}</div>
-${L.map(n=>{const c=IBC[ibCat(n)];return`<div class="ibm${n.id>seen?' new':''}" style="border-left-color:${c[1]}"><div class="ibh"><b style="color:${c[1]}">${c[0]}</b><span class="mut">${when(n)}</span>${n.id>seen?'<span class="ibn">NEW</span>':''}</div><div class="ibt">${E(n.txt)}</div><button onclick="goTab('${c[2]}','${c[3]}')">${c[4]} ›</button></div>`}).join('')||'<p class="mut">아직 소식이 없습니다. 경기를 마치면 쌓이기 시작합니다.</p>'}</div>`;
+${L.map((n,i)=>{const c=IBC[ibCat(n)],p=L[i-1],head=!p||p.s!==n.s||p.r!==n.r?ibHead(n):'';return`${head}<div class="ibm${n.id>seen?' new':''}" style="border-left-color:${c[1]}"><div class="ibh"><b style="color:${c[1]}">${c[0]}</b>${n.id>seen?'<span class="ibn">NEW</span>':''}</div><div class="ibt">${E(n.txt)}</div>${/^(📈|📉|🏋|📊)/.test(n.txt)?`<button onclick="goTab('drv')">선수 ›</button>`:`<button onclick="goTab('${c[2]}','${c[3]}')">${c[4]} ›</button>`}</div>`}).join('')||'<p class="mut">아직 소식이 없습니다. 경기를 마치면 쌓이기 시작합니다.</p>'}</div>`;
   injectNav('inbox','')}
 
 /* ---- 메뉴 · 상태 바 연결 ---- */

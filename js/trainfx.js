@@ -38,6 +38,7 @@ var TRL=null;
   m.money-=c;const r=trRoll(d,k,g),got=tlGain(d,k,r.base+r.bonus),bonus=Math.max(0,got-Math.min(got,r.base));
   const nm=(DST.find(x=>x[0]==k)||[0,k])[1];
   TRL={i,k,n:nm,got,max:g,bonus,t:Date.now()};
+  if(got)tlNews(`🏋 ${d.name} 훈련 — ${tlChTx(d,[[k,got]])}`,1);
   save();viewDrivers()}}
 
 /* 코치·시설 효과는 js/rd.js 의 아이템 카드에 표시 */
