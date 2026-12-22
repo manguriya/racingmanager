@@ -65,14 +65,11 @@ function bdTargets(c,g){const n=g.length,rank=[...g].sort((a,b)=>bdStr(b)-bdStr(
   for(let i=4;i>=0;i--)t[i]=Math.max(t[i],i<4?t[i+1]+1:1);return t}
 const bdLv=di=>(G.wk&&G.wk.goal&&G.wk.goal[di])||3;
 function bdPick(di,lv){if(!G.wk)return;(G.wk.goal||(G.wk.goal=[3,3]))[di]=lv;save();bdDraw()}
-function bdPickHTML(){const g=G.grid||[];
-  return g.filter(c=>c.pl).sort((a,b)=>a.di-b.di).map(c=>{const t=bdTargets(c,g),lv=bdLv(c.di),L=BDG[lv-1];
-    return`<div class="bdg"><div><b>${E(c.drv.name)}</b> <span class="mut">출발 P${g.indexOf(c)+1}</span></div>
-<div class="bdg-b">${BDG.map((x,i)=>`<button class="${lv===i+1?'on':''}" onclick="bdPick(${c.di},${i+1})"><b>${x[0]}</b><span>P${t[i]} 이내</span></button>`).join('')}</div>
-<div class="bdg-r">성공 <b style="color:#4cc38a">+${L[1]}💰 · 명성 +${L[3]}</b> / 실패 <b style="color:#e5604d">−${L[2]}💰 · 명성 ${L[4]}</b></div></div>`}).join('')}
-function bdDraw(){const el=$('#bdg');if(el)el.innerHTML=bdPickHTML()}
-{const f=prepView;prepView=function(){const r=f.apply(this,arguments),el=document.querySelector('#app .stv-r');
-  if(el){el.insertAdjacentHTML('afterbegin',`<div class="card"><h3>④ 이사회 경기 목표 <span class="mut" style="font-size:12px">드라이버별 선택 · 레이스를 시작하면 고정</span></h3><div id="bdg"></div></div>`);bdDraw()}return r}}
+function bdPickHTML(di){const g=G.grid||[],c=g.find(c=>c.pl&&c.di===di);if(!c)return'';const t=bdTargets(c,g),lv=bdLv(di),L=BDG[lv-1];
+  return`<div class="bdg-t"><b>🎯 경기 목표</b><span class="bdg-r">성공 <b style="color:#4cc38a">+${L[1]}💰 · 명성 +${L[3]}</b> / 실패 <b style="color:#e5604d">−${L[2]}💰 · 명성 ${L[4]}</b></span></div>
+<div class="bdg-b">${BDG.map((x,i)=>`<button class="${lv===i+1?'on':''}" onclick="bdPick(${di},${i+1})" title="레이스를 시작하면 고정"><b>${x[0]}</b><span>P${t[i]} 이내</span></button>`).join('')}</div>`}
+function bdDraw(){document.querySelectorAll('#app .bdg[data-di]').forEach(el=>el.innerHTML=bdPickHTML(+el.dataset.di))}
+{const f=prepView;prepView=function(){const r=f.apply(this,arguments);bdDraw();return r}}
 {const f=startRace;startRace=function(){const old=typeof R!=='undefined'?R:null,g=(G.grid||[]).slice(),
   picks=g.filter(c=>c.pl).map(c=>({di:c.di,lv:bdLv(c.di),pos:bdTargets(c,g)[bdLv(c.di)-1]})),r=f.apply(this,arguments);
   if(typeof R!=='undefined'&&R&&R!==old)R.bdg=picks;return r}}

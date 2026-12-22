@@ -9,7 +9,7 @@
 (function(){
 const SORT={};                                   /* 표 식별자 → {c:열 번호, d:'asc'|'desc'} */
 const SKIP='#qltb,#ctl,#hd,#st,#tw,#dbg,.dbgtbl,.ov,.pn,.nosort';
-const FIRST_ASC=/(순위|그리드|랩타임|시간|갭|차이)|^(#|R|위)$/;
+const FIRST_ASC=/(순위|예상|그리드|랩타임|시간|갭|차이)|^(#|R|위)$/;
 const txt=c=>(c.dataset&&c.dataset.sv!=null?c.dataset.sv:c.textContent).replace(/\s+/g,' ').trim();
 
 /* 칸 하나 읽기 → {n:숫자} | {s:글자} | {m:1}(값 없음) */

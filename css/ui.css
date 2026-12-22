@@ -1137,17 +1137,14 @@ body.rc #rpd .ddm{max-height:calc(100vh - var(--ht,56px) - 8px)}}
 
 /* 전략: 그리드 → 타이어 → 날씨 → 목표 → 전략 → 출발 */
 body:not(.rc):has(.stv2) #app{max-width:none;margin:0;padding-left:18px;padding-right:18px}
-.stv2{display:grid;gap:8px;grid-template-columns:280px minmax(0,1.7fr) minmax(0,1fr);grid-template-areas:"grid ty wx" "grid goal goal"}
+.stv2{display:grid;gap:8px;grid-template-columns:320px minmax(0,1.55fr) minmax(0,1fr);grid-template-areas:"grid ty wx" "grid plan plan" "end end end";align-items:start}
 .stv2>.card{margin:0;min-width:0;grid-column:1/-1}
-.stv2>.st-grid{grid-area:grid}.stv2>.st-ty{grid-area:ty;overflow-x:auto}.stv2>.st-wx{grid-area:wx;overflow-x:auto}
-.stv2>.stv-r{grid-area:goal;min-width:0}.stv-r>.card{margin:0;height:100%}
-.st-grid table{width:100%;height:calc(100% - 44px)}
-#bdg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:12px}
+.stv2>.st-grid{grid-area:grid}.stv2>.st-ty{grid-area:ty;align-self:stretch}.stv2>.st-wx{grid-area:wx;overflow-x:auto;align-self:stretch}.stv2>.st-plan{grid-area:plan}.stv2>.st-end{grid-area:end}
 .stv2 button.on .mut{color:#111}
-.st-end{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.st-end .stv-rule{flex:1;min-width:240px}
-.st-go{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}.st-go .big{font-size:17px;padding:12px 28px;margin:0}
-@media(max-width:1349px){.stv2{grid-template-columns:260px minmax(0,1fr);grid-template-areas:"grid ty" "grid wx" "goal goal"}}
-@media(max-width:860px){.stv2{grid-template-columns:minmax(0,1fr);grid-template-areas:"grid" "ty" "wx" "goal"}}
+.st-end{display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:sticky;bottom:0;z-index:5}.st-end .stv-rule{flex:1;min-width:240px}
+.st-go{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}.st-go .big{font-size:17px;padding:10px 28px;margin:0}
+@media(max-width:1199px){.stv2{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"grid ty" "grid wx" "plan plan" "end end"}}
+@media(max-width:860px){.stv2{grid-template-columns:minmax(0,1fr);grid-template-areas:"ty" "wx" "plan" "grid" "end"}.st-end{position:static}}
 
 /* ---- 스타팅 그리드 (2026-12-22): 카드 크기는 --ch(render.js igPlace) 하나로 조절 ---- */
 #intro .ip.ig{max-height:none;padding:8px 12px 12px}
@@ -1199,3 +1196,27 @@ body:not(.rc):has(.stv2) #app{max-width:none;margin:0;padding-left:18px;padding-
 .fn-lg{padding:0 0 10px}.fn-lg>div{display:flex;justify-content:space-between;gap:10px;padding:4px 10px;border-left:3px solid var(--line);margin-bottom:2px}
 .fn-lg .in{border-left-color:#4cc38a;background:rgba(76,195,138,.07)}.fn-lg .out{border-left-color:#ff6b5e;background:rgba(255,107,94,.07)}
 @media(max-width:700px){.fn-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.fn-kpi b{font-size:24px}.fn-cols{grid-template-columns:minmax(0,1fr)}.fn-dr{grid-template-columns:84px minmax(0,1fr) 52px;gap:6px;font-size:12px}}
+
+/* ---- 전략 화면 (2026-12-22): 그리드 예상 순위 · 타이어 세트 칸 · 드라이버 카드 ---- */
+table.stg th.sgq,table.stg td.sgq{width:52px}table.stg th.sge,table.stg td.sge{width:34px;text-align:right;font-weight:800;color:#ffd166}table.stg th.sgm,table.stg td.sgm{width:30px;text-align:right;font-size:11px}
+table.stg th::after{content:none!important}.st-note{font-size:11px;margin:6px 0 0}
+.st-leg{font-size:12px;font-weight:400}
+.tyt{font-size:12px}.tyr{display:grid;grid-template-columns:104px minmax(0,1fr) minmax(0,1fr) 128px;gap:10px;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.tyh{color:var(--mut);padding-top:0}.tyn b{font-size:13px}.tyn small,.tyw small{display:block;color:var(--mut);font-size:11px}.tyn .tyre{vertical-align:middle}
+.tys{display:flex;flex-wrap:wrap;gap:3px}.tyr small{font-size:11px;color:var(--mut)}.tyu{color:#ffb454}
+.ty{position:relative;width:27px;height:28px;border-radius:5px;border:1px solid var(--c,#46598a);overflow:hidden;display:flex;align-items:center;justify-content:center;background:#0b101d;box-sizing:border-box}
+.ty::before{content:'';position:absolute;left:0;right:0;bottom:0;height:var(--l);background:var(--c);opacity:.42}
+.ty b{position:relative;font-size:11px;color:#fff;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
+.ty.ok,.ty.mid,.ty.low{border-style:dashed}.ty.ok b{color:#ffe27a}.ty.mid b{color:#ffb454}.ty.low b{color:#ff7a6e}
+.ty.none{width:auto;padding:0 6px;color:var(--mut);border-style:dashed}
+.sth{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;margin-bottom:6px}.stn2{font-size:15px}.stwarn{font-size:12px;margin:0 0 6px}
+.stx{display:grid;grid-template-columns:1fr 1.5fr 1.2fr 1fr 1fr;gap:4px;margin-bottom:8px}.stx>div{background:rgba(255,255,255,.05);border-radius:6px;padding:4px 6px;text-align:center}
+.stx small{display:block;font-size:11px;color:var(--mut)}.stx b{font-size:15px;white-space:nowrap}.stx .main{background:rgba(255,209,102,.13);box-shadow:inset 0 0 0 1px rgba(255,209,102,.45)}.stx .main b{font-size:19px;color:#ffd166}.stx .main b span{font-size:12px}
+.stc .bdg{margin:0 0 8px}.bdg-t{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:baseline;font-size:12px;margin-bottom:3px}.bdg-t .bdg-r{margin:0;font-size:11px}
+.stc .bdg-b{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin:0}.stc .bdg-b button{padding:3px 2px;margin:0;line-height:1.2;min-width:0}.stc .bdg-b b{display:block;font-size:12px}.stc .bdg-b span{display:block;font-size:11px}
+.stl i{font-style:normal;font-size:10px;padding:0 4px;border-radius:4px;white-space:nowrap}.stl i.new{color:#9fb0d4}.stl i.used{background:#ffb454;color:#1a1200;font-weight:800}.stl i.no{background:#e5604d;color:#fff;font-weight:800}
+.stc .stedit .cp{gap:4px;margin-bottom:3px}.stc .stedit button{padding:3px 8px;font-size:12px}
+@media(max-width:600px){.tyr{grid-template-columns:72px minmax(0,1fr) minmax(0,1fr);gap:6px}.tyr>.tyw,.tyh>span:last-child{grid-column:1/-1}.tyh>span:last-child{display:none}.ty{width:23px;height:25px}.stx{grid-template-columns:repeat(3,1fr)}.stl em{display:none}}
+.st-end{padding-left:52px}.stl>div{container-type:inline-size}@container (max-width:92px){.stl em{display:none}}
+@container (max-width:70px){.stl>div .tyre{display:none}}@container (max-width:52px){.stl>div i.new{display:none}}
+@media(max-width:600px){.stp{grid-template-columns:16px minmax(0,1fr) auto;gap:4px 6px}.stp .stpb{grid-column:2/-1}.stp .stpi{grid-column:2;text-align:left;flex-direction:row;gap:8px}.stp>button{grid-column:3}}
