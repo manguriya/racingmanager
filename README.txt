@@ -2283,3 +2283,9 @@
 - 질감(js/detail.js): 잔디 얼룩·풀결, 아스팔트 입자, 노면 가장자리 음영, 햇빛 방향 명암, 둥근 나무 잎 명암.
 - 배경을 구울 때만 그림(경기 중 추가 그리기 없음).
 - 확인: node --check, index-test monza·monaco·bahrain 에서 window.__errors·__lf 비어 있음.
+
+20261222zh — 🛞 경기 중 타이어 세트·마모 확인  수정 파일: js/strategy.js, css/ui.css, index.html(APP_VER), README.txt, 개발 계획.txt
+(20261222zg 위에 덮어쓰기. 세이브 호환: 화면만 변경)
+
+- 전략 > 내 플랜: 드라이버별 컴파운드 5종의 남은 세트를 한 칸씩 표시(숫자 = 잔량 %), 장착 중 세트는 흰 테두리 + 마모 %.
+- 확인: node --check, index-test monza 레이스 전략 패널, window.__errors·__lf 비어 있음.

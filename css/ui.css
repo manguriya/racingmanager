@@ -1220,3 +1220,5 @@ table.stg th::after{content:none!important}.st-note{font-size:11px;margin:6px 0 
 .st-end{padding-left:52px}.stl>div{container-type:inline-size}@container (max-width:92px){.stl em{display:none}}
 @container (max-width:70px){.stl>div .tyre{display:none}}@container (max-width:52px){.stl>div i.new{display:none}}
 @media(max-width:600px){.stp{grid-template-columns:16px minmax(0,1fr) auto;gap:4px 6px}.stp .stpb{grid-column:2/-1}.stp .stpi{grid-column:2;text-align:left;flex-direction:row;gap:8px}.stp>button{grid-column:3}}
+
+.slset{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px;align-items:center;margin-top:3px}.slset>span{display:flex;align-items:center;gap:3px}.slset img.tyre{width:18px;height:18px}.slset .ty{width:25px;height:22px}.slset .ty.on{outline:2px solid #fff;outline-offset:-2px}

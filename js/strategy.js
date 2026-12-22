@@ -41,12 +41,19 @@ function slGraph(c,fc){const W=330,H=84,x=l=>6+(l-1)/Math.max(1,LAPS-1)*(W-12),y
   slLeft(c).forEach(s=>{g+=`<line x1="${x(s.l)}" x2="${x(s.l)}" y1="4" y2="${H-4}" stroke="${STG.col[s.t]||'#888'}" stroke-width="2"/>`})}
  return g+'</svg>'}
 const slBtn='style="padding:2px 7px"';
+/* 타이어 세트: 장착 중(잔량·마모) + 남은 세트 한 칸씩. 숫자 = 잔량 % */
+function slSets(c,life){if(!c.ts)return'';
+ const chip=(k,l,on)=>`<span class="ty ${l>=100?'new':l>=85?'ok':l>=65?'mid':'low'}${on?' on':''}" style="--l:${l}%;--c:${TIRE[k].c}" title="${TIRE[k].n} ${on?'장착 중':l>=100?'새 세트':'쓴 세트'} · 잔량 ${l}% · 마모 ${100-l}%"><b>${l}</b></span>`;
+ const now=life==null?Math.max(0,Math.round(100-(c.wear||0))):Math.max(0,life);
+ const rows=Object.keys(TIRE).map(k=>{const s=c.ts[k],L=s&&s.h>0?[...Array(s.n).fill(100),...[...Array(s.h-s.n)].map((_,j)=>Math.round(100-((s.m||[])[j]??TSC.usedW)))]:[];
+  return`<div class="slset"><span><img class="tyre" src="${tyreImg(k)}" alt="${k}"><b>${L.length}</b></span><div class="tys">${c.tire==k?chip(k,now,1):''}${L.map(l=>chip(k,l)).join('')||(c.tire==k?'':'<span class="ty none">없음</span>')}</div></div>`}).join('');
+ return`<div style="margin:4px 0"><small class="mut">타이어 세트 · 흰 테두리 = 장착 중(마모 ${100-now}%) · 왼쪽 숫자 = 남은 수</small>${rows}</div>`}
 function slRow(i,c){if(c.dnf||c.fin)return`<div class="box"><b>${c.code}</b> ${c.dnf?'리타이어':'완주'}</div>`;
  const fc=typeof tireForecast=='function'?tireForecast(c):null,life=fc?Math.round(fc.pts[0][1]):null,cur=slCur(c),left=slLeft(c);
  const rows=left.map(s=>{const k=c.sp.indexOf(s),tb=['S','M','H','I','W'].map(t=>`<button ${slBtn} title="${TIRE[t].n}" onclick="slEdit(${i},${k},'tire','${t}')" style="padding:2px 7px;${s.t==t?'outline:2px solid #fff;':''}background:${STG.col[t]};color:#111;font-weight:700">${t}</button>`).join('');
   return`<tr><td>랩 <b>${s.l}</b><td><button ${slBtn} onclick="slEdit(${i},${k},'lap',-1)">◀</button><button ${slBtn} onclick="slEdit(${i},${k},'lap',1)">▶</button><td>${tb}<td><button ${slBtn} onclick="slEdit(${i},${k},'del')" title="삭제">✕</button></tr>`}).join('');
  const bad=slCmp(c,left.map(s=>s.t))?'':'<p style="color:#ff9a4d;margin:4px 0">⚠ 컴파운드 규정: 마른 타이어 2종 이상 필요</p>',need=c.stops<RULES.pit.min&&!left.length?'<p style="color:#ff9a4d;margin:4px 0">⚠ 의무 피트스톱 필요</p>':'';
- const sets=c.ts?`<p class="mut" style="margin:2px 0">남은 세트 ${tsRaceTx(c)}</p>`:'';
+ const sets=slSets(c,life);
  return`<div class="box" style="border-left:3px solid ${c.team.color};margin-bottom:8px"><div class="cp"><b>${c.code}</b><span>랩 ${cur}/${LAPS}</span><span><i style="display:inline-block;width:10px;height:10px;background:${STG.col[c.tire]}"></i> ${TIRE[c.tire].n} ${life==null?'':'잔량 '+life+'%'}</span><span class="mut">${fc&&fc.lim?'한계 예상 랩 '+fc.lim:''}</span></div>
  ${slGraph(c,fc)}${sets}
  <table class="rt" style="width:100%">${rows||'<tr><td class="mut">남은 계획 피트 없음</tr>'}</table>${bad}${need}
