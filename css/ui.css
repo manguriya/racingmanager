@@ -1254,3 +1254,12 @@ table.stg th::after{content:none!important}.st-note{font-size:11px;margin:6px 0 
 .stdrow.hl{background:#2b3a63;border-color:#fff8;box-shadow:inset 4px 0 0 var(--c);font-weight:700}
 .stdrow.off button:first-child{opacity:.4}
 @media(max-width:900px){.stdwrap{grid-template-columns:minmax(0,1fr)}}
+
+/* 능력치 성장 표시 */
+.stg .pr .sgval{min-width:136px;white-space:nowrap}
+.sgv{display:inline-block;margin-left:6px;padding:1px 5px;font-style:normal;font-weight:800;font-size:13px;border-radius:4px}
+.sgv.up{background:#4cc38a;color:#06140d}.sgv.down{background:#ff7a6e;color:#1c0503}
+.sgt1,body.sg-season .sgn1{display:none}body.sg-season .sgt1{display:inline-block}
+.sgbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0;font-size:12px}
+.sgsw{display:flex}.sgsw button{margin:0;padding:4px 10px;font-size:12px}
+body:not(.sg-season) .sgb-r,body.sg-season .sgb-s{background:var(--ac);color:#1a1206;font-weight:700}
