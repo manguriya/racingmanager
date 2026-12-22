@@ -7,7 +7,7 @@
 "dir":-1,
 "street":true,
 "biome":"desert",
-"abrasion":0.78,
+"abrasion":0.87,
 "sharp":0.85,
 "climate":{"air":15,"sun":0.35,"rain":0.03},
 "author":"base",
