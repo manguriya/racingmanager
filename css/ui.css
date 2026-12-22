@@ -1263,3 +1263,8 @@ table.stg th::after{content:none!important}.st-note{font-size:11px;margin:6px 0 
 .sgbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0;font-size:12px}
 .sgsw{display:flex}.sgsw button{margin:0;padding:4px 10px;font-size:12px}
 body:not(.sg-season) .sgb-r,body.sg-season .sgb-s{background:var(--ac);color:#1a1206;font-weight:700}
+
+/* 선수 능력치 값 영역: [등급] [/ 한계] [▲▼ 표시] 를 고정 칸으로 — 상승 표시가 있든 없든 열이 흔들리지 않게 표시 칸을 항상 비워 둠 */
+.stg .pr>span.sgval.sgval{display:grid;grid-template-columns:30px 54px 42px;column-gap:4px;align-items:center;flex:0 0 134px;width:134px;min-width:134px;text-align:right}
+.sgval>.mut{grid-column:2;grid-row:1;text-align:left}
+.sgval>.sgv{grid-column:3;grid-row:1;justify-self:start;margin-left:0}
