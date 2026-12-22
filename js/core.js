@@ -45,10 +45,12 @@ function tyreFlat(k){if(TYFLAT[k])return TYFLAT[k];const c=TIRE[k].c;
 const MODE={push:{n:'공격',s:1.03,w:1.38,lat:1.02,brk:1.07,pw:1.03},norm:{n:'균형',s:1,w:1,lat:1,brk:1,pw:1},def:{n:'방어',s:.988,w:1.12,lat:.995,brk:1.04,pw:1},save:{n:'절약',s:.975,w:.73,lat:.985,brk:.92,pw:.97}};
 /* 주행 방식 × 능력치: 공격=추월·코너·제동 / 균형=꾸준함 / 방어=수비·침착 / 절약=타이어 관리·꾸준함. 70 이 기준 */
 const mdSt=(d,k)=>d[k]??d.pace??70;
-const mdQ=(d,m)=>((m=='push'?mdSt(d,'ovt')*.5+mdSt(d,'cor')*.2+mdSt(d,'brk')*.3:m=='def'?mdSt(d,'def')*.6+mdSt(d,'cmp')*.4:m=='save'?mdSt(d,'tm')*.6+mdSt(d,'con')*.4:mdSt(d,'con'))-70)/100;
+const mdQ=(d,m)=>((m=='push'?mdSt(d,'ovt')*.5+mdSt(d,'cor')*.2+mdSt(d,'brk')*.3:m=='def'?mdSt(d,'def')*.5+mdSt(d,'cmp')*.3+mdSt(d,'rea')*.2:m=='save'?mdSt(d,'tm')*.6+mdSt(d,'con')*.4:mdSt(d,'con'))-70)/100;
 function mdOf(c){const k=c.mode||'norm',m=MODE[k],q=mdQ(c.drv,k),o={...m};
  if(k=='push'){o.s+=.02*q;o.w-=.3*q}else if(k=='save'){o.s+=.012*q;o.w-=.2*q}else if(k=='def'){o.s+=.01*q;o.w-=.15*q}else{o.s+=.003*q;o.w-=.05*q}return o}
 /* 추월 시도 배율: 공격은 추월 능력만큼 늘고, 앞차가 방어 중이면 그 수비 능력만큼 줄어든다 */
+/* 반응속도: 70 기준 ±. 돌발 상황·빈틈·방어에 대응하는 빠르기 */
+const reaQ=d=>((d?.rea??d?.pace??70)-70)/100;
 const passX=(a,b)=>(a.mode=='push'?1.25+.8*mdQ(a.drv,'push'):a.mode=='save'?.7:a.mode=='def'?.7:1)*(b&&b.mode=='def'?Math.max(.2,.55-mdQ(b.drv,'def')):1);
 /* 타이어를 갈면 플랜에 정해 둔 주행 방식으로 */
 function mdPit(c){if(!c.pl)return;const m=c.nm||((c.sp||[]).find(s=>!s.done&&s.t==c.tire)||{}).m;if(m){c.mode=m;if(c.nuSv)c.nuSv.mode=m}c.nm=null}

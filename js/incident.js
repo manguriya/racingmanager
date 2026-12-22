@@ -87,8 +87,8 @@ function incSlide(c,kind){
    agg=.75+.5*Math.random()+.25*Math.min(1,R.rain||0)+(c.mode=='push'?.12:0);
   b+=dir*(SP.slipB[0]+(SP.slipB[1]-SP.slipB[0])*Math.random())*(.4+.6*w);/* 꼬리가 먼저 빠지며 생기는 처음 어긋남 */
   om=V*kr*(dir===cd?1:.35)/* 코너를 돌던 각속도 */+dir*INC.spinW*(V/GS)*(SP.om[0]+(SP.om[1]-SP.om[0])*Math.random())*agg;
-  Q={lat:1,drag:0,A,B,nf:1-SP.fa,k2:SP.k2*A*B,lam:SP.lam,vs0:SP.vs0*s*K,vsK:SP.vsK,m:gA,react:SP.react/K,sr:SP.steerRate*K,sm:SP.steerMax,
-   skill:.45+.4*(((c.drv&&c.drv.cmp!=null)?c.drv.cmp:60)/100)};
+  Q={lat:1,drag:0,A,B,nf:1-SP.fa,k2:SP.k2*A*B,lam:SP.lam,vs0:SP.vs0*s*K,vsK:SP.vsK,m:gA,react:SP.react*(1-reaQ(c.drv))/K,sr:SP.steerRate*K,sm:SP.steerMax,
+   skill:.45+.4*(((c.drv&&c.drv.cmp!=null)?c.drv.cmp:60)/100)+.3*reaQ(c.drv)};
   S={vx:V*Math.cos(ph),vy:V*Math.sin(ph),b,om,dl:c.steer||0,dl0:c.steer||0}}
  for(let tt=0;tt<INC.tmax;tt+=dt){
   if(spin){V=Math.hypot(S.vx,S.vy);ph=Math.atan2(S.vy,S.vx);b=S.b;om=S.om}

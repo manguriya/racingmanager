@@ -6,7 +6,7 @@
    G.mk = 자유계약 선수 풀 · G.ret = 은퇴 명단 · G.news = 시장 소식
    숫자는 TL 와 아래 함수 한 곳씩에서 조정한다. rd.js 의 prof · age · transfer · renew · hire · scout · refresh,
    render.js 의 statPanel · trainStat 는 이 파일이 뒤에서 덮어쓴다 (이 파일은 fame.js · events-wire.js 뒤에 불러온다). */
-const TLT={ST:['pace','tm','brk','cor','ovt','def','wet','st','con','cmp','ene'],EXP:['ovt','def','con','cmp','wet','brk'],
+const TLT={ST:['pace','tm','brk','cor','ovt','def','wet','st','con','cmp','ene','rea'],EXP:['ovt','def','con','cmp','wet','brk','rea'],
   AM:[1.7,1.55,1.4,1.25,1.1,1,.85,.7,.55,.4,.3,.2,.1,0],/* 19세~32세 나이별 성장 배율 (32세 이상 0) */
   scout:15,pool:16,newCost:30};
 const tlCl=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -67,7 +67,7 @@ function nmx(nat){const seen=new Set(),cs=new Set();
 
 /* ---------- 선수 생성 (G.teams 를 건드리지 않으므로 자리가 비어 있는 중에도 안전) ---------- */
 function tlMk(age,pot){const b=Math.max(30,pot*tlCurve(age)),r=w=>tlCl(Math.round(b+rnd(-w,w)),25,95);
-  const nat=natRand(),d={name:nmx(nat),nat,pace:Math.round(b+rnd(-6,6)),tm:Math.round(b+rnd(-10,10)),brk:r(12),cor:r(12),ovt:r(14),def:r(14),wet:r(16),st:r(14),con:r(12),cmp:r(12),ene:r(12),pts:0};
+  const nat=natRand(),d={name:nmx(nat),nat,pace:Math.round(b+rnd(-6,6)),tm:Math.round(b+rnd(-10,10)),brk:r(12),cor:r(12),ovt:r(14),def:r(14),wet:r(16),st:r(14),con:r(12),cmp:r(12),ene:r(12),rea:r(14),pts:0};
   d.age=age;d.pot=age>=27?Math.min(97,d.pace+Math.round(rnd(0,2))):Math.max(Math.round(pot),d.pace);d.tr=pick(['공격형','안정형','균형형']);d.k=Math.round(rnd(0,35));d.fy=0;return prof(d)}
 const tlRookie=()=>tlMk(Math.round(rnd(17,21)),Math.round(50+36*Math.pow(Math.random(),1.8)));
 const tlPool=n=>{const a=[18,19,21,24,27,31,29,23],o=[];for(let i=0;i<n;i++)o.push(tlMk(a[i%a.length]+Math.round(rnd(-1,1)),Math.round(rnd(54,80))));return o};

@@ -3,7 +3,7 @@
 /* 침착함(cmp): 압박 속에서 실수하지 않는 능력. 예전 세이브처럼 값이 없으면 일관성 값을 대신 쓴다 (예전에는 일관성이 이 역할까지 맡았다) */
 const cmpOf=d=>d.cmp??d.con??50;
 const eneOf=d=>d.ene??Math.round(((d.con??50)+(d.tm??50)+(d.pace??50))/3);
-function mkDrv(b,nat){nat||=natRand();const r=w=>Math.max(25,Math.min(95,Math.round(b+rnd(-w,w))));return{name:natNm(nat),nat,pace:Math.round(b+rnd(-6,6)),tm:Math.round(b+rnd(-10,10)),brk:r(12),cor:r(12),ovt:r(14),def:r(14),wet:r(16),st:r(14),con:r(12),cmp:r(12),ene:r(12),pts:0}}
+function mkDrv(b,nat){nat||=natRand();const r=w=>Math.max(25,Math.min(95,Math.round(b+rnd(-w,w))));return{name:natNm(nat),nat,pace:Math.round(b+rnd(-6,6)),tm:Math.round(b+rnd(-10,10)),brk:r(12),cor:r(12),ovt:r(14),def:r(14),wet:r(16),st:r(14),con:r(12),cmp:r(12),ene:r(12),rea:r(14),pts:0}}
 function newGame(name,color,o={}){const n=o.teams||8;RACES=o.races||10;NU.clear();const d1=mkDrv(58,'KOR'),d2=mkDrv(56);if(o.d1)d1.name=o.d1;if(o.d2)d2.name=o.d2;NU.add(d1.name);NU.add(d2.name);
 const me={name,short:(o.short||'').trim()||undefined,color,nat:'KOR',car:48,crew:40,money:o.money||300,drivers:[d1,d2],pts:0,me:true};if(o.pat!=null)me.liv={pat:o.pat,b:color,p:o.p,a:o.a,fin:o.fin,num:o.num};
 const ts=[me,...AI.slice(0,n-1).map(a=>{const tn=a[2]||NAT_TEAM[a[0]]||natRand(),hm=()=>Math.random()<NAT_HOME?tn:natRand();return{name:a[0],color:a[1],nat:tn,...(a[3]?{liv:{...a[3],b:a[1],fin:a[3].fin||'gloss',num:true}}:{}),car:Math.round(rnd(42,68)),crew:Math.round(rnd(35,65)),drivers:[mkDrv(rnd(52,72),hm()),mkDrv(rnd(50,70),hm())],pts:0}})];teamColorGuard(ts);natGuard(ts);
