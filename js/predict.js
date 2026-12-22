@@ -19,16 +19,16 @@ function tireForecast(c){
  const d=[];for(let i=h.length-1;i>=0&&d.length<PRD.lapsAvg;i--){
   const prev=i?h[i-1].w:0;let v=h[i].w-prev,stop=false;if(v<0){v=h[i].w;stop=true}   /* 피트 직후 첫 랩은 0 에서 시작 */
   const tt=R.tth[h[i].l-1],rn=R.plan[h[i].l-1]||0,k=prdCond(c.tire,tt==null?R.tt:tt,rn);
-  d.push(k>0?v/k:v);if(stop)break}
+  d.push((k>0?v/k:v)/(h[i].mw||1));if(stop)break}
  if(!d.length)return null;
  const base=d.reduce((x,y)=>x+y,0)/d.length,last=h[h.length-1],stops=(c.sp||[]).filter(s=>!s.done&&s.l>=last.l).sort((a,b)=>a.l-b.l);
- let tire=c.tire,w=last.w,si=0;const pts=[[last.l,100-w]];let lim=null;
+ let tire=c.tire,md=c.mode,w=last.w,si=0;const pts=[[last.l,100-w]];let lim=null;
  for(let l=last.l+1;l<=LAPS;l++){
   const pit=stops[si]&&stops[si].l<l?stops[si]:null;
   let rate=base;
-  if(pit){si++;tire=pit.t;w=0;rate=base*TIRE[tire].w/TIRE[c.tire].w}else if(tire!=c.tire)rate=base*TIRE[tire].w/TIRE[c.tire].w;
+  if(pit){si++;tire=pit.t;md=pit.m||md;w=0;rate=base*TIRE[tire].w/TIRE[c.tire].w}else if(tire!=c.tire)rate=base*TIRE[tire].w/TIRE[c.tire].w;
   const k=prdCond(tire,wxFore(l),G.plan[l-1]||0);
-  w=Math.min(100,w+rate*k);
+  w=Math.min(100,w+rate*k*mdOf({drv:c.drv,mode:md}).w);
   const life=100-w;pts.push([l,life]);
   if(lim==null&&life<PRD.limit&&!pit)lim=l}
  return{pts,lim,pitL:stops.length?stops[0].l:null}}

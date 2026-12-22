@@ -26,23 +26,23 @@ function slFree(c,l,skip){return l>=slCur(c)+1&&l<=LAPS-1&&!(c.sp||[]).some((y,q
 function slTire(c,extra){const w=wetTyre(R.rain);if(w)return w;const have=[...slLeft(c).map(s=>s.t),...(extra||[])];
  return['M','H','S'].find(t=>slCmp(c,[...have,t])&&(!c.ts||c.ts[t].h>0))||['M','H','S'].find(t=>slCmp(c,[...have,t]))||'M'}
 function slEdit(i,k,op,v){const c=R.pl[i];if(!c||c.dnf||c.fin)return;const s=c.sp[k];if(!s||s.done)return;
- slSnap(c);if(op=='lap'){const l=s.l+v;if(slFree(c,l,k))s.l=l}else if(op=='tire')s.t=v;else if(op=='del')c.sp.splice(k,1);
+ slSnap(c);if(op=='lap'){const l=s.l+v;if(slFree(c,l,k))s.l=l}else if(op=='tire')s.t=v;else if(op=='mode')s.m=v;else if(op=='del')c.sp.splice(k,1);
  c.sp.sort((a,b)=>a.l-b.l);stDraw(true)}
 function slAdd(i){const c=R.pl[i];if(!c||c.dnf||c.fin||slLeft(c).length>=3)return;slSnap(c);const lo=slCur(c)+1,hi=LAPS-1,mid=Math.round((lo+hi)/2);
- for(let d=0;d<=hi-lo;d++)for(const l of[mid+d,mid-d])if(l>=lo&&l<=hi&&slFree(c,l)){c.sp.push({l,t:slTire(c),done:false});c.sp.sort((a,b)=>a.l-b.l);stDraw(true);return}}
+ for(let d=0;d<=hi-lo;d++)for(const l of[mid+d,mid-d])if(l>=lo&&l<=hi&&slFree(c,l)){c.sp.push({l,t:slTire(c),m:c.mode,done:false});c.sp.sort((a,b)=>a.l-b.l);stDraw(true);return}}
 function slPreset(i,n){const c=R.pl[i];if(!c||c.dnf||c.fin)return;slSnap(c);c.sp=c.sp.filter(s=>s.done);const lo=slCur(c)+1,hi=LAPS-1;
- if(hi>=lo)for(let j=1;j<=n;j++){const l=Math.round(lo+(hi-lo+1)*j/(n+1)-.5);if(slFree(c,l))c.sp.push({l,t:slTire(c),done:false})}
+ if(hi>=lo)for(let j=1;j<=n;j++){const l=Math.round(lo+(hi-lo+1)*j/(n+1)-.5);if(slFree(c,l))c.sp.push({l,t:slTire(c),m:c.mode,done:false})}
  c.sp.sort((a,b)=>a.l-b.l);stDraw(true)}
 function stTab(t){STG.tab=t;STG.h='';stDraw(true)}
 /* 마모 예측 그래프: 잔량(%). 흰 선 = 지금까지 실제, 파란 선 = 현재 전략 예상, 회색 점선 = 처음 전략(수정했을 때만).
    첫 랩 기록이 없으면 전략 화면과 같은 랩당 마모 추정(wplB)으로 그려 항상 보이게 한다 */
 function slPts(c,list){const fc=tireForecast({...c,sp:list});/* 피트 직후엔 기록상 마모가 0 이라 예측선이 평평해지므로 추정식을 쓴다 */
  let pts=fc&&fc.pts.length>1&&fc.pts[0][1]-fc.pts[1][1]>.5?fc.pts:null;
- if(!pts){const last=c.hist[c.hist.length-1],l0=last?last.l:1;let t=c.tire,w=last?last.w:c.wear||0;pts=[[l0,Math.max(0,100-w)]];const q=list.filter(s=>!s.done&&s.l>=l0).sort((a,b)=>a.l-b.l);let j=0;
-  for(let l=l0+1;l<=LAPS;l++){if(q[j]&&q[j].l<l){t=q[j++].t;w=0}w=Math.min(100,w+wplB(c.drv,c.team,t,t=='W'?.9:t=='I'?.4:0,wxForeAvg()));pts.push([l,100-w])}}
+ if(!pts){const last=c.hist[c.hist.length-1],l0=last?last.l:1;let t=c.tire,md=c.mode,w=last?last.w:c.wear||0;pts=[[l0,Math.max(0,100-w)]];const q=list.filter(s=>!s.done&&s.l>=l0).sort((a,b)=>a.l-b.l);let j=0;
+  for(let l=l0+1;l<=LAPS;l++){if(q[j]&&q[j].l<l){md=q[j].m||md;t=q[j++].t;w=0}w=Math.min(100,w+wplB(c.drv,c.team,t,t=='W'?.9:t=='I'?.4:0,wxForeAvg())*mdOf({drv:c.drv,mode:md}).w);pts.push([l,100-w])}}
  /* 피트 랩에서는 수직으로 올라가게 */
  const out=[];pts.forEach((p,i)=>{if(i&&p[1]>pts[i-1][1])out.push([pts[i-1][0],100]);out.push(p)});return out}
-const slKey=L=>L.map(s=>s.l+s.t).join();
+const slKey=L=>L.map(s=>s.l+s.t+(s.m||'')).join();
 const slSnap=c=>{if(!c.sp0)c.sp0=slLeft(c).map(s=>({...s}))};
 function slGraph(c){const W=330,H=96,x=l=>6+(l-1)/Math.max(1,LAPS-1)*(W-12),y=v=>4+(100-v)/100*(H-18);
  const line=(pts,col,w,dash='')=>`<polyline fill="none" stroke="${col}" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:''} points="${pts.map(p=>x(p[0]).toFixed(1)+','+y(Math.max(0,p[1])).toFixed(1)).join(' ')}"/>`;
@@ -65,10 +65,11 @@ function slSets(c,life){if(!c.ts)return'';
 function slRow(i,c){if(c.dnf||c.fin)return`<div class="box"><b>${c.code}</b> ${c.dnf?'리타이어':'완주'}</div>`;
  const fc=typeof tireForecast=='function'?tireForecast(c):null,life=fc?Math.round(fc.pts[0][1]):null,cur=slCur(c),left=slLeft(c);
  const rows=left.map(s=>{const k=c.sp.indexOf(s),tb=['S','M','H','I','W'].map(t=>`<button ${slBtn} title="${TIRE[t].n}" onclick="slEdit(${i},${k},'tire','${t}')" style="padding:2px 7px;${s.t==t?'outline:2px solid #fff;':''}background:${STG.col[t]};color:#111;font-weight:700">${t}</button>`).join('');
-  return`<tr><td>랩 <b>${s.l}</b><td><button ${slBtn} onclick="slEdit(${i},${k},'lap',-1)">◀</button><button ${slBtn} onclick="slEdit(${i},${k},'lap',1)">▶</button><td>${tb}<td><button ${slBtn} onclick="slEdit(${i},${k},'del')" title="삭제">✕</button></tr>`}).join('');
+  return`<tr><td>랩 <b>${s.l}</b><td><button ${slBtn} onclick="slEdit(${i},${k},'lap',-1)">◀</button><button ${slBtn} onclick="slEdit(${i},${k},'lap',1)">▶</button><td>${tb}<td><select onchange="slEdit(${i},${k},'mode',this.value)" title="교체 후 주행">${Object.keys(MODE).map(m=>`<option value="${m}" ${(s.m||c.mode)==m?'selected':''}>${MODE[m].n}</option>`).join('')}</select><td><button ${slBtn} onclick="slEdit(${i},${k},'del')" title="삭제">✕</button></tr>`}).join('');
  const bad=slCmp(c,left.map(s=>s.t))?'':'<p style="color:#ff9a4d;margin:4px 0">⚠ 컴파운드 규정: 마른 타이어 2종 이상 필요</p>',need=c.stops<RULES.pit.min&&!left.length?'<p style="color:#ff9a4d;margin:4px 0">⚠ 의무 피트스톱 필요</p>':'';
  const sets=slSets(c,life);
  return`<div class="box" style="border-left:3px solid ${c.team.color};margin-bottom:8px"><div class="cp"><b>${c.code}</b><span>랩 ${cur}/${LAPS}</span><span><i style="display:inline-block;width:10px;height:10px;background:${STG.col[c.tire]}"></i> ${TIRE[c.tire].n} ${life==null?'':'잔량 '+life+'%'}</span><span class="mut">${fc&&fc.lim?'한계 예상 랩 '+fc.lim:''}</span></div>
+ <div class="cp"><small class="mut">지금 주행</small>${Object.keys(MODE).map(m=>`<button ${slBtn} class="${c.mode==m?'on':''}" onclick="pwCmd(${i},'mode','${m}');stDraw(true)">${MODE[m].n}</button>`).join('')}</div>
  ${slGraph(c)}${sets}
  <table class="rt" style="width:100%">${rows||'<tr><td class="mut">남은 계획 피트 없음</tr>'}</table>${bad}${need}
  <div class="cp" style="margin-top:4px"><button ${slBtn} onclick="slAdd(${i})" ${left.length>=3||cur+1>LAPS-1?'disabled':''}>＋ 피트 추가</button>${[0,1,2].map(n=>`<button ${slBtn} onclick="slPreset(${i},${n})">${n}스톱</button>`).join('')}</div></div>`}

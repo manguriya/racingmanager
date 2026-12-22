@@ -42,7 +42,17 @@ const TYFLAT={};
 function tyreFlat(k){if(TYFLAT[k])return TYFLAT[k];const c=TIRE[k].c;
  const s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="64" height="64"><circle cx="50" cy="50" r="49" fill="#06080c"/><circle cx="50" cy="50" r="46" fill="${c}"/><circle cx="50" cy="50" r="36" fill="#10131a"/><text x="50" y="70" font-family="Arial,Helvetica,sans-serif" font-size="56" font-weight="700" text-anchor="middle" fill="${c}">${k}</text></svg>`;
  return TYFLAT[k]='data:image/svg+xml,'+encodeURIComponent(s)}
-const MODE={push:{n:'공격',s:1.03,w:1.38,lat:1.02,brk:1.07,pw:1.03},norm:{n:'보통',s:1,w:1,lat:1,brk:1,pw:1},save:{n:'절약',s:.975,w:.73,lat:.985,brk:.92,pw:.97}};
+const MODE={push:{n:'공격',s:1.03,w:1.38,lat:1.02,brk:1.07,pw:1.03},norm:{n:'균형',s:1,w:1,lat:1,brk:1,pw:1},def:{n:'방어',s:.988,w:1.12,lat:.995,brk:1.04,pw:1},save:{n:'절약',s:.975,w:.73,lat:.985,brk:.92,pw:.97}};
+/* 주행 방식 × 능력치: 공격=추월·코너·제동 / 균형=꾸준함 / 방어=수비·침착 / 절약=타이어 관리·꾸준함. 70 이 기준 */
+const mdSt=(d,k)=>d[k]??d.pace??70;
+const mdQ=(d,m)=>((m=='push'?mdSt(d,'ovt')*.5+mdSt(d,'cor')*.2+mdSt(d,'brk')*.3:m=='def'?mdSt(d,'def')*.6+mdSt(d,'cmp')*.4:m=='save'?mdSt(d,'tm')*.6+mdSt(d,'con')*.4:mdSt(d,'con'))-70)/100;
+function mdOf(c){const k=c.mode||'norm',m=MODE[k],q=mdQ(c.drv,k),o={...m};
+ if(k=='push'){o.s+=.02*q;o.w-=.3*q}else if(k=='save'){o.s+=.012*q;o.w-=.2*q}else if(k=='def'){o.s+=.01*q;o.w-=.15*q}else{o.s+=.003*q;o.w-=.05*q}return o}
+/* 추월 시도 배율: 공격은 추월 능력만큼 늘고, 앞차가 방어 중이면 그 수비 능력만큼 줄어든다 */
+const passX=(a,b)=>(a.mode=='push'?1.25+.8*mdQ(a.drv,'push'):a.mode=='save'?.7:a.mode=='def'?.7:1)*(b&&b.mode=='def'?Math.max(.2,.55-mdQ(b.drv,'def')):1);
+/* 타이어를 갈면 플랜에 정해 둔 주행 방식으로 */
+function mdPit(c){if(!c.pl)return;const m=c.nm||((c.sp||[]).find(s=>!s.done&&s.t==c.tire)||{}).m;if(m){c.mode=m;if(c.nuSv)c.nuSv.mode=m}c.nm=null}
+const smOf=i=>(G.wk.sm||=['norm','norm'])[i]||'norm';
 const NAMES=['마크 토마스', '레오 반스', '미카 타나카', '라비 라오', '이네스 두아르테', '토마스 베르그', '콜 머서', '아이코 사토', '니코 페로', '샘 오코예', '루카 마린', '에바 홀트', '제인 크루즈', '휴고 렌츠', '오토 브란트', '다라 퀸', '알렉스 모건', '다니엘 로시', '펠릭스 한센', '막스 슈미트', '올리버 클라크', '에릭 요한슨', '마테오 로메로', '이반 페트로프', '카를로스 메디나', '앙리 뒤퐁', '줄리안 베르네', '소피아 마르코', '한나 리히터', '빅터 노바크', '라파엘 코스타', '에단 브룩스', '노아 윌리스', '리암 오닐', '제이든 파커', '크리스 델가도', '안드레 실바', '타카시 야마다', '켄지 하야시', '하루토 이토', '리오 가토', '한서진', '유가온', '박도윤', '김태오', '이서준', '정하람', '최은우', '강지후', '윤시우', '오도현', '서이안', '문하준', '장민호', '조예린'];
 const NU=new Set();
 function nm(seen,cs){if(!seen){seen=new Set(NU);cs=new Set([...NU].map(code));if(G)G.teams.forEach(t=>t.drivers.forEach(d=>{seen.add(d.name);cs.add(code(d.name))}))}

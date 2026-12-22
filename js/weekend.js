@@ -116,8 +116,8 @@ const pitLoss=t=>{const P=pitG(),T=TK(),b=pitBase(t),k=[TL,GS,K,P.a,P.z,P.c,T.id
 const wpl=(d,t,tire,rain,tt)=>twFactor(tt)*(d.tr=='공격형'?1.1:d.tr=='안정형'?.9:1)*(TL/1900)*WK*TW.w*TIRE[tire].w*tyreWearK(tire,rain)*1.06*(1.25-d.tm*.005)*(1.1-t.rd.chs*.002);
 const wplB=(d,t,tire,rain,tt)=>wpl(d,t,tire,rain,tt)*(1+(G.wk.bias[tire]||0)*(1-(G.wk.kn[tire]||0)/3));
 const gripE=(tire,wear,rain,d,tt)=>{const u=wear/100,pen=tyrePen(tire,rain,d.wet);return TIRE[tire].g*(1-tempPen(tire,tt))*(1-pen)*(1-Math.min(.45,.06*u+.22*u*u*u+(wear>75?(wear-75)*.006:0)))};
-function simPlan(di,start,stops){const t=ME(),d=t.drivers[di],n=TK().l,sup=1+csEff(di)*.00012,st=[...stops].sort((a,b)=>a.l-b.l);let tire=start,wear=0,tm=0;const rows=[];
-for(let l=1;l<=n;l++){const rain=G.plan[l-1]||0;tm+=LAPREF()/Math.pow(gripE(tire,wear,rain,d,wxFore(l))*sup,LEXP);wear=Math.min(100,wear+wplB(d,t,tire,rain,wxFore(l)));const s=l<n?st.find(s=>s.l==l):null;rows.push({l,tire,life:100-wear,pit:!!s});if(s){tm+=pitLoss(t);tire=s.t;wear=0}}
+function simPlan(di,start,stops,sm){const t=ME(),d=t.drivers[di],n=TK().l,sup=1+csEff(di)*.00012,st=[...stops].sort((a,b)=>a.l-b.l);let tire=start,md=sm||'norm',wear=0,tm=0;const rows=[];
+for(let l=1;l<=n;l++){const rain=G.plan[l-1]||0;tm+=LAPREF()/Math.pow(gripE(tire,wear,rain,d,wxFore(l))*sup,LEXP)/mdOf({drv:d,mode:md}).s;wear=Math.min(100,wear+wplB(d,t,tire,rain,wxFore(l))*mdOf({drv:d,mode:md}).w);const s=l<n?st.find(s=>s.l==l):null;rows.push({l,tire,life:100-wear,pit:!!s});if(s){tm+=pitLoss(t);tire=s.t;md=s.m||'norm';wear=0}}
 return{rows,tm}}
 function bestPlan(di,k,free){const n=TK().l,T=Object.keys(TIRE),sets=[];if(k==0)sets.push([]);
 for(let a=2;a<n;a++){if(k==null||k==1)sets.push([a]);if(k==null||k==2)for(let b=a+2;b<n;b++)sets.push([a,b])}
@@ -125,9 +125,9 @@ let best={tm:1e12};for(const ls of sets)for(let m=0;m<Math.pow(T.length,ls.lengt
 if(ls.length&&!cmpValid(tr))continue;const stops=ls.map((l,j)=>({l,t:tr[j+1]}));if(!free&&tsOver(di,tr[0],stops).length)continue;const r=simPlan(di,tr[0],stops);if(r.tm<best.tm)best={tm:r.tm,start:tr[0],stops}}
 if(best.tm>=1e12&&!free)return bestPlan(di,k,true);return best}
 function spDone(){G.wk.sp.forEach(s=>s.sort((a,b)=>a.l-b.l));stSync();save();prepView()}
-function spAdd(i){const s=G.wk.sp[i],n=TK().l;if(s.length>=3)return;const t0=Math.round(n*(s.length+1)/(s.length+2)),ok=l=>l>=2&&l<n&&!s.some(y=>Math.abs(y.l-l)<2);let l=-1;for(let k=0;k<n&&l<0;k++){if(ok(t0-k))l=t0-k;else if(ok(t0+k))l=t0+k}if(l>0)s.push({l,t:'M'});spDone()}
-function spEdit(i,k,op,v){const s=G.wk.sp[i],n=TK().l;if(op=='del')s.splice(k,1);else if(op=='tire')s[k].t=v;else{const nl=Math.max(2,Math.min(n-1,s[k].l+v));if(!s.some((y,j)=>j!=k&&Math.abs(y.l-nl)<2))s[k].l=nl}spDone()}
-function spPreset(i,k){const b=bestPlan(i,k);if(!b.start)return;G.pick[i]=b.start;G.wk.sp[i]=b.stops.map(s=>({...s}));spDone()}
+function spAdd(i){const s=G.wk.sp[i],n=TK().l;if(s.length>=3)return;const t0=Math.round(n*(s.length+1)/(s.length+2)),ok=l=>l>=2&&l<n&&!s.some(y=>Math.abs(y.l-l)<2);let l=-1;for(let k=0;k<n&&l<0;k++){if(ok(t0-k))l=t0-k;else if(ok(t0+k))l=t0+k}if(l>0)s.push({l,t:'M',m:'norm'});spDone()}
+function spEdit(i,k,op,v){const s=G.wk.sp[i],n=TK().l;if(op=='del')s.splice(k,1);else if(op=='tire')s[k].t=v;else if(op=='mode')s[k].m=v;else{const nl=Math.max(2,Math.min(n-1,s[k].l+v));if(!s.some((y,j)=>j!=k&&Math.abs(y.l-nl)<2))s[k].l=nl}spDone()}
+function spPreset(i,k){const b=bestPlan(i,k);if(!b.start)return;G.pick[i]=b.start;G.wk.sp[i]=b.stops.map((s,j)=>({...s,m:G.wk.sp[i][j]?.m||'norm'}));spDone()}
 const stripH=r=>`<div style="display:flex;gap:2px;margin:6px 0">${r.rows.map((x,i)=>{const first=!i||r.rows[i-1].pit;return`<div style="flex:1;min-width:0;text-align:center;font-size:12px" title="랩 ${x.l} 종료 시 잔량 ${Math.round(x.life)}%"><div style="height:16px">${first?tg({tire:x.tire}):''}</div><div style="height:20px;border-radius:3px;background:${lifeCol(x.life)};border-top:3px solid ${TIRE[x.tire].c};${x.pit?'border-right:3px solid #fff;':''}color:#111;line-height:17px;font-weight:700">${Math.round(x.life)}</div><div class="mut">${x.l}</div></div>`}).join('')}</div>`;
 function prepView(){const w=G.wk,me=ME(),K0=K;G.grid=buildGrid();const g=G.grid,gq=qGrid();
 if(!w.spInit){w.spInit=true;[0,1].forEach(i=>{const b=bestPlan(i,null);if(b.start){G.pick[i]=b.start;w.sp[i]=b.stops.map(s=>({...s}))}});save()}

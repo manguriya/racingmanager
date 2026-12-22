@@ -73,7 +73,7 @@ document.onkeydown=e=>{if(!R||!document.body.classList.contains('rc')||e.target.
 const SLP={rng:132,see:165,p:1.4,v0:40,v1:200,min:.3,wear:.12};/* wear: 바람막이를 받는 동안 타이어 마모 감소. c.tow 에 곱한다 (바짝 붙으면 약 10% 덜 닳음) */
 const slpRng=v=>SLP.rng*Math.max(SLP.min,Math.min(1,(v-SLP.v0)/(SLP.v1-SLP.v0)));
 /* 출전 차량 한 대의 시작 상태 (경기와 시작 화면 배경이 함께 쓴다) */
-function raceCar(c,i,plan){const lane=i%2?-1:1,ai=c.pl?null:aiInit(c,plan);return tsRaceInit({...c,aiq:c.pl?0:AIQ(),aiSp:ai?ai.stops.map(s=>({...s,done:false})):null,gp:i+1,code:(c.drv.code&&/^[A-Z]{3}$/.test(c.drv.code))?c.drv.code:code(c.drv.name),d:-(Math.floor(i/2)*34+(i%2)*12+16),v:0,tire:c.pl?G.pick[c.di]:(wetTyre(plan[0])||(ai?ai.start:(Math.random()<.35?'S':Math.random()<.7?'M':'H'))),wear:0,mode:'norm',pit:false,nt:'M',pitT:0,inPit:false,stops:0,lap:1,lapStart:null,last:null,best:null,fin:false,passT:0,psgn:1,pa:null,lane,off:lane*13,ov:0,spin:0,bat:60,em:'auto',ps:0,pk:0,box:0,noise:1,stopT:0,age:0,sec:-1,ss:0,sb:[1e9,1e9,1e9],sc:['','',''],hist:[],dnf:false,drs:false,thr:0,brk:0,zi:-1,drsOk:false,slip:0,dirty:0,tl:null,tlT:0,lt:Math.random()*.4,pen:0,srv:0,pw:0,pw0:0,tow:0,pits:[],w2w:0,sqT:0,sq:0,dive:0,dvX:false,pcd:0,ent:null,entU:0,entC:0,df:0,dfT:0,dfCd:0,dfAct:0,dfTo:0,cut:0,cutT:0,cutTo:0,cutArm:false,bf:0,bfN:0,bfC:null,ign:false,yld:false,ys:0,sm:1,sup:G.wk?(c.pl?csEff(c.di):aiSet(c.team,c.di)):0,sp:c.pl&&G.wk?(G.wk.sp[c.di]||[]).map(s=>({...s})):[]})}
+function raceCar(c,i,plan){const lane=i%2?-1:1,ai=c.pl?null:aiInit(c,plan);return tsRaceInit({...c,aiq:c.pl?0:AIQ(),aiSp:ai?ai.stops.map(s=>({...s,done:false})):null,gp:i+1,code:(c.drv.code&&/^[A-Z]{3}$/.test(c.drv.code))?c.drv.code:code(c.drv.name),d:-(Math.floor(i/2)*34+(i%2)*12+16),v:0,tire:c.pl?G.pick[c.di]:(wetTyre(plan[0])||(ai?ai.start:(Math.random()<.35?'S':Math.random()<.7?'M':'H'))),wear:0,mode:c.pl&&G.wk?smOf(c.di):'norm',pit:false,nt:'M',pitT:0,inPit:false,stops:0,lap:1,lapStart:null,last:null,best:null,fin:false,passT:0,psgn:1,pa:null,lane,off:lane*13,ov:0,spin:0,bat:60,em:'auto',ps:0,pk:0,box:0,noise:1,stopT:0,age:0,sec:-1,ss:0,sb:[1e9,1e9,1e9],sc:['','',''],hist:[],dnf:false,drs:false,thr:0,brk:0,zi:-1,drsOk:false,slip:0,dirty:0,tl:null,tlT:0,lt:Math.random()*.4,pen:0,srv:0,pw:0,pw0:0,tow:0,pits:[],w2w:0,sqT:0,sq:0,dive:0,dvX:false,pcd:0,ent:null,entU:0,entC:0,df:0,dfT:0,dfCd:0,dfAct:0,dfTo:0,cut:0,cutT:0,cutTo:0,cutArm:false,bf:0,bfN:0,bfC:null,ign:false,yld:false,ys:0,sm:1,sup:G.wk?(c.pl?csEff(c.di):aiSet(c.team,c.di)):0,sp:c.pl&&G.wk?(G.wk.sp[c.di]||[]).map(s=>({...s})):[]})}
 function startRace(){releaseRace();const ti=TI(G.cal[G.race%RACES]),T=CIRC[ti];buildTrack(ti);LAPS=T.l;const wr=wxRace(G.plan.map(v=>Math.random()<.2?pick([0,.4,.9]):v)),plan=wr.plan,tt0=trkTemp(wr.air,wr.sun,plan[0],WXL[wr.lv[0]].c);
 const cars=G.grid.map((c,i)=>raceCar(c,i,plan));uniqCodes(cars);
 R={cars,t:0,cd:6.4,speed:1,plan,rain:plan[0],rt:plan[0],air:wr.air,sun:wr.sun,tt:tt0,twf:twFactor(tt0),tth:[],rubH:[],mmL:[],lv:wr.lv,cl:WXL[wr.lv[0]].c,ct:WXL[wr.lv[0]].c,lead:1,gtab:'lap',grOn:false,dnf:[],fin:[],done:false,acc:0,lastMon:0,pl:cars.filter(c=>c.pl),flag:0,scT:0,gb:[1e9,1e9,1e9],gm:0,sig:'',msg:'',msgT:0,rcl:[],
@@ -140,7 +140,7 @@ if(c.stopT>0){c.stopT-=dt;yel=true;c.v=Math.max(0,c.v-170*dt);c.d+=c.v*dt;c.spin
 if(sancStep(c))return;
 const k=Math.round(c.d/TL),rel=c.d-k*TL;
 if(c.pit&&!c.fin&&k>0&&k<endL(c)&&rel>=pitG().a-54/GS&&rel<pitG().a+90/GS){c.ps=1;c.lkT=c.lkR=0;/* 피트에 들어가면 휠락 상태 해제(피트 안에서는 lockCheck 가 돌지 않아 타이머가 남던 문제) */sancEnter(c);c.pit=false;c.eo=c.off;c.pr0=rel;c.inPit=true;c.pslope=Math.tan(c.yaw||0);c.t3=0;c.pk=k;c.box=k*TL+boxS(c);c.passT=0;c.xm=c.ot=false;c.xg=0;c.slip=c.dirty=0;return}
-const t=c.team,m=MODE[c.mode],q=c.drv.pace/100,kC=ks(c.d),kA=Math.max(Math.abs(kC),Math.abs(ks(c.d+45)),Math.abs(ks(c.d+90))*.8);
+const t=c.team,m=mdOf(c),q=c.drv.pace/100,kC=ks(c.d),kA=Math.max(Math.abs(kC),Math.abs(ks(c.d+45)),Math.abs(ks(c.d+90))*.8);
 const pE=.93+(t.rd.eng+engPow(t))*.0014,pA=.93+t.rd.aero*.0014,cB=t.rd.chs+focMod(t).cb,bB=t.rd.bat+focMod(t).bb,AS=aeroSplit(t);
 let vd=BASE*((pE+pA)/2)*(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise*(1-kA*(.2-.12*(.25*q+.15*c.drv.tm/100+.35*(c.drv.cor??c.drv.pace)/100+.25*(c.drv.brk??c.drv.pace)/100)));
 const scv=sc?scSpeed(c,o):0;if(sc)vd=Math.min(vd,scv);if(R.t<4)vd*=1+((c.drv.st??50)-50)*.0006*(1-R.t/4);
@@ -174,7 +174,7 @@ if(c.pl&&R.tord==='hold'&&near&&near.pl&&!near.ps&&!(near.stopT>0)&&near.v>=BLKG
 feintStep(c,dt,neu,blk,kA);if(c.ft){c.passT=0;
   if(c.ft.ph==='go'&&blk&&blk.num===c.ft.a.num&&blk.d-c.d>13)blk=null;/* 반대쪽으로 갈아타며 뒤를 가로지를 때는 속도를 죽이지 않는다 */}
  if(c.passT>0){c.passT-=dt;if(!c.pa||c.d>c.pa.d+24||c.passT<=0)c.passT=0}
-else if(blk&&!neu&&!c.noPass&&!c.ft&&!(c.ftT>0)&&vd>blk.v*1.008&&Math.random()<(1-RFX.pass*c.vis)*1.6*dt*(c.drv.tr=='공격형'?1.5:c.drv.tr=='안정형'?.7:1)*(.6+.8*(c.drv.ovt??50)/100)*(1.35-.7*(blk.drv.def??50)/100)*(1+2.5*(c.tow||0)*(kA<.25?1:.3))*(c.tuck>R.t?0:vd<blk.v*1.025&&LAPS-c.lap>1&&c.drv.tr!='공격형'?1-.7*awOf(c):1)){c.passT=2.5;c.pa=blk;c.psgn=blk.off>8?-1:blk.off<-8?1:(Math.random()<.5?1:-1);{const aw=awOf(c),f=x=>laneScore(c,Math.max(-30,Math.min(30,x)),vd,90);if(Math.random()<.25+.75*aw){const A=f(blk.off+18),B=f(blk.off-18);if(A!=B)c.psgn=A>B?1:-1}}}
+else if(blk&&!neu&&!c.noPass&&!c.ft&&!(c.ftT>0)&&vd>blk.v*1.008&&Math.random()<passX(c,blk)*(1-RFX.pass*c.vis)*1.6*dt*(c.drv.tr=='공격형'?1.5:c.drv.tr=='안정형'?.7:1)*(.6+.8*(c.drv.ovt??50)/100)*(1.35-.7*(blk.drv.def??50)/100)*(1+2.5*(c.tow||0)*(kA<.25?1:.3))*(c.tuck>R.t?0:vd<blk.v*1.025&&LAPS-c.lap>1&&c.drv.tr!='공격형'?1-.7*awOf(c):1)){c.passT=2.5;c.pa=blk;c.psgn=blk.off>8?-1:blk.off<-8?1:(Math.random()<.5?1:-1);{const aw=awOf(c),f=x=>laneScore(c,Math.max(-30,Math.min(30,x)),vd,90);if(Math.random()<.25+.75*aw){const A=f(blk.off+18),B=f(blk.off-18);if(A!=B)c.psgn=A>B?1:-1}}}
 const rl=RL(c.d+c.v*.3*(1-.7*RLH(c.d)),.45+.55*(c.drv.cor??c.drv.pace)/100);/* 조금 앞을 보고 라인을 잡는다 */c.tlT-=dt;c.lt-=dt;if(c.passT<=0&&c.lt<=0)laneFind(c,vd,kA,rl,blk,sc);
 let to=Math.max(-33.5,Math.min(33.5,rl+(near&&near.d-c.d<30?c.lane*7*(1-Math.min(1,Math.abs(kC)*1.5)):0)+Math.sin(c.d*.011+c.num)*4*(1-(c.drv.con??50)/100)));/* 라인이 연석 직전(±31)까지 가므로, 흔들림·옆차 간격이 더해져도 흰 선(트랙 리미트) 밖으로 나가지 않게 ±33.5 로 제한 */if(c.tl!=null&&c.tlT>0&&c.passT<=0)to=c.tl;
 /* 슬립스트림 활용: 직선에서 앞차 뒤로 정렬해 바람막이를 받고, 가까워지면 옆으로 빠지며 추월 (판단력 높을수록 정확하게 붙음) */
@@ -184,7 +184,7 @@ if(c.passT>0){to=c.pa.off+c.psgn*18;if(Math.abs(to)>30){c.psgn*=-1;to=c.pa.off+c
 /* 1) 방어: 뒤차가 붙었을 때 진로 변경 횟수 제한 */
 let ch=null;if(act)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;const g=c.d-a.d;if(g>0&&g<30&&Math.abs(a.off-c.off)<16&&(!ch||g<c.d-ch.d))ch=a}c.cp=ch?1:0;/* 뒤차가 바짝 붙음 → 침착함 압박(prsOf) */
 c.dfCd-=dt;
-if(ch&&(kA<.25||bz)&&!(c.toY&&ch===c.toY)){c.dfT=3;if(c.dfAct<=0&&c.dfCd<=0&&Math.random()<dt*(ch.ft&&ch.ft.a===c&&ch.ft.ph==='bait'&&c.df<RU.def.free?(ch.ft.read?.15:4):.6)*(.4+(c.drv.def??50)/100)*(c.drv.tr=='공격형'?1.3:c.drv.tr=='안정형'?.7:1)){c.dfCd=.6;const pb=(c.drv.tr=='공격형'?.06:c.drv.tr=='안정형'?.008:.02)*cmpX(c,1.5,1);
+if(ch&&(kA<.25||bz)&&!(c.toY&&ch===c.toY)){c.dfT=3;if(c.dfAct<=0&&c.dfCd<=0&&Math.random()<dt*(ch.ft&&ch.ft.a===c&&ch.ft.ph==='bait'&&c.df<RU.def.free?(ch.ft.read?.15:4):.6)*(c.mode=='def'?2.5+3*mdQ(c.drv,'def'):1)*(.4+(c.drv.def??50)/100)*(c.drv.tr=='공격형'?1.3:c.drv.tr=='안정형'?.7:1)){c.dfCd=.6;const pb=(c.drv.tr=='공격형'?.06:c.drv.tr=='안정형'?.008:.02)*cmpX(c,1.5,1);
 if(bz){if(Math.random()<pb*.7){c.dfAct=.5;c.dfTo=Math.max(-26,Math.min(26,ch.off+rnd(-3,3)));rcEv(c,'브레이킹 중 진로 변경',RU.brk.s);rcBrkHit(c,ch)}}else if(c.df<RU.def.free||Math.random()<pb){c.df++;c.dfAct=.7;c.dfTo=Math.max(-26,Math.min(26,ch.off+rnd(-3,3)));if(c.df>RU.def.free)rcEv(c,'방어 진로 변경 반복',RU.def.s)}}}
 else if((c.dfT-=dt)<=0)c.df=0;
 if(c.dfAct>0){c.dfAct-=dt;to=c.dfTo}
@@ -194,7 +194,7 @@ advStep(c);
 if(c.sqT>0){c.sqT-=dt;c.sm*=.93}
 const cin=ak>.35?(kC>=0?1:-1):(kU>=0?1:-1),inC=ak>.35||bz;
 let rv=null;if(act&&inC)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;if(Math.abs(a.d-c.d)<14&&Math.abs(a.off-c.off)<26&&(!rv||Math.abs(a.off-c.off)<Math.abs(rv.off-c.off)))rv=a}
-if(act&&bz&&blk&&!c.noPass&&!c.ft&&c.passT<=0&&near&&near.d-c.d<26&&Math.random()<dt*1.3*(c.drv.tr=='공격형'?1.5:c.drv.tr=='안정형'?.6:1)*(.5+(c.drv.ovt??50)/100)){c.passT=2.5;c.pa=blk;c.psgn=cin;if(Math.random()<.12*(c.drv.tr=='공격형'?1.6:c.drv.tr=='안정형'?.4:1)*(1.5-(c.drv.brk??50)/100)){c.dive=1.6;c.dvX=false}}
+if(act&&bz&&blk&&!c.noPass&&!c.ft&&c.passT<=0&&near&&near.d-c.d<26&&Math.random()<dt*1.3*passX(c,blk)*(c.drv.tr=='공격형'?1.5:c.drv.tr=='안정형'?.6:1)*(.5+(c.drv.ovt??50)/100)){c.passT=2.5;c.pa=blk;c.psgn=cin;if(Math.random()<.12*(c.drv.tr=='공격형'?1.6:c.drv.tr=='안정형'?.4:1)*(1.5-(c.drv.brk??50)/100)){c.dive=1.6;c.dvX=false}}
 if(rv){const gap=Math.abs(c.off-rv.off),inside=c.off*cin>rv.off*cin,away=c.off>=rv.off?1:-1;c.w2w=R.t+.6;c.w2wR=rv;/* 휠투휠 상대(순위표 아이콘 테두리 색) */c.sm*=.992;
 if(bz&&inside&&c.d>rv.d-8&&!(c.ent===rv&&c.entU>R.t)){c.ent=rv;c.entU=R.t+1.8;c.entC=cin;if(c.pl||rv.pl){rEv('race:msg',c,{kind:'battle',vs:rv.code},'#'+c.num+' '+c.code+' vs #'+rv.num+' '+rv.code+' 휠 투 휠',4)}}
 const rEnt=rv.ent===c&&rv.entU>R.t,cEnt=c.ent===rv&&c.entU>R.t,chain=(cEnt&&c.entC!==cin)||(rEnt&&rv.entC!==cin);
@@ -264,7 +264,7 @@ function feintStep(c,dt,neu,blk,kA){let f=c.ft;
   if(f.ph==='bait'&&(d.dfAct>0||f.t>1.2-.6*fntOvt(c)||g<FNT.cut)&&(f.lag-=dt)<=0){f.ph='go';f.t=0;f.side*=-1;f.from=d.dfAct>0?d.dfTo:d.off;
    if(c.pl||d.pl)rEv('race:msg',c,{kind:'battle',vs:d.code},'#'+c.num+' '+c.code+' 페인트! #'+d.num+' '+d.code+' 반대쪽으로 파고듭니다',4)}
   return}
- if(neu||!blk||c.noPass||c.d<=0||c.ftCd>R.t||blk.stopT>0||!(c.perfQ>blk.perfQ*(FNT.pace+.01-.02*fntOvt(c)))||blk.d-c.d>FNT.near){c.ftT=0;return}
+ if(neu||!blk||c.noPass||c.d<=0||c.ftCd>R.t||blk.stopT>0||!(c.perfQ>blk.perfQ*(FNT.pace+.01-.02*fntOvt(c)+(blk.mode=='def'?.012:0)-(c.mode=='push'?.006:0)))||blk.d-c.d>FNT.near){c.ftT=0;return}
  if((c.ftT=(c.ftT||0)+dt)<.45-.35*fntOvt(c)||fntRun(c.d)<200-140*fntOvt(c))return;/* 방어 유도는 직선에서 */
  const d=R.cars.find(a=>a.num===blk.num);if(!d||d.d<c.d)return;/* 같은 랩의 순위 경쟁만 (백마커는 블루 플래그) */
  c.ft={a:d,ph:'bait',t:0,read:Math.random()<fntRead(d,c),lag:(1-awOf(c))*.5*Math.random(),side:d.off>10?-1:d.off<-10?1:(c.off>=d.off?1:-1)};c.ftT=0;c.passT=0}
@@ -379,11 +379,11 @@ function tyreLoad(c,neu,dt){const g=c.gLat||0,b=c.bkp||0,tr=Math.max(0,c.gLon||0
 function book(c,o,sc){const t=c.team;
 if(c.d>=0&&c.lapStart===null)c.lapStart=R.t;
 if(c.d>=0){const sec=Math.floor(((c.d%TL)/TL)*3);if(c.sec<0){c.sec=sec;c.ss=R.t}else if(sec!==c.sec){const tm=R.t-c.ss,p=c.sec;c.sec=sec;c.ss=R.t;c.sc[p]=tm<=R.gb[p]?'p':tm<=c.sb[p]?'g':'y';if(tm<R.gb[p])R.gb[p]=tm;if(tm<c.sb[p])c.sb[p]=tm}}
-if(!c.fin&&c.d>=endL(c)*TL){c.fin=true;c.endL=endL(c);R.fin.push(c);c.finT=R.t;c.pen+=c.penF||0;c.penF=0;for(const s of(c.dts||[]).splice(0)){const x=s.k=='DT'?RULES.dt.late:RULES.sg.late;c.pen+=x;R.rcl.push({l:LAPS,c,why:SANC[s.k]+' 미이행 → 기록 합산',s:x})}if(R.fin.length==1)chequer(c);if(c.stops<RULES.pit.min)rcEv(c,'의무 피트스톱 미이행',RULES.pit.s);if(!cmpOK(c))rcEv(c,'타이어 2종 미사용',RULES.cmp.s);c.last=R.t-c.lapStart;c.hist.push({at:R.t,l:c.endL,t:c.last,w:c.wear,k:c.tire,p:order().indexOf(c)+1,g:(c.finT-R.fin[0].finT+(LAPS-c.endL)*(R.fin[0].last||0))*K});return}
+if(!c.fin&&c.d>=endL(c)*TL){c.fin=true;c.endL=endL(c);R.fin.push(c);c.finT=R.t;c.pen+=c.penF||0;c.penF=0;for(const s of(c.dts||[]).splice(0)){const x=s.k=='DT'?RULES.dt.late:RULES.sg.late;c.pen+=x;R.rcl.push({l:LAPS,c,why:SANC[s.k]+' 미이행 → 기록 합산',s:x})}if(R.fin.length==1)chequer(c);if(c.stops<RULES.pit.min)rcEv(c,'의무 피트스톱 미이행',RULES.pit.s);if(!cmpOK(c))rcEv(c,'타이어 2종 미사용',RULES.cmp.s);c.last=R.t-c.lapStart;c.hist.push({at:R.t,l:c.endL,t:c.last,w:c.wear,k:c.tire,mw:mdOf(c).w,p:order().indexOf(c)+1,g:(c.finT-R.fin[0].finT+(LAPS-c.endL)*(R.fin[0].last||0))*K});return}
 const L=c.d<0?1:Math.floor(c.d/TL)+1;
-if(L>c.lap&&!c.fin){c.lap=L;c.age++;c.last=R.t-c.lapStart;c.lapStart=R.t;if(!c.best||c.last<c.best)c.best=c.last;c.hist.push({at:R.t,l:L-1,t:c.last,w:c.wear,k:c.tire,p:o.indexOf(c)+1,g:(o[0].d-c.d)/Math.max(80,c.v)*K});c.noise=1+rnd(-.014,.014)*(1.4-.8*(c.drv.con??50)/100);
+if(L>c.lap&&!c.fin){c.lap=L;c.age++;c.last=R.t-c.lapStart;c.lapStart=R.t;if(!c.best||c.last<c.best)c.best=c.last;c.hist.push({at:R.t,l:L-1,t:c.last,w:c.wear,k:c.tire,mw:mdOf(c).w,p:o.indexOf(c)+1,g:(o[0].d-c.d)/Math.max(80,c.v)*K});c.noise=1+rnd(-.014,.014)*(1.4-.8*(c.drv.con??50)/100);
 const rem=LAPS-(L-1);
-if(c.pl&&c.sp&&!c.ps){const s=c.sp.find(s=>!s.done&&s.l==L);if(s){s.done=true;c.pit=true;c.nt=s.t;rEv('race:pit',c,{kind:'plan',lap:L,tire:s.t},'#'+c.num+' '+c.code+' 계획 피트인 (랩 '+L+' 종료 시)',5)}}
+if(c.pl&&c.sp&&!c.ps){const s=c.sp.find(s=>!s.done&&s.l==L);if(s){s.done=true;c.pit=true;c.nt=s.t;c.nm=s.m;rEv('race:pit',c,{kind:'plan',lap:L,tire:s.t},'#'+c.num+' '+c.code+' 계획 피트인 (랩 '+L+' 종료 시)',5)}}
 if(!c.pl&&!c.ps&&!c.pit&&c.aiSp){const s=c.aiSp.find(s=>!s.done&&s.l==L);if(s){s.done=true;if(rem>1){c.pit=true;c.nt=wetTyre(R.rt)||s.t}}}
 if(!c.pl&&!c.ps&&!c.pit&&rem>2&&aiPitNow(c,rem,sc)){c.pit=true;c.nt=wetTyre(R.rt)||(c.aiq>=2?aiNextTyre(c,rem):cmpPick(c,rem));if(c.aiSp){const s=c.aiSp.find(s=>!s.done);if(s)s.done=true}}
 if(!c.pl&&!c.ps&&!c.pit&&rem>2&&c.fl){c.pit=true;c.nt=wetTyre(R.rt)||cmpPick(c,rem)}/* S2-5 AI: 고장 부품 수리 피트 */
@@ -447,7 +447,7 @@ function pitRun(c,dt,sc,mv,o){c.brk=0;c.thr=40;
 if(c.fin&&c.ps==1)c.ps=3;
 if(c.ps==2){c.v=0;c.ov=0;mv(c,92*pitG().side,90);if(c.pw>0){c.pw-=dt;return}if((c.pitT-=dt)<=0){c.pitT=0;const busy=pitBehind(c);if(busy&&(c.rw=(c.rw||0)+dt)<PITX.maxWait)return;c.rw=0;
  if(c.serve){c.ps=3;return}/* 스톱 앤 고: 작업 없이 출발 */
- if(busy||(c.pitErr&&Math.random()<STW.unsafe*8)||Math.random()<STW.unsafe/4)c.pitQ.push(['pen',RULES.unsafe.s,'언세이프 릴리스']);c.nt=tsPitTyre(c);c.tire=c.nt;c.wear=tsTake(c);c.age=0;c.ps=3;famPit(c);partRepair(c);incRepair(c);c.lastPit=c.pitT0*K;c.pitShow=R.t+4;c.pits.push({from:c.oldT,l:c.pk,t:c.pitT0*K,err:!!c.pitErr,a:c.oldT,b:c.tire})}return}
+ if(busy||(c.pitErr&&Math.random()<STW.unsafe*8)||Math.random()<STW.unsafe/4)c.pitQ.push(['pen',RULES.unsafe.s,'언세이프 릴리스']);c.nt=tsPitTyre(c);c.tire=c.nt;mdPit(c);c.wear=tsTake(c);c.age=0;c.ps=3;famPit(c);partRepair(c);incRepair(c);c.lastPit=c.pitT0*K;c.pitShow=R.t+4;c.pits.push({from:c.oldT,l:c.pk,t:c.pitT0*K,err:!!c.pitErr,a:c.oldT,b:c.tire})}return}
 const P=pitG(),rel=c.d-c.pk*TL,lim=pitLimV(sc),d0=c.d;let pv,T;
 const dtv=c.serve&&c.serve.k=='DT';
 if(c.ps==1){
