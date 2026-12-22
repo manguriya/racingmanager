@@ -35,7 +35,7 @@ function trTip(d,k,g){const p=Math.round(trPS()*100),pb=Math.round(trBS()*100);
 var TRL=null;
 {const f=trainStat;trainStat=function(i,k){const m=ME(),d=m.drivers[i];prof(d);const g=tlTrainGain(d,k),c=25+Math.round((d[k]??50)/2);
   if(g<=0||m.money<c)return;
-  m.money-=c;const r=trRoll(d,k,g),got=tlGain(d,k,r.base+r.bonus),bonus=Math.max(0,got-Math.min(got,r.base));
+  m.money-=c;const r=trRoll(d,k,g),got=tlGain(d,k,r.base+r.bonus,1),bonus=Math.max(0,got-Math.min(got,r.base));
   const nm=(DST.find(x=>x[0]==k)||[0,k])[1];
   TRL={i,k,n:nm,got,max:g,bonus,t:Date.now()};
   if(got)tlNews(`🏋 ${d.name} 훈련 — ${tlChTx(d,[[k,got]])}`,1);

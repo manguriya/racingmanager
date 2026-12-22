@@ -1264,7 +1264,13 @@ table.stg th::after{content:none!important}.st-note{font-size:11px;margin:6px 0 
 .sgsw{display:flex}.sgsw button{margin:0;padding:4px 10px;font-size:12px}
 body:not(.sg-season) .sgb-r,body.sg-season .sgb-s{background:var(--ac);color:#1a1206;font-weight:700}
 
-/* 선수 능력치 값 영역: [등급] [/ 한계] [▲▼ 표시] 를 고정 칸으로 — 상승 표시가 있든 없든 열이 흔들리지 않게 표시 칸을 항상 비워 둠 */
-.stg .pr>span.sgval.sgval{display:grid;grid-template-columns:30px 54px 42px;column-gap:4px;align-items:center;flex:0 0 134px;width:134px;min-width:134px;text-align:right}
+/* 선수 능력치 값 영역: [등급] [/ 한계] [경기 성장] [훈련] 을 고정 칸으로 — 표시가 있든 없든 열이 흔들리지 않게 칸을 항상 비워 둠 */
+.stg .pr>span.sgval.sgval{display:grid;grid-template-columns:30px 54px 40px 40px;column-gap:3px;align-items:center;flex:0 0 173px;width:173px;min-width:173px;text-align:right}
 .sgval>.mut{grid-column:2;grid-row:1;text-align:left}
-.sgval>.sgv{grid-column:3;grid-row:1;justify-self:start;margin-left:0}
+.sgval>.sgv{grid-row:1;justify-self:start;margin-left:0;padding:1px 4px}
+.sgval>.sgv.nat{grid-column:3}.sgval>.sgv.trn{grid-column:4}
+.sgv.trn{background:#6cb8ff;color:#04121f}
+.sgkey{font-size:12px;white-space:nowrap}.sgkey .sgv{margin:0 2px 0 8px;font-size:11px}
+@media(max-width:600px){.stg .pr{gap:5px}.stg .pr>b,.dg2 .stg .pr>b{flex:0 0 76px;width:76px;min-width:76px;overflow:hidden}.stg .pr .bar,.dg2 .stg .pr .bar{flex:1 1 20px;min-width:20px}
+.stg .pr>span.sgval.sgval{grid-template-columns:28px 40px 32px 32px;column-gap:2px;flex-basis:138px;width:138px;min-width:138px;font-size:11px}.sgval>.sgv{font-size:11px;padding:1px 2px}
+.stg .pr>:last-child,.dg2 .stg .pr>:last-child{flex:0 0 80px;width:80px;min-width:80px;font-size:11px;padding-left:2px;padding-right:2px}}

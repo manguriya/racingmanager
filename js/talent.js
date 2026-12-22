@@ -98,19 +98,21 @@ function tlInit(){if(!G||!G.teams)return;G.news||=[];G.ret||=[];G.nid||=0;G.nsee
 if(typeof ECON!='undefined'&&ECON.cost&&ECON.cost.sc==null)ECON.cost.sc=.05;
 
 /* ---------- 성장 ---------- */
-function tlGain(d,k,a){const o=d[k]??50,mx=(d.mx&&d.mx[k])||99;d[k]=a>=0?Math.max(o,Math.min(o+a,mx)):Math.max(25,o+a);if(k=='pace')d.pot=d.mx.pace;if(G&&d.name&&typeof tlLog=='function')tlLog(d,k,d[k]-o);return d[k]-o}
+function tlGain(d,k,a,tr){const o=d[k]??50,mx=(d.mx&&d.mx[k])||99;d[k]=a>=0?Math.max(o,Math.min(o+a,mx)):Math.max(25,o+a);if(k=='pace')d.pot=d.mx.pace;if(G&&d.name&&typeof tlLog=='function')tlLog(d,k,d[k]-o,tr);return d[k]-o}
 function tlTrainGain(d,k){prof(d);const am=tlAM(d.age)*(d.gr||1),room=(d.mx[k]||99)-(d[k]??50);if(am<=0||room<=0)return 0;return Math.min(room,Math.max(1,Math.round(2*am)))}
 /* 경기를 치를 때마다: 어리면 성장(완주·어릴수록 확률↑), 31세부터는 가끔 하락(속도·출발 먼저, 경험 능력은 3년 늦게).
    변화는 d.lg 에 최근 8개까지 남겨 선수 화면에 보여 주고, 내 선수는 소식으로 알린다 */
 const TLN={pace:'속도',tm:'타이어 관리',brk:'브레이킹',cor:'코너링',ovt:'추월',def:'수비',wet:'웨트 주행',st:'출발 반응',con:'일관성',cmp:'침착함',ene:'에너지 관리'};
-/* 성장 합계: n = 마지막 경기 이후(경기 성장 + 훈련), t = 이번 시즌 누적. 예전 저장은 남아 있는 d.lg 로 채운다 */
-function tlSg(d){if(d.sg&&d.sg.s==G.season)return d.sg;const g={s:G.season,n:{},t:{}},L=d.lg||[],h=L[0];
- L.forEach(x=>{if(x.s!=G.season)return;g.t[x.k]=(g.t[x.k]||0)+x.v;if(x.r==h.r)g.n[x.k]=(g.n[x.k]||0)+x.v});return d.sg=g}
-function tlLog(d,k,v){if(!v)return;const g=tlSg(d);g.n[k]=(g.n[k]||0)+v;g.t[k]=(g.t[k]||0)+v;d.lg=[{s:G.season,r:G.race,k,v},...(d.lg||[])].slice(0,24)}
+/* 성장 합계: n = 마지막 경기 이후(경기 성장 + 훈련), t = 이번 시즌 누적, tn · tt = 그중 훈련으로 오른 몫. 예전 저장은 남아 있는 d.lg 로 채운다 */
+function tlSg(d){if(d.sg&&d.sg.s==G.season)return d.sg;const g={s:G.season,n:{},t:{},tn:{},tt:{}},L=d.lg||[],h=L[0];
+ L.forEach(x=>{if(x.s!=G.season)return;g.t[x.k]=(g.t[x.k]||0)+x.v;if(x.r==h.r)g.n[x.k]=(g.n[x.k]||0)+x.v;
+    if(x.tr){g.tt[x.k]=(g.tt[x.k]||0)+x.v;if(x.r==h.r)g.tn[x.k]=(g.tn[x.k]||0)+x.v}});return d.sg=g}
+function tlLog(d,k,v,tr){if(!v)return;const g=tlSg(d);if(tr){g.tn||={};g.tt||={};g.tn[k]=(g.tn[k]||0)+v;g.tt[k]=(g.tt[k]||0)+v}g.n[k]=(g.n[k]||0)+v;g.t[k]=(g.t[k]||0)+v;d.lg=[{s:G.season,r:G.race,k,v,tr:tr?1:0},...(d.lg||[])].slice(0,24)}
 const tlChTx=(d,ch)=>ch.map(([k,v])=>`${TLN[k]} ${v>0?'+':''}${v} (${d[k]-v} → ${d[k]})`).join(' · ');
-/* 능력치 값 옆 표시. 두 값을 함께 그려 두고 body.sg-season 으로 바꿔 보여 준다 */
-function tlRise(d,k){const g=tlSg(d),one=(v,c)=>v?`<em class="sgv ${c} ${v>0?'up':'down'}">${v>0?'▲':'▼'}${Math.abs(v)}</em>`:'';
- return one(g.n[k],'sgn1')+one(g.t[k],'sgt1')}
+/* 능력치 값 옆 표시. [경기 성장 ▲▼] [훈련 ✦] 두 칸으로 나눠 그리고, 라운드 · 시즌 값은 body.sg-season 으로 바꿔 보여 준다 */
+function tlRise(d,k){const g=tlSg(d),one=(all,tr,c)=>{const nat=(all||0)-(tr||0);
+    return(nat?`<em class="sgv nat ${c} ${nat>0?'up':'down'}" title="경기·비시즌 변화">${nat>0?'▲':'▼'}${Math.abs(nat)}</em>`:'')+(tr?`<em class="sgv trn ${c}" title="훈련으로 오른 수치">✦${tr}</em>`:'')};
+  return one(g.n[k],(g.tn||{})[k],'sgn1')+one(g.t[k],(g.tt||{})[k],'sgt1')}
 function tlSgMode(on){document.body.classList.toggle('sg-season',on)}
 function tlRaceXp(d,fin){const am=tlAM(d.age),ch=[];
   const up=()=>{const ks=TLT.ST.filter(k=>d[k]<(d.mx[k]||99));if(ks.length){const k=pick(ks),v=tlGain(d,k,1);if(v)ch.push([k,v])}};
@@ -161,7 +163,7 @@ function tlAiMove(){G.mk.forEach(d=>d.xc=0);
     if(c&&w&&tlV(c)>tlV(w)+4){G.mk=G.mk.filter(x=>x!==c);c.yrs=2;c.sal=tlSal(c);const f=c.from;c.from=t.name;t.drivers[i]=c;w.fy=0;w.xc=0;w.from=t.name;G.mk.push(w);
       tlNews(`🔁 ${c.name} → ${tDisp(t,1)} 이적${f&&f!==t.name?' (전 소속 '+f+')':' (자유계약)'} · ${w.name} 방출`)}})}
 EV.on('race:settle',function tlOnRace(e){tlInit();const sc=ME().st.sc||50,fin=new Set(((R&&R.fin)||[]).map(c=>c.drv));
-  G.teams.forEach(t=>t.drivers.forEach(d=>{if(!d)return;tlSg(d).n={};tlRaceXp(d,fin.has(d));if(!tlOwn(d))d.k=Math.min(100,(d.k||0)+Math.round(1+sc*.04))}));
+  G.teams.forEach(t=>t.drivers.forEach(d=>{if(!d)return;Object.assign(tlSg(d),{n:{},tn:{}});tlRaceXp(d,fin.has(d));if(!tlOwn(d))d.k=Math.min(100,(d.k||0)+Math.round(1+sc*.04))}));
   G.mk.forEach(d=>{d.k=Math.min(100,(d.k||0)+(sc>=60?1:0))});if(e.round==1)tlAiMove();save()},45,'선수 성장 · 스카우트 · 이적');
 
 /* ---------- 계약 · 영입 · 스카우트 (rd.js 대체) ---------- */
@@ -213,11 +215,11 @@ function transfer(){tlInit();const m=ME(),open=G.race==0,prow=(d,sel)=>{const p=
 /* 나이에 따른 자연 변화 안내 + 최근 변화 */
 function tlTrend(d){const t=d.age<31?(tlAM(d.age)>0?'📈 경기를 치르며 자연 성장하는 나이':'➖ 능력이 유지되는 나이'):'📉 경기를 치를수록 서서히 하락할 수 있는 나이';
  return t}
-function statPanel(d,i){tlInit();prof(d);return`<div style="margin:4px 0 10px"><h3>📈 세부 능력치 <span class="mut" style="font-size:12px">${tlStage(d.age)} · 성장 속도 ×${(tlAM(d.age)*d.gr).toFixed(2)} · 흰 띠 = 예상 성장 한계 (스카우터가 좋을수록 좁아짐)</span></h3>${rateLegend()}<div class="sgbar"><span>${tlTrend(d)}</span><span class="sgsw"><button class="sgb-r" onclick="tlSgMode(false)">이번 라운드</button><button class="sgb-s" onclick="tlSgMode(true)">시즌 ${G.season} 누적</button></span></div><div class="stg">${statGrouped(([k,n])=>{const v=d[k]??50,mx=d.mx[k],g=tlTrainGain(d,k),c=25+Math.round(v/2),cp=tlCap(d,k,mx,v);
+function statPanel(d,i){tlInit();prof(d);return`<div style="margin:4px 0 10px"><h3>📈 세부 능력치 <span class="mut" style="font-size:12px">${tlStage(d.age)} · 성장 속도 ×${(tlAM(d.age)*d.gr).toFixed(2)} · 흰 띠 = 예상 성장 한계 (스카우터가 좋을수록 좁아짐)</span></h3>${rateLegend()}<div class="sgbar"><span>${tlTrend(d)}</span><span class="sgkey"><em class="sgv nat up">▲</em> 경기 성장 <em class="sgv trn">✦</em> 훈련</span><span class="sgsw"><button class="sgb-r" onclick="tlSgMode(false)">이번 라운드</button><button class="sgb-s" onclick="tlSgMode(true)">시즌 ${G.season} 누적</button></span></div><div class="stg">${statGrouped(([k,n])=>{const v=d[k]??50,mx=d.mx[k],g=tlTrainGain(d,k),c=25+Math.round(v/2),cp=tlCap(d,k,mx,v);
   return`<div class="pr"${statAttr(k)}><b>${n}${typeof trStar=='function'?trStar(d,k):''}</b><span class="bar" style="position:relative"><i style="width:${v}%;background:${tlCol(v)}"></i>${tlCapMark(cp)}</span><span class="sgval">${rateTag(v)} <span class="mut">/ ${cp.t}</span>${tlRise(d,k)}</span><button ${ME().money<c||g<=0?'disabled':''} ${g>0&&typeof trTip=='function'?'title="'+trTip(d,k,g)+'"':''} onclick="trainStat(${i},'${k}')">${g>0?(typeof trLabel=='function'?trLabel(d,k,g):'+'+g)+' · '+c+'💰':'한계'}</button></div>`})}</div></div>`}
-function trainStat(i,k){const m=ME(),d=m.drivers[i];prof(d);const g=tlTrainGain(d,k),c=25+Math.round((d[k]??50)/2);if(g<=0||m.money<c)return;m.money-=c;tlGain(d,k,g);window.dOpen=i;save();viewDrivers()}
+function trainStat(i,k){const m=ME(),d=m.drivers[i];prof(d);const g=tlTrainGain(d,k),c=25+Math.round((d[k]??50)/2);if(g<=0||m.money<c)return;m.money-=c;tlGain(d,k,g,1);window.dOpen=i;save();viewDrivers()}
 {const f=buy;buy=function(k,i){if(k!='tr')return f.apply(this,arguments);const m=ME(),d=m.drivers[i];prof(d);const c=40+d.pace,g=tlTrainGain(d,'pace');if(g<=0||m.money<c)return;
-  m.money-=c;tlGain(d,'pace',g);if(tlTrainGain(d,'tm')>0)tlGain(d,'tm',1);save();viewDrivers()}}
+  m.money-=c;tlGain(d,'pace',g,1);if(tlTrainGain(d,'tm')>0)tlGain(d,'tm',1,1);save();viewDrivers()}}
 {const f=viewDrivers;viewDrivers=function(){const r=f.apply(this,arguments);try{tlDrvCard()}catch(e){console.error(e)}return r}}
 function tlDrvCard(){const a=$('#app');if(!a)return;const m=ME();
   a.insertAdjacentHTML('beforeend',`<div class="card"><h3>🌱 성장 · 계약 현황</h3><table class="rt rt2"><tr><th>선수<th>나이 · 단계<th>성장 속도<th>성장 타입<th>예상 잠재력(한계)<th>은퇴 예상<th>계약<th>몸값</tr>${m.drivers.map(d=>`<tr><td>${tlNl(d.name)}<td>${d.age}세 · ${tlStage(d.age)}<td>×${(tlAM(d.age)*d.gr).toFixed(2)}<td>${tlGrow(d)}<td>${tlRt(tlCapOf(d,'pace'))}<td>${tlRetTxt(d)}<td>${d.yrs<=1?'<b style="color:var(--bad)">이번 시즌 만료</b>':d.yrs+'년'}<td>${tlSal(d)}</tr>`).join('')}</table>
