@@ -41,8 +41,6 @@ function bdCard(b){const r=b.res,pos=r?r.pos:bdPos(),money=r?r.money:Math.round(
 ${started?bdLine('컨스트럭터 순위',b.exp+'위 이내',pos+'위',pos<=b.exp):`<tr><td>컨스트럭터 순위<td>${b.exp}위 이내<td>–<td class="mut">시즌 전</tr>`}
 ${bdLine('시즌 말 자금',b.cash+' 이상',money,money>=b.cash)}</table></div>
 <p class="mut" style="font-size:12px;margin:6px 0 0">${r?(r.ok?`달성 보상 ${r.pay}💰 지급`:'순위 목표 미달 — 경고'):`순위 달성 보상 약 ${bdMoney(b.exp,b.exp)}💰 · 명성 +${BD.rep}`}${b.warn?` · <b style="color:var(--bad)">경고 ${b.warn}회 — 새 스폰서 계약금 −${Math.round((1-bdSpon())*100)}%</b>`:''}</p></div>`}
-{const f=viewSeason;viewSeason=function(sub){const r=f.apply(this,arguments);const b=bdNow(),t=document.querySelector('#app>.top');
-  if((!sub||sub==='ov')&&b&&t)t.insertAdjacentHTML('afterend',bdCard(b));return r}}
 {const f=viewTeam;viewTeam=function(sub){const r=f.apply(this,arguments);const b=bdNow();
   if((!sub||sub==='ov')&&b)$('#app').insertAdjacentHTML('beforeend',bdCard(b));return r}}
 

@@ -147,13 +147,13 @@ function viewSeason(sub){sub=sub||'ov';ensure();if(sub=='gra')return viewStdGrap
   :`<div class="card"><button class="big" onclick="prep()">▶ 레이스 위크엔드 (프랙티스·예선·전략) — R${G.race+1} ${TK().n}, ${TK().l}랩</button> <button onclick="cycDiff()" title="${difLines(G.diff||'normal').join(' / ').replace(/"/g,'')}">⚖ 난이도: ${DIF[G.diff||'normal'].n}</button>${G.debt?`<p>⚠ 적자 ${G.debt}경기 연속.${debtMax()<99?` ${debtMax()}경기 연속이면 파산합니다.`:''}</p>`:''}</div>`;
  let body='';
  if(sub=='ov'){
-  const last=rs[rs.length-1];
-  body=`<div class="chips">${chip('컨스트럭터 순위',pos+'위 / '+ts.length,me.pts+'점')}${chip('구단 명성',REP_N[k],fmtN(me.rep||0)+'점 · 스폰서 슬롯 '+G.sp.length+'/'+REP_SL[k])}${chip('자금',Math.round(me.money)+'💰','경기당 팬 수입 +'+FAN(me.rep||0))}</div>${act}`;
-  body=`<div class="dash"><div class="d-full">${body}</div>
-  <div class="d-col">${end?'':nxCard(TK())}
-  ${last?`<div class="card"><h3>최근 경기 · R${last.r} ${E(last.tn)}</h3><p>우승 <b>${E(last.w)}</b> (${E(last.wt)}) · 폴 ${E(last.pole)} · 패스트랩 ${E(last.fl)} · MVP ${E(last.dotd)}</p>${(last.my||[]).length?`<p class="mut">내 팀: ${last.my.map(p=>p?'P'+p:'DNF').join(' · ')}${last.mp?` · <b>+${last.mp}점</b>`:''}</p>`:''}</div>`:''}</div>
+  const last=rs[rs.length-1],top=dr.slice(0,10).map((x,i)=>[x,i]).concat(dr.map((x,i)=>[x,i]).slice(10).filter(([x])=>x.t.me));
+  const cta=end?'':`<div class="sgo"><button class="big" onclick="prep()" title="프랙티스 · 예선 · 전략">▶ 레이스 위크엔드</button><button onclick="cycDiff()" title="${difLines(G.diff||'normal').join(' / ').replace(/"/g,'')}">⚖ 난이도: ${DIF[G.diff||'normal'].n}</button></div>${G.debt?`<p class="swarn">⚠ 적자 ${G.debt}경기 연속.${debtMax()<99?` ${debtMax()}경기 연속이면 파산합니다.`:''}</p>`:''}`;
+  body=`<div class="dash sdash"><div class="d-full">${end?act:''}${seaSum(me,pos,ts.length,k)}</div>
+  ${end?'':`<div class="d-col">${nxCard(TK()).replace(/<\/div>$/,()=>cta+'</div>')}</div>`}
   <div class="card"><h3>팀 순위</h3><table><tr><th>#<th>팀<th>점수</tr>${ts.map((t,i)=>`<tr class="${t.me?'me':''}"><td>${i+1}<td>${dotTS(t.color,t.name)}<td>${t.pts}</tr>`).join('')}</table></div>
-  <div class="card"><h3>드라이버 순위 TOP10</h3><table><tr><th>#<th>드라이버<th>팀<th>점수</tr>${dr.slice(0,10).map((x,i)=>`<tr class="${x.t.me?'me':''}"><td>${i+1}<td>${E(x.d.name)}<td>${tNm(x.t)}<td>${x.d.pts}</tr>`).join('')}</table></div>
+  <div class="card"><h3>드라이버 순위 <span class="mut">TOP10</span></h3><table><tr><th>#<th>드라이버<th>팀<th>점수</tr>${top.map(([x,i])=>`<tr class="${x.t.me?'me':''}"><td>${i+1}<td>${E(x.d.name)}<td>${tNm(x.t)}<td>${x.d.pts}</tr>`).join('')}</table></div>
+  ${last?`<div class="d-full slast"><b>지난 경기 R${last.r} ${E(last.tn)}</b>${(last.my||[]).length?`<span class="smy">내 팀 ${last.my.map(p=>p?'P'+p:'DNF').join(' · ')}${last.mp?` (+${last.mp}점)`:''}</span>`:''}<span class="mut">우승 ${E(last.w)} · 폴 ${E(last.pole)} · 패스트랩 ${E(last.fl)} · MVP ${E(last.dotd)}</span></div>`:''}
   <div class="d-full">${calStrip(rs)}</div></div>`;
  }else if(sub=='std'){
   const sg=n=>{const x=db.drv[n],s=x&&x.sea[G.season];return s||{w:0,p:0,pl:0,fl:0}};
@@ -163,10 +163,18 @@ function viewSeason(sub){sub=sub||'ov';ensure();if(sub=='gra')return viewStdGrap
   const upc=G.cal.slice(rs.length).map((c,i)=>`<tr><td class="pos">${rs.length+i+1}<td>${trk(c).n}<td class="mut" colspan="6">${trk(c).km}km · ${trk(c).l}랩 · 예정</tr>`).join('');
   body=`<div class="card"><h3>시즌 ${G.season} 경기 결과</h3>${raceTable(rs)}${upc?`<table class="rt rt2" style="margin-top:8px">${upc}</table>`:''}</div>`;
  }
- $('#app').innerHTML=head+body;injectNav('season',sub)}
+ $('#app').innerHTML=(sub=='ov'?'':head)+body;injectNav('season',sub)}
 
 
 /* UI-3 본부 대시보드 조각 */
+/* 시즌 요약: 순위·자금(이사회 목표 포함)은 크게, 명성·보상은 작게 */
+function seaSum(me,pos,n,k){const b=bdNow(),r=b&&b.res,money=r?r.money:Math.round(me.money),p=r?r.pos:pos;
+ const st=(ok,t)=>`<em class="${ok?'ok':'no'}">${t}</em>`,box=(c,l,v,s)=>`<div class="sk ${c}"><span class="mut">${l}</span><b>${v}</b><span>${s}</span></div>`;
+ return`<div class="ssum"><div class="sk sname"><div>${dotT(me.color,me.name)}</div><span class="mut">시즌 ${G.season}</span></div>
+ ${box('','컨스트럭터 순위',`${p}위<small> / ${n} · ${me.pts}점</small>`,b?(G.race||r?st(p<=b.exp,`목표 ${b.exp}위 이내 ${p<=b.exp?'달성':'미달'}`):`목표 ${b.exp}위 이내`):'')}
+ ${box('',r?'평가 시 자금':'자금',money+'💰',b?st(money>=b.cash,`시즌 말 목표 ${b.cash} · ${money>=b.cash?'달성':(b.cash-money)+' 부족'}`):'')}
+ ${box('sub','구단 명성',`${REP_N[k]}<small> ${fmtN(me.rep||0)}점</small>`,`<span class="mut">스폰서 ${G.sp.length}/${REP_SL[k]} · 팬 수입 +${FAN(me.rep||0)}/경기</span>`)}
+ ${b?box('sub',r?'이사회 평가':'순위 목표 보상',r?(r.ok?r.pay+'💰 지급':'경고'):`약 ${bdMoney(b.exp,b.exp)}💰<small> · 명성 +${BD.rep}</small>`,b.warn?`<em class="no">경고 ${b.warn}회 · 새 스폰서 계약금 −${Math.round((1-bdSpon())*100)}%</em>`:''):''}</div>`}
 function nxCard(T){const c=T.cl||(T.climate?{a:T.climate.air,s:T.climate.sun,r:T.climate.rain}:null),r=G.db.trk[T.id];
  const tile=(l,v,u)=>`<div class="nxt"><span class="mut">${l}</span><b>${v}${u?`<small>${u}</small>`:''}</b></div>`;
  const rain=c?Math.round(c.r*100):null,wi=rain==null?'':rain<15?'☀️':rain<35?'⛅':'🌧',ab=T.ab!=null?(T.ab>=1.1?['높음','hi']:T.ab<=.9?['낮음','lo']:['보통','md']):null;
@@ -177,7 +185,7 @@ function nxCard(T){const c=T.cl||(T.climate?{a:T.climate.air,s:T.climate.sun,r:T
  return`<div class="card nxc"><h3>다음 경기 · R${G.race+1} / ${G.cal.length}</h3>
  <div class="nxn"><b>${E(T.n)}</b><span class="nxb${T.st?' st':''}">${T.st?'시가지':'상설'}</span>${nightTag(T)?'<span class="nxb nt">🌙 야간</span>':''}</div>
  <div class="nxmap">${atlMap(T,280,160,14)}</div>
- <div class="nxg">${tile('코스 길이',T.km,'km')}${tile('랩 수',T.l,'랩')}${tile('총 거리',(T.km*T.l).toFixed(1),'km')}${tile('코너',T.t,'개')}</div>
+ <div class="nxg">${tile('코스 길이',T.km,'km')}${tile('랩 수',T.l,'랩')}${tile('코너',T.t,'개')}</div>
  <div class="nxcs">${chips}</div>
  ${r&&r.bl?`<div class="nxbl"><span class="mut">🏆 베스트 랩</span><b>${FQ(r.bl.t)}</b><span class="mut">${E(r.bl.d)}</span></div>`:''}</div>`}
 function calStrip(rs){return`<div class="card"><h3>시즌 ${G.season} 일정</h3><div class="cstrip" style="--cc:${Math.ceil(G.cal.length/Math.ceil(G.cal.length/8))}">${G.cal.map((c,i)=>{const x=rs.find(q=>q.r==i+1),st=i<G.race?'dn':i==G.race?'nx':'';return`<button class="${st}" onclick="calendar(${i})"><span class="mut">R${i+1}</span><b>${E(trk(c).n)}</b><span class="mut">${x?E(x.w):i==G.race?'다음 경기':trk(c).l+'랩'}</span></button>`}).join('')}</div></div>`}
