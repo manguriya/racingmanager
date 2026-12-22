@@ -25,33 +25,60 @@ function dcAnalyze(){const g=dcG(),m=ME(),lv=stLv(m,'ana'),err=(100-lv)*.0025;le
  if(lv>=80){const T=dcTrk();add('세팅 기록 분석',m.drivers.map(d=>{const a=g.races.filter(x=>x.id==T.id).flatMap(x=>x.d).filter(x=>x.n==d.name).flatMap(x=>x.su).sort((a,b)=>b.sat-a.sat)[0];
    return a?`${d.name}: 이 트랙 최고 만족도 세팅 — ${CS.map(c=>c[1]+' '+Math.round(a.su[c[0]])).join(', ')}`:null}).filter(Boolean))}
  g.rep.unshift({s:G.season,r:G.race+1,trk:dcTrk().n||dcTrk().id,lv,conf:Math.round(100-err*100),n:rs.length,sec});g.rep.length=Math.min(g.rep.length,12);save();viewData(0)}
-const DC={tab:'rep',rep:0,ri:0},DC_C=['#e8554e','#3d8bfd'],dcTy=k=>TIRE[k]?TIRE[k].n:'–',dcF=(v,n=2)=>v?v.toFixed(n):'–';
-const dcBox=(t,b)=>`<div style="border:1px solid #8884;border-radius:10px;padding:12px;margin:10px 0;overflow-x:auto"><b>${t}</b>${b}</div>`,dcLi=a=>`<ul>${a.map(x=>'<li>'+x+'</li>').join('')}</ul>`;
-const dcTable=(hd,rows)=>`<table style="width:100%;border-collapse:collapse;text-align:right;font-size:13px"><tr>${hd.map(h=>'<th style="padding:4px 8px">'+h+'</th>').join('')}</tr>${rows.map(r=>'<tr style="border-top:1px solid #8883">'+r.map(c=>'<td style="padding:4px 8px">'+c+'</td>').join('')+'</tr>').join('')}</table>`;
-const dcLegend=S=>S.map((s,i)=>`<span style="color:${DC_C[i%2]};margin-right:10px">● ${s.n}</span>`).join('');
+const DC={tab:'dash',rep:0,ri:0},DC_C=['#ff6b5e','#4c9bff'],dcTy=k=>TIRE[k]?TIRE[k].n:'–',dcF=(v,n=2)=>v?v.toFixed(n):'–';
+const DC_CSS=`<style>.dc{padding:12px 16px}.dc h2{margin:0}.dc-hd{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:10px}.dc-hd .r{margin-left:auto}
+.dc-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:10px;margin-bottom:10px;align-items:start}
+.dc-b{border:1px solid var(--line,#8884);border-radius:8px;padding:10px 12px;overflow:auto;background:#ffffff08;min-width:0}.dc-b h3{margin:0 0 8px;font-size:14px}
+.dc table{width:100%;border-collapse:collapse;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}.dc td,.dc th{padding:3px 6px;border-bottom:1px solid #8882;white-space:nowrap}.dc th{color:var(--mut);position:sticky;top:-10px;background:var(--bg,#10151f)}.dc td:first-child,.dc th:first-child{text-align:left}
+.dc-sc{max-height:380px}.dc-win{font-weight:800;font-size:15px;background:#ffffff12}.dc-r{display:grid;grid-template-columns:96px 1fr 48px;gap:8px;align-items:center;font-size:13px;margin:3px 0}.dc-r em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.dc-t{display:block;position:relative;height:9px;background:#8882;border-radius:2px}.dc-t i{position:absolute;top:0;bottom:0;border-radius:2px}
+.dc-k{border-left:4px solid var(--ac)}.dc-k b{display:block;font-size:18px;margin:2px 0}
+.dc-f{display:inline-block;min-width:26px;padding:1px 3px;margin:1px;border-radius:3px;text-align:center;background:#8883;font-size:12px}.dc-f.p{background:#f5b942;color:#111;font-weight:700}.dc-f.x{background:#c0392b;color:#fff}</style>`;
+const dcBox=(t,b,c='')=>`<div class="dc-b ${c}"><h3>${t}</h3>${b}</div>`,dcGrid=a=>`<div class="dc-g">${a.join('')}</div>`,dcNone='<p class="mut">기록 없음</p>';
+const dcTable=(hd,rows)=>rows.length?`<table><tr>${hd.map(h=>'<th>'+h+'</th>').join('')}</tr>${rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')}</table>`:dcNone;
+const dcName=(n,i)=>`<span style="color:${DC_C[i%2]}">● ${n}</span>`;
 /* 꺾은선: S=[{n,v:[]}], inv=true 면 작은 값이 위(순위) */
-function dcLine(t,S,x,inv){const all=S.flatMap(s=>s.v).filter(v=>v>0);if(!all.length)return dcBox(t,'<p class="mut">기록 없음</p>');
- const lo=Math.min(...all),hi=Math.max(...all),n=Math.max(2,...S.map(s=>s.v.length)),X=i=>50+i*540/(n-1),Y=v=>{const r=hi>lo?(v-lo)/(hi-lo):.5;return 15+150*(inv?r:1-r)},tx=(a,b,v,an)=>`<text x="${a}" y="${b}" font-size="11" fill="currentColor" text-anchor="${an||'start'}">${v}</text>`;
- return dcBox(t,`<svg viewBox="0 0 600 190" style="width:100%;display:block">${tx(2,Y(hi)+4,+hi.toFixed(2))}${tx(2,Y(lo)+4,+lo.toFixed(2))}${tx(50,186,x[0]||'')}${tx(590,186,x[x.length-1]||'','end')}${S.map((s,j)=>`<polyline fill="none" stroke="${DC_C[j%2]}" stroke-width="2" points="${s.v.map((v,i)=>v>0?X(i)+','+Y(v):'').join(' ')}"/>`+s.v.map((v,i)=>v>0?`<circle cx="${X(i)}" cy="${Y(v)}" r="2.5" fill="${DC_C[j%2]}"><title>${x[i]||''} ${s.n}: ${+v.toFixed(2)}</title></circle>`:'').join('')).join('')}</svg>${dcLegend(S)}`)}
-function dcBars(t,rows){const max=Math.max(1,...rows.map(r=>Math.abs(r[1])));return dcBox(t,rows.length?rows.map(r=>`<div style="display:flex;gap:8px;align-items:center;margin:4px 0;font-size:13px"><span style="width:130px">${r[0]}</span><span style="flex:1"><i style="display:block;height:10px;border-radius:5px;width:${Math.abs(r[1])/max*100}%;background:${r[2]||(r[1]<0?DC_C[0]:DC_C[1])}"></i></span><span style="width:52px;text-align:right">${+r[1].toFixed(1)}</span></div>`).join(''):'<p class="mut">기록 없음</p>')}
+function dcLine(t,S,x,inv){const all=S.flatMap(s=>s.v).filter(v=>v>0);if(!all.length)return dcBox(t,dcNone);
+ const lo=Math.min(...all),hi=Math.max(...all),n=Math.max(2,...S.map(s=>s.v.length)),X=i=>42+i*548/(n-1),Y=v=>{const r=hi>lo?(v-lo)/(hi-lo):.5;return 14+150*(inv?r:1-r)},tx=(a,b,v,an)=>`<text x="${a}" y="${b}" font-size="12" fill="currentColor" text-anchor="${an||'start'}">${v}</text>`;
+ const grid=[...new Set([lo,(lo+hi)/2,hi])].map(v=>`<line x1="42" x2="590" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".15"/>`+tx(36,Y(v)+4,+v.toFixed(1),'end')).join('');
+ return dcBox(t,`<svg viewBox="0 0 600 190" style="width:100%;display:block">${grid}${tx(42,186,x[0]||'')}${tx(590,186,x[x.length-1]||'','end')}${S.map((s,j)=>`<polyline fill="none" stroke="${DC_C[j%2]}" stroke-width="2.5" points="${s.v.map((v,i)=>v>0?X(i)+','+Y(v):'').join(' ')}"/>`+s.v.map((v,i)=>v>0?`<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="${DC_C[j%2]}"><title>${x[i]||''} ${s.n}: ${+v.toFixed(2)}</title></circle>`:'').join('')).join('')}</svg>${S.map((s,i)=>dcName(s.n,i)).join(' &nbsp; ')}`)}
+const dcBar=(l,pos,w,col,v)=>`<div class="dc-r"><span>${l}</span><span class="dc-t"><i style="left:${pos}%;width:${w}%;background:${col}"></i></span><em>${v}</em></div>`;
+function dcBars(t,rows){const max=Math.max(1,...rows.map(r=>r[1]));return dcBox(t,rows.length?rows.map(r=>dcBar(r[0],0,r[1]/max*100,r[2],+r[1].toFixed(1))).join(''):dcNone)}
+/* 평균 대비: 가운데가 0, 오른쪽 초록 = 강점, 왼쪽 빨강 = 약점 */
+function dcCar(m){const a=Object.keys(DC_CAR).filter(k=>m.rd&&typeof m.rd[k]=='number').map(k=>[DC_CAR[k],m.rd[k]-dcAvg(G.teams.map(t=>t.rd[k]||0))]).sort((p,q)=>q[1]-p[1]),max=Math.max(1,...a.map(r=>Math.abs(r[1])));
+ return{a,h:dcBox('차량 성능 (전체 팀 평균 대비)',a.map(([n,v])=>{const w=Math.abs(v)/max*50;return dcBar(n,v<0?50-w:50,w,v<0?'#ff6b5e':'#3ecf8e',(v>=0?'+':'')+v.toFixed(1))}).join('')||dcNone)}}
+const dcStat=(d,k)=>Math.round(d[k]??d.pace);
+function dcDash(m,lv,R_,names,lab,of){
+ const st=names.map(n=>{const a=R_.map(r=>of(r,n)).filter(d=>d.n),f=a.filter(d=>!d.dnf&&d.pos),sd=a.filter(d=>d.avg);return{a,v:[a.length||null,f.length?dcAvg(f.map(d=>d.pos)):null,f.length?Math.min(...f.map(d=>d.pos)):null,a.length?f.filter(d=>d.pos==1).length:null,a.length?f.filter(d=>d.pos<=3).length:null,a.length?a.filter(d=>d.dnf).length:null,sd.length?dcAvg(sd.map(d=>d.sd/d.avg*100)):null]}});
+ /* [항목, 좋은 방향(1 큰 값, -1 작은 값), 소수 자리] */
+ const M=[['경기',0,0],['평균 순위',-1,1],['최고 순위',-1,0],['우승',1,0],['시상대',1,0],['리타이어',-1,0],['랩타임 편차 %',-1,2]];
+ const vs=dcBox('드라이버 맞비교',dcTable(['항목',...names.map(dcName)],M.map(([t,dir,dg],i)=>{const v=st.map(s=>s.v[i]);return[t,...v.map((x,j)=>x==null?'–':`<span class="${dir&&v[1-j]!=null&&(x-v[1-j])*dir>0?'dc-win':''}">${x.toFixed(dg)}</span>`)]}))
+  +`<p class="mut">최근 결과 (오른쪽이 최신)</p>`+st.map((s,i)=>`<div>${dcName(names[i],i)} ${s.a.slice(-10).map(d=>`<span class="dc-f ${d.dnf?'x':d.pos<=3?'p':''}">${d.dnf?'R':d.pos}</span>`).join('')}</div>`).join(''));
+ const ab=dcBox('능력치 비교 '+names.map(dcName).join(' '),DC_ST.map(([k,t])=>m.drivers.slice(0,2).map((d,i)=>dcBar(i?'':t,0,Math.min(100,dcStat(d,k)),DC_C[i],dcStat(d,k))).join('')).join('<hr style="border:0;border-top:1px solid #8882">'));
+ const car=dcCar(m),key=(t,b,s)=>`<div class="dc-b dc-k"><span class="mut">${t}</span><b>${b}</b><span class="mut">${s}</span></div>`;
+ const tips=lv<40?[key('핵심 결론','분석가 능력 40 필요',`현재 ${lv}. 개발·훈련 방향을 알려줍니다.`)]:[
+  car.a.length?key('먼저 개발할 부품',car.a[car.a.length-1][0],`가장 강한 부분은 ${car.a[0][0]}`):'',
+  ...m.drivers.slice(0,2).map((d,i)=>{const v=DC_ST.map(([k,t])=>[t,dcStat(d,k)]).sort((p,q)=>p[1]-q[1]);return key(dcName(d.name,i)+' 훈련 우선',`${v[0][0]} ${v[0][1]}`,`강점 ${v[5][0]} ${v[5][1]}`)})];
+ const S=f=>names.map(n=>({n,v:R_.map(r=>f(of(r,n))||0)}));
+ return`<div class="dc-g" style="grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))">${tips.join('')}</div>`+dcGrid([vs,ab,car.h])
+  +dcGrid([dcLine('경기별 순위 (위가 상위)',S(d=>d.dnf?0:d.pos),lab,true),dcLine('랩타임 편차 % (낮을수록 안정)',S(d=>d.avg?d.sd/d.avg*100:0),lab)])
+  +dcBox('트랙별 기록',dcTable(['트랙','드라이버','경기','평균 순위','베스트 랩'],[...new Set(R_.map(r=>r.trk))].flatMap(t=>names.map((n,i)=>{const a=R_.filter(r=>r.trk==t).map(r=>of(r,n)).filter(d=>d.n),b=a.map(d=>d.best).filter(v=>v>0),f=a.filter(d=>!d.dnf&&d.pos);return[t,dcName(n,i),a.length,dcF(dcAvg(f.map(d=>d.pos)),1),dcF(b.length?Math.min(...b):0)]}))),'dc-sc')}
+function dcRep(p){if(!p)return dcBox('분석 리포트','<p>새 분석 실행을 누르면 리포트가 저장됩니다.</p>');
+ const line=l=>{const i=l.indexOf(': ');if(i<0)return`<p>${l}</p>`;const k=l.slice(0,i),c=/강점/.test(k)?'#3ecf8e':/약점/.test(k)?'#ff6b5e':'var(--ac)';return`<p style="border-left:3px solid ${c};padding-left:8px;margin:8px 0"><b>${k}</b><br>${l.slice(i+2).split(' · ').join('<br>')}</p>`};
+ return`<p class="mut">${p.trk} 전 분석 · 분석가 ${p.lv} · 신뢰도 ${p.conf}% · 표본 ${p.n}경기</p>`+dcGrid(p.sec.map(s=>dcBox(s[0],s[1].map(line).join(''))))}
 function dcGo(k,v){DC[k]=v;viewData()}
 function viewData(i){ensure();if(i!=null){DC.rep=i;DC.tab='rep'}const g=dcG(),m=ME(),lv=stLv(m,'ana'),R_=g.races,names=m.drivers.map(d=>d.name),lab=R_.map(x=>'S'+x.s+' R'+x.r),of=(x,n)=>x.d.find(d=>d.n==n)||{},btn=(on,fn,t)=>`<button class="${on?'on':''}" onclick="${fn}">${t}</button>`;
  DC.ri=Math.min(DC.ri,Math.max(0,R_.length-1));const x=R_[R_.length-1-DC.ri];let h='';
- const pick=()=>`<p>${R_.slice().reverse().slice(0,20).map((r,j)=>btn(j==DC.ri,`dcGo('ri',${j})`,'S'+r.s+' R'+r.r)).join(' ')}</p>`;
- if(DC.tab=='rep'){const p=g.rep[DC.rep];h=`<button onclick="dcAnalyze()">🔍 새 분석 실행</button> ${g.rep.map((r,j)=>btn(j==DC.rep,`dcGo('rep',${j})`,'S'+r.s+' R'+r.r)).join(' ')}`+(p?`<p class="mut">${p.trk} 전 분석 · 분석가 ${p.lv} · 신뢰도 ${p.conf}% · 표본 ${p.n}경기</p>`+p.sec.map(s=>dcBox(s[0],dcLi(s[1]))).join(''):dcBox('분석 리포트','<p>새 분석 실행을 누르면 리포트가 저장됩니다.</p>'))}
- else if(DC.tab=='gra'){const S=f=>names.map(n=>({n,v:R_.map(r=>f(of(r,n))||0)}));
-  h=dcLine('경기별 순위 (위가 상위)',S(d=>d.dnf?0:d.pos),lab,true)+dcLine('경기별 랩타임 편차 % (낮을수록 안정)',S(d=>d.avg?d.sd/d.avg*100:0),lab)
-   +names.map(n=>dcBars(n+' 능력치',DC_ST.map(([k,t])=>{const d=m.drivers.find(z=>z.name==n);return[t,d[k]??d.pace,DC_C[1]]}))).join('')
-   +dcBars('차량 성능 (전체 팀 평균 대비)',Object.keys(DC_CAR).filter(k=>m.rd&&typeof m.rd[k]=='number').map(k=>[DC_CAR[k],m.rd[k]-dcAvg(G.teams.map(t=>t.rd[k]||0))]))}
- else if(DC.tab=='sum'){h=dcBox('드라이버 누적 기록',dcTable(['드라이버','경기','우승','시상대','평균 순위','최고','리타이어','총 랩'],names.map(n=>{const a=R_.map(r=>of(r,n)).filter(d=>d.n),f=a.filter(d=>!d.dnf&&d.pos);return[n,a.length,f.filter(d=>d.pos==1).length,f.filter(d=>d.pos<=3).length,dcF(dcAvg(f.map(d=>d.pos)),1),f.length?Math.min(...f.map(d=>d.pos)):'–',a.filter(d=>d.dnf).length,a.reduce((s,d)=>s+d.st.reduce((q,z)=>q+z.n,0),0)]})))
-  +dcBox('트랙별 기록',dcTable(['트랙','드라이버','경기','평균 순위','베스트 랩'],[...new Set(R_.map(r=>r.trk))].flatMap(t=>names.map(n=>{const a=R_.filter(r=>r.trk==t).map(r=>of(r,n)).filter(d=>d.n),b=a.map(d=>d.best).filter(v=>v>0),f=a.filter(d=>!d.dnf&&d.pos);return[t,n,a.length,dcF(dcAvg(f.map(d=>d.pos)),1),b.length?Math.min(...b).toFixed(2):'–']}))))}
+ const pick=()=>`<p>${R_.slice().reverse().slice(0,20).map((r,j)=>btn(j==DC.ri,`dcGo('ri',${j})`,'S'+r.s+' R'+r.r)).join(' ')}</p><h3>${x.trk}</h3>`;
+ if(DC.tab=='dash')h=dcDash(m,lv,R_,names,lab,of);
+ else if(DC.tab=='rep')h=`<p><button onclick="dcAnalyze()">🔍 새 분석 실행</button> ${g.rep.map((r,j)=>btn(j==DC.rep,`dcGo('rep',${j})`,'S'+r.s+' R'+r.r)).join(' ')}</p>`+dcRep(g.rep[DC.rep]);
  else if(!x)h=dcBox('기록','<p>경기를 마치면 기록이 쌓입니다.</p>');
  else if(DC.tab=='lap'){const L=n=>of(x,n).laps||[],len=Math.max(0,...names.map(n=>L(n).length)),xl=[...Array(len)].map((_,j)=>(j+1)+'랩'),S=c=>names.map(n=>({n,v:L(n).map(l=>l[c])}));
-  h=pick()+`<h3>${x.trk}</h3>`+dcLine('랩타임 (초)',S(1),xl)+dcLine('타이어 마모 %',S(2),xl)+dcLine('랩별 순위',S(4),xl,true)+names.map(n=>dcBox(n+' 랩 기록',dcTable(['랩','랩타임','타이어','마모','순위'],L(n).map(l=>[l[0],l[1].toFixed(2),dcTy(l[3]),l[2]+'%',l[4]])))).join('')}
+  h=pick()+dcGrid([dcLine('랩타임 (초)',S(1),xl),dcLine('타이어 마모 %',S(2),xl),dcLine('랩별 순위',S(4),xl,true)])+dcGrid(names.map((n,i)=>{const best=Math.min(...L(n).map(l=>l[1]));return dcBox(dcName(n,i)+' 랩 기록',dcTable(['랩','랩타임','타이어','마모','순위'],L(n).map(l=>[l[0],l[1]==best?`<span class="dc-win">${l[1].toFixed(2)}</span>`:l[1].toFixed(2),dcTy(l[3]),l[2]+'%',l[4]])),'dc-sc')}))}
  else if(DC.tab=='tyre'){const rate={};R_.forEach(r=>r.d.forEach(d=>d.st.forEach(s=>{if(s.r>0)(rate[s.k]||(rate[s.k]=[])).push(s.r)})));
-  h=dcBars('컴파운드별 평균 랩당 마모 % (전체 누적)',Object.keys(rate).map(k=>[dcTy(k),dcAvg(rate[k]),DC_C[0]]))+dcBox('스틴트 기록',dcTable(['경기','트랙','드라이버','스틴트','타이어','랩 수','랩당 마모'],R_.slice().reverse().flatMap(r=>r.d.flatMap(d=>d.st.map((s,j)=>['S'+r.s+' R'+r.r,r.trk,d.n,j+1,dcTy(s.k),s.n,dcF(s.r,1)+'%'])))))}
- else h=pick()+`<h3>${x.trk}</h3>`+dcBox('예선 · 결승 비교',dcTable(['드라이버','예선 기록','결승 베스트','결승 평균','순위'],x.d.map(d=>[d.n,dcF(d.q),dcF(d.best),dcF(d.avg),d.dnf?'리타이어':d.pos])))
-  +dcBox('타이어 데이터 확보량',Object.keys(x.kn).length?dcTable(['타이어','데이터'],Object.entries(x.kn).map(([k,v])=>[dcTy(k),typeof v=='number'?+v.toFixed(1):'–'])):'<p class="mut">기록 없음</p>')
-  +x.d.map(d=>dcBox(d.n+' 프랙티스 세팅 기록',d.su.length?dcTable(['회차','만족도','기록',...CS.map(c=>c[1])],d.su.map((l,j)=>[j+1,Math.round(l.sat),dcF(l.t),...CS.map(c=>Math.round(l.su[c[0]]))])):'<p class="mut">기록 없음</p>')).join('');
- $('#app').innerHTML=`<div style="max-width:900px;margin:0 auto;padding:12px"><h2>📊 데이터센터</h2><p class="mut">데이터 분석가 능력 ${lv} · 저장된 경기 ${R_.length}</p><p>${[['rep','분석 리포트'],['sum','누적 통계'],['gra','그래프'],['lap','랩 기록'],['tyre','타이어'],['prac','예선·세팅']].map(([k,n])=>btn(k==DC.tab,`dcGo('tab','${k}')`,n)).join(' ')}</p>${h}</div>`;
+  h=dcGrid([dcBars('컴파운드별 평균 랩당 마모 % (전체 누적)',Object.keys(rate).map(k=>[dcTy(k),dcAvg(rate[k]),'#f5b942'])),dcBox('스틴트 기록',dcTable(['경기','트랙','드라이버','스틴트','타이어','랩 수','랩당 마모'],R_.slice().reverse().flatMap(r=>r.d.flatMap(d=>d.st.map((s,j)=>['S'+r.s+' R'+r.r,r.trk,d.n,j+1,dcTy(s.k),s.n,dcF(s.r,1)+'%'])))),'dc-sc')])}
+ else h=pick()+dcGrid([dcBox('예선 · 결승 비교',dcTable(['드라이버','예선 기록','결승 베스트','결승 평균','순위'],x.d.map(d=>[d.n,dcF(d.q),dcF(d.best),dcF(d.avg),d.dnf?'리타이어':d.pos]))),
+  dcBox('타이어 데이터 확보량',dcTable(['타이어','데이터'],Object.entries(x.kn).map(([k,v])=>[dcTy(k),typeof v=='number'?+v.toFixed(1):'–'])))])
+  +dcGrid(x.d.map(d=>dcBox(d.n+' 프랙티스 세팅 기록',dcTable(['회차','만족도','기록',...CS.map(c=>c[1])],d.su.map((l,j)=>[j+1,Math.round(l.sat),dcF(l.t),...CS.map(c=>Math.round(l.su[c[0]]))])),'dc-sc')));
+ $('#app').innerHTML=`${DC_CSS}<div class="dc"><div class="dc-hd"><h2>📊 데이터센터</h2><span>${[['dash','한눈에 보기'],['rep','분석 리포트'],['lap','랩 기록'],['tyre','타이어'],['prac','예선·세팅']].map(([k,n])=>btn(k==DC.tab,`dcGo('tab','${k}')`,n)).join(' ')}</span><span class="mut r">분석가 능력 ${lv} · 저장된 경기 ${R_.length}</span></div>${h}</div>`;
  injectNav('fac','data')}
