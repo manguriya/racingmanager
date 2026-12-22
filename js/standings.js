@@ -20,9 +20,10 @@ function progSnap(s,rn){
 EV.on('record:race',function progOnRace(d){progSnap(d.season,d.round)},0,'순위 그래프 기록 (progSnap)');
 
 /* ---- 화면 상태 ---- */
-let STD={s:null,mode:'pts',who:'top',hid:{}};
+let STD={s:null,mode:'pts',who:'top',hid:{},sel:{}};
 const stdSeasons=()=>Object.keys((G.db&&G.db.prog)||{}).map(Number).sort((a,b)=>a-b);
 function stdSet(k,v){STD[k]=v;viewSeason('gra')}
+function stdSel(g,n){STD.sel[g]=n;viewSeason('gra')}
 function stdHide(g,n){const h=STD.hid[g]||(STD.hid[g]={});h[n]=!h[n];viewSeason('gra')}
 
 /* 시리즈 만들기: vals[i] = i+1 번째 경기 뒤 값, 앞에 0점(시작)을 붙여 x=0 부터 그린다 */
@@ -45,7 +46,7 @@ function stdRanks(list,n){
 }
 
 function stdChart(g,list,n,mode,all){all=all||list;
- const W=820,H=340,L=46,Rg=50,T=14,B=28,pw=W-L-Rg,ph=H-T-B;
+ const W=820,H=340,L=46,Rg=50,T=20,B=28,pw=W-L-Rg,ph=H-T-B;
  if(!list.length)return'<p class="mut">표시할 항목이 없어요.</p>';
  const hid=STD.hid[g]||{},vis=list.filter(x=>!hid[x.id]);
  const rk=mode=='pos'?stdRanks(all,n):null,val=(x,i)=>mode=='pos'?rk[x.id][i]:x.p[i];
@@ -58,16 +59,17 @@ function stdChart(g,list,n,mode,all){all=all||list;
  for(let i=0;i<=n;i++)svg+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" fill="#8a97b0" font-size="11">${i?'R'+i:'시작'}</text>`;
  /* 내 팀을 맨 위에 그리도록 정렬 */
  const ends=[];
- [...vis].sort((x,y)=>x.me-y.me).forEach(x=>{
+ [...vis].sort((x,y)=>x.hl-y.hl).forEach(x=>{
   const pts=[];if(mode!='pos')pts.push([0,0]);x.p.forEach((_,i)=>{const v=val(x,i);if(v!=null)pts.push([i+1,v])});
   if(!pts.length)return;
-  const d=pts.map((q,k)=>(k?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join(' '),lw=x.me?3.2:1.8,op=x.me?1:.85;
+  const d=pts.map((q,k)=>(k?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join(' '),lw=x.hl?4.5:1.5,op=x.hl?1:.35;
+  if(x.hl)svg+=`<path d="${d}" fill="none" stroke="#fff" stroke-width="${lw+4}" stroke-opacity=".22" stroke-linejoin="round" stroke-linecap="round"/>`;
   svg+=`<path d="${d}" fill="none" stroke="${x.col}" stroke-width="${lw}" stroke-opacity="${op}" ${x.dash?`stroke-dasharray="${x.dash}"`:''} stroke-linejoin="round" stroke-linecap="round"/>`;
-  const e=pts[pts.length-1];svg+=`<circle cx="${X(e[0])}" cy="${Y(e[1])}" r="${x.me?4.2:3}" fill="${x.col}" stroke="#10151f" stroke-width="1"/>`;
+  const e=pts[pts.length-1];svg+=`<circle cx="${X(e[0])}" cy="${Y(e[1])}" r="${x.hl?5.5:2.5}" fill="${x.col}" fill-opacity="${x.hl?1:.5}" stroke="${x.hl?'#fff':'#10151f'}" stroke-width="${x.hl?2:1}"/>`;
    ends.push({x,y:Y(e[1]),v:e[1]});
-   if(x.me)pts.forEach((q,k)=>{if(k&&k<pts.length-1)svg+=`<text x="${X(q[0])}" y="${Y(q[1])-7}" text-anchor="middle" fill="${x.col}" font-size="10">${q[1]}</text>`});
+   if(x.hl)pts.forEach((q,k)=>{if(k&&k<pts.length-1)svg+=`<text x="${X(q[0])}" y="${Y(q[1])-7}" text-anchor="middle" fill="#fff" stroke="#10151f" stroke-width="3" paint-order="stroke" font-size="11" font-weight="700">${q[1]}</text>`});
  });
- ends.sort((a,b)=>a.y-b.y);let ly=-99;ends.forEach(e=>{e.y=Math.max(e.y,ly+12);ly=e.y;svg+=`<text x="${W-Rg+8}" y="${e.y+4}" fill="${e.x.col}" font-size="11" font-weight="700">${mode=='pos'?e.v+'위':e.v}</text>`});
+ ends.sort((a,b)=>a.y-b.y);let ly=-99;ends.forEach(e=>{e.y=Math.max(e.y,ly+12);ly=e.y;svg+=`<text x="${W-Rg+8}" y="${e.y+4}" fill="${e.x.hl?'#fff':e.x.col}" fill-opacity="${e.x.hl?1:.55}" font-size="${e.x.hl?15:11}" font-weight="700">${mode=='pos'?e.v+'위':e.v}</text>`});
  svg+=`<line class="stdg" x1="0" x2="0" y1="${T}" y2="${T+ph}" stroke="#f5b942" stroke-width="1" stroke-dasharray="3 3" style="display:none"/>`;
  svg+=`<rect class="stdhit" x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent"/></svg>`;
  return svg;
@@ -77,21 +79,24 @@ function stdChart(g,list,n,mode,all){all=all||list;
 function stdBindHover(g,list,n,mode,all){all=all||list;
  const box=document.getElementById('stdbox_'+g);if(!box)return;const svg=box.querySelector('svg'),hit=svg.querySelector('.stdhit'),gl=svg.querySelector('.stdg'),tip=document.getElementById('stdtip_'+g);
  const W=820,L=46,Rg=50,pw=W-L-Rg,hid=STD.hid[g]||{},rk=stdRanks(all,n),ids=new Set(list.map(x=>x.id));
- const move=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width;let i=Math.round((px-L)/pw*n);i=Math.max(0,Math.min(n,i));
+ const move=e=>{const px=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse()).x;let i=Math.round((px-L)/pw*n);i=Math.max(0,Math.min(n,i));
   const x=L+i/Math.max(1,n)*pw;gl.setAttribute('x1',x);gl.setAttribute('x2',x);gl.style.display='';
   if(i==0){tip.innerHTML='<b>시작</b> · 모두 0점';return}
   const rows=all.filter(q=>ids.has(q.id)).map(q=>({q,v:q.p[i-1],r:rk[q.id][i-1]})).filter(o=>o.v!=null&&!hid[o.q.id]).sort((a,b)=>b.v-a.v||a.r-b.r).slice(0,10);
-  tip.innerHTML=`<b>R${i} 종료 후</b> ${rows.map(o=>`<span class="stdtp${o.q.me?' me':''}"><i style="background:${o.q.col}"></i>${o.r}위 ${E(o.q.name)} <b>${o.v}</b></span>`).join('')}`};
+  tip.innerHTML=`<b>R${i} 종료 후</b> ${rows.map(o=>`<span class="stdtp${o.q.hl?' me':''}"><i style="background:${o.q.col}"></i>${o.r}위 ${E(o.q.name)} <b>${o.v}</b></span>`).join('')}`};
  hit.addEventListener('pointermove',move);hit.addEventListener('pointerdown',move);
  hit.addEventListener('pointerleave',()=>{gl.style.display='none';tip.innerHTML='<span class="mut">그래프 위에 마우스를 올리면 그 경기 직후 순위가 표시돼요</span>'});
 }
 
 function stdCard(g,title,list,n,mode,extra,all){
  const hid=STD.hid[g]||{};
- const leg=list.map(x=>`<button class="stdlg${hid[x.id]?' off':''}${x.me?' me':''}" onclick="stdHide('${g}',${JSON.stringify(x.id).replace(/"/g,'&quot;')})" title="눌러서 숨기기/보이기"><i style="background:${x.col}${x.dash?';background-image:repeating-linear-gradient(90deg,#10151f 0 3px,transparent 3px 7px)':''}"></i>${E(x.name)} <span class="mut">${stdLast(x.p)}</span></button>`).join('');
+ /* 강조 대상: 고른 항목, 없으면 내 팀 */
+ const sel=STD.sel[g],picked=list.some(x=>x.id===sel);list.forEach(x=>x.hl=picked?x.id===sel:x.me);
+ const q=v=>JSON.stringify(v).replace(/"/g,'&quot;');
+ const leg=list.map((x,i)=>`<div class="stdrow${x.hl?' hl':''}${hid[x.id]?' off':''}" style="--c:${x.col}"><button onclick="stdSel('${g}',${q(x.id)})" title="눌러서 강조"><span>${i+1}</span><i></i><em>${E(x.name)}</em><b>${stdLast(x.p)}</b></button><button onclick="stdHide('${g}',${q(x.id)})" title="그래프에서 숨기기/보이기">${hid[x.id]?'＋':'✕'}</button></div>`).join('');
  const rk2=mode=='pos'?stdRanks(all||list,n):null,vis=list.filter(x=>!hid[x.id]),cell=(x,i)=>{const v=mode=='pos'?rk2[x.id][i]:x.p[i];return v==null?'<span class="mut">–</span>':mode=='pos'?v+'위':v},
-   tbl=`<details class="rr" open><summary>📋 수치표 · 경기별 ${mode=='pos'?'순위':'누적 점수'}</summary><div class="tw"><table class="rt rt2"><tr><th>${g=='t'?'구단':'드라이버'}${Array.from({length:n},(_,i)=>`<th style="text-align:right">R${i+1}`).join('')}</tr>${vis.map(x=>`<tr class="${x.me?'me':''}"><td style="position:sticky;left:0;background:#131b2e;box-shadow:inset 4px 0 0 ${x.col}"><b>${E(x.name)}</b>${x.sub?` <span class="mut" style="font-size:12px">${E(x.sub)}</span>`:''}${Array.from({length:n},(_,i)=>`<td style="text-align:right">${cell(x,i)}`).join('')}</tr>`).join('')}</table></div></details>`;
- return`<div class="card"><div class="top"><h3>${title}</h3>${extra||''}</div><div id="stdbox_${g}" class="stdbox">${stdChart(g,list,n,mode,all)}</div><div id="stdtip_${g}" class="stdtip"><span class="mut">그래프 위에 마우스를 올리면 그 경기 직후 순위가 표시돼요</span></div><div class="stdleg">${leg}</div>${tbl}</div>`;
+   tbl=`<details class="rr" open><summary>📋 수치표 · 경기별 ${mode=='pos'?'순위':'누적 점수'}</summary><div class="tw"><table class="rt rt2"><tr><th>${g=='t'?'구단':'드라이버'}${Array.from({length:n},(_,i)=>`<th style="text-align:right">R${i+1}`).join('')}</tr>${vis.map(x=>`<tr class="${x.hl?'me':''}"><td style="position:sticky;left:0;background:#131b2e;box-shadow:inset 4px 0 0 ${x.col}"><b>${E(x.name)}</b>${x.sub?` <span class="mut" style="font-size:12px">${E(x.sub)}</span>`:''}${Array.from({length:n},(_,i)=>`<td style="text-align:right">${cell(x,i)}`).join('')}</tr>`).join('')}</table></div></details>`;
+ return`<div class="card"><div class="top"><h3>${title}</h3>${extra||''}</div><div class="stdwrap"><div><div id="stdbox_${g}" class="stdbox">${stdChart(g,list,n,mode,all)}</div><div id="stdtip_${g}" class="stdtip"><span class="mut">그래프 위에 마우스를 올리면 그 경기 직후 순위가 표시돼요</span></div></div><div class="stdside">${leg}</div></div>${tbl}</div>`;
 }
 
 function viewStdGraph(){

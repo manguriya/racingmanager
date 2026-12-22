@@ -1240,3 +1240,17 @@ table.stg th::after{content:none!important}.st-note{font-size:11px;margin:6px 0 
 .sdash .nxc .nxg{grid-template-columns:repeat(3,minmax(0,1fr))}
 .slast{display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 12px;background:var(--p);border:1px solid var(--line);font-size:13px}
 .slast .smy{color:var(--ac);font-weight:700}
+
+/* 순위 그래프: 그래프 + 오른쪽 순위 목록, 화면 높이에 맞춤 */
+.stdwrap{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:10px;align-items:start}
+.stdwrap .stdsvg{display:block;width:100%;height:auto;max-height:clamp(260px,48vh,420px)}
+.stdside{display:flex;flex-direction:column;gap:2px;max-height:clamp(300px,54vh,470px);overflow:auto}
+.stdrow{display:flex;flex:none;border:1px solid transparent}
+.stdrow button{display:flex;align-items:center;gap:6px;margin:0;padding:5px 6px;background:none;border:0;box-shadow:none;color:var(--tx);font-size:12px;text-align:left}
+.stdrow button:first-child{flex:1;min-width:0}
+.stdrow span{width:16px;text-align:right;color:var(--mut)}
+.stdrow i{width:10px;height:10px;flex:none;background:var(--c)}
+.stdrow em{flex:1;min-width:0;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stdrow.hl{background:#2b3a63;border-color:#fff8;box-shadow:inset 4px 0 0 var(--c);font-weight:700}
+.stdrow.off button:first-child{opacity:.4}
+@media(max-width:900px){.stdwrap{grid-template-columns:minmax(0,1fr)}}
