@@ -26,20 +26,34 @@ function slFree(c,l,skip){return l>=slCur(c)+1&&l<=LAPS-1&&!(c.sp||[]).some((y,q
 function slTire(c,extra){const w=wetTyre(R.rain);if(w)return w;const have=[...slLeft(c).map(s=>s.t),...(extra||[])];
  return['M','H','S'].find(t=>slCmp(c,[...have,t])&&(!c.ts||c.ts[t].h>0))||['M','H','S'].find(t=>slCmp(c,[...have,t]))||'M'}
 function slEdit(i,k,op,v){const c=R.pl[i];if(!c||c.dnf||c.fin)return;const s=c.sp[k];if(!s||s.done)return;
- if(op=='lap'){const l=s.l+v;if(slFree(c,l,k))s.l=l}else if(op=='tire')s.t=v;else if(op=='del')c.sp.splice(k,1);
+ slSnap(c);if(op=='lap'){const l=s.l+v;if(slFree(c,l,k))s.l=l}else if(op=='tire')s.t=v;else if(op=='del')c.sp.splice(k,1);
  c.sp.sort((a,b)=>a.l-b.l);stDraw(true)}
-function slAdd(i){const c=R.pl[i];if(!c||c.dnf||c.fin||slLeft(c).length>=3)return;const lo=slCur(c)+1,hi=LAPS-1,mid=Math.round((lo+hi)/2);
+function slAdd(i){const c=R.pl[i];if(!c||c.dnf||c.fin||slLeft(c).length>=3)return;slSnap(c);const lo=slCur(c)+1,hi=LAPS-1,mid=Math.round((lo+hi)/2);
  for(let d=0;d<=hi-lo;d++)for(const l of[mid+d,mid-d])if(l>=lo&&l<=hi&&slFree(c,l)){c.sp.push({l,t:slTire(c),done:false});c.sp.sort((a,b)=>a.l-b.l);stDraw(true);return}}
-function slPreset(i,n){const c=R.pl[i];if(!c||c.dnf||c.fin)return;c.sp=c.sp.filter(s=>s.done);const lo=slCur(c)+1,hi=LAPS-1;
+function slPreset(i,n){const c=R.pl[i];if(!c||c.dnf||c.fin)return;slSnap(c);c.sp=c.sp.filter(s=>s.done);const lo=slCur(c)+1,hi=LAPS-1;
  if(hi>=lo)for(let j=1;j<=n;j++){const l=Math.round(lo+(hi-lo+1)*j/(n+1)-.5);if(slFree(c,l))c.sp.push({l,t:slTire(c),done:false})}
  c.sp.sort((a,b)=>a.l-b.l);stDraw(true)}
 function stTab(t){STG.tab=t;STG.h='';stDraw(true)}
-/* 마모 예측 그래프: 잔량(%) — 한계선(PRD.limit)과 계획 피트 위치 */
-function slGraph(c,fc){const W=330,H=84,x=l=>6+(l-1)/Math.max(1,LAPS-1)*(W-12),y=v=>4+(100-v)/100*(H-8);
- let g=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;background:#0d1426;display:block"><line x1="6" x2="${W-6}" y1="${y(PRD.limit)}" y2="${y(PRD.limit)}" stroke="#e5484d" stroke-dasharray="3 3" opacity=".6"/>`;
- if(fc){g+=`<polyline fill="none" stroke="#7fb4ff" stroke-width="2" points="${fc.pts.map(p=>x(p[0]).toFixed(1)+','+y(Math.max(0,p[1])).toFixed(1)).join(' ')}"/>`;
-  slLeft(c).forEach(s=>{g+=`<line x1="${x(s.l)}" x2="${x(s.l)}" y1="4" y2="${H-4}" stroke="${STG.col[s.t]||'#888'}" stroke-width="2"/>`})}
- return g+'</svg>'}
+/* 마모 예측 그래프: 잔량(%). 흰 선 = 지금까지 실제, 파란 선 = 현재 전략 예상, 회색 점선 = 처음 전략(수정했을 때만).
+   첫 랩 기록이 없으면 전략 화면과 같은 랩당 마모 추정(wplB)으로 그려 항상 보이게 한다 */
+function slPts(c,list){const fc=tireForecast({...c,sp:list});/* 피트 직후엔 기록상 마모가 0 이라 예측선이 평평해지므로 추정식을 쓴다 */
+ let pts=fc&&fc.pts.length>1&&fc.pts[0][1]-fc.pts[1][1]>.5?fc.pts:null;
+ if(!pts){const last=c.hist[c.hist.length-1],l0=last?last.l:1;let t=c.tire,w=last?last.w:c.wear||0;pts=[[l0,Math.max(0,100-w)]];const q=list.filter(s=>!s.done&&s.l>=l0).sort((a,b)=>a.l-b.l);let j=0;
+  for(let l=l0+1;l<=LAPS;l++){if(q[j]&&q[j].l<l){t=q[j++].t;w=0}w=Math.min(100,w+wplB(c.drv,c.team,t,t=='W'?.9:t=='I'?.4:0,wxForeAvg()));pts.push([l,100-w])}}
+ /* 피트 랩에서는 수직으로 올라가게 */
+ const out=[];pts.forEach((p,i)=>{if(i&&p[1]>pts[i-1][1])out.push([pts[i-1][0],100]);out.push(p)});return out}
+const slKey=L=>L.map(s=>s.l+s.t).join();
+const slSnap=c=>{if(!c.sp0)c.sp0=slLeft(c).map(s=>({...s}))};
+function slGraph(c){const W=330,H=96,x=l=>6+(l-1)/Math.max(1,LAPS-1)*(W-12),y=v=>4+(100-v)/100*(H-18);
+ const line=(pts,col,w,dash='')=>`<polyline fill="none" stroke="${col}" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:''} points="${pts.map(p=>x(p[0]).toFixed(1)+','+y(Math.max(0,p[1])).toFixed(1)).join(' ')}"/>`;
+ const cur=slLeft(c),base=c.sp0&&c.sp0.filter(s=>s.l>=slCur(c)),changed=!!base&&slKey(base)!=slKey(cur);
+ let g=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:#0d1426;display:block"><line x1="6" x2="${W-6}" y1="${y(PRD.limit)}" y2="${y(PRD.limit)}" stroke="#e5484d" stroke-dasharray="3 3" opacity=".6"/>`;
+ for(let l=1;l<=LAPS;l+=Math.ceil(LAPS/12))g+=`<text x="${x(l)}" y="${H-3}" font-size="9" fill="#8a9ac0" text-anchor="middle">${l}</text>`;
+ cur.forEach(s=>{g+=`<line x1="${x(s.l)}" x2="${x(s.l)}" y1="4" y2="${H-14}" stroke="${STG.col[s.t]||'#888'}" stroke-width="2" opacity=".7"/>`});
+ if(c.hist.length){const past=[[1,100]];c.hist.forEach((h,i)=>{if(i&&h.w<c.hist[i-1].w)past.push([c.hist[i-1].l,100]);past.push([h.l,100-h.w])});g+=line(past,'#fff',2)}
+ if(changed)g+=line(slPts(c,base),'#9aa6bd',1.5,'5 3');
+ g+=line(slPts(c,cur),'#7fb4ff',2.5);
+ return g+`</svg><small class="mut">흰 선 실제 · <b style="color:#7fb4ff">파란 선 ${changed?'수정한':'현재'} 전략 예상</b>${changed?' · 회색 점선 처음 전략':''}</small>`}
 const slBtn='style="padding:2px 7px"';
 /* 타이어 세트: 장착 중(잔량·마모) + 남은 세트 한 칸씩. 숫자 = 잔량 % */
 function slSets(c,life){if(!c.ts)return'';
@@ -55,7 +69,7 @@ function slRow(i,c){if(c.dnf||c.fin)return`<div class="box"><b>${c.code}</b> ${c
  const bad=slCmp(c,left.map(s=>s.t))?'':'<p style="color:#ff9a4d;margin:4px 0">⚠ 컴파운드 규정: 마른 타이어 2종 이상 필요</p>',need=c.stops<RULES.pit.min&&!left.length?'<p style="color:#ff9a4d;margin:4px 0">⚠ 의무 피트스톱 필요</p>':'';
  const sets=slSets(c,life);
  return`<div class="box" style="border-left:3px solid ${c.team.color};margin-bottom:8px"><div class="cp"><b>${c.code}</b><span>랩 ${cur}/${LAPS}</span><span><i style="display:inline-block;width:10px;height:10px;background:${STG.col[c.tire]}"></i> ${TIRE[c.tire].n} ${life==null?'':'잔량 '+life+'%'}</span><span class="mut">${fc&&fc.lim?'한계 예상 랩 '+fc.lim:''}</span></div>
- ${slGraph(c,fc)}${sets}
+ ${slGraph(c)}${sets}
  <table class="rt" style="width:100%">${rows||'<tr><td class="mut">남은 계획 피트 없음</tr>'}</table>${bad}${need}
  <div class="cp" style="margin-top:4px"><button ${slBtn} onclick="slAdd(${i})" ${left.length>=3||cur+1>LAPS-1?'disabled':''}>＋ 피트 추가</button>${[0,1,2].map(n=>`<button ${slBtn} onclick="slPreset(${i},${n})">${n}스톱</button>`).join('')}</div></div>`}
 function stPlan(){return R.pl.map((c,i)=>slRow(i,c)).join('')+'<p class="mut">변경은 바로 적용돼요. 피트 랩은 현재 랩 다음부터 마지막 랩 전까지, 피트 사이는 2랩 이상 띄워야 해요.</p>'}

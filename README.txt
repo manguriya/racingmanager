@@ -2289,3 +2289,9 @@
 
 - 전략 > 내 플랜: 드라이버별 컴파운드 5종의 남은 세트를 한 칸씩 표시(숫자 = 잔량 %), 장착 중 세트는 흰 테두리 + 마모 %.
 - 확인: node --check, index-test monza 레이스 전략 패널, window.__errors·__lf 비어 있음.
+
+20261222zi — 📈 타이어 그래프 항상 표시 · 전략 수정 비교  수정 파일: js/strategy.js, index.html(APP_VER), README.txt, 개발 계획.txt
+(20261222zh 위에 덮어쓰기. 세이브 호환: 화면만 변경)
+
+- 전략 > 내 플랜: 첫 랩 전·피트 직후에도 그래프 표시. 흰 선 실제, 파란 선 현재/수정 전략 예상, 회색 점선 처음 전략(수정했을 때).
+- 확인: node --check, index-test monza 전략 패널, window.__errors·__lf 비어 있음.
