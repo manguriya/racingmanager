@@ -66,6 +66,7 @@ window.APP_FILES=[
   'js/uiplus.js',
   'js/talent.js',
   'js/inbox.js',
+  'js/board.js',
   'js/identity.js',
   'js/brandgen.js',
   'js/brand.js',
