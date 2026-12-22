@@ -342,9 +342,10 @@ function biomeBake(x,id){
  return B}
 
 /* ---------- 소품 (입체) ---------- */
-const bnShadow=(x,a,b,rx,ry)=>{x.fillStyle=shC(.3,'8,20,8');x.beginPath();x.ellipse(a+rx*.66,b+ry*.55,rx,ry,.64,0,7);x.fill()};
+const bnShadow=(x,a,b,rx,ry)=>{x.fillStyle=shC(.14,'8,20,8');x.beginPath();x.ellipse(a+rx*.9,b+ry*.75,rx*1.2,ry*1.15,.64,0,7);x.fill();x.fillStyle=shC(.3,'8,20,8');x.beginPath();x.ellipse(a+rx*.66,b+ry*.55,rx,ry,.64,0,7);x.fill()};
 function bnBroad(sc,a,b,r,cs,trunk='#5a4028'){const h=r*1.15*S3.tilt;sc.add(b,x=>{bnShadow(x,a,b,r*1.05,r*.6);x.fillStyle=trunk;x.fillRect(a-r*.14,b-h,r*.28,h);
- [[0,0,1,0],[-.18,-.3,.76,1],[-.34,-.54,.42,2]].forEach(([dx,dy,k,ci])=>{x.fillStyle=cs[ci];x.beginPath();x.arc(a+dx*r,b-h+dy*r,r*k,0,7);x.fill()})})}
+ [[0,0,1,0],[-.18,-.3,.76,1],[-.34,-.54,.42,2]].forEach(([dx,dy,k,ci])=>{x.fillStyle=cs[ci];x.beginPath();x.arc(a+dx*r,b-h+dy*r,r*k,0,7);x.fill()});
+ for(let i=0;i<9;i++){const g=i*2.4+a,d=r*(.2+(i%4)*.18),lit=Math.sin(g)<0;x.fillStyle=lit?'rgba(225,250,150,.36)':'rgba(4,26,10,.3)';x.beginPath();x.arc(a+Math.cos(g)*d,b-h+Math.sin(g)*d,r*(.14+(i%3)*.04),0,7);x.fill()}/* 잎 명암 */})}
 function bnConifer(sc,a,b,r,cs,snow){const h=r*1.3*S3.tilt;sc.add(b,x=>{bnShadow(x,a,b,r*.95,r*.55);
  const star=(rad,col,rot)=>{x.fillStyle=col;x.beginPath();for(let i=0;i<16;i++){const t=i/16*6.2832+rot,q=i%2?rad*.62:rad;x.lineTo(a+Math.cos(t)*q,b-h+Math.sin(t)*q*.92)}x.closePath();x.fill()};
  star(r,cs[0],0);star(r*.74,cs[1],.2);star(r*.46,cs[2],.4);if(snow){x.fillStyle='rgba(255,255,255,.82)';x.beginPath();x.arc(a-r*.12,b-h-r*.1,r*.3,0,7);x.fill();star(r*.28,'rgba(255,255,255,.9)',.1)}})}

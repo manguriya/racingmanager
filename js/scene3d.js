@@ -2,7 +2,7 @@
    화면 위쪽을 '높이' 방향으로 본다: 높이 z 인 점은 (x, y-z). 빛은 왼쪽 위 → 그림자는 오른쪽 아래.
    bake() 안에서 건물·관중석·나무·펜스를 s3.add 로 모았다가 s3.flush 에서 그림자 → 먼 것부터(y 순서) 그린다.
    그림만 바뀌고 시뮬레이션·세이브는 그대로 */
-const S3={tilt:.32,/* 높이가 화면에 드러나는 정도: 0 = 완전 탑뷰, 1 = 이전의 비스듬한 시점 */sx:.32,sy:.24,sh:'rgba(8,14,8,.26)'};
+const S3={tilt:.32,/* 높이가 화면에 드러나는 정도: 0 = 완전 탑뷰, 1 = 이전의 비스듬한 시점 */sx:.5,sy:.37,sh:'rgba(8,14,8,.26)'};
 /* ---------- 햇빛: 모든 그림자의 방향·진하기는 여기만 본다 ----------
    방향은 왼쪽 위 빛 → 오른쪽 아래 (.8,.6) 하나. k: 1 = 맑음(선명) … 0 = 흐림·비(옅음) */
 const SUN={k:1};
@@ -39,9 +39,11 @@ function s3Scene(){const D=[],Sh=[];const o={
  shadow(P,h){Sh.push([P,h])},
  /* 그림자 → 먼 것부터 그리기. 제너레이터: 일정 개수마다 진행률(0~1)을 내보내 로딩 화면이 멈춰 보이지 않게 한다 */
  *flushG(x){x.save();x.fillStyle=S3.sh;const tot=Sh.length+D.length||1;let n=0;
+  x.lineJoin='round';x.strokeStyle=shC(.13,'8,14,8');x.lineWidth=5;/* 바닥 접촉 음영 */
+  for(const[P]of Sh){x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.stroke()}
   for(const[P,h]of Sh){const dx=h*S3.sx,dy=h*S3.sy,pts=P.concat(P.map(p=>[p[0]+dx,p[1]+dy])).sort((a,b)=>a[0]-b[0]||a[1]-b[1]),
     cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),half=L=>{const H=[];for(const p of L){while(H.length>1&&cr(H[H.length-2],H[H.length-1],p)<=0)H.pop();H.push(p)}H.pop();return H};
-   s3Poly(x,half(pts).concat(half(pts.slice().reverse())),S3.sh);if(++n%150==0)yield n/tot}
+   const hull=half(pts).concat(half(pts.slice().reverse()));s3Poly(x,hull,S3.sh);x.strokeStyle=shC(.08,'8,14,8');x.lineWidth=3.5;x.stroke();/* 바깥 번짐 */if(++n%150==0)yield n/tot}
   x.restore();D.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);for(const d of D){x.save();d[2](x);x.restore();if(++n%150==0)yield n/tot}D.length=Sh.length=0},
  flush(x){const g=o.flushG(x);while(!g.next().done);}};return o}
 /* 나무: 줄기 + 둥근 잎 덩어리(빛 받는 쪽이 밝게) */
@@ -50,7 +52,7 @@ function s3Tree(sc,a,b,r,dark){const h=r*1.15*S3.tilt;
   x.fillStyle='#5a4028';x.fillRect(a-r*.14,b-h,r*.28,h);
   for(const[dx,dy,k,col]of[[0,0,1,dark?'#285a31':'#336b36'],[-.18,-.3,.76,dark?'#397a3f':'#4a8a45'],[-.34,-.54,.42,dark?'#55964f':'#6aab58']]){x.fillStyle=col;x.beginPath();x.arc(a+dx*r,b-h+dy*r,r*k,0,7);x.fill()}})}
 /* 타이어 방호벽 한 묶음 */
-function s3Tyres(sc,p,col,r=4){sc.add(p[1],x=>{x.fillStyle=shC(.26);x.beginPath();x.ellipse(p[0]+2.2,p[1]+1.65,r+.6,r*.75,.64,0,7);x.fill();
+function s3Tyres(sc,p,col,r=4){sc.add(p[1],x=>{x.fillStyle=shC(.14);x.beginPath();x.ellipse(p[0]+3.4,p[1]+2.5,r+2,r,.64,0,7);x.fill();x.fillStyle=shC(.26);x.beginPath();x.ellipse(p[0]+2.2,p[1]+1.65,r+.6,r*.75,.64,0,7);x.fill();
  for(let k=0;k<3;k++){x.fillStyle=k%2?'#2a2c30':'#17181b';x.beginPath();x.arc(p[0],p[1]-k*2.4*S3.tilt,r,0,7);x.fill()}
  x.fillStyle=col;x.beginPath();x.arc(p[0],p[1]-6*S3.tilt,r*.6,0,7);x.fill();x.fillStyle='#111';x.beginPath();x.arc(p[0],p[1]-6*S3.tilt,1,0,7);x.fill()})}
 /* 안전 펜스 한 칸: 기둥 + 철망 + 윗줄 */

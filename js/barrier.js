@@ -49,7 +49,7 @@ function brTyres(sc,c,wid,skip,fit,depth){const pitch=6.6,gap=6.8,h=3.5,cols=BR_
      sc.add(Math.max(f[1],g[1])+.4,x=>{const up=h*S3.tilt;s3Poly(x,[f,g,[g[0],g[1]-up],[f[0],f[1]-up]],g[2]);x.strokeStyle='#2b2d31';x.lineWidth=1.1;x.beginPath();x.moveTo(f[0],f[1]-up);x.lineTo(g[0],g[1]-up);x.stroke()})}}}
   for(const t of placed){const k=Math.floor(t[0]/8)+','+Math.floor(t[1]/8);(G.get(k)||G.set(k,[]).get(k)).push(t);
    const[a,b,col]=t;sc.add(b,x=>{const up=h*S3.tilt;
-    x.fillStyle=shC(.24);x.beginPath();x.arc(a+2,b+1.5,3.2,0,7);x.fill();
+    x.fillStyle=shC(.13);x.beginPath();x.arc(a+3.4,b+2.5,3.8,0,7);x.fill();x.fillStyle=shC(.24);x.beginPath();x.arc(a+2,b+1.5,3.2,0,7);x.fill();
     x.fillStyle='#24262b';x.beginPath();x.arc(a,b,3.1,0,7);x.fill();
     x.fillStyle=col;x.beginPath();x.arc(a,b-up,3.1,0,7);x.fill();
     x.fillStyle='#17181c';x.beginPath();x.arc(a,b-up,1.45,0,7);x.fill()})}}}

@@ -217,6 +217,7 @@ if(C){x.save();x.setTransform(1,0,0,1,0,0);x.drawImage(C.cv,0,0);x.restore();BG=
 else{BG=biomeBake(x,BI);/* 경기장 밖 땅·물·식생 (js/biome.js) */
  if(!still&&!PERF.hm&&R){if(R.tc)cvFree(R.tc.cv);const c2=document.createElement('canvas');c2.width=cv.width;c2.height=cv.height;c2.getContext('2d').drawImage(cv,0,0);BG.keep=1;R.tc={k:tk,cv:c2,B:BG}}}}
 yield .5;venueGround(x,BG);/* 울타리 안쪽 부지: 잔디·서비스 도로·주차장·광장·패독 포장 (js/venue.js) */
+groundDetail(x,BB.x-M,BB.y-M,BB.w+M*2,BB.h+M*2);
 function dot(a,b,r,c){x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
 const clear=(p,r)=>!TR.some(q=>(q[0]-p[0])**2+(q[1]-p[1])**2<r*r);
 const sc=s3Scene();/* 높이가 있는 것들 (js/scene3d.js) */
@@ -237,7 +238,7 @@ for(const sd of[-1,1])for(let s=0;s<TL;s+=10){if(noRo(s,sd))continue;for(let o=5
 /* 방호벽: 가드레일 + 캐치 펜스(런오프 끝). 위험 코너는 펜스 앞에 타이어 방호벽 */
 for(const sd of[-1,1])for(const run of roFence(sd,roW,noRo))for(let i=1;i<run.length;i++){const p=run[i-1],q=run[i];
  sc.add((p[1]+q[1])/2-.5,x=>{if(TK().st){const h=5*S3.tilt;s3Poly(x,[p,q,[q[0],q[1]-h],[p[0],p[1]-h]],'#b9bdc3');x.strokeStyle='#eef0f3';x.lineWidth=3.2}else{x.strokeStyle='#e4e8ec';x.lineWidth=2.6}
-  const h=TK().st?5*S3.tilt:2;x.beginPath();x.moveTo(p[0],p[1]-h);x.lineTo(q[0],q[1]-h);x.stroke()});s3Fence(sc,p,q,11)}
+  const h=TK().st?5*S3.tilt:2;x.beginPath();x.moveTo(p[0],p[1]-h);x.lineTo(q[0],q[1]-h);x.stroke()});s3Fence(sc,p,q,11);sc.shadow([p,q],9)}
 /* 충격 흡수재: 위험도에 따라 1~3줄. 시가지의 급제동 코너(이스케이프)는 테크프로 */
 BRZ.key=TR;BRZ.p=[[],[]];/* 충돌 판정용 충격 흡수재 위치 기록 초기화 (js/barrier.js) */
 for(const c of RO.c){const rows=c.sev>.75?3:c.sev>.6?2:c.sev>.45||c.type==='st'?1:0;
@@ -252,6 +253,7 @@ const lane=s=>pitLn(s,PL);lane.xy=s=>pitPt(s,pitLn(s,PL));/* 피트 길은 곡�
 pitMerge(x,PL,0);
 line(PL.a,PL.z,lane,27,'#e8e8e4');
 line(0,TL,0,76,'#e8e8e4');efPatch(x,38,'#e8e8e4');line(0,TL,0,71,'#44474c');efPatch(x,35.5,'#44474c');line(PL.a,PL.z,lane,23,'#44474c');
+{const ap=dtlPat(x,'asphalt');line(0,TL,0,71,ap);efPatch(x,35.5,ap);line(PL.a,PL.z,lane,23,ap);for(const sd of[-1,1]){line(0,TL,sd*32,6,'rgba(0,0,0,.13)');line(0,TL,sd*27,7,'rgba(0,0,0,.06)')}}/* 노면 입자 · 가장자리 음영 */
 line(PL.z,TL+PL.a,34.5*PSD,3,'#fff');line(PL.a+75/GS,PL.z-75/GS,34.5*PSD,3,'#fff');line(0,TL,-34.5*PSD,3,'#fff');
 pitMerge(x,PL,1);
 raceLine(x,1,null,null,true);
@@ -261,7 +263,7 @@ kerbs(x,runs,(s,d)=>{const r=((s+TL/2)%TL+TL)%TL-TL/2;return d*PSD>0&&r>PL.a-pit
    이제 모든 칸이 직선 구간과 같은 모양(앞선 = 차량 중심 앞 26, 폭 16 · 양옆 선 8..20)으로 차량마다 나란히 놓인다 */
  for(let i=0;i<G.teams.length*2;i++){const C=pt(-(Math.floor(i/2)*34+(i%2)*12+16),i%2?-13:13);x.save();x.translate(C[0],C[1]);x.rotate(C[2]);x.fillStyle='#eee';x.fillRect(25,-8,2,16);x.fillRect(8,-8.75,12,1.5);x.fillRect(8,7.25,12,1.5);x.restore()}
 line(PL.c-PH-46/GS,PL.c+PH+46/GS,92*PSD,28,'#8d8f8a');
-for(let s=wallA;s<wallZ;s+=14/GS){const e=Math.min(wallZ,s+14/GS),p=pt(s,47*PSD),q=pt(e,47*PSD),u=pt(e,51*PSD),v=pt(s,51*PSD);sc.add((p[1]+u[1])/2,x=>s3Prism(x,[p,q,u,v],0,4.5,'#c4c9cf','#e4e7ea'))}
+for(let s=wallA;s<wallZ;s+=14/GS){const e=Math.min(wallZ,s+14/GS),p=pt(s,47*PSD),q=pt(e,47*PSD),u=pt(e,51*PSD),v=pt(s,51*PSD);sc.shadow([p,q,u,v],6);sc.add((p[1]+u[1])/2,x=>s3Prism(x,[p,q,u,v],0,4.5,'#c4c9cf','#e4e7ea'))}
 G.teams.forEach((t,i)=>pitWallStand(x,t,PL.c+(i-(G.teams.length-1)/2)*PS/GS,PSD,sc));
 G.teams.forEach((t,i)=>pitBay(x,t,PL.c+(i-(G.teams.length-1)/2)*PS/GS,PSD,sc));
  /* 관중석 (standList: 트랙별 위치·길이·방향·종류·두께). kind 'g' = 노면 관람(잔디 위 서 있는 관중), 아니면 계단식 관중석 */
@@ -274,7 +276,7 @@ G.teams.forEach((t,i)=>pitBay(x,t,PL.c+(i-(G.teams.length-1)/2)*PS/GS,PSD,sc));
     /* 지붕: 뒷줄이 화면 위쪽인 관중석만 (아래쪽이면 관중을 가리므로, 대신 높은 뒷벽이 보인다) */
     {const bo=sd*(c.r0+(rows-1)*c.dr+9),Z=5+(rows-1)*4.6+22;for(let s=a;s<b;s+=24/GS){const e=Math.min(b,s+24/GS),p=pt(s,bo),q=pt(e,bo);
       if(onPit(s)||onPit(e)||Math.cos(p[2])*sd>-.35||!clear(p,70)||!clear(q,70))continue;const u=pt(e,bo-sd*11),v=pt(s,bo-sd*11);
-      sc.shadow([p,q,u,v],6);
+      sc.shadow([p,q,u,v],11);
       const roof=x=>{x.strokeStyle='#59616f';x.lineWidth=1.8;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(p[0],p[1]-Z*S3.tilt);x.stroke();
         s3Poly(x,[p,q,u,v],Math.floor(s*GS/24)%2?'#eef1f5':'#d5dae2',Z);x.strokeStyle='#5d6676';x.lineWidth=2;x.beginPath();x.moveTo(v[0],v[1]-Z*S3.tilt);x.lineTo(u[0],u[1]-Z*S3.tilt);x.stroke()};sc.add(p[1]+.5,roof);CROWD.roofs.push({x:p[0],y:p[1],fn:roof})}}
     if(sd!==PSD)for(let s=a-10/GS;s<b+10/GS;s+=12/GS){const p=pt(s,sd*54),q=pt(Math.min(b+10/GS,s+12/GS),sd*54);sc.add((p[1]+q[1])/2,x=>s3Poly(x,[p,q,[q[0],q[1]-4*S3.tilt],[p[0],p[1]-4*S3.tilt]],'#cfd3d8'))}}

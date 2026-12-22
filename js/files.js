@@ -21,6 +21,7 @@ window.APP_FILES=[
   'js/tyreset.js',
   'js/stplan.js',
   'js/scene3d.js',
+  'js/detail.js',
   'js/barrier.js',
   'js/runoff.js',
   'js/venue.js',
