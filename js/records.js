@@ -120,14 +120,14 @@ EV.on('race:settle',function finalizeOnSettle(d){if(d.last)finalizeSeason()},100
 function finance(){viewSpon('ct')}
 
 /* ---------- 상단 메뉴 ---------- */
-const NAVT=[['season','🏁 시즌'],['sched','📅 일정'],['team','🏢 구단'],['drv','🧑‍✈️ 선수'],['car','🚗 차량'],['fac','🏭 시설'],['spon','💼 스폰서'],['rec','📚 기록실'],['atlas','🗺️ 트랙 도감']];
+const NAVT=[['season','🏁 시즌'],['sched','📅 일정'],['team','🏢 구단'],['drv','🧑‍✈️ 선수'],['car','🚗 차량'],['fac','🏭 시설'],['spon','💼 스폰서'],['rec','📚 기록실'],['atlas','🗺️ 트랙 도감'],['data','📊 데이터센터']];
 const SUBT={season:[['ov','개요'],['std','순위표'],['gra','순위 그래프'],['res','경기 결과']],team:[['ov','구단 개요'],['rep','명성 시스템'],['rank','구단 랭킹']],drv:[['my','내 선수'],['mkt','이적 시장']],car:[['dev','설계'],['parts','부품'],['liv','리버리']],spon:[['ct','스폰서 계약'],['fin','수입 · 지출']],rec:[['trk','트랙 기록'],['drv','드라이버'],['team','구단'],['awd','수상'],['his','시즌 역사']]};
 let NS={tab:'season',sub:'ov'};
 function navHTML(t,s){NS={tab:t,sub:s||(SUBT[t]?SUBT[t][0][0]:'')};const m=ME(),tr=repTier(m.rep||0);
  return`<div class="mnav"><div class="mt">${typeof sbHTML=='function'?sbHTML():''}${NAVT.map(([k,n])=>`<button class="${k==t?'on':''}" onclick="goTab('${k}')">${n}</button>`).join('')}</div><div class="ms"><span class="mut">💰 <b style="color:var(--tx)">${Math.round(m.money)}</b></span><span class="rb t${tr}" title="구단 명성">${REP_N[tr]} · ${fmtN(m.rep||0)}</span><button onclick="exportJSON()" title="현재 저장을 JSON 파일로 내려받기">📤 JSON 저장</button><button onclick="importPick(CUR)" title="JSON 파일에서 불러오기">📥 불러오기</button><button onclick="setup()">💾 슬롯</button></div></div>${SUBT[t]?`<div class="msub">${SUBT[t].map(([k,n])=>`<button class="${k==NS.sub?'on':''}" onclick="goTab('${t}','${k}')">${n}</button>`).join('')}</div>`:''}`}
 function injectNav(t,s){const a=$('#app');if(a)a.insertAdjacentHTML('afterbegin',navHTML(t,s))}
 function goTab(t,s){ensure();if(G.debt>=debtMax()){hub();return}
- const f={season:()=>viewSeason(s),sched:()=>calendar(),team:()=>viewTeam(s),drv:()=>s=='mkt'?transfer():viewDrivers(),car:()=>s=='liv'?livery():s=='parts'?viewParts():rdView(),rd:()=>rdView(),fac:()=>facView(),spon:()=>viewSpon(s),rec:()=>viewRec(s),atlas:()=>viewAtlas()};
+ const f={season:()=>viewSeason(s),sched:()=>calendar(),team:()=>viewTeam(s),drv:()=>s=='mkt'?transfer():viewDrivers(),car:()=>s=='liv'?livery():s=='parts'?viewParts():rdView(),rd:()=>rdView(),fac:()=>facView(),spon:()=>viewSpon(s),rec:()=>viewRec(s),atlas:()=>viewAtlas(),data:()=>viewData(0)};
  f[t]();window.scrollTo(0,0)}
 
 const debtMax=()=>(typeof G!=="undefined"&&G&&G.rules&&G.rules.debt)||3;

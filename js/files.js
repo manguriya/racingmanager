@@ -62,6 +62,7 @@ window.APP_FILES=[
   'js/comment.js',
   'js/carfam.js',
   'js/carsetup.js',
+  'js/datacenter.js',
   'js/statusbar.js',
   'js/tips.js',
   'js/uiplus.js',
