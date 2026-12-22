@@ -20,7 +20,7 @@ navHTML=function(t,s){NS={tab:t,sub:s||(SUBT[t]?SUBT[t][0][0]:'')};const m=ME(),
 /* ---- 1-2) 하위 탭을 왼쪽 메뉴로 분리 (순위 · 이적 시장 · 부품 · 재정). 기존 goTab('drv','mkt') 같은 호출은 그대로 동작 ---- */
 const NAV_OUT={rank:['season','std'],mkt:['drv','mkt'],parts:['car','parts'],fin:['spon','fin'],data:['fac','data']};
 {const add=(after,k,n)=>NAVT.splice(NAVT.findIndex(a=>a[0]==after)+1,0,[k,n]);
- add('season','rank','🏆 순위');add('drv','mkt','🔁 이적 시장');add('car','parts','🔩 부품 생산');NAVT.find(a=>a[0]=='car')[1]='📐 차량 설계';add('spon','fin','💰 재정');add('rank','data','📊 데이터센터');delete SUBT.fac;
+ add('season','rank','🏆 순위');add('drv','mkt','🔁 이적 시장');add('car','parts','🔩 부품 생산');NAVT.find(a=>a[0]=='car')[1]='📐 차량 설계';add('spon','fin','💰 재정');add('fac','data','📊 데이터센터');delete SUBT.fac;
  SUBT.season=SUBT.season.filter(a=>a[0]!='std'&&a[0]!='gra');SUBT.rank=[['std','순위표'],['gra','순위 그래프']];
  SUBT.car=SUBT.car.filter(a=>a[0]!='parts');delete SUBT.drv;delete SUBT.spon;
  const top=(t,s)=>{for(const k in NAV_OUT){const[pt,ps]=NAV_OUT[k];if(t==pt&&(s==ps||(k=='rank'&&s=='gra')))return[k,k=='rank'?s:'']}return[t,s]};
