@@ -85,5 +85,6 @@ window.APP_FILES=[
   'js/biomemix.js',
   'js/settings.js',
   'js/replay.js',
+  'js/recroom.js',
   'js/main.js'
   ];
