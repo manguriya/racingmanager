@@ -75,7 +75,7 @@ function rcRule(c,to,x){
  /* ④ 코너 턴인 순간 — 옆에 겹친 차와 에이펙스 우선권 판정 */
  if(ak<.25)c.rcArm=true;
  else if(c.rcArm&&ak>=.35){c.rcArm=false;
-  for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin||a.stopT>0||(a.bfC&&a.yld))continue;
+  for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin||a.stopT>0||(a.bfC&&a.yld)||a.tyY||c.tyY)continue;
    if(Math.abs(a.d-c.d)<RCF.L&&Math.abs(a.off-c.off)<26&&!(c.rcP===a&&c.rcU>t))rcResolve(c,a,cin)}}
  /* 양보 실행: 선행차는 바깥으로 비키고, 후행차는 감속한다 */
  if(c.rcY>t&&c.rcYo){const o=c.rcYo;
