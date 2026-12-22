@@ -90,7 +90,7 @@ function prof(d){const fresh=d.age==null&&!d.tl,s0=d.pace;
   TLT.ST.forEach(k=>{if(d.mx[k]==null||d.mx[k]<d[k])d.mx[k]=Math.min(99,Math.max(d[k],d.mx[k]||0))});d.pot=d.mx.pace;d.tl=1;return d}
 
 /* ---------- 초기화 (ensure 가 불릴 때마다) ---------- */
-function tlInit(){if(!G||!G.teams)return;G.news||=[];G.ret||=[];G.nid||=0;G.nseen||=0;
+function tlInit(){if(!G||!G.teams)return;G.news||=[];G.news=G.news.filter(n=>!/^🏋 .+ 훈련 — /.test(n.txt));/* 훈련 결과는 소식에 남기지 않음 (예전 저장분도 지움) */G.ret||=[];G.nid||=0;G.nseen||=0;
   G.teams.forEach(t=>{if(t.st)t.st.sc??=Math.round(t.crew||50);t.drivers.forEach(d=>d&&prof(d))});
   if(!G.mk)G.mk=market();G.mk.forEach(prof)}
 {const f=ensure;ensure=function(){if(G&&G.teams)G.teams[0].drivers.forEach(d=>{if(d.age==null&&!d.tl)d.age=Math.round(rnd(22,29))});
