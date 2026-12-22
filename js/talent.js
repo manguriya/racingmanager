@@ -111,7 +111,7 @@ function tlYear(d){const a=d.age;
 const tlRetire=d=>d.age>=d.ra||(d.age>=33&&d.pace<46)||(d.age>=d.ra-2&&Math.random()<.2);
 
 /* ---------- 소식 ---------- */
-function tlNews(txt,me){G.news.unshift({id:++G.nid,s:G.season,r:G.race,txt,me:!!me});G.news.length=Math.min(G.news.length,60)}
+function tlNews(txt,me,c){G.news.unshift({id:++G.nid,s:G.season,r:G.race,txt,me:!!me,c:c||'mkt'});G.news.length=Math.min(G.news.length,120)}
 
 /* ---------- 시즌이 바뀔 때: 성장 · 은퇴 · 계약 만료 · 빈자리 채우기 (rd.js 의 age 를 대체) ---------- */
 const tlV=d=>d.pace+(d.age<25?Math.max(0,d.pot-d.pace)*.4:0);
@@ -182,7 +182,7 @@ function transfer(){tlInit();const m=ME(),open=G.race==0,prow=(d,sel)=>{const p=
   const swap=(fn,nm,cost)=>m.drivers.map((x,k)=>{const c=cost+((x.yrs>1&&!x.tmp)?x.sal*2:0);return`<button ${open&&m.money>=c?'':'disabled'} title="${E(x.name)} 교체" onclick="${fn}('${E(nm)}',${k})">⇄ ${E(x.name)}</button>`}).join(' ');
   const fa=[...G.mk].map(d=>({d,x:prow(d)})).sort((a,b)=>b.x.p.mid-a.x.p.mid).map(({d,x})=>`<tr><td>${tlNl(d.name)}${natTag(natOf(d))}${d.xc?' <span class="rb t3" title="내 팀에서 계약이 끝난 선수 — 첫 경기까지 우선 협상">우선협상</span>':''}${d.age<=21?' <span class="rb t2">신인</span>':''}<td>${d.age}<td>${d.tr}<td>${tlRt(x.p)}<td>${tlRt(x.o)}<td>${kb(d)}<td>${x.s.t}<td>${tlK(d)<100?`<button ${m.money<TLT.scout?'disabled':''} onclick="tlScout('${E(d.name)}')">스카우트 ${TLT.scout}</button>`:'<span class="mut">완료</span>'}<td><span class="mut">${x.f.t}💰</span><td><div class="acts">${swap('hire',d.name,tlFee(d))}</div></tr>`).join('');
   const oth=G.teams.filter(t=>!t.me).flatMap(t=>t.drivers.filter(Boolean).map(d=>({d,t,x:prow(d)}))).sort((a,b)=>b.x.p.mid-a.x.p.mid).map(({d,t,x})=>{const c=Math.round(tlFee(d)*(1+d.yrs*.4));return`<tr><td>${tlNl(d.name)}${natTag(natOf(d))}<td>${tlNl(t.name,'t')}${natTag(natOfT(t))}<td>${d.age}<td>${tlRt(x.p)}<td>${tlRt(x.o)}<td>${kb(d)}<td>${d.yrs}년<td>${tlK(d)<100?`<button ${m.money<TLT.scout?'disabled':''} onclick="tlScout('${E(d.name)}')">스카우트 ${TLT.scout}</button>`:'<span class="mut">완료</span>'}<td><span class="mut">~${Math.round(c*.9)}–${Math.round(c*1.1)}💰</span><td><div class="acts">${swap('poach',d.name,c)}</div></tr>`}).join('');
-  const nw=G.news.slice(0,14).map(n=>`<tr class="${n.me?'me':''}"><td class="mut">S${n.s}<td>${E(n.txt)}</tr>`).join('');
+  const nw=G.news.filter(n=>!n.c||n.c=='mkt').slice(0,14).map(n=>`<tr class="${n.me?'me':''}"><td class="mut">S${n.s}<td>${E(n.txt)}</tr>`).join('');
   $('#app').innerHTML=`<div class="top"><h1>선수 · 이적 시장</h1><div>💰 <b>${Math.round(m.money)}</b> · 스카우터 ${m.st.sc||0}</div></div>
 <p class="mut">${open?'프리시즌: 영입·교체가 가능합니다.':'시즌 중에는 재계약(계약 마지막 해)과 스카우팅만 가능합니다.'} 이름이나 팀 이름을 누르면 상세 정보창이 열립니다. 파악도가 낮으면 능력치 1~2개만 범위로 보이고 나머지는 ??–?? 로 가려지며, 파악도가 오를수록 확인되는 능력치가 늘어나고 범위도 좁아집니다. 성장 한계(잠재력)는 파악도가 100%여도 예상 범위로만 보이며, 정보가 적으면 75–?? 처럼 하한만 알 수 있습니다. 스카우터 수준이 높을수록 스카우트와 경기당 자동 파악이 빨라집니다. 표의 제목 칸(이름·팀·능력치 등)을 누르면 그 기준으로 정렬됩니다.</p>
 <div class="card"><h3>내 드라이버</h3><div class="tw"><table class="rt rt2 mkt mkt-me"><tr><th>이름<th>나이<th>성향<th>페이스<th>잠재력<th>급여<th>계약<th>몸값<th>재계약 (계약금)</tr>${mine}</table></div>
@@ -212,7 +212,7 @@ function tlModal(k,n,keep){let el=document.getElementById('tlm');if(!el){el=docu
 function tlClose(){const el=document.getElementById('tlm');if(el)el.style.display='none';TLX.open=null}
 document.addEventListener('keydown',e=>{if(e.key=='Escape')tlClose()});
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('.nl');if(!a||!G)return;e.preventDefault();e.stopPropagation();tlModal(a.dataset.k,a.dataset.n)},true);
-function tlNewsHTML(){const L=G.news.filter(n=>n.me&&n.id>(G.nseen0||0)).slice(0,12);
+function tlNewsHTML(){const L=G.news.filter(n=>n.me&&(!n.c||n.c=='mkt')&&n.id>(G.nseen0||0)).slice(0,12);
   return`<h2>📰 선수단 소식</h2>${L.length?`<table class="rt rt2">${L.map(n=>`<tr><td>${E(n.txt)}</tr>`).join('')}</table>`:'<p class="mut">새 소식이 없습니다.</p>'}<p><button onclick="tlClose();goTab('drv','mkt')">🧑‍✈️ 이적 시장으로</button></p>`}
 /* 팀 정보창 리버리: 차량 그림 + 패턴 · 마감 · 색상 (AI 팀은 자동 리버리 autoLiv, 저장하지 않고 계산만) */
 const TLFIN={gloss:'광택',matte:'무광',metal:'메탈'};
@@ -267,4 +267,4 @@ function tlLink(root){if(!G||!G.teams||document.body.classList.contains('rc'))re
 /* ---------- 시즌 넘기기: 계약 만료 경고 · 선수단 소식 ---------- */
 {const f=nextSeason;nextSeason=function(){tlInit();const ex=ME().drivers.filter(d=>d.yrs<=1);
   if(ex.length&&!confirm(`계약이 이번 시즌에 끝나는 드라이버: ${ex.map(d=>d.name).join(', ')}\n재계약하지 않으면 자유계약선수가 되어 팀을 떠납니다.\n\n[확인] 그대로 다음 시즌으로\n[취소] 이적 시장에서 재계약`)){goTab('drv','mkt');return}
-  G.nseen0=G.nseen||0;const r=f.apply(this,arguments);try{tlInit();if(G.news.some(n=>n.me&&n.id>G.nseen0))tlModal('news','');G.nseen=G.nid}catch(e){console.error(e)}return r}}
+  G.nseen0=G.nseen||0;const r=f.apply(this,arguments);try{tlInit();if(G.news.some(n=>n.me&&(!n.c||n.c=='mkt')&&n.id>G.nseen0))tlModal('news','');G.nseen=G.nid}catch(e){console.error(e)}return r}}
