@@ -41,7 +41,7 @@ function rpRec(){
  if(name==='race:sc'){if(d.on===false)return;if(!msg)msg='세이프티카 출동'+(d.by?' · '+d.by:'')}
  else if(!msg)return;
  if(d.kind==='sweep'||d.kind==='sc'||d.kind==='fire')return;
- rpEnsure();const t=R.t,pre=name==='race:sc'?RPL.preSC:name==='race:penalty'?RPL.prePen:RPL.pre,pri=RP_PRI[name]||1,
+ rpEnsure();const t=R.t,pre=name==='race:sc'?RPL.preSC:name==='race:penalty'?RPL.prePen:RPL.pre,pri=d.kind==='red'?6:RP_PRI[name]||1,
   car=R.cars.find(c=>c.code===(d.code||d.by))||null,L=RPY.ev[RPY.ev.length-1];
  if(L&&t-L.t<RPL.merge){/* 처음 사건에서 3초 안의 사건만 합친다 (연쇄로 이어 붙이지 않음) */L.n++;L.t2=t;L.b=t+RPL.post;L.a=Math.min(L.a,t-pre);
   if(pri>L.pri){L.pri=pri;L.ic=RP_IC[name]||'🎬';L.base=msg;L.car=car||L.car}

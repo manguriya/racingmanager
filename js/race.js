@@ -128,7 +128,7 @@ const lapped=(c,l)=>!c.dnf&&(R.fin.length?endL(c)<LAPS:l.d-c.d>=TL);
 function chequer(w){for(const c of R.cars)if(c!==w&&!c.dnf&&!c.fin)c.endL=Math.min(LAPS,Math.floor(Math.max(0,c.d)/TL)+1)}
 function order(){return[...R.cars].sort((a,b)=>{if(a.dnf!=b.dnf)return a.dnf?1:-1;const l=endL(b)-endL(a);if(l)return l;if(a.fin&&b.fin)return R.fin.indexOf(a)-R.fin.indexOf(b);if(a.fin)return-1;if(b.fin)return 1;return b.d-a.d})}
 function step(dt){if(R.done)return;if(R.intro===undefined)introStart();if(R.intro){introStep(dt);return}if(R.cd>0){R.cd-=dt;return}R.t+=dt;R.rt=R.plan[Math.min(LAPS,R.lead)-1];R.rain+=Math.sign(R.rt-R.rain)*Math.min(Math.abs(R.rt-R.rain),dt*.06);R.ct=WXL[R.lv[Math.min(LAPS,R.lead)-1]].c;R.cl+=Math.sign(R.ct-R.cl)*Math.min(Math.abs(R.ct-R.cl),dt*.06);{const li=Math.min(LAPS,R.lead)-1;R.mmL[li]=(R.mmL[li]||0)+wxMM(R.rain)*dt*K/3600}{const tg=trkTemp(R.air,R.sun,R.rain,R.cl);R.tt+=(tg-R.tt)*Math.min(1,dt*WXC.lagT);R.twf=twFactor(R.tt);R.tth[Math.min(LAPS,R.lead)-1]=R.tt}wetStep(dt);rubStep(dt);R.rubH[Math.min(LAPS,R.lead)-1]=R.rubL;partStep(dt);
-vscStep(dt);nuStep();jumpStep();incWorld(dt);const o=order(),sc=R.flag==2,neu=R.flag>=2;let yel=false;R.lead=o[0].lap;if(sc)scRun(dt,o);
+vscStep(dt);nuStep();jumpStep();incWorld(dt);if(R.red)return;/* 이번 프레임에 적기 발령 */const o=order(),sc=R.flag==2,neu=R.flag>=2;let yel=false;R.lead=o[0].lap;if(sc)scRun(dt,o);
 const mv=(c,t,sp)=>{const e=t-c.off;c.off+=Math.sign(e)*Math.min(Math.abs(e),dt*sp)};
 const mvs=(c,t)=>steerTo(c,t,dt);
 o.forEach((c,i)=>{

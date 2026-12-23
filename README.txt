@@ -2486,3 +2486,12 @@
 - 새 저장 필드 d.gh(내 선수, 최근 60경기). 이전 세이브는 다음 경기부터 쌓임. SAVE_VERSION 변경 없음
 - 확인: node --check, index-test.html 오류 없음(PC·모바일), test-save.py --no-race 33/33
 - 수정 파일: js/drvprofile.js(새 파일), js/files.js, css/ui.css, index.html, README.txt, 개발 계획.txt
+
+[레드 플래그 판정 개선]  APP_VER 20261224i
+- 적기를 사고 한 건이 아니라 코스 전체 상황으로 판정. SC·VSC 가 이미 나와 있어도 적기로 올라감
+- 조건: 연쇄 충돌(3대 이상이 얽히고 대파·트랙 막음·파편 많음, 또는 대파 2대가 트랙을 막음) · 같은 오일에 2대 이상 당함(또는 당한 차 대파) · 폭우 속 사고 다발 · 4단계 단독 사고(트랙 위·화재 60%, 코스 밖 35%)
+- 남발 방지: 경기당 최대 2회. 두 번째는 연쇄 충돌·오일만, 재출발 30초 뒤부터. 값은 js/incident.js 의 INCRED
+- 오일이 깔린 엔진 블로우는 최소 VSC
+- 적기 사유를 안내 카드·한 줄 메시지·피트 월 기록·다시보기에 표시. 적기 때 사고 지점 좌표가 남아 차가 피트로 가는 모습이 안 그려질 수 있던 부분 정리
+- 확인: node --check, index-test.html(몬차) 판정 사례 12개 + 적기→재출발, 오류 없음. 적기 발생 빈도는 측정하지 않음
+- 수정 파일: js/incident.js, js/simhud.js, js/race.js, js/replay.js, index.html, README.txt, 개발 계획.txt

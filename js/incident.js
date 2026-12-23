@@ -143,7 +143,7 @@ function incOutcome(c,kind,S){
 function incStart(c,kind,why){
  if(!R||c.ix||c.dnf||c.fin||c.ps||!(c.d>0))return false;
  const S=(kind==='mech'||kind==='engine')?incCoast(c):incSlide(c,kind),O=incOutcome(c,kind,S),X=incW(),T='#'+c.num+' '+c.code;
- c.ix={kind,why,S,O,t:0,st:'slide',hot:true,age:0,hit:0,called:false,callAt:null,timer:0,crew:null,hs:new Set()};
+ c.ix={kind,why,S,O,t0:R.t,t:0,st:'slide',hot:true,age:0,hit:0,called:false,callAt:null,timer:0,crew:null,hs:new Set()};
  c.stopT=99;c.ov=0;c.lkT=c.lkR=0;/* 휠락 중에 사고로 넘어가면 타이머가 남아, 코스에 복귀한 뒤 휠락이 되살아나 옆으로 크게 튀었다 */c.dirty=c.slip=0;c.xm=c.ot=false;X.n++;
  if(kind==='spin')rEv('race:spin',c,{sc:false,lap:c.lap,why},T+' 스핀 ('+why+')',6);
  else if(kind==='lock')rEv('race:msg',c,{kind:'off'},T+' 코스 이탈 ('+why+')',5);
@@ -194,6 +194,7 @@ function incContact(f,v){if(!R)return;for(const q of[f,v]){if(!q||q.dnf||q.ix)co
 function incWorld(dt){
  if(!R)return;const X=R.ix;if(!X&&!R.cars.some(c=>c.ix))return;const W=incW();
  for(const c of R.cars)if(c.ix)incTick(c,dt);
+ rcRedCheck();
  /* 파편 */
  W.haz=[];
  for(const p of W.deb){if(!p.live)continue;p.t+=dt;
@@ -208,7 +209,7 @@ function incWorld(dt){
  /* 오일 */
  W.oil=W.oil.filter(o=>o.live);
  if(W.oil.length&&!incNeutral())for(const c of R.cars){if(c.ix||c.dnf||c.ps||c.fin||!(c.v>60))continue;
-  for(const o of W.oil)if(sWrap(c.d-o.a,TL)>0&&sWrap(c.d-o.b,TL)<0&&Math.abs(c.off)<36&&Math.random()<dt*.55*(1-.5*(c.drv.tm||50)/100)){incStart(c,'spin','오일');break}}
+  for(const o of W.oil)if(sWrap(c.d-o.a,TL)>0&&sWrap(c.d-o.b,TL)<0&&Math.abs(c.off)<36&&Math.random()<dt*.55*(1-.5*(c.drv.tm||50)/100)){if(incStart(c,'spin','오일')){o.n=(o.n|0)+1;/* 이 기름띠에 당한 차 수 — 적기 판정 */if(c.ix.O.sev>=3)o.bad=true}break}}
  /* 펑크 난 타이어는 급격히 닳는다 */
  for(const c of R.cars)if(c.leak&&!c.dnf&&!c.ps)c.wear=Math.min(100,c.wear+dt*9);
  /* 회피 대상: 트랙 위에 선 파손차·작업 차량 */
@@ -297,16 +298,45 @@ function incDebOff(c){for(const p of incW().deb)if(p.src===c&&Math.abs(p.off)>=I
 function incClearAll(){if(!R)return;for(const c of R.cars)if(c.ix){c.wp=null;if(c.dnf){c.ix.st='gone';c.ix.hot=false}else{c.ix=null;c.stopT=0;c.spin=0}}
  const W=incW();W.deb=[];W.oil=[];W.cl=null;W.oilT=0;W.fx=[];W.haz=[];W.sw=[];W.neuT=0;W.debT=0;W.swMsg=W.swDone=false}
 function incRepair(c){c.dmgK=1;c.leak=0;c.dm=0}
-/* ⑦ SC · VSC · 적기: 사고의 정도로 결정 */
+/* ⑦ SC · VSC: 사고 한 건의 정도로 결정 (적기는 아래 rcRedCheck 가 코스 전체 상황을 보고 결정) */
 function incCall(c){
  const x=c.ix;x.called=true;if(R.flag==2||R.red)return;
  const O=x.O,W=incW(),deb=W.deb.filter(p=>p.live&&Math.abs(p.off)<38).length,dn=O.dnf||O.beach,onT=O.onTrk&&dn;
- if(O.sev==4&&!R.redUsed&&Math.random()<.4){redFlag();return}
  let ps=0,pv=0;
  if(O.sev>=3||onT||deb>=4||x.O.fire){ps=.9;pv=.1}
  else if(dn||O.sev==2||deb>=1){ps=.12;pv=.75}
  else if(O.onTrk&&x.kind!=='lock'){pv=.3}
+ if(x.kind==='engine'&&W.oil.some(o=>o.live))pv=Math.max(pv,1-ps);/* 오일이 깔렸으면 최소 VSC */
  if(ps+pv>0)rcCaution(c.code,x.kind,ps,pv)}
+/* ⑦-2 적기 판정: 2차 사고 위험을 코스 전체로 본다. SC·VSC 가 이미 나와 있어도 올라간다.
+   · 연쇄 충돌: dist(m) 안에서 win(게임 초) 안에 난 사고를 한 묶음으로 본다
+       - 3대 이상 + 주행 불가 1대 이상 + (주행 불가 2대 · 트랙 위 2대 · 파편 deb 개 중 하나)
+       - 2대 모두 주행 불가 + 트랙을 막음
+   · 오일: 같은 기름띠에 oilN 대 이상이 당함, 또는 당한 차가 대파
+   · 폭우: 강수 rain 이상에서 사고 차 rainN 대 이상(주행 불가 포함)
+   · 단독 대형 사고(4단계): 트랙 위·화재면 pOn, 코스 밖이면 방호벽 보수 pOff
+   남발 방지: 경기당 max 회. 두 번째부터는 연쇄 충돌·오일만, 재출발 뒤 gap 초가 지나야 한다. 완주한 차가 생기면 내지 않는다.
+   미끄러지는 차가 모두 멈춘 뒤에 판정한다 (결과가 확정된 다음 · 미끄러지던 차가 적기로 지워지지 않게) */
+const INCRED={dist:250,win:9,deb:8,oilN:2,rain:.8,rainN:3,pOn:.6,pOff:.35,max:2,gap:30};
+function rcRedWhy(){
+ const W=incW(),I=INCRED,first=!R.redN,near=I.dist/incMD(),
+  L=R.cars.filter(c=>{const x=c.ix;return x&&x.st!=='gone'&&x.kind!=='mech'&&x.kind!=='engine'&&(c.dnf||x.O.sev>=1||Math.abs(c.off)<39)}),
+  heavy=c=>c.dnf||c.ix.O.sev>=3,block=c=>Math.abs(c.off)<39;
+ for(const a of L){const G=L.filter(c=>Math.abs(sWrap(c.d-a.d,TL))<=near&&Math.abs(c.ix.t0-a.ix.t0)<=I.win),n=G.length;
+  if(n<2)continue;
+  const h=G.filter(heavy).length,b=G.filter(block).length,deb=W.deb.filter(p=>debOn(p)&&Math.abs(sWrap(p.d-a.d,TL))<=near).length;
+  if((n>=3&&h>=1&&(h>=2||b>=2||deb>=I.deb))||(h>=2&&b>=1))return n+'대 연쇄 충돌 — 2차 사고 위험'}
+ if(W.oil.some(o=>o.live&&((o.n|0)>=I.oilN||o.bad)))return'트랙 위 오일로 사고 연발';
+ if(!first)return null;
+ if((R.rain||0)>=I.rain&&L.length>=I.rainN&&L.some(heavy))return'폭우 속 사고 다발';
+ for(const c of L){const x=c.ix;if(x.O.sev<4||x.redRoll)continue;x.redRoll=true;/* 차마다 한 번만 판정 */
+  const on=x.O.fire||block(c);if(Math.random()<(on?I.pOn:I.pOff))return'#'+c.num+' '+c.code+(on?' 대형 사고 — 코스 위 수습 필요':' 대형 사고 — 방호벽 보수')}
+ return null}
+function rcRedCheck(){
+ if(R.red||R.done||R.cd>0||R.fin.length||(R.redN|0)>=INCRED.max)return;
+ if(R.redN&&R.t-(R.goAt||0)<INCRED.gap)return;
+ if(R.cars.some(c=>c.ix&&c.ix.st==='slide'))return;
+ const why=rcRedWhy();if(why)redFlag(why)}
 /* ⑧ 수습 작업조: 마셜 달려옴 → 견인차·메디컬카 도착 → 연결 → 견인 */
 function incPost(c){const M=R.ms&&R.ms.posts;if(!M||!M.length)return null;let best=null,bq=1e9;
  for(const P of M){const q=((c.d-P.s)%TL+TL)%TL;if(q>25/GS&&q<bq){bq=q;best=P}}return best?{P:best,q:bq}:null}

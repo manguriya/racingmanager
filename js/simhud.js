@@ -29,10 +29,12 @@ function scRun(dt,o){const L=o.find(c=>!c.dnf&&!c.fin&&!c.ps&&!c.ix);if(!L)retur
  const r=rel(L.d),crossed=r<R.scPrev-TL/2;if(crossed||(!L.pl&&R.scPrev<R.scPick&&r>=R.scPick))scGreen();else R.scPrev=r}
 function scGreen(){if(R.flag!=2||R.scPh!=='lead')return;if(debBusy())return;/* 트랙에 파편이 남았으면 재개하지 않고 기다린다 */R.flag=0;R.scPh=null;R.greenAt=R.t;rcRestart();rEv('race:sc',null,{on:false})}
 /* ---------- 레드 플래그: 전 차량 피트 → 대기·타이어 교체 → 당시 순위로 스탠딩 재출발 ---------- */
-function redFlag(){if(R.red||R.done||R.cd>0)return;const o=order().filter(c=>!c.dnf&&!c.fin);if(!o.length)return;
- const lead=o[0].d,lap=Math.max(0,Math.floor(lead/TL));R.redUsed=true;R.flag=0;R.scPh=null;R.scT=0;
- R.red={ph:'in',o,lap,down:o.map(c=>Math.floor((lead-c.d)/TL)),t:0};
- for(const c of o){c.stopT=0;c.spin=0;c.ps=0;c.serve=null;c.parked=false;c.ix=null}}
+function redFlag(why){if(R.red||R.done||R.cd>0||R.fin.length)return;const o=order().filter(c=>!c.dnf&&!c.fin);if(!o.length)return;
+ const lead=o[0].d,lap=Math.max(0,Math.floor(lead/TL));R.redUsed=true;R.redN=(R.redN|0)+1;R.flag=0;R.scPh=null;R.scT=0;
+ R.red={ph:'in',why:why||'',o,lap,down:o.map(c=>Math.floor((lead-c.d)/TL)),t:0};
+ for(const c of o){c.stopT=0;c.spin=0;c.ps=0;c.serve=null;c.parked=false;c.ix=null;c.wp=c.wpB=null;/* 사고 지점 좌표를 지워야 피트로 가는 모습이 그려진다 */c.steer=0;c.ft=null}
+ rEv('race:msg',null,{kind:'red'},'레드 플래그'+(why?' · '+why:''),8);
+ if(typeof pwLog=='function')pwLog('레이스 컨트롤','레드 플래그'+(why?' · '+why:''))}
 function redRun(dt){const x=R.red,P=pitG();if(x.ph==='in'){let all=true;
   x.o.forEach(c=>{if(c.parked)return;all=false;const goal=boxS(c)-(c.di?30:0),r=sWrap(c.d,TL),left=((goal-r)%TL+TL)%TL,v=BASE*.6,go=Math.min(left,v*dt);
    c.d+=go;c.v=v;c.inPit=r>P.a&&r<P.z;const to=c.inPit?pitLn(r,P)+(left<60?P.side*26*(1-left/60):0):0;c.off+=Math.sign(to-c.off)*Math.min(Math.abs(to-c.off),dt*90);c.yaw=0;c.pslope=null;
@@ -94,7 +96,7 @@ function hudTick(){requestAnimationFrame(hudTick);let e=$('#sig');
  if(R.cd>0){const n=Math.max(0,Math.min(5,Math.floor(R.cd0-R.cd)));k='s'+n;h=sigSvg(n,false)+'<div class="sgt">출발 대기</div>'}
  else if(R.t-(R.goAt||0)<2){k='go';h=sigSvg(5,true)+'<div class="sgt go">GO!</div>'}
  else{const x=R.red,lead=R.flag==2&&R.scPh==='lead'?order().find(c=>!c.dnf&&!c.fin&&!c.ps):null,f=x?['#e53935','레드 플래그',x.ph==='in'?'전 차량 피트로 복귀 중':'피트 대기 · 타이어를 바꾸려면 컴파운드 선택 후 「피트인」을 누르세요 (20초 뒤 자동 재출발)']:R.flag==2?['#ffb300','세이프티카 (SC)',R.scPh==='in'?'SC 이번에 복귀 · 추월 금지':lead?(lead.pl?'내 선수가 선두 · 원하는 때에 재출발 (출발선에서 자동)':lead.code+' 선두가 재출발 시점을 잽니다'):'추월 금지 · 감속']:R.flag==3?['#ffb300','가상 세이프티카 (VSC)','델타 타임 준수 · 추월 금지']:R.flag==1?['#ffd600','옐로 플래그','사고 구간 감속 · 추월 금지']:fresh?['#9aa4b8','사고 알림','']:null;
-  if(f){const sec=i?Math.floor((((i.d%TL)+TL)%TL)/TL*3)+1:0;k=f[1]+f[2]+(i?i.at:'');const kd=x?'red':R.flag>=2?'sc':R.flag==1?'yel':'',tx=`${dot(f[0]).repeat(3)}<div style="font-weight:700;font-size:18px">${f[1]}</div><div>${f[2]}</div>`+(x?.ph==='wait'?'<button onclick="redRestart()">▶ 지금 재출발</button>':lead?.pl?'<button onclick="scGreen()">🟢 재출발!</button>':'')+(i?`<div>${i.who} ${i.why} · 섹터 ${sec}</div><button onclick="hudGo()">📍 사고 지점으로 이동</button>`:'');h=kd?`<div style="display:flex;align-items:center;gap:14px;text-align:left">${ledSig(kd)}<div>${tx}</div></div>`:dot(f[0]).repeat(3)+tx}}
+  if(f){const sec=i?Math.floor((((i.d%TL)+TL)%TL)/TL*3)+1:0;k=f[1]+f[2]+(i?i.at:'');const kd=x?'red':R.flag>=2?'sc':R.flag==1?'yel':'',tx=`${dot(f[0]).repeat(3)}<div style="font-weight:700;font-size:18px">${f[1]}</div><div>${f[2]}</div>`+(x?.why?`<div>사유: ${x.why}</div>`:'')+(x?.ph==='wait'?'<button onclick="redRestart()">▶ 지금 재출발</button>':lead?.pl?'<button onclick="scGreen()">🟢 재출발!</button>':'')+(i?`<div>${i.who} ${i.why} · 섹터 ${sec}</div><button onclick="hudGo()">📍 사고 지점으로 이동</button>`:'');h=kd?`<div style="display:flex;align-items:center;gap:14px;text-align:left">${ledSig(kd)}<div>${tx}</div></div>`:dot(f[0]).repeat(3)+tx}}
  if(k!==HUD.k){HUD.k=k;const st=/^s\d$|^go$/.test(k);e.style.background=st?'none':'rgba(10,14,24,.9)';e.style.padding=st?'0':'8px 16px';e.style.pointerEvents=st?'none':'';e.innerHTML=h;e.style.display=h?'':'none';e.classList.toggle('sigc',!!h&&!st)}
  const cr=$('#cv')?.getBoundingClientRect();if(cr&&cr.width){const lx=Math.round(cr.left+cr.width/2)+'px';
   if(e.classList.contains('sigc')){/* 안내 카드: 넓은 화면은 캔버스 위쪽 오른쪽(줌 버튼 왼쪽), 좁은 화면은 상태 표시줄 아래 가운데 */
