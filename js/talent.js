@@ -134,7 +134,7 @@ function tlNews(txt,me,c){G.news.unshift({id:++G.nid,s:G.season,r:G.race,txt,me:
 /* ---------- 시즌이 바뀔 때: 성장 · 은퇴 · 계약 만료 · 빈자리 채우기 (rd.js 의 age 를 대체) ---------- */
 const tlV=d=>d.pace+(d.age<25?Math.max(0,d.pot-d.pace)*.4:0);
 function tlFillAi(t,i,from){const sc=new Map(G.mk.filter(x=>!x.xc).map(x=>[x,tlV(x)-tlSal(x)*.12+rnd(-4,4)])),c=[...sc.keys()].sort((a,b)=>sc.get(b)-sc.get(a))[0]||tlMk(Math.round(rnd(20,26)),rnd(55,75));
-  G.mk=G.mk.filter(x=>x!==c);c.yrs=Math.round(rnd(1,3));c.sal=tlSal(c);c.xc=0;c.fy=0;c.tmp=0;t.drivers[i]=c;
+  G.mk=G.mk.filter(x=>x!==c);c.pts||=0;c.yrs=Math.round(rnd(1,3));c.sal=tlSal(c);c.xc=0;c.fy=0;c.tmp=0;t.drivers[i]=c;
   if(c.from&&c.from!==t.name)tlNews(`🔁 ${c.name} 이적 — ${c.from} → ${tDisp(t,1)}`);else if(c.age<=21&&!c.from)tlNews(`🌱 신인 ${c.name} (${c.age}세) ${tDisp(t,1)} 입단`);c.from=t.name;return c}
 function age(){tlInit();const S=G.season;
   G.teams.forEach(t=>t.drivers.forEach(d=>{prof(d);d.age++;d.yrs--;const b={...d};tlYear(d);
@@ -174,12 +174,12 @@ function tlScout(name){tlInit();const m=ME(),d=tlFindD(name);if(!d||tlOwn(d)||tl
 function scout(i){const d=G.mk[i];if(d)tlScout(d.name)}
 function refresh(){const m=ME();if(m.money<TLT.newCost)return;m.money-=TLT.newCost;for(let i=0;i<3;i++)G.mk.push(tlMk(Math.round(rnd(18,31)),Math.round(rnd(54,82))));
   if(G.mk.length>TLT.pool+3){const keep=G.mk.filter(x=>x.xc),rest=G.mk.filter(x=>!x.xc).sort((a,b)=>tlV(b)-tlV(a)).slice(0,TLT.pool+3-keep.length);G.mk=[...keep,...rest]}save();tlRefresh()}
-function hire(name,k){tlInit();const m=ME(),n=G.mk.find(x=>x.name===name);if(!n||G.race!=0)return;const o=m.drivers[k],pen=(o.yrs>1&&!o.tmp)?o.sal*2:0,c=tlFee(n)+pen;
+function hire(name,k){tlInit();const m=ME(),n=G.mk.find(x=>x.name===name);if(!n||!offState())return;const o=m.drivers[k],pen=(o.yrs>1&&!o.tmp)?o.sal*2:0,c=tlFee(n)+pen;
   if(m.money<c){alert('자금이 부족합니다 ('+c+'💰 필요)');return}
   if(!confirm(`${o.name} ${pen?'방출(위약금 '+pen+'💰)':'교체'}, ${n.name} (${n.age}세) 영입.\n계약금 ${tlFee(n)}💰 · 급여 ${tlSal(n)} · 2년 계약\n총 비용 ${c}💰`))return;
-  m.money-=c;G.mk=G.mk.filter(x=>x!==n);o.fy=0;o.xc=0;o.tmp=0;G.mk.push(o);n.yrs=2;n.sal=tlSal(n);n.xc=0;n.tmp=0;n.from=m.name;m.drivers[k]=n;
+  m.money-=c;G.mk=G.mk.filter(x=>x!==n);o.fy=0;o.xc=0;o.tmp=0;G.mk.push(o);n.yrs=2;n.sal=tlSal(n);n.pts||=0;n.xc=0;n.tmp=0;n.from=m.name;m.drivers[k]=n;
   tlNews(`🆕 ${n.name} 영입 (자유계약) · ${o.name} 방출`,true);save();tlRefresh()}
-function poach(name,k){tlInit();const m=ME();if(G.race!=0)return;let t,i=-1;G.teams.forEach(x=>{if(!x.me){const j=x.drivers.findIndex(d=>d&&d.name===name);if(j>=0){t=x;i=j}}});if(!t)return;
+function poach(name,k){tlInit();const m=ME();if(!offState())return;let t,i=-1;G.teams.forEach(x=>{if(!x.me){const j=x.drivers.findIndex(d=>d&&d.name===name);if(j>=0){t=x;i=j}}});if(!t)return;
   const n=t.drivers[i],o=m.drivers[k],pen=(o.yrs>1&&!o.tmp)?o.sal*2:0,c=Math.round(tlFee(n)*(1+n.yrs*.4))+pen;
   if(m.money<c){alert('자금이 부족합니다 ('+c+'💰 필요)');return}
   if(!confirm(`${tDisp(t,1)} 소속 ${n.name} (${n.age}세, 계약 ${n.yrs}년 남음) 영입 제의.\n${o.name} ${pen?'방출(위약금 '+pen+'💰)':'교체'} · 이적료 포함 총 ${c}💰 · 급여 ${tlSal(n)} · 2년 계약`))return;
@@ -195,7 +195,7 @@ function tlRefresh(){const y=window.scrollY;
   if(TLX.open)tlModal(TLX.open.k,TLX.open.n,true)}
 
 /* ---------- 이적 시장 화면 ---------- */
-function transfer(){tlInit();const m=ME(),open=G.race==0,prow=(d,sel)=>{const p=tlShow(d,'pace',d.pace),o=tlCapOf(d,'pace');return{p,o,s:tlShow(d,'sal',tlSal(d),.08),f:tlShow(d,'fee',tlFee(d),.08)}};
+function transfer(){tlInit();const m=ME(),open=!!offState(),prow=(d,sel)=>{const p=tlShow(d,'pace',d.pace),o=tlCapOf(d,'pace');return{p,o,s:tlShow(d,'sal',tlSal(d),.08),f:tlShow(d,'fee',tlFee(d),.08)}};
   const kb=d=>`<span class="bar" style="width:46px"><i style="width:${tlK(d)}%;background:#6fd3ff"></i></span> <span class="mut">${tlK(d)}%</span>`;
   const mine=m.drivers.map((d,k)=>{const fin=d.yrs<=1;return`<tr><td>${tlNl(d.name)}${natTag(natOf(d))}${d.tmp?' <span class="rb">임시</span>':''}<td>${d.age} <span class="mut">${tlStage(d.age)}</span><td>${d.tr}<td>${rateTag(d.pace)}<td>${tlRt(tlCapOf(d,'pace'))}<td>${d.sal}<td>${fin?'<b style="color:var(--bad)">이번 시즌 만료</b>':d.yrs+'년'}<td>${tlSal(d)}<td><div class="acts">${[1,2,3].map(n=>`<button ${fin&&m.money>=tlBonus(d,n)?'':'disabled'} onclick="renew(${k},${n})">${n}년 ${tlBonus(d,n)}💰</button>`).join('')}</div></tr>`}).join('');
   const swap=(fn,nm,cost)=>m.drivers.map((x,k)=>{const c=cost+((x.yrs>1&&!x.tmp)?x.sal*2:0);return`<button ${open&&m.money>=c?'':'disabled'} title="${E(x.name)} 교체" onclick="${fn}('${E(nm)}',${k})">⇄ ${E(x.name)}</button>`}).join(' ');
@@ -203,7 +203,7 @@ function transfer(){tlInit();const m=ME(),open=G.race==0,prow=(d,sel)=>{const p=
   const oth=G.teams.filter(t=>!t.me).flatMap(t=>t.drivers.filter(Boolean).map(d=>({d,t,x:prow(d)}))).sort((a,b)=>b.x.p.mid-a.x.p.mid).map(({d,t,x})=>{const c=Math.round(tlFee(d)*(1+d.yrs*.4));return`<tr><td>${tlNl(d.name)}${natTag(natOf(d))}<td>${tlNl(t.name,'t')}${natTag(natOfT(t))}<td>${d.age}<td>${tlRt(x.p)}<td>${tlRt(x.o)}<td>${kb(d)}<td>${d.yrs}년<td>${tlK(d)<100?`<button ${m.money<TLT.scout?'disabled':''} onclick="tlScout('${E(d.name)}')">스카우트 ${TLT.scout}</button>`:'<span class="mut">완료</span>'}<td><span class="mut">~${Math.round(c*.9)}–${Math.round(c*1.1)}💰</span><td><div class="acts">${swap('poach',d.name,c)}</div></tr>`}).join('');
   const nw=G.news.filter(n=>!n.c||n.c=='mkt').slice(0,14).map(n=>`<tr class="${n.me?'me':''}"><td class="mut">S${n.s}<td>${E(n.txt)}</tr>`).join('');
   $('#app').innerHTML=`<div class="top"><h1>선수 · 이적 시장</h1><div>💰 <b>${Math.round(m.money)}</b> · 스카우터 ${m.st.sc||0}</div></div>
-<p class="mut">${open?'프리시즌: 영입·교체가 가능합니다.':'시즌 중에는 재계약(계약 마지막 해)과 스카우팅만 가능합니다.'} 이름이나 팀 이름을 누르면 상세 정보창이 열립니다. 파악도가 낮으면 능력치 1~2개만 범위로 보이고 나머지는 ??–?? 로 가려지며, 파악도가 오를수록 확인되는 능력치가 늘어나고 범위도 좁아집니다. 성장 한계(잠재력)는 파악도가 100%여도 예상 범위로만 보이며, 정보가 적으면 75–?? 처럼 하한만 알 수 있습니다. 스카우터 수준이 높을수록 스카우트와 경기당 자동 파악이 빨라집니다. 표의 제목 칸(이름·팀·능력치 등)을 누르면 그 기준으로 정렬됩니다.</p>
+<p class="mut">${open?'프리시즌·여름휴가: 영입·교체가 가능합니다.':'시즌 중에는 재계약(계약 마지막 해)과 스카우팅만 가능합니다.'} 이름이나 팀 이름을 누르면 상세 정보창이 열립니다. 파악도가 낮으면 능력치 1~2개만 범위로 보이고 나머지는 ??–?? 로 가려지며, 파악도가 오를수록 확인되는 능력치가 늘어나고 범위도 좁아집니다. 성장 한계(잠재력)는 파악도가 100%여도 예상 범위로만 보이며, 정보가 적으면 75–?? 처럼 하한만 알 수 있습니다. 스카우터 수준이 높을수록 스카우트와 경기당 자동 파악이 빨라집니다. 표의 제목 칸(이름·팀·능력치 등)을 누르면 그 기준으로 정렬됩니다.</p>
 <div class="card"><h3>내 드라이버</h3><div class="tw"><table class="rt rt2 mkt mkt-me"><tr><th>이름<th>나이<th>성향<th>페이스<th>잠재력<th>급여<th>계약<th>몸값<th>재계약 (계약금)</tr>${mine}</table></div>
 <p class="mut" style="font-size:12px">계약이 끝나는 시즌(‘이번 시즌 만료’)에 재계약하지 않으면 시즌 종료 때 자유계약선수가 되어 떠납니다. 재계약 급여는 현재 몸값(성적 · 명성 등급 · 잠재력 반영) 기준입니다.</p></div>
 <div class="card"><h3>자유 계약 선수 <span class="mut">${G.mk.length}명</span></h3><div class="tw"><table class="rt rt2 mkt mkt-fa"><tr><th>이름<th>나이<th>성향<th>페이스<th>잠재력<th>파악도<th>몸값<th>스카우트<th>계약금<th>영입 (교체할 선수)</tr>${fa}</table></div><button ${m.money<TLT.newCost?'disabled':''} onclick="refresh()">새 후보 찾기 ${TLT.newCost}💰</button></div>
@@ -260,7 +260,7 @@ ${tlLvHTML(t)}
 function tlDrvHTML(name){const d=tlFindD(name),db=G.db&&G.db.drv&&G.db.drv[name],ret=(G.ret||[]).find(x=>x.name===name);
   const car=r=>r?`<h3>📚 통산 기록</h3><div class="chips">${chip('출전',r.r,'리타이어 '+r.dnf)}${chip('우승',r.w,'포디움 '+r.p)}${chip('폴',r.pl,'패스트랩 '+r.fl)}${chip('득점',r.pts,'최고 '+(r.best<99?r.best+'위':'–'))}${chip('챔피언',r.ch,'소속 '+(r.teams||[]).length+'팀')}</div>${r.aw&&r.aw.length?`<p>${r.aw.map(a=>`<span class="aw">${AWI[a.k]} S${a.s} ${AWN[a.k]}</span>`).join('')}</p>`:''}`:'<p class="mut">아직 출전 기록이 없습니다.</p>';
   if(!d){if(!ret&&!db)return'<p>선수 정보를 찾을 수 없습니다.</p>';return`<h2>${E(name)} <span class="rb">은퇴</span></h2><p class="mut">${ret?`S${ret.s} ${ret.age}세에 은퇴${ret.team?' · '+E(ret.team):''}`:'기록상 은퇴한 선수'}</p>${car(db)}`}
-  prof(d);const t=tlTeamOf(d),own=tlOwn(d),tier=typeof dfTier=='function'?dfTier(dfGet(d)):0,open=G.race==0,k=tlK(d),pot=tlCapOf(d,'pace'),sal=tlShow(d,'sal',tlSal(d),.08);
+  prof(d);const t=tlTeamOf(d),own=tlOwn(d),tier=typeof dfTier=='function'?dfTier(dfGet(d)):0,open=!!offState(),k=tlK(d),pot=tlCapOf(d,'pace'),sal=tlShow(d,'sal',tlSal(d),.08);
   const row=([key,n])=>{const s=tlShow(d,key,d[key]??50),mx=tlCap(d,key,d.mx[key],s.lo);
     return`<div class="pr"${statAttr(key)}><b>${n}</b>${tlBar(s,tlCol(s.ex?d[key]??50:s.mid))}<span>${tlRt(s)}</span><span class="tl-mx">${tlRt(mx)}</span></div>`};
   const rows=`<div class="tl-ab">${STAT_GROUPS.map(g=>`<div class="tl-gp"><div class="sgh" title="${g} — ${STAT_GTIP[g]}"><span><i class="tl-ic">${STGICO[g]||''}</i>${g}</span><span>현재 · 예상 한계</span></div>${STATS.filter(x=>x[2]==g).map(x=>row([x[0],stIco(x[0])+x[1]])).join('')}</div>`).join('')}</div>`;

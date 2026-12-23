@@ -1328,3 +1328,13 @@ body:not(.sg-season) .sgb-r,body.sg-season .sgb-s{background:var(--ac);color:#1a
 .pxb .pxd{margin:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:#111829}
 @media(max-width:1150px){.pxw-g{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.pxb,.pxgd{grid-template-columns:minmax(0,1fr)}}
+
+/* 창고 높이 = 왼쪽 차량 칸 높이 */
+.pxw-g{align-items:stretch}
+body:not(.rc) .pxi{display:flex;flex-direction:column;height:0;min-height:100%}
+.pxb{flex:1;min-height:0;align-items:stretch;grid-template-rows:minmax(0,1fr)}
+.pxscroll{height:100%;max-height:none;box-sizing:border-box}.pxb .pxd{overflow-y:auto}
+@media(max-width:1150px){body:not(.rc) .pxi{height:auto;min-height:0}.pxscroll{height:auto;max-height:420px}.pxb{grid-template-rows:none}}
+/* 프리시즌·여름휴가 */
+.offc{border-color:var(--ac)!important}.offg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.offc button.offb{display:flex;flex-direction:column;gap:4px;margin:0;padding:12px;text-align:left}.offb b{font-size:15px}.offb small{opacity:.8}.offn{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
