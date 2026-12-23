@@ -58,3 +58,35 @@ function viewReport(s){ensure();const L=G.reports||[],p=L.find(x=>x.s==s)||L[0];
 {const f=viewSpon;viewSpon=function(sub){f.apply(this,arguments);if(sub!='fin')return;finInit();finSync(ME().money);
  const L=G.reports||[];$('#app').querySelector('.fn-cols').insertAdjacentHTML('afterend',`<div class="card"><h3>시즌 ${G.season} 재무 요약</h3>${G.fin.partial?'<p class="mut">시즌 중간부터 집계해 일부 지출이 빠져 있을 수 있어요.</p>':''}${finTable(G.fin.c)}${finRaces(G.fin.races)}${L.length?`<p><button onclick="viewReport(${L[0].s})">📋 시즌 결산 보기</button></p>`:''}</div>`)}}
 {const f=results;results=function(){f.apply(this,arguments);const p=(G.reports||[])[0];if(G.race>=RACES&&p&&p.s==G.season)$('#app').insertAdjacentHTML('afterbegin',`<div class="card"><button class="big" onclick="viewReport(${p.s})">📋 시즌 ${p.s} 결산 보기</button></div>`)}}
+
+/* ---------- 📈 재정 추이 그래프 (S4-7) ----------
+   시즌별 = 지난 결산(G.reports) + 이번 시즌 누계 / 경기별 = 이번 시즌 G.fin.races. 새 세이브 필드 없음 */
+const FG={mode:null};
+function fgData(mode){const F=G.fin;
+  if(mode==='race')return{keys:['잔액','수지'],rows:F.races.map(x=>({k:'R'+x.r,v:[x.money,x.sum]}))};
+  const row=(k,c,end)=>{const v=FC.map(n=>c[n]||0),inc=v.reduce((a,x)=>a+Math.max(0,x),0),out=v.reduce((a,x)=>a-Math.min(0,x),0);return{k,v:[inc,out,Math.round(end)]}};
+  const L=(G.reports||[]).filter(p=>p.s!==G.season).slice().reverse().map(p=>row('S'+p.s,p.c,p.end));
+  if(F.races.length||!L.length)L.push(row('S'+G.season+' (진행)',F.c,ME().money));return{keys:['수입','지출','잔고'],rows:L}}
+const FGC={'수입':'#4cc38a','지출':'#ff6b6b','잔고':'#6fd3ff','잔액':'#6fd3ff','수지':'#ffb43a'};
+function fgSvg(D){const W=720,H=240,L=56,Rg=18,T=12,B=26,n=D.rows.length,all=D.rows.flatMap(r=>r.v);
+  let lo=Math.min(0,...all),hi=Math.max(1,...all);const pad=(hi-lo)*.08;hi+=pad;if(lo<0)lo-=pad;
+  const X=i=>n<2?(L+W-Rg)/2:L+(W-Rg-L)*i/(n-1),Y=v=>T+(H-T-B)*(hi-v)/(hi-lo),step=Math.max(1,Math.ceil(n/10)),cw=n<2?W-Rg-L:(W-Rg-L)/(n-1);
+  let s=`<svg class="fgsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="재정 추이 그래프">`;
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+=`<line x1="${L}" x2="${W-Rg}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a3555"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${fmtN(v)}</text>`}
+  if(lo<0)s+=`<line x1="${L}" x2="${W-Rg}" y1="${Y(0)}" y2="${Y(0)}" stroke="#8a97b0" stroke-dasharray="4 3"/>`;
+  D.rows.forEach((r,i)=>{if((n-1-i)%step===0)s+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle">${r.k.split(' ')[0]}</text>`});
+  D.keys.forEach((k,j)=>{s+=`<polyline fill="none" stroke="${FGC[k]}" stroke-width="2.5" stroke-linejoin="round" points="${D.rows.map((r,i)=>X(i)+','+Y(r.v[j])).join(' ')}"/>`;
+    D.rows.forEach((r,i)=>s+=`<circle cx="${X(i)}" cy="${Y(r.v[j])}" r="3" fill="${FGC[k]}"/>`)});
+  s+=`<line class="fgg" x1="${X(n-1)}" x2="${X(n-1)}" y1="${T}" y2="${H-B}" stroke="#f5b942" stroke-dasharray="3 3"/>`;
+  D.rows.forEach((r,i)=>s+=`<rect x="${X(i)-cw/2}" y="${T}" width="${cw}" height="${H-T-B}" fill="transparent" data-x="${X(i)}" onpointerenter="fgPick(${i},this)" onpointerdown="fgPick(${i},this)"/>`);
+  return s+'</svg>'}
+const fgTip=(D,i)=>{const r=D.rows[i];return`<b>${r.k}</b>${D.keys.map((k,j)=>`<span><i style="background:${FGC[k]}"></i>${k} <b>${fmtN(r.v[j])}</b></span>`).join('')}`};
+function fgPick(i,el){const g=document.querySelector('#app .fgsvg .fgg');if(g){g.setAttribute('x1',el.dataset.x);g.setAttribute('x2',el.dataset.x)}
+  const t=document.querySelector('#app .fg-tip');if(t)t.innerHTML=fgTip(fgData(FG.mode),i)}
+function fgSet(m){FG.mode=m;const c=document.querySelector('#app .fg-card');if(c)c.outerHTML=fgCardHTML()}
+function fgCardHTML(){const past=(G.reports||[]).some(p=>p.s!==G.season),mode=FG.mode||(past?'season':'race'),D=fgData(mode);FG.mode=mode;
+  const btn=(m,t)=>`<button class="${mode===m?'on':''}" onclick="fgSet('${m}')">${t}</button>`;
+  return`<div class="card fg-card"><h3>📈 재정 추이</h3><div class="ibf">${btn('season','시즌별')}${btn('race','이번 시즌 경기별')}</div>${D.rows.length?`<div class="fg-tip">${fgTip(D,D.rows.length-1)}</div>${fgSvg(D)}
+  <details class="fn-more"><summary>수치표</summary><div class="tw"><table class="rt"><tr><th>구간${D.keys.map(k=>'<th>'+k).join('')}</tr>${D.rows.map(r=>`<tr><td>${r.k}${r.v.map(v=>'<td>'+fmtN(v)).join('')}</tr>`).join('')}</table></div></details>`:'<p class="mut">첫 레이스를 마치면 그래프가 그려집니다.</p>'}</div>`}
+/* 재정 탭: 수입 | 지출 목록 바로 아래에 둔다 */
+{const f=viewSpon;viewSpon=function(sub){f.apply(this,arguments);if(sub!='fin')return;FG.mode=null;document.querySelector('#app .fn-cols')?.insertAdjacentHTML('afterend',fgCardHTML())}}

@@ -16,7 +16,7 @@ function offTurn(f){const o=offState();if(!o)return;const m=ME();
  if(f=='dev'){m.proj.forEach(q=>q.gain++);devLeft(m);m.devBud+=REG.dev}
  else if(f=='res')resAdd(m,REG.turnPt);
  else{for(const k in m.pc)m.pc[k]=Math.min(99,m.pc[k]+2);[0,1].forEach(i=>{const p=parts(i);for(const n in PRT.list)p[n]=Math.min(100,p[n]+25)});sync(m)}
- const done=tickRD(false);spTick();const b=m.fac&&m.fac.build;for(const k in b||{})if(--b[k]<=0){m.fac[k]=facLv(k)+1;delete b[k]}
+ const done=tickRD(false);spTick();facStep();if(done.length)tlNews(`📐 ${OFF[o.k].n} 개발 완료: ${done.join(', ')}`,true,'car');
  if(--o.left<=0){G.offDone[o.k]=G.season;G.off=null}save();hub();if(done.length)alert('개발 완료: '+done.join(', '))}
 function offCardHTML(o){const m=ME(),n=OFF[o.k].t,b=(f,t,d)=>`<button class="offb" onclick="offTurn('${f}')"><b>${t}</b><small>${d}</small></button>`;
  return`<div class="card offc"><h2>${o.k=='pre'?'🌱':'🏖️'} ${OFF[o.k].n} ${n-o.left+1} / ${n}턴 <span class="mut">${nowTx()}</span></h2><p class="mut">지금만 선수 이적이 가능합니다. 개발·시설·선수 화면에서 준비한 뒤, 이번 턴에 집중할 분야를 고르세요. 턴마다 개발과 제작·공사가 한 경기만큼 진행됩니다.</p>

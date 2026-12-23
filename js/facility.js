@@ -18,7 +18,9 @@ EV.on('race:finish',()=>{const l=facLv('sim');if(!l||!R||!G.wk||G.wk.simDone)ret
  for(const c of R.pl){const v=e.d[c.drv.name]||0;e.d[c.drv.name]=Math.min(100,v+2*l*Math.max(0,1-v/130));famGain(c.di,l)}save()},0,'시뮬레이터');
 /* 경기 정산: 유지비를 내고 공사를 한 경기 진행 (이번에 완공된 시설은 다음 경기부터 유지비) */
 EV.on('settle:income',e=>{const m=ME(),sum=Object.keys(FACS).reduce((a,k)=>a+FACS[k].up[facLv(k)],0);if(sum)e.add('시설 유지비',-sum,'cost');
- const b=m.fac&&m.fac.build;for(const k in b||{})if(--b[k]<=0){m.fac[k]=facLv(k)+1;delete b[k]}},0,'시설');
+ facStep()},0,'시설');
+/* 공사 1경기분 진행 (경기 정산 · 휴식기 턴 공용). 완공되면 소식함에 알림 */
+function facStep(){const m=ME(),b=m.fac&&m.fac.build;for(const k in b||{})if(--b[k]<=0){m.fac[k]=facLv(k)+1;delete b[k];tlNews(`🏭 시설 완공: ${FACS[k].n} Lv${m.fac[k]}`,true,'fac')}}
 const facCardsHTML=()=>{const m=ME();return`<div class="card"><h3>🏭 팩토리 시설 <span class="mut">건설에 몇 경기가 걸리고, 지은 뒤에는 경기마다 유지비를 냅니다</span></h3><div class="facg">${Object.entries(FACS).map(([k,f])=>{const l=facLv(k),left=m.fac?.build?.[k],max=l>=5;
  return`<div class="facc"><div class="fach"><i>${f.ic}</i><b>${f.n}</b><span>Lv ${l}/5</span></div><div class="facp">${[1,2,3,4,5].map(i=>`<u class="${i<=l?'on':left&&i==l+1?'bd':''}"></u>`).join('')}</div>
  <p>지금: ${f.eff(l)}${l?` <span class="mut">(유지비 ${f.up[l]}💰)</span>`:''}</p>${max?'':`<p class="mut">Lv ${l+1}: ${f.eff(l+1)} · 유지비 ${f.up[l+1]}💰</p>`}

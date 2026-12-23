@@ -6,7 +6,7 @@ const nrP=(...a)=>a.map(x=>`<p>${x}</p>`).join('');
 const nrTb=(h,rows)=>`<div class="tw"><table class="rt nrt"><tr>${h.map(x=>`<th>${x}`).join('')}</tr>${rows.map(r=>`<tr class="${r.me?'me':''}">${r.map(x=>`<td>${x}`).join('')}</tr>`).join('')}</table></div>`;
 /* 소식이 생길 때 그 순간의 정보를 함께 남김 */
 function nrSnap(n){if(n.c==='fin'&&n.txt.startsWith('💰')&&G.log&&G.log[0])return{k:'fin',it:G.log[0].it.slice(0,30),sum:G.log[0].sum};
- if(n.c==='car'){const m=ME();return{k:'car',parts:rgKeys(m).map(k=>[rgNm(k),m.rd[k]])}}
+ if(n.c==='car'&&n.txt.startsWith('📐')){const m=ME();return{k:'car',parts:rgKeys(m).map(k=>[rgNm(k),m.rd[k]])}}
  if(n.c==='mkt'){const L=[...G.teams.flatMap(t=>t.drivers.filter(Boolean).map(d=>[d,t.name])),...(G.mk||[]).map(d=>[d,'자유계약'])].filter(([d])=>n.txt.includes(d.name)).slice(0,3);
   if(L.length)return{k:'drv',list:L.map(([d,t])=>[d.name,t,d.age,d.tr,tlRt(tlShow(d,'pace',d.pace))])}}
  return null}
@@ -25,6 +25,9 @@ function nrRace(n){const x=G.db&&G.db.races.find(q=>q.s===n.s&&n.txt.includes(q.
   `${x.fl?`패스트랩 ${E(x.fl)}. `:''}${x.dotd?`오늘의 드라이버 ${E(x.dotd)}. `:''}리타이어 ${x.dn}대. 내 팀은 ${mine}${x.mp?`, ${x.mp}점을 얻었습니다.`:'로 득점하지 못했습니다.'}`)
   +nrTb(['순위','드라이버','팀'],(x.pod||[]).map((d,i)=>[i+1,E(d),E((x.podT||[])[i]||'')]))}
 function nrArticle(n){const d=n.d,c=ibCat(n);
+ if(c==='fac')return nrP(E(n.txt)+'.','완공된 시설의 효과와 경기당 유지비는 시설 화면에서 확인하세요.');
+ if(n.txt.startsWith('🔧'))return nrP('지난 경기에서 내 차에 생긴 고장과 파손입니다. 부품 내구도를 확인하고 다음 경기 전에 교체를 검토하세요.')+`<ul>${n.txt.split(': ').slice(1).join(': ').split(' / ').map(x=>`<li>${E(x)}</li>`).join('')}</ul>`;
+ if(n.txt.startsWith('⛔'))return nrP(E(n.txt)+'.','해당 선수의 다음 경기에는 리저브 선수가 맨 뒤에서 출발합니다.');
  if(c==='reg'&&d)return nrReg(d);if(c==='race')return nrRace(n);
  if(d&&d.k==='fin')return nrP(`경기 정산 결과 ${d.sum>=0?'흑자':'적자'} <b>${Math.abs(Math.round(d.sum))}💰</b>입니다. 항목별 내역은 아래와 같습니다.`)+nrTb(['항목','금액'],d.it.map(([a,v])=>[E(a),typeof v=='number'?(v>0?'+':'')+Math.round(v):E(String(v??''))]));
  if(d&&d.k==='car')return nrP('개발한 부품이 차에 적용됐습니다. 적용 직후의 부품 성능입니다. 다음 시즌에는 그해 규정에 따라 일부만 이어집니다.')+nrTb(['부품','성능'],d.parts);

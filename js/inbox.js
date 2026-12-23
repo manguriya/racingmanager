@@ -4,7 +4,7 @@
 const IB={max:120,f:'all'};
 /* 분류: [이름, 색, 바로가기 탭, 하위 탭, 버튼 글자] */
 const IBC={race:['경기','#6fd3ff','season','res','경기 결과'],mkt:['이적 · 선수','#4cc38a','drv','mkt','이적 시장'],
-  fin:['재정 · 스폰서','#ffb43a','spon','ct','스폰서'],car:['차량 개발','#b58cff','car','dev','차량 설계'],club:['구단','#ff7aa8','team','ov','구단']};
+  fin:['재정 · 스폰서','#ffb43a','spon','ct','스폰서'],car:['차량 개발','#b58cff','car','dev','차량 설계'],fac:['시설','#9ad36b','fac','','시설'],club:['구단','#ff7aa8','team','ov','구단']};
 const ibNews=()=>G.news||[],ibCat=n=>IBC[n.c]?n.c:'mkt';
 const ibUnread=()=>G&&G.ibRead!=null?ibNews().filter(n=>n.id>G.ibRead).length:0;
 {const f=ensure;ensure=function(){const r=f.apply(this,arguments);if(G&&G.teams&&G.ibRead==null)G.ibRead=G.nid||0;return r}}
@@ -30,6 +30,26 @@ EV.on('race:settle',function ibRace(e){
 },200,'소식함: 경기 소식');
 EV.on('season:end',function ibSeason(){const s=G.db.seasons[G.db.seasons.length-1];if(!s)return;
   tlNews(`🏆 시즌 ${s.s} 종료 — 챔피언 ${s.cch.tm}${s.dch?' · 드라이버 '+s.dch.n:''} · 내 팀 ${s.my.pos}위 (${s.my.pts}점)`,true,'club')},0,'소식함: 시즌 결산');
+
+/* 시즌 전환 때 남은 개발이 한꺼번에 끝나는 경우 (경기 중 완료는 위의 정산 소식, 휴식기는 offseason.js) */
+{const f=tickRD;tickRD=function(all){const done=f.apply(this,arguments);if(all&&done.length)tlNews(`📐 시즌 말 개발 완료: ${done.join(', ')}`,true,'car');return done}}
+
+/* 내 차의 부품 고장 · 파손: 레이스 중에는 모아 두었다가 정산 때 한 번에 올린다. 출전 정지는 바로 알림 */
+let ibFail=[];
+const ibFailAdd=t=>{if(t&&!ibFail.includes(t))ibFail.push(t)};
+EV.on('race:start',()=>{ibFail=[]},0,'소식함: 고장 기록 초기화');
+EV.on('race:msg',d=>{if(d.kind==='ban'){tlNews(`⛔ ${d.msg}`,d.me,'mkt');return}
+  if(d.kind==='part'&&d.me&&/고장|파손/.test(d.msg||''))ibFailAdd(d.msg.split(' — ')[0])},0,'소식함: 고장 · 출전 정지');
+EV.on('race:dnf',d=>{if(d.me&&(d.why==='engine'||d.why==='mech'))ibFailAdd((d.msg||'').split(' — 코스')[0])},0,'소식함: 고장 리타이어');
+EV.on('race:settle',()=>{if(ibFail.length)tlNews(`🔧 내 팀 고장 · 파손: ${ibFail.join(' / ')}`,true,'car');ibFail=[]},190,'소식함: 고장 소식');
+
+/* 팀 본부(시즌 개요)의 최신 소식 4건. 여기서 보는 것만으로는 '읽음' 처리하지 않음 */
+function ibHubHTML(){const L=ibNews().slice(0,4);if(!L.length)return'';const seen=G.ibRead||0,u=ibUnread();
+  return`<div class="card d-full ibhub"><h3>📨 최신 소식 ${u?`<span class="mut">읽지 않음 ${u}건</span>`:''}</h3>${L.map(n=>{const c=IBC[ibCat(n)];
+  return`<button class="ibr${n.id>seen?' new':''}" style="border-left-color:${c[1]}" onclick="ibOpen(${n.id})"><span style="color:${c[1]}">${c[0]}</span><b>${E(n.txt)}</b></button>`}).join('')}</div>`}
+function ibOpen(id){if(typeof NR=='object')NR.open=id;IB.f='all';goTab('inbox')}
+{const f=viewSeason;viewSeason=function(sub){const r=f.apply(this,arguments);
+  if((sub||'ov')==='ov')document.querySelector('#app .sdash')?.lastElementChild?.insertAdjacentHTML('beforebegin',ibHubHTML());/* 달력 바로 위 */return r}}
 
 /* ---- 화면 ---- */
 /* 경기별 구분선: 서킷 이름은 같은 라운드의 경기 결과 소식에서 가져온다 */
