@@ -28,6 +28,7 @@ function nrArticle(n){const d=n.d,c=ibCat(n);
  if(c==='fac')return nrP(E(n.txt)+'.','완공된 시설의 효과와 경기당 유지비는 시설 화면에서 확인하세요.');
  if(n.txt.startsWith('🔧'))return nrP('지난 경기에서 내 차에 생긴 고장과 파손입니다. 부품 내구도를 확인하고 다음 경기 전에 교체를 검토하세요.')+`<ul>${n.txt.split(': ').slice(1).join(': ').split(' / ').map(x=>`<li>${E(x)}</li>`).join('')}</ul>`;
  if(n.txt.startsWith('⛔'))return nrP(E(n.txt)+'.','해당 선수의 다음 경기에는 리저브 선수가 맨 뒤에서 출발합니다.');
+ if(d&&d.k==='rec')return nrP('이번 경기에서 새로 세운 기록입니다. 항목의 버튼을 누르면 기록실의 해당 카드로 이동합니다.')+nrTb(['기록',''],d.list.map(([t,type,key,me])=>Object.assign([E(t),`<button onclick="rrGo('${E(type)}','${E(key)}')">보기</button>`],{me})));
  if(c==='reg'&&d)return nrReg(d);if(c==='race')return nrRace(n);
  if(d&&d.k==='fin')return nrP(`경기 정산 결과 ${d.sum>=0?'흑자':'적자'} <b>${Math.abs(Math.round(d.sum))}💰</b>입니다. 항목별 내역은 아래와 같습니다.`)+nrTb(['항목','금액'],d.it.map(([a,v])=>[E(a),typeof v=='number'?(v>0?'+':'')+Math.round(v):E(String(v??''))]));
  if(d&&d.k==='car')return nrP('개발한 부품이 차에 적용됐습니다. 적용 직후의 부품 성능입니다. 다음 시즌에는 그해 규정에 따라 일부만 이어집니다.')+nrTb(['부품','성능'],d.parts);

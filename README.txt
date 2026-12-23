@@ -2495,3 +2495,11 @@
 - 적기 사유를 안내 카드·한 줄 메시지·피트 월 기록·다시보기에 표시. 적기 때 사고 지점 좌표가 남아 차가 피트로 가는 모습이 안 그려질 수 있던 부분 정리
 - 확인: node --check, index-test.html(몬차) 판정 사례 12개 + 적기→재출발, 오류 없음. 적기 발생 빈도는 측정하지 않음
 - 수정 파일: js/incident.js, js/simhud.js, js/race.js, js/replay.js, index.html, README.txt, 개발 계획.txt
+
+[기록 경신 소식함 연동]  APP_VER 20261224j
+- 경기 정산에서 서킷 기록·최다 기록이 경신되면 소식함 '📨 > 기록' 분류에 남음 (경기당 1건에 묶음, 내 팀 기록 먼저)
+- 기사를 펼쳐 '보기'를 누르면 기록실의 해당 서킷 카드·기록판 카드로 이동해 강조
+- 업데이트 전에 지나간 경신은 소식함에 소급하지 않음 (기록실 기록판의 '갱신된 기록'에서 확인)
+- 확인: node --check, index-test.html 에서 경신 상황을 만들어 소식·이동 확인, 오류 없음
+- 수정 파일: js/recroom.js, js/inbox.js, js/newsroom.js, index.html, README.txt
+- 함께 수정: 개발 계획.txt

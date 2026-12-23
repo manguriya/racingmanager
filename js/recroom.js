@@ -33,10 +33,13 @@ function toast(title,lines,ms){if(!lines.length)return;document.getElementById('
 const _settle=settle;
 settle=function(tp){dbInit();const id=TK().id,a=book(),ta={...(G.db.trk[id]||{})},done=G.db.seasons.length>0,s=G.season,rn=G.race+1;
  const out=_settle.apply(this,arguments);
- try{const b=book(),tb=G.db.trk[id]||{},log=G.db.recLog||(G.db.recLog=[]),msg=[];
-  TK4.forEach(([k,l])=>{const o=ta[k],n=tb[k];if(o&&n&&n.t<o.t){const x=`${E(TK().n)} ${l} ${tm(n.t)} · ${E(n.d)} (−${(o.t-n.t).toFixed(3)}초)`;msg.push(x);log.unshift({s,r:rn,x})}});
-  if(done)Object.keys(b).forEach(k=>{const o=a[k],n=b[k];if(o&&n.v>o.v&&(n.who!=o.who||n.s!=o.s)){const x=`${label(k)} ${n.v} · ${E(n.who)} (이전 ${E(o.who)} ${o.v})`;msg.push(x);log.unshift({s,r:rn,x})}});
-  log.length=Math.min(log.length,200);save();toast('🏆 기록 갱신',msg,12000)}catch(e){console.warn(e)}
+ try{const b=book(),tb=G.db.trk[id]||{},log=G.db.recLog||(G.db.recLog=[]),msg=[],L=[];/* L: 소식함용 [글, 't'서킷|'b'기록판, 위치, 내 팀] */
+  TK4.forEach(([k,l])=>{const o=ta[k],n=tb[k];if(o&&n&&n.t<o.t){const raw=`${TK().n} ${l} ${tm(n.t)} · ${n.d} (−${(o.t-n.t).toFixed(3)}초)`,x=E(raw);L.push([raw,'t',id,!!n.me]);msg.push(x);log.unshift({s,r:rn,x})}});
+  if(done)Object.keys(b).forEach(k=>{const o=a[k],n=b[k];if(o&&n.v>o.v&&(n.who!=o.who||n.s!=o.s)){const raw=`${label(k)} ${n.v} · ${n.who} (이전 ${o.who} ${o.v})`,x=E(raw);L.push([raw,'b',k,!!n.me]);msg.push(x);log.unshift({s,r:rn,x})}});
+  log.length=Math.min(log.length,200);
+  if(L.length){L.sort((p,q)=>q[3]-p[3]);/* 내 팀 기록 먼저 */
+   tlNews(`🏆 기록 경신${L.length>1?` ${L.length}건`:''} — ${L[0][0]}${L.length>1?' 외':''}`,L.some(v=>v[3]),'rec');G.news[0].d={k:'rec',list:L}}
+  save();toast('🏆 기록 갱신',msg,12000)}catch(e){console.warn(e)}
  return out};
 /* 레이스 중 랩 레코드 경신 알림 */
 let key='',best=0;
@@ -50,7 +53,7 @@ function board(){const L=ranks(),log=(G.db.recLog||[]).filter(x=>x.s==G.season),
  const seg=(a,o)=>`<div class="rrseg">${o.map(([v,n])=>`<button class="${RR[a]==v?'on':''}" onclick="rrSet('${a}','${v}')">${n}</button>`).join('')}</div>`;
  const name=x=>k=='d'?E(x.who):tNm(x.who);
  return`<div class="rrbar">${seg('k',[['d','드라이버'],['t','구단']])}${seg('c',[['s','한 시즌 최다'],['c','통산 누적'],['x','연속·진기록']])}</div>
- <div class="rrcards">${CAT[k][c].map(([f,l])=>{const id=k+c+f,all=L[id]||[],a=RR.open[id]?all:all.slice(0,3);return`<div class="card rrc"><h3>${l}</h3>${a.length?a.map((x,i)=>`<div class="rrow${i?'':' first'}${x.me?' mine':''}"><i>${i+1}</i><span>${name(x)}${x.me?' <u>내 팀</u>':''}${x.s?` <small>S${x.s}</small>`:''}</span><b>${x.v}</b></div>`).join(''):'<p class="mut">아직 기록 없음</p>'}${all.length>3?`<button class="rrmore" onclick="rrMore('${id}')">${RR.open[id]?'접기':`더보기 (${all.length-3}명 더)`.replace('명',k=='t'?'팀':'명')}</button>`:''}</div>`}).join('')}</div>
+ <div class="rrcards">${CAT[k][c].map(([f,l])=>{const id=k+c+f,all=L[id]||[],a=RR.open[id]?all:all.slice(0,3);return`<div class="card rrc" data-rk="${id}"><h3>${l}</h3>${a.length?a.map((x,i)=>`<div class="rrow${i?'':' first'}${x.me?' mine':''}"><i>${i+1}</i><span>${name(x)}${x.me?' <u>내 팀</u>':''}${x.s?` <small>S${x.s}</small>`:''}</span><b>${x.v}</b></div>`).join(''):'<p class="mut">아직 기록 없음</p>'}${all.length>3?`<button class="rrmore" onclick="rrMore('${id}')">${RR.open[id]?'접기':`더보기 (${all.length-3}명 더)`.replace('명',k=='t'?'팀':'명')}</button>`:''}</div>`}).join('')}</div>
  <div class="card"><h3>시즌 ${G.season}에 갱신된 기록 (${log.length})</h3>${log.length?`<div class="rrlog">${log.map(x=>`<div><small>R${x.r}</small> ${x.x}</div>`).join('')}</div>`:'<p class="mut">서킷 기록은 바로, 최다 기록은 첫 시즌 이후부터 쌓입니다.</p>'}</div>`}
 /* 드라이버 탭: 최고 옆에 최저·평균 순위 (리타이어 제외) */
 function addRanks(){const H=hist(),th=[...document.querySelectorAll('#app th')].find(e=>e.textContent.trim().startsWith('최고'));if(!th)return;
@@ -60,9 +63,14 @@ function addRanks(){const H=hist(),th=[...document.querySelectorAll('#app th')].
 function tracks(){const L=CIRC.map(c=>({c,r:G.db.trk[c.id]})).filter(x=>x.r),log=G.db.recLog||[];
  if(!L.length)return'<div class="card"><p class="mut">레이스를 치르면 서킷 기록이 쌓입니다.</p></div>';
  return`<div class="rrgrid">${L.map(({c,r})=>{const n={};r.w.forEach(x=>n[x.d]=(n[x.d]||0)+1);const king=Object.entries(n).sort((a,b)=>b[1]-a[1])[0];
-  return`<div class="card"><h3>${c.n} <small class="mut">${c.km}km · ${r.g}회</small></h3><table class="rt rt2">${TK4.map(([k,l,sub])=>{const x=r[k];return`<tr><th>${l}<br><small>${sub}</small>${x?`<td><b class="${x.me?'up':''}">${tm(x.t)}</b><td>${dotT(x.c,x.d)} <small>S${x.s}</small>${x.s==G.season?' <em>이번 시즌</em>':''}`:'<td colspan=2 class="mut">–'}</tr>`}).join('')}</table>
+  return`<div class="card" data-rk="${c.id}"><h3>${c.n} <small class="mut">${c.km}km · ${r.g}회</small></h3><table class="rt rt2">${TK4.map(([k,l,sub])=>{const x=r[k];return`<tr><th>${l}<br><small>${sub}</small>${x?`<td><b class="${x.me?'up':''}">${tm(x.t)}</b><td>${dotT(x.c,x.d)} <small>S${x.s}</small>${x.s==G.season?' <em>이번 시즌</em>':''}`:'<td colspan=2 class="mut">–'}</tr>`}).join('')}</table>
   ${king?`<p>최다 우승 <b>${E(king[0])}</b> ${king[1]}승</p>`:''}<details><summary>역대 우승자</summary>${r.w.slice().reverse().map(x=>`<div>S${x.s} R${x.r} · ${dotT(x.c,x.d)}</div>`).join('')}</details></div>`}).join('')}</div>`}
 SUBT.rec.unshift(['all','기록판']);
+/* 소식함 → 해당 기록 카드로 이동해 강조 */
+window.rrGo=(type,key)=>{if(type=='b'){RR.k=key[0];RR.c=key[1];RR.open[key]=false}
+ goTab('rec',type=='t'?'trk':'all');
+ const el=[...document.querySelectorAll('#app [data-rk]')].find(e=>e.dataset.rk===key);
+ if(el){el.classList.add('rrhl');el.scrollIntoView({block:'center'})}};
 const _view=viewRec;
 viewRec=function(sub){sub=sub||'all';if(sub=='all'||sub=='trk'){ensure();$('#app').innerHTML=`<div class="top"><h1>기록실</h1><div class="mut">레이스 ${G.db.races.length}회 · 완료 시즌 ${G.db.seasons.length}회</div></div><div class="rr2">${sub=='all'?board():tracks()}</div>`;injectNav('rec',sub)}
  else{_view(sub);$('#app').classList.add('rrx');if(sub=='drv')addRanks()}};
@@ -74,6 +82,7 @@ const st=document.createElement('style');st.textContent=`
 .rrow.first b{font-size:30px;color:var(--ac)}.rrow.first{font-size:15px;font-weight:700}
 .rrow.mine{box-shadow:inset 3px 0 #5aa9ff;background:#5aa9ff14}.rrow u{text-decoration:none;font-size:10px;border:1px solid #5aa9ff;color:#9ccbff;border-radius:3px;padding:0 3px}
 .rrow span *{color:inherit!important}
+.rrhl{outline:2px solid var(--ac);outline-offset:-2px}
 .rrgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:10px;align-items:start}
 .rr2 .card{overflow-x:auto;margin-bottom:10px}.rr2 table{width:100%}.rr2 td,.rr2 th{text-align:left;padding:7px 8px}
 .rr2 td b,.rrx .rt td{font-variant-numeric:tabular-nums}.rr2 em{font-style:normal;font-size:11px;color:var(--ac)}

@@ -4,7 +4,8 @@
 const IB={max:120,f:'all'};
 /* 분류: [이름, 색, 바로가기 탭, 하위 탭, 버튼 글자] */
 const IBC={race:['경기','#6fd3ff','season','res','경기 결과'],mkt:['이적 · 선수','#4cc38a','drv','mkt','이적 시장'],
-  fin:['재정 · 스폰서','#ffb43a','spon','ct','스폰서'],car:['차량 개발','#b58cff','car','dev','차량 설계'],fac:['시설','#9ad36b','fac','','시설'],club:['구단','#ff7aa8','team','ov','구단']};
+  fin:['재정 · 스폰서','#ffb43a','spon','ct','스폰서'],car:['차량 개발','#b58cff','car','dev','차량 설계'],fac:['시설','#9ad36b','fac','','시설'],club:['구단','#ff7aa8','team','ov','구단'],
+  rec:['기록','#ffd54a','rec','all','기록실']};
 const ibNews=()=>G.news||[],ibCat=n=>IBC[n.c]?n.c:'mkt';
 const ibUnread=()=>G&&G.ibRead!=null?ibNews().filter(n=>n.id>G.ibRead).length:0;
 {const f=ensure;ensure=function(){const r=f.apply(this,arguments);if(G&&G.teams&&G.ibRead==null)G.ibRead=G.nid||0;return r}}
