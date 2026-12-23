@@ -74,7 +74,11 @@ const tlPool=n=>{const a=[18,19,21,24,27,31,29,23],o=[];for(let i=0;i<n;i++)o.pu
 market=()=>tlPool(6);
 
 /* ---------- prof: 드라이버 기본값 보정. 새로 만든 선수는 나이에 맞춰 능력치를 낮추고, 예전 세이브는 값만 채운다 ---------- */
+/* 반응속도가 비어 있는 선수(반응속도 추가 전 세이브)의 값: 관련 능력(속도·제동·추월·출발)의 평균 ±5. 이름으로 정해져 다시 불러도 같다 */
+const reaFix=d=>{let h=2166136261;for(const c of String(d.name))h=Math.imul(h^c.charCodeAt(0),16777619);h=Math.imul(h^(h>>>15),2246822507);h^=h>>>13;
+  const v=['pace','brk','ovt','st'].map(k=>Number.isFinite(d[k])?d[k]:d.pace);return tlCl(Math.round((v[0]+v[1]+v[2]+v[3])/4+(h>>>0)%11-5),25,95)};
 function prof(d){const fresh=d.age==null&&!d.tl,s0=d.pace;
+  if(!Number.isFinite(d.rea)){d.rea=reaFix(d);if(d.mx)delete d.mx.rea}/* 비어 있거나 NaN(저장하면 null) */
   for(const k of['brk','cor','ovt','def','wet','st','con','ene'])if(d[k]==null)d[k]=Math.max(25,Math.min(95,Math.round(d.pace+rnd(-12,12))));
   if(d.cmp==null)d.cmp=Math.max(25,Math.min(95,Math.round((d.con??d.pace)+rnd(-5,5))));/* 예전 세이브: 침착함은 일관성 근처에서 시작 */
   d.age||=Math.round(rnd(19,33));d.tr||=pick(['공격형','안정형','균형형']);
@@ -102,7 +106,7 @@ function tlGain(d,k,a,tr){const o=d[k]??50,mx=(d.mx&&d.mx[k])||99;d[k]=a>=0?Math
 function tlTrainGain(d,k){prof(d);const am=tlAM(d.age)*(d.gr||1),room=(d.mx[k]||99)-(d[k]??50);if(am<=0||room<=0)return 0;return Math.min(room,Math.max(1,Math.round(2*am)))}
 /* 경기를 치를 때마다: 어리면 성장(완주·어릴수록 확률↑), 31세부터는 가끔 하락(속도·출발 먼저, 경험 능력은 3년 늦게).
    변화는 d.lg 에 최근 8개까지 남겨 선수 화면에 보여 주고, 내 선수는 소식으로 알린다 */
-const TLN={pace:'속도',tm:'타이어 관리',brk:'브레이킹',cor:'코너링',ovt:'추월',def:'수비',wet:'웨트 주행',st:'출발 반응',con:'일관성',cmp:'침착함',ene:'에너지 관리'};
+const TLN={pace:'속도',tm:'타이어 관리',brk:'브레이킹',cor:'코너링',ovt:'추월',def:'수비',wet:'웨트 주행',st:'출발 반응',con:'일관성',cmp:'침착함',ene:'에너지 관리',rea:'반응속도'};
 /* 성장 합계: n = 마지막 경기 이후(경기 성장 + 훈련), t = 이번 시즌 누적, tn · tt = 그중 훈련으로 오른 몫. 예전 저장은 남아 있는 d.lg 로 채운다 */
 function tlSg(d){if(d.sg&&d.sg.s==G.season)return d.sg;const g={s:G.season,n:{},t:{},tn:{},tt:{}},L=d.lg||[],h=L[0];
  L.forEach(x=>{if(x.s!=G.season)return;g.t[x.k]=(g.t[x.k]||0)+x.v;if(x.r==h.r)g.n[x.k]=(g.n[x.k]||0)+x.v;
