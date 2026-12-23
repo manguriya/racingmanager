@@ -43,7 +43,7 @@ function redRun(dt){const x=R.red,P=pitG();if(x.ph==='in'){let all=true;
  else if(((x.t-=dt)<=0)&&(!debBusy()||x.t<-60))redRestart();/* 파편 수거가 끝날 때까지(최대 60초) 재출발 보류 */
  for(const c of R.cars)pose(c,dt)}
 function redRestart(){const x=R.red;if(!x||x.ph!=='wait')return;incClearAll();
- x.o.forEach((c,i)=>{if(c.pit||(!c.pl&&c.wear>30)){c.tire=c.pl?c.nt:(wetTyre(R.rain)||'M');c.wear=0;c.age=0;c.pit=false}
+ x.o.forEach((c,i)=>{const wx=c.pl?null:aiWx(c),wet=c.tire=='I'||c.tire=='W';if(c.pit||(!c.pl&&(c.wear>30||(wx?tsAvail(c,wx)!=c.tire:wet)))){c.tire=c.pl?c.nt:tsAvail(c,wx||'M');c.wear=0;c.age=0;c.pit=false}
   c.d=(x.lap-x.down[i])*TL-(Math.floor(i/2)*34+(i%2)*12+16);c.off=i%2?-13:13;c.v=0;c.inPit=false;c.parked=false;c.ps=0;c.pslope=null;c.yaw=0;c.sl=0;c.lapStart=null});
  R.red=null;R.cd=R.cd0=5.5+Math.random();R.goAt=R.t}
 function hudMark(c,why){R.inc={p:pt(c.d,c.off),who:'#'+c.num+' '+c.code,why,d:c.d,at:performance.now()}}

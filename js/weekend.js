@@ -187,6 +187,18 @@ const aiRate=c=>c.age>0?c.wear/c.age:(TIRE[c.tire]?TIRE[c.tire].w:6);
 function aiNextTyre(c,rem){const base=TIRE[c.tire]?TIRE[c.tire].w:6,k=aiRate(c)/base,used=cmpUsed(c);
  for(const t of['S','M','H'])if(k*TIRE[t].w*rem<=88&&cmpValid([...used,t]))return t;
  return cmpValid([...used,'H'])?'H':cmpPick(c,rem)}
+/* AI 우천 대응. 이슬비(AIWX.drizzle)는 2랩 이상 이어질 때만 인터 */
+const AIWX={drizzle:.1};
+function aiWetStart(plan){return wetTyre(plan[0]||0)||((plan[0]||0)>=AIWX.drizzle&&(plan[1]||0)>=AIWX.drizzle?'I':null)}
+function aiWx(c){const now=R.rt,nx=R.plan[Math.min(LAPS,R.lead+1)-1]||0,w=wetTyre(c.aiq>=2?Math.max(now,nx):now);
+ if(w)return w;
+ if(now>=AIWX.drizzle){if(c.tire=='I'||c.tire=='W')return'I';if(nx>=AIWX.drizzle)return'I'}
+ return null}
+/* 날씨에 맞지 않으면 피트 콜. 가진 세트로 바꿀 것이 없으면 부르지 않는다 */
+function aiWetCall(c){const want=aiWx(c),onWet=c.tire=='I'||c.tire=='W',to=want||(onWet?'M':null);
+ if(to&&tsAvail(c,to)!=c.tire){c.pit=true;c.nt=to}}
+/* 피트에서 끼울 타이어: 다른 이유(손상·펑크·계획)로 들어와도 날씨를 따른다 */
+function aiPitTyre(c){const want=aiWx(c);if(want)c.nt=want;else if(c.nt=='I'||c.nt=='W')c.nt='M'}
 /* 이번 랩 끝에 피트로 들어갈까 (계획된 피트는 race.js 가 따로 처리) */
 function aiPitNow(c,rem,sc){const TH={S:50,M:58,H:66,I:60,W:65}[c.tire]||58,q=c.aiq??1;
  if(q<=0)return c.wear>TH+rnd(0,16)||(sc&&c.wear>45);
