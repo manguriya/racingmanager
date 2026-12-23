@@ -2503,3 +2503,11 @@
 - 확인: node --check, index-test.html 에서 경신 상황을 만들어 소식·이동 확인, 오류 없음
 - 수정 파일: js/recroom.js, js/inbox.js, js/newsroom.js, index.html, README.txt
 - 함께 수정: 개발 계획.txt
+
+[선수·팀 정보창 배치 개편]  APP_VER 20261224k
+- 머리말(이름·소속을 얼굴·로고 옆으로) + 요약 + 탭 구성. 선수: 능력치 / 서킷 숙련도 / 기록, 팀: 드라이버·차량 / 크루·시설 / 기록
+- 성장 그래프를 선수 능력치 바로 아래로 이동
+- 배치만 변경(저장·밸런스 영향 없음). js/files.js 에서 js/profileui.js 를 빼면 예전 배치로 돌아감
+- 확인: node --check, index-test.html 에서 두 정보창 표시, 390px 가로 넘침 없음, 오류 없음
+- 수정 파일: js/profileui.js(새), js/files.js, css/ui.css, index.html, README.txt
+- 함께 수정: 개발 계획.txt

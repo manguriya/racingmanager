@@ -1380,3 +1380,15 @@ body:not(.rc) .pxi{display:flex;flex-direction:column;height:0;min-height:100%}
 .pfc{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px}.pfc .up{color:#7fd88f}.pfc .dn{color:#ff8a7a}
 .pft{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 24px;max-height:200px;overflow-y:auto}
 .pft>div{display:grid;grid-template-columns:minmax(0,1fr) 90px 28px;gap:8px;align-items:center;font-size:12.5px}.pft .bar{width:auto!important}
+
+/* 선수·팀 정보창 탭 배치 (js/profileui.js) */
+.tlm .tlb{max-width:960px}
+.pu h2{margin:0}.pu .brhm>p{margin:0}
+.pu .pu-tabs{display:flex;gap:4px;position:sticky;top:-28px;z-index:2;background:#121a2d;border-bottom:1px solid var(--line);margin:10px 0 4px}
+.pu .pu-tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;box-shadow:none;color:var(--tx);opacity:.6;padding:9px 16px;margin:0;font-weight:700}
+.pu .pu-tabs button[aria-selected="true"]{opacity:1;border-bottom-color:#6fd3ff}
+.pu [data-pane][hidden]{display:none}
+.pu section{overflow-x:auto}
+.pu section+section{border-top:1px solid var(--line);margin-top:14px}
+.pu .pfg{display:block;width:100%;height:150px}
+@media(max-width:700px){.tlm .tl-ab{grid-template-columns:1fr}.pu .pu-tabs{top:-10px}.pu .pu-tabs button{padding:8px 10px}}
