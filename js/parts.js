@@ -1,5 +1,5 @@
 /* Phase 3 ① 부품 내구도 (me.parts[차량][부품] 0~100, 상수는 PRT) */
-const PRT={list:{eng:['엔진',9,.35],gbx:['기어박스',8,.25],chs:['섀시',6,.25],bat:['배터리',7,.2]},slow:60,slowK:.001,fail:25,failK:.12,push:1.35,
+const PRT={list:{eng:['엔진',9,.35],gbx:['기어박스',8,.25],chs:['섀시',6,.25],bat:['배터리',7,.2],fw:['프론트 윙',5,.12],rw:['리어 윙',4,.14],fl:['플로어',5,.12],cool:['냉각',5,.1]},slow:60,slowK:.001,fail:25,failK:.12,push:1.35,
  hz:.0007,hzW:.0025,repT:9,repTo:60,dmg:[6,14],lmp:.85,hnd:.94,
  swapT:4,buyK:1.6,mkK:.9,mkN:2,mkMax:4,
  cs:[.3,.035,.3,2.5]};/* 부품 값 배율 = 기본 + (차량 수준−50)×증가, 최저~최고. 차량이 좋아질수록 부품도 비싸짐 (econ-sim 재검증 2026-12-11) */
@@ -12,7 +12,7 @@ const coolF=(t,tt)=>{if(!COOL.on)return 1;const r=t.rd;if(!r||r.cool==null)retur
  const h=Math.min(1,Math.max(0,((tt||(typeof R!=='undefined'&&R&&R.tt)||34)-34)/COOL.hot)),d=r.cool-(t.car==null?r.cool:t.car);return Math.max(COOL.lo,Math.min(COOL.hi,1-COOL.k*d*h))};
 const partScale=()=>{const c=PRT.cs,v=c[0]+((ME().car||50)-50)*c[1];return Math.max(c[2],Math.min(c[3],v))};
 /* 스태프 전문성: 50=배율 1.0, 100=0.8, 0=1.2 (파워유닛 엔지니어=엔진·배터리, 섀시 엔지니어=섀시·기어박스) */
-const PSPEC={eng:'pu',bat:'pu',gbx:'ch',chs:'ch'},specF=v=>1.2-.004*(v??50),partRate=(t,n,tt)=>PRT.list[n][1]*specF(t.st[PSPEC[n]])*(n=='eng'||n=='bat'?engWear(t)*coolF(t,tt):1)*durK(t,n);
+const PSPEC={eng:'pu',bat:'pu',gbx:'ch',chs:'ch',fw:'ch',rw:'ch',fl:'ch',cool:'pu'},specF=v=>1.2-.004*(v??50),partRate=(t,n,tt)=>PRT.list[n][1]*specF(t.st[PSPEC[n]])*(n=='eng'||n=='bat'?engWear(t)*coolF(t,tt):1)*durK(t,n);
 /* 엔진 공급 계약 · 사용 횟수 제한 (me.sup, me.engN[드라이버] 이번 시즌 쓴 엔진 수, me.engPen[드라이버] 다음 경기 그리드 후퇴) */
 /* 공급사(가상 회사): n 회사 이름 · t 성향 · m 엠블럼 · c 색 · p 출력(R&D 환산) · w 엔진·배터리 마모 배수 · fee 경기당 비용. std·wk·dur 키는 옛 세이브 호환용 */
 const ENGS={
@@ -43,20 +43,22 @@ function engSet(k,y){if(!ENGS[k]||dbgRacing())return;const m=ME(),cur=engSup();y
  const brk=cur!='std'&&engLeft()>0?engBreak():0;
  if(brk){if(m.money<brk){alert('해지금 '+brk+'💰이 부족해요');return}if(!confirm(ENGS[cur].n+' 계약 해지금 '+brk+'💰을 내고 '+ENGS[k].n+(y?' ('+y+'시즌)':'')+'으로 바꿀까요?'))return;m.money-=brk}
  m.sup=k;m.supX=null;if(k=='std'){delete m.supT;delete m.supK}else{m.supT=G.season+y-1;m.supK=ENGC.k[y]}save();viewParts()}
-const PNK={eng:'엔진',gbx:'기어박스',chs:'섀시',bat:'배터리'};
-const parts=i=>{const m=ME();m.parts||=[0,1].map(()=>({eng:100,gbx:100,chs:100,bat:100}));return m.parts[i]};
+const PNK={eng:'엔진',gbx:'기어박스',chs:'섀시',bat:'배터리',fw:'프론트 윙',rw:'리어 윙',fl:'플로어',cool:'냉각'};
+/* 옛 세이브·새 팀: 없는 부품 칸은 새 것(100)으로 채움 */
+const fullP=p=>{for(const n in PRT.list)p[n]??=100;return p},zeroP=()=>Object.fromEntries(Object.keys(PRT.list).map(n=>[n,0]));
+const parts=i=>{const m=ME();m.parts||=[0,1].map(()=>({eng:100,gbx:100,chs:100,bat:100}));return fullP(m.parts[i])};
 /* S2-5: AI 팀도 같은 내구도(team.parts[차량]). AI 는 경기 시작 때 AISVC 기준 아래 부품을 새 것으로 교체(비용·PU 페널티 없음) */
 const AISVC={base:35,k:.4,iq:[-15,0,10]};/* 교체 기준 = base + 메카닉×k + 난이도 보정(쉬움·보통·어려움) */
 const aiSvcTh=t=>AISVC.base+(t.st.mech??50)*AISVC.k+AISVC.iq[Math.max(0,Math.min(2,AIQ()))];
-const carParts=c=>c.pl?parts(c.di):(c.team.parts||=[0,1].map(()=>({eng:100,gbx:100,chs:100,bat:100})))[c.di||0];
+const carParts=c=>c.pl?parts(c.di):fullP((c.team.parts||=[0,1].map(()=>({})))[c.di||0]);
 const partMin=c=>Math.min(...Object.values(c.pv||carParts(c)));
-const partPerf=c=>(c.dmgK||1)*wingK(c)*(1-Math.max(0,PRT.slow-partMin(c))*PRT.slowK)*(c.fl&&c.fl.gbx?PRT.lmp:1)*(c.fl&&c.fl.chs?PRT.hnd:1);
+const partPerf=c=>(c.dmgK||1)*wingK(c)*(1-Math.max(0,PRT.slow-partMin(c))*PRT.slowK)*(c.fl&&c.fl.gbx?PRT.lmp:1)*(c.fl&&c.fl.chs?PRT.hnd:1)*['fw','rw','fl'].reduce((a,n)=>a*(c.fl&&c.fl[n]?PRT.hnd:1),1)*(c.fl&&c.fl.cool?.92:1);
 const partRisk=c=>1+Math.max(0,PRT.fail-partMin(c))*PRT.failK;
 /* 공격 주행으로 달린 시간만큼 더 닳는다 */
 /* Phase 3 ② 레이스 중 실시간 내구도: 지금 값(c.pv) = 시작값(c.pS) − 마모(partK) + 보정(c.pA: 사고 파손 −, 피트 수리 +). 끝날 때 정산(partFinish)도 같은 식.
    60 미만 성능 저하 → 25 미만 부품별 고장(c.fl): 엔진=블로우(리타이어) · 기어박스=속도 제한 · 섀시=핸들링 저하 · 배터리=오버테이크·충전 불가.
    기어박스·섀시·배터리 고장은 피트에서 수리(+PRT.repT 초, 내구도 PRT.repTo 로 복구) */
-function partLive(c){const p=carParts(c);if(!c.pl&&!c.pS){const th=aiSvcTh(c.team);for(const n in PRT.list)if(!(p[n]>=th))p[n]=100}c.pS||={...p};c.pA||={eng:0,gbx:0,chs:0,bat:0};c.pv||={};
+function partLive(c){const p=carParts(c);if(!c.pl&&!c.pS){const th=aiSvcTh(c.team);for(const n in PRT.list)if(!(p[n]>=th))p[n]=100}c.pS||={...p};c.pA||=zeroP();c.pv||={};
  const k=partK(c,Math.min(1,Math.max(0,c.d/TL/LAPS)));for(const n in PRT.list)c.pv[n]=Math.max(0,Math.min(100,c.pS[n]-partRate(c.team,n)*k+c.pA[n]))}
 const partMsg=(c,t)=>c.pl&&rEv('race:msg',c,{kind:'part'},'#'+c.num+' '+c.code+' '+t,6);
 function partFail(c,n){
@@ -64,7 +66,8 @@ function partFail(c,n){
  c.fl||={};c.fl[n]=1;
  if(n=='bat'){c.bat=0;partMsg(c,'배터리 고장 — 오버테이크·충전 불가. 피트 수리 필요')}
  else if(n=='gbx')partMsg(c,'기어박스 고장 — 속도 제한. 피트 수리 필요');
- else partMsg(c,'섀시 손상 — 핸들링 저하. 피트 수리 필요')}
+ else if(n!='chs')partMsg(c,PNK[n]+' 고장 — 성능 저하. 피트 수리 필요');
+  else partMsg(c,'섀시 손상 — 핸들링 저하. 피트 수리 필요')}
 /* 마모 리타이어(내 팀·AI 공통): 초당 확률 = hzW × (가장 닳은 부품의 손상 비율)² × 메카닉 × 전문 스태프. 새 부품이면 0 */
 function partWearOut(c,dt){const n=Object.keys(PRT.list).reduce((a,b)=>c.pv[b]<c.pv[a]?b:a),d=1-c.pv[n]/100;
  if(Math.random()>=dt*PRT.hzW*d*d*(1.3-c.team.st.mech*.006)*specF(c.team.st[PSPEC[n]]))return;
@@ -74,7 +77,7 @@ function partWearOut(c,dt){const n=Object.keys(PRT.list).reduce((a,b)=>c.pv[b]<c
 function partDmg(c,why,a,b){if(c.dnf||!c.pA)return;const d=Math.round(rnd(a??PRT.dmg[0],b??PRT.dmg[1])*specF(c.team.st.ch));c.pA.chs-=d;if(c.pl&&Math.random()<.5){const k=Math.random()<.75?'fw':'rw';c.wb||={};if(c.wb[k]!==1){c.wb[k]=1;partMsg(c,WSP[k][0]+' 파손 — 피트에서 교체 필요')}}
  partMsg(c,why+'로 섀시 손상 −'+d+'%')}
 /* 스페어 재고(구단 공용): ME().spare 부품별 개수, ME().build 제작 대기열. 구매=즉시·비쌈, 제작=저렴·PRT.mkN 경기 */
-const spares=()=>{const m=ME();m.spare||={eng:0,gbx:0,chs:0,bat:0};m.build||=[];m.spare.fw??=1;m.spare.rw??=1;return m.spare};
+const spares=()=>{const m=ME();m.spare||={eng:0,gbx:0,chs:0,bat:0};m.build||=[];m.spare.fw??=1;m.spare.rw??=1;m.spare.fl??=0;m.spare.cool??=0;return m.spare};
 /* 윙 스페어(2026-12-21): 접촉 사고로 윙이 부러지면(c.wb) 피트에서 스페어로 교체, 없으면 임시 수리(손실 절반). [이름, -, 값 비율] */
 const WSP={fw:['프론트 윙',0,.12],rw:['리어 윙',0,.14]},WDM={fw:.02,rw:.015,temp:.5,t:6,tt:4};
 const wingK=c=>c.wb?Object.entries(c.wb).reduce((a,[k,v])=>a*(1-WDM[k]*v),1):1;
@@ -87,7 +90,7 @@ function spTick(){const m=ME();spares();m.build.forEach(b=>b.left--);m.build.fil
 const partSwaps=c=>{const sp=spares();return c.pl&&c.pv?Object.keys(PRT.list).filter(n=>sp[n]>0&&((c.fl&&c.fl[n])||c.pv[n]<(puOver(n,c.di)?PRT.fail:PRT.slow))/* 할당을 다 쓴 PU 는 위험 수준일 때만 자동 교체(페널티 방지) */):[]};
 const partPitExtra=c=>(partPitRaw(c)+wingPit(c))*specF(c.team.st.mech),partPitRaw=c=>{const sw=partSwaps(c),fl=c.fl?Object.keys(c.fl).filter(n=>!sw.includes(n)).length:0;return(fl?PRT.repT:0)+sw.length*PRT.swapT};
 function partRepair(c){if(!c.pv)return;const sp=c.pl?spares():{},out=[];
- for(const k in c.wb||{}){if(sp[k]>0){sp[k]--;delete c.wb[k];out.push('스페어 '+WSP[k][0])}else if(c.wb[k]==1){c.wb[k]=WDM.temp;out.push(WSP[k][0]+' 임시 수리')}}
+ for(const k in c.wb||{}){if(sp[k]>0){sp[k]--;delete c.wb[k];c.pA[k]+=100-c.pv[k];c.pv[k]=100;if(c.fl)delete c.fl[k];out.push('스페어 '+WSP[k][0])}else if(c.wb[k]==1){c.wb[k]=WDM.temp;out.push(WSP[k][0]+' 임시 수리')}}
  for(const n of partSwaps(c)){sp[n]--;puUse(n,c.di);c.pA[n]+=100-c.pv[n];c.pv[n]=100;if(c.fl)delete c.fl[n];out.push('스페어 '+PNK[n])}
  const ns=c.fl?Object.keys(c.fl):[];for(const n of ns){c.pA[n]+=Math.max(0,PRT.repTo-c.pv[n]);out.push('수리 '+PNK[n])}
  c.fl=null;if(out.length)partMsg(c,'피트 작업 완료 ('+out.join(' · ')+')')}
@@ -118,8 +121,8 @@ function partsCard(){const L=Object.entries(PRT.list);return`<div class="parts">
  return`<td><b>${v}%</b><i><i style="width:${v}%;background:${c}"></i></i>${cost?`<button ${ME().money<cost&&!spares()[n]?'disabled':''} onclick="partFix(${i},'${n}')">${spares()[n]?'스페어 교체':'교체 '+cost}</button>`:''}`}).join('')}</tr>`).join('')}</table></div>`}
 
 /* 차량 > 부품 탭: 드라이버별 4개 부품의 내구도·상태·교체 비용 */
-const PEFF={eng:'엔진 블로우 → 즉시 리타이어',gbx:'기어박스 고장 → 속도 제한 (피트 수리)',chs:'섀시 손상 → 핸들링 저하 (피트 수리)',bat:'배터리 고장 → 오버테이크·충전 불가 (피트 수리)'};
-const PDESC={eng:'내연기관 + 전기모터',gbx:'변속기',chs:'차체·서스펜션 (스핀·접촉으로 손상)',bat:'에너지 저장·오버테이크 출력'};
+const PEFF={eng:'엔진 블로우 → 즉시 리타이어',gbx:'기어박스 고장 → 속도 제한 (피트 수리)',chs:'섀시 손상 → 핸들링 저하 (피트 수리)',bat:'배터리 고장 → 오버테이크·충전 불가 (피트 수리)',fw:'프론트 윙 고장 → 핸들링 저하 (피트 수리)',rw:'리어 윙 고장 → 핸들링 저하 (피트 수리)',fl:'플로어 고장 → 핸들링 저하 (피트 수리)',cool:'냉각 고장 → 출력 저하 (피트 수리)'};
+const PDESC={eng:'내연기관 + 전기모터',gbx:'변속기',chs:'차체·서스펜션 (스핀·접촉으로 손상)',bat:'에너지 저장·오버테이크 출력',fw:'앞쪽 다운포스',rw:'뒤쪽 다운포스',fl:'차량 바닥 공력',cool:'라디에이터·냉각 계통'};
 /* UI-5 ④ 부품 화면 (화면만, 계산·세이브 변화 없음): 상태 요약 · 엔진 계약 · 드라이버별 부품 타일 2×2 · 스페어 표 + 차량 숙련도 */
 const PST=v=>v<PRT.fail?{n:'위험',c:'#e5604d'}:v<PRT.slow?{n:'성능 저하',c:'#f5d142'}:{n:'정상',c:'#4cc38a'};
 const PICON={eng:'⚙️',gbx:'🔩',chs:'🏎️',bat:'🔋'};
@@ -261,7 +264,7 @@ function focPts(f){const o={};FOCX.forEach(x=>o[x]=0);
  for(const k in f||{})for(const[a,,,e] of FOC[k]||[]){const s=(f[k][a]||0)/10;if(!s)continue;const v=Math.abs(s),E=e[s>0?'R':'L'],l=f[k]._lv|0;for(const x in E)o[x]+=E[x]>0?E[x]*v:E[x]*focRamp(v,l)}return o}
 /* 성능 점수 → 주행 계산 단위: 코너 다운포스 1점 = .0014 · 최고 속도 1점 = .0015 · 더티 에어 1점 = .015 · 내구 1% = 마모 1% */
 function focSum(f){const p=focPts(f);return{p,df:p.cdf*.0014,drag:p.top*.0015,wear:-p.tire/100,dirty:-p.dirty*.015,pow:p.pow,acc:p.acc,cb:p.cb,bb:p.bb,dur:{eng:-p.dE/100,chs:-p.dC/100,bat:-p.dB/100,gbx:0}}}
-const focMod=t=>focSum(t&&t.foc),durK=(t,n)=>1+focMod(t).dur[n];
+const focMod=t=>focSum(t&&t.foc),durK=(t,n)=>1+(focMod(t).dur[n]||0);
 /* 표시용: CARPERF(최고 속도·가속·코너 다운포스·더티 에어·제동·오버테이크·냉각) 순서의 점수 변화 */
 const focRowOf=p=>[p.top+p.pow,.55*p.pow+.25*p.bb+p.acc,p.cdf,p.dirty,p.cb,p.bb,0],focRow=m=>focRowOf(focPts(m&&m.foc));
 {const as=aeroSplit;aeroSplit=function(t){const S=as(t),F=focMod(t);return{...S,df:S.df+F.df,drag:S.drag*(1+F.drag),wear:S.wear*(1+F.wear),dirty:S.dirty*(1+F.dirty)}}}

@@ -1297,3 +1297,7 @@ body:not(.sg-season) .sgb-r,body.sg-season .sgb-s{background:var(--ac);color:#1a
 .pxd dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:6px 0}.pxd dt{color:var(--mut)}.pxd dd{margin:0;text-align:right}
 .pxact{display:grid;grid-template-columns:1fr 1fr;gap:5px}.pxact button{margin:0;padding:5px 3px;font-size:12px}.pxact small{display:block;opacity:.75}
 @media(max-width:1050px){.pxw-g{grid-template-columns:minmax(0,1fr)}}
+.pxcars{grid-template-columns:minmax(0,1fr)}
+.pxg{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pxs.eq{border-color:#4cc38a!important}.parts{overflow-x:auto}
+@media(max-width:700px){.pxg{grid-template-columns:repeat(2,minmax(0,1fr))}}

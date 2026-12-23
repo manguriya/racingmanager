@@ -53,7 +53,7 @@ const evoGrip=v=>EVO.grip*v*100;
    Phase 3 ② 에서 고장 단계·'부품' 그래프 탭이 이 값을 그대로 쓴다 */
 function partForecast(c){
  if(!c.pl||c.dnf||c.fin||R.done)return null;
- const p=c.pS||parts(c.di),A=c.pA||{eng:0,gbx:0,chs:0,bat:0},l0=Math.min(LAPS,c.lap),o={slow:null,fail:null};
+ const p=c.pS||parts(c.di),A=c.pA||zeroP(),l0=Math.min(LAPS,c.lap),o={slow:null,fail:null};
  for(const n in PRT.list)o[n]=[];
  for(let l=l0;l<=LAPS;l++){
   const tf=wxFore(l),k=partK(c,Math.min(1,l/LAPS),tf);let mn=100;

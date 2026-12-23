@@ -1,5 +1,5 @@
 /* Phase 3 ③ 차량 숙련도 0~100 (내 팀, 드라이버별): 부품 교체로 떨어지고 연습·경기로 회복 */
-const CF={min:40,drop:{eng:10,gbx:8,chs:12,bat:6},fp:6,race:15,grip:.0001,q:.04};
+const CF={min:40,drop:{eng:10,gbx:8,chs:12,bat:6,fw:5,rw:5,fl:8,cool:5},fp:6,race:15,grip:.0001,q:.04};
 const famArr=()=>ME().fam||=[100,100];
 const famDrop=(i,n)=>{const a=famArr();a[i]=Math.max(CF.min,a[i]-CF.drop[n])};
 /* 회복은 담당 레이스 엔지니어가 좋을수록 빠르다 */
