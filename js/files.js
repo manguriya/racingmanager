@@ -93,5 +93,6 @@ window.APP_FILES=[
   'js/season.js',
   'js/regulation.js',
   'js/newsroom.js',
+  'js/famebadge.js',
   'js/main.js'
   ];

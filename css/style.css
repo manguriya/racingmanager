@@ -190,3 +190,9 @@ details.rr{border:1px solid var(--line);border-radius:10px;padding:6px 10px;marg
 /* 차량 시점 버튼과 관전 차량 정보 */
 #ctl .camc{flex:none;width:30px;height:24px;padding:0;line-height:1}
 #ctl .camc.on{outline:2px solid #6fd3ff;background:rgba(111,211,255,.25)}
+/* 이름 옆 명성 등급 배지 (js/famebadge.js) */
+.rb.fmb{display:inline-block;margin-left:6px;padding:0 6px;font-size:10.5px;line-height:16px;font-weight:700;vertical-align:1px}
+h2 .rb.fmb{font-size:12px;line-height:20px;padding:0 9px}
+.mkt td:first-child{white-space:normal;overflow:visible;line-height:19px}
+.mkt td:first-child .rb.fmb{margin-left:4px}
+.rt td:has(>.rb.fmb){white-space:normal}
