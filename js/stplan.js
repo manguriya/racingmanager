@@ -64,7 +64,7 @@ function stPlans(i,b){const w=G.wk;return STP.ids.map(id=>{const act=id==w.pa[i]
 const STX={n:600,grid:.7,sd:2.2};
 function stPredict(B){const g=G.grid||[],n=TK().l,rain=wx0(),ref=qRef();
   const cars=g.map((c,k)=>{const t=c.team,d=c.drv,set=c.pl?csEff(c.di):((G.wk.ais||{})[t.name+c.di]||0),
-    sc=t.car*.6+d.pace+(d.cor??d.pace)*.08+(d.brk??d.pace)*.04+set*.1-famQ(t,d)+((d.tm??70)-70)*.08+(rain?((d.wet??50)-50)*.12:0),
+    sc=t.car*.6+drvSpd(d,'pace',rain,false)+drvSpd(d,'cor',rain,false)*.08+drvSpd(d,'brk',rain,false)*.04+set*.1-famQ(t,d)+(drvSpd(d,'tm',rain,false)-70)*.08+(rain?((d.wet??50)-50)*.06:0),
     loss=c.pl&&B[c.di]&&B[c.di].start?(stDelta(c.di,{p:G.pick[c.di],m:smOf(c.di),s:G.wk.sp[c.di]},B[c.di])):0;
     return{c,tm:n*ref*(1+(118-sc)*.0011)+k*STX.grid+loss,sd:STX.sd*(1.9-(d.con??50)/100)*Math.sqrt(n/11)*(1+rain),h:Array(g.length).fill(0)}});
   let s=(G.season*97+G.race*13+7)>>>0;const rn=()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296,gauss=()=>Math.sqrt(-2*Math.log(rn()+1e-12))*Math.cos(6.2831853*rn());

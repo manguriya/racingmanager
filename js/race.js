@@ -140,9 +140,9 @@ if(c.stopT>0){c.stopT-=dt;yel=true;c.v=Math.max(0,c.v-170*dt);c.d+=c.v*dt;c.spin
 if(sancStep(c))return;
 const k=Math.round(c.d/TL),rel=c.d-k*TL;
 if(c.pit&&!c.fin&&k>0&&k<endL(c)&&rel>=pitG().a-54/GS&&rel<pitG().a+90/GS){c.ps=1;c.lkT=c.lkR=0;/* 피트에 들어가면 휠락 상태 해제(피트 안에서는 lockCheck 가 돌지 않아 타이머가 남던 문제) */sancEnter(c);c.pit=false;c.eo=c.off;c.pr0=rel;c.inPit=true;c.pslope=Math.tan(c.yaw||0);c.t3=0;c.pk=k;c.box=k*TL+boxS(c);c.passT=0;c.xm=c.ot=false;c.xg=0;c.slip=c.dirty=0;return}
-const t=c.team,m=mdOf(c),q=c.drv.pace/100,kC=ks(c.d),kA=Math.max(Math.abs(kC),Math.abs(ks(c.d+45)),Math.abs(ks(c.d+90))*.8);
+const t=c.team,m=mdOf(c),q=drvSpd(c.drv,'pace',R.rain)/100,kC=ks(c.d),kA=Math.max(Math.abs(kC),Math.abs(ks(c.d+45)),Math.abs(ks(c.d+90))*.8);
 const pE=.93+(t.rd.eng+engPow(t))*.0014,pA=.93+t.rd.aero*.0014,cB=t.rd.chs+focMod(t).cb,bB=t.rd.bat+focMod(t).bb,AS=aeroSplit(t);
-let vd=BASE*((pE+pA)/2)*(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise*(1-kA*(.2-.12*(.25*q+.15*c.drv.tm/100+.35*(c.drv.cor??c.drv.pace)/100+.25*(c.drv.brk??c.drv.pace)/100)));
+let vd=BASE*((pE+pA)/2)*(.95+drvSpd(c.drv,'pace',R.rain)*.001)*grip(c)*m.s*c.noise*(1-kA*(.2-.12*(.25*q+.15*drvSpd(c.drv,'tm',R.rain)/100+.35*drvSpd(c.drv,'cor',R.rain)/100+.25*drvSpd(c.drv,'brk',R.rain)/100)));
 const scv=sc?scSpeed(c,o):0;if(sc)vd=Math.min(vd,scv);if(R.t<4)vd*=1+((c.drv.st??50)-50)*.0006*(1-R.t/4);
 let near=null,blk=null;
 for(let j=i-1;j>=0;j--){const a=o[j],g=a.d-c.d;if(g>SLP.see)break;if(a.ps==2||a.fin||a.dnf)continue;if(!near)near=a;if(!blk&&g<(sc?40:32)&&Math.abs(c.off-a.off)<(a.v<BLKG.slow?BLKG.pass:12))blk=a}
@@ -175,7 +175,7 @@ feintStep(c,dt,neu,blk,kA);if(c.ft){c.passT=0;
   if(c.ft.ph==='go'&&blk&&blk.num===c.ft.a.num&&blk.d-c.d>13)blk=null;/* 반대쪽으로 갈아타며 뒤를 가로지를 때는 속도를 죽이지 않는다 */}
  if(c.passT>0){c.passT-=dt;if(!c.pa||c.d>c.pa.d+24||c.passT<=0)c.passT=0}
 else if(blk&&!neu&&!c.noPass&&!c.ft&&!(c.ftT>0)&&vd>blk.v*1.008&&Math.random()<passX(c,blk)*(1-RFX.pass*c.vis)*1.6*dt*(c.drv.tr=='공격형'?1.5:c.drv.tr=='안정형'?.7:1)*(.6+.8*(c.drv.ovt??50)/100)*(1.35-.7*(blk.drv.def??50)/100)*(1+2.5*(c.tow||0)*(kA<.25?1:.3))*(c.tuck>R.t?0:vd<blk.v*1.025&&LAPS-c.lap>1&&c.drv.tr!='공격형'?1-.7*awOf(c):1)){c.passT=2.5;c.pa=blk;c.psgn=blk.off>8?-1:blk.off<-8?1:(Math.random()<.5?1:-1);{const aw=awOf(c),f=x=>laneScore(c,Math.max(-30,Math.min(30,x)),vd,90);if(Math.random()<.25+.75*aw){const A=f(blk.off+18),B=f(blk.off-18);if(A!=B)c.psgn=A>B?1:-1}}}
-const rl=RL(c.d+c.v*.3*(1-.7*RLH(c.d)),.45+.55*(c.drv.cor??c.drv.pace)/100);/* 조금 앞을 보고 라인을 잡는다 */c.tlT-=dt;c.lt-=dt;if(c.passT<=0&&c.lt<=0)laneFind(c,vd,kA,rl,blk,sc);
+const rl=RL(c.d+c.v*.3*(1-.7*RLH(c.d)),.45+.55*drvSpd(c.drv,'cor',R.rain)/100);/* 조금 앞을 보고 라인을 잡는다 */c.tlT-=dt;c.lt-=dt;if(c.passT<=0&&c.lt<=0)laneFind(c,vd,kA,rl,blk,sc);
 let to=Math.max(-33.5,Math.min(33.5,rl+(near&&near.d-c.d<30?c.lane*7*(1-Math.min(1,Math.abs(kC)*1.5)):0)+Math.sin(c.d*.011+c.num)*4*(1-(c.drv.con??50)/100)));/* 라인이 연석 직전(±31)까지 가므로, 흔들림·옆차 간격이 더해져도 흰 선(트랙 리미트) 밖으로 나가지 않게 ±33.5 로 제한 */if(c.tl!=null&&c.tlT>0&&c.passT<=0)to=c.tl;
 /* 슬립스트림 활용: 직선에서 앞차 뒤로 정렬해 바람막이를 받고, 가까워지면 옆으로 빠지며 추월 (판단력 높을수록 정확하게 붙음) */
 if(c.passT<=0&&near&&!neu&&!c.noPass&&kA<.22&&!(near.stopT>0)&&near.d-c.d>24&&near.d-c.d<SLP.see+15&&Math.abs(near.off-c.off)<26&&!(c.tl!=null&&c.tlT>0)){const aw=awOf(c);to=near.off+(1-aw)*rnd(-1,1)*8}
@@ -238,11 +238,11 @@ if(!neu&&c.d>0&&Math.abs(kC)>.55&&Math.random()<dt*INC.pSpin*(1+RFX.spin*c.vis)*
 if(!neu&&c.d>0&&c.v>BASE*.55&&kA<.3&&Math.abs(ks(c.d+85))>.5&&Math.random()<dt*INC.pLock*(1+R.rain*3)*(c.wear>70?2:1)*(c.mode=='push'?1.5:1)*(1.6-(c.drv.brk??c.drv.pace)/100)*(1+FAT.lock*fatigue(c))*cmpX(c,1.3,.8)){if(incStart(c,'lock','브레이킹 실수'))return}
 
 if(!c.ot&&!(c.fl&&c.fl.bat))c.bat=Math.min(100,c.bat+dt*(c.brk>0?7+c.brk*.1:.8)*(.8+bB*.004)*puRegen(c)*batRegen(c)*((c.em=='auto'?c.am:c.em)=='off'?1.35:1));
-const dq=(.95+c.drv.pace*.001)*grip(c)*m.s*c.noise,perf=pE*dq,pa=AS.df*dq;c.perfQ=perf;
+const dq=(.95+drvSpd(c.drv,'pace',R.rain)*.001)*grip(c)*m.s*c.noise,perf=pE*dq,pa=AS.df*dq;c.perfQ=perf;
 let top=195*perf*AS.drag*(1+.085*(c.tow||0))*(c.xm?1+.015*c.xg:.985)*(c.ot?1+.05*c.otK:1)*(c.sm||1);c.pot=top/((1+.085*(c.tow||0))*(c.sm||1));/* 순수 주행 능력(슬립스트림·교통·양보 제한 전) — 블루 플래그에서 선두보다 확실히 빠른지 비교 */if(sc)top=Math.min(top,scv);top=Math.min(top,fcap);if(c.bfC&&c.yld)top=Math.min(top,Math.max(c.bfC.v*.85,BASE*.4));
 if(i&&R.t-R.greenAt<.9)top=Math.min(top,Math.max(c.v,BASE*.35));/* 재출발: 뒤차는 반응이 한 박자 늦다 */
 const mK=massK(c),ft=fatigue(c);c.fuelKg=fuelKg(c);c.fat=ft;top*=mK**FUEL.top;
-drive(c,dt,top,135*m.lat*pa**3*(1+.25*(.4*q+.6*c.drv.tm/100-.6))*(1-.18*c.dirty*AS.dirty)*mK**FUEL.lat*(1-FAT.lat*ft),mK**FUEL.brk*m.brk*(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+((c.drv.brk??c.drv.pace)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*m.pw*perf*(1+AEF.trac*(t.rd.chs-t.rd.eng)+.0014*focMod(t).acc)*mK**FUEL.pwr*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
+drive(c,dt,top,135*m.lat*pa**3*(1+.25*(.4*q+.6*drvSpd(c.drv,'tm',R.rain)/100-.6))*(1-.18*c.dirty*AS.dirty)*mK**FUEL.lat*(1-FAT.lat*ft),mK**FUEL.brk*m.brk*(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+(drvSpd(c.drv,'brk',R.rain)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*m.pw*perf*(1+AEF.trac*(t.rd.chs-t.rd.eng)+.0014*focMod(t).acc)*mK**FUEL.pwr*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
 /* 휠락: 아주 강하게 제동하다 가끔 앞바퀴가 잠긴다(제동 능력치 낮음·비·마모된 타이어일수록 잘 걸림). 연기·짙은 자국은 js/fx2.js, 여기서는 타이어 마모만 조금 더한다 */
 lockCheck(c,dt,sc);
 c.wear=Math.min(100,c.wear+(c.drv.tr=='공격형'?1.1:c.drv.tr=='안정형'?.9:1)*(TL/1900)*WK*TW.w*(R.twf||1)*chTyre(c)*TIRE[c.tire].w*(neu?1:m.w)*tyreLoad(c,neu,dt)*/* SC·VSC 중엔 모드 계수 대신 실제 부하만 */tyreWearK(c.tire,R.rain)*AS.wear*(1+.5*c.dirty*AS.dirty)*(1+FUEL.wear*(fuelKg(c)/FUEL.max-.5))*(1-SLP.wear*(c.tow||0))*(1.25-c.drv.tm*.005)*(1.1-cB*.002)*(c.w2w>R.t?1.15:1)*c.v*dt/TL);
@@ -315,7 +315,7 @@ if(blk){const g=blk.d-c.d;let f=Math.max(blk.v*BLKG.floor,blk.v+(g-27)*BLKG.k);
 /* 페달: 브레이크는 빠르게, 스로틀은 코너 탈출에서 서서히 밟는다. c.thr / c.brk 가 실제 밟는 양(%) */
 const e=vt-c.v,lock=(c.lkT||0)>0,braking=e<-1.2,near=(a,b,up,dn)=>a+Math.max(-dn*dt,Math.min(up*dt,b-a));
 const bt=braking?Math.min(1,.2-e/16):0,tt=braking||lock?0:Math.min(1,.45+Math.max(0,e)/28);
-c.bkp=near(c.bkp||0,bt,PED.brkUp,PED.brkOff);c.thp=near(c.thp??1,tt,PED.thrUp+PED.thrSk*((c.drv.cor??c.drv.pace)/100),PED.thrOff);
+c.bkp=near(c.bkp||0,bt,PED.brkUp,PED.brkOff);c.thp=near(c.thp??1,tt,PED.thrUp+PED.thrSk*(drvSpd(c.drv,'cor',R.rain)/100),PED.thrOff);
 const k0=curAt(c.d),gUse=Math.min(1,c.v*c.v*k0/latV(lat,c.v)),fc=Math.max(.6,Math.sqrt(1-gUse*gUse));c.gLat=gUse;
 let dv;
 if(braking){/* 다운포스: 빠를수록 강하게 설 수 있고, 잠긴 바퀴는 미끄러져 제동이 약해진다 */

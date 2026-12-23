@@ -5,6 +5,7 @@ window.APP_FILES=[
   'js/nation.js',
   'js/biome.js',
   'js/events.js',
+  'js/drvbalance.js',
   'js/perf.js',
   'js/track.js',
   'js/tracks.js',
