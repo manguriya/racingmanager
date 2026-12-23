@@ -190,9 +190,26 @@ details.rr{border:1px solid var(--line);border-radius:10px;padding:6px 10px;marg
 /* 차량 시점 버튼과 관전 차량 정보 */
 #ctl .camc{flex:none;width:30px;height:24px;padding:0;line-height:1}
 #ctl .camc.on{outline:2px solid #6fd3ff;background:rgba(111,211,255,.25)}
-/* 이름 옆 명성 등급 배지 (js/famebadge.js) */
-.rb.fmb{display:inline-block;margin-left:6px;padding:0 6px;font-size:10.5px;line-height:16px;font-weight:700;vertical-align:1px}
-h2 .rb.fmb{font-size:12px;line-height:20px;padding:0 9px}
-.mkt td:first-child{white-space:normal;overflow:visible;line-height:19px}
-.mkt td:first-child .rb.fmb{margin-left:4px}
-.rt td:has(>.rb.fmb){white-space:normal}
+/* 선수 표의 '명성' 칸 (js/famebadge.js) */
+.rb.fmb{display:inline-block;padding:0 7px;font-size:11px;line-height:17px;font-weight:700;white-space:nowrap}
+h2 .rb.fmb{margin-left:8px;font-size:12px;line-height:20px;padding:0 9px}
+.rt th.fmc,.rt td.fmc{text-align:center;white-space:nowrap}
+.rt[data-fame] td:has(.nl[data-k="d"]):not(.mut){white-space:nowrap}
+/* 이적 시장: 고정 폭 대신 내용에 맞춰 칸 폭을 잡아 이름이 잘리거나 두 줄이 되지 않게 (좁으면 표를 옆으로 밀어 봄) */
+.mkt[data-fame]{table-layout:auto}
+.mkt[data-fame] th:nth-child(n){width:auto}
+.mkt[data-fame] :is(th,td){white-space:nowrap}
+.mkt[data-fame] .acts{flex-wrap:nowrap}
+.mkt-me[data-fame] :is(th,td):nth-child(n+2):nth-child(-n+9),.mkt-fa[data-fame] :is(th,td):nth-child(n+2):nth-child(-n+10),.mkt-ot[data-fame] :is(th,td):nth-child(n+4):nth-child(-n+10){text-align:center}
+.mkt.mkt-ot[data-fame] :is(th,td):nth-child(3){text-align:left}
+/* 시즌 개요의 드라이버 TOP10 (좁은 카드): 팀은 엠블럼만, 남는 폭은 이름에 */
+.dash table[data-fame] th:nth-child(3){width:64px}
+.dash table[data-fame] th:nth-child(4){width:42px}
+.dash table[data-fame] td:nth-child(4){text-overflow:clip;text-align:center}
+.dash table[data-fame] td:nth-child(4) .nl{display:none}
+.dash table[data-fame] :is(th,td){padding-left:4px;padding-right:4px}
+.dash table[data-fame] th:first-child{width:26px}
+.dash table[data-fame] th:last-child{width:40px}
+.dash table[data-fame] th:nth-child(3){width:58px}
+.dash table[data-fame] th:nth-child(4){width:34px}
+.dash table[data-fame] .rb.fmb{padding:0 4px}
