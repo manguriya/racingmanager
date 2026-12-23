@@ -4,9 +4,10 @@
    - 정렬(이름·길이·랩·코너·레이스 거리·개최 횟수) / 필터(검색·유형·방향·길이·이번 시즌·개최 여부)
    - 카드를 누르면 위쪽에 상세(큰 지도 + 서킷 기록)가 열린다.
    서킷 기록(G.db.trk)은 트랙 id 가 키(cv6~)이며 atlRec() 한 곳에서만 읽는다. */
-const ATL={q:'',type:'all',dir:'all',len:'all',cal:'all',host:'all',src:'all',sort:'name',desc:false,sel:null,imp:null};
+const ATL={q:'',cont:'all',type:'all',dir:'all',len:'all',cal:'all',host:'all',src:'all',sort:'name',desc:false,sel:null,imp:null};
 const ATL_SORT=[['name','이름'],['km','코스 길이'],['l','랩 수'],['t','코너 수'],['dist','레이스 거리'],['g','개최 횟수']];
 const ATL_FILTER=[
+ ['cont','대륙',[['all','전체'],['eu','유럽'],['as','아시아'],['me','중동'],['na','북미'],['sa','남미'],['oc','오세아니아'],['af','아프리카']]],
  ['type','구분',[['all','전체'],['perm','상설'],['st','시가지']]],
  ['dir','방향',[['all','전체'],['cw','시계'],['ccw','반시계']]],
  ['len','길이',[['all','전체'],['s','짧음 ~4.2km'],['m','중간'],['l','긴 5.4km~']]],
@@ -65,6 +66,7 @@ function atlList(){/* 필터·정렬을 적용한 트랙 목록 */
  const q=ATL.q.trim().toLowerCase();
  let L=CIRC.filter(t=>{
   if(q&&!(t.n.toLowerCase().includes(q)||String(t.id).toLowerCase().includes(q)))return false;
+  if(ATL.cont!='all'&&contOf(t)!=ATL.cont)return false;
   if(ATL.type=='perm'&&t.st)return false;if(ATL.type=='st'&&!t.st)return false;
   if(ATL.dir=='cw'&&t.dir!=1)return false;if(ATL.dir=='ccw'&&t.dir==1)return false;
   if(ATL.len=='s'&&t.km>=4.2)return false;if(ATL.len=='m'&&(t.km<4.2||t.km>=5.4))return false;if(ATL.len=='l'&&t.km<5.4)return false;
@@ -80,7 +82,7 @@ function atlCard(t){const rd=atlRound(t),r=atlRec(t),done=rd>=0&&rd<G.race,cur=r
  const badge=rd<0?'':`<span class="atbg ${done?'done':cur?'next':'in'}">R${rd+1}${done?' 완료':cur?' 다음':''}</span>`;
  return`<button class="atc ${ATL.sel==t.id?'sel':''} ${rd>=0?'inc':''}" data-id="${E(t.id)}" onclick="atlPick(this.dataset.id)" aria-pressed="${ATL.sel==t.id}">
   <div class="atmw">${atlMap(t,120,84,8,false)}${badge}</div>
-  <div class="atn"><b>${E(t.n)}</b><span class="mut">${t.st?'시가지':'상설'}${trkBase(t)?'':' · 사용자'}</span></div>
+  <div class="atn"><b>${E(t.n)}</b><span class="mut">${contName(t)} · ${t.st?'시가지':'상설'}${trkBase(t)?'':' · 사용자'}</span></div>
   <div class="ats"><span>${t.km}<small>km</small></span><span>${t.l}<small>랩</small></span><span>${t.t}<small>코너</small></span></div>
   <div class="atf mut">${t.dir==1?'↻ 시계':'↺ 반시계'} · ${r?r.g+'회 개최':'미개최'}</div></button>`}
 function atlDetail(){const t=CIRC.find(x=>x.id==ATL.sel);if(!t)return'';

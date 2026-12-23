@@ -1344,3 +1344,16 @@ body:not(.rc) .pxi{display:flex;flex-direction:column;height:0;min-height:100%}
 .nrc{flex:0 0 84px;font-size:12px;font-weight:700;color:var(--c)}.nrt1{flex:1;min-width:0;overflow-wrap:anywhere}.nrm.op .nrt1{font-size:17px;font-weight:700}.nrv{color:var(--mut)}
 .nrb{padding:2px 14px 14px 106px;line-height:1.7}.nrb>p{max-width:68ch;margin:6px 0}.nrb h4{margin:14px 0 4px}.nrb .tw{max-width:640px}
 @media(max-width:640px){.nr button.nrh{flex-wrap:wrap;gap:4px 8px}.nrt1{flex-basis:100%;order:3}.nrb{padding-left:14px}}
+
+/* 12개월 시즌 달력 (js/season.js) */
+.yrgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:700px){.yrgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.yrm{display:flex;flex-direction:column;gap:5px;padding:7px;border:1px solid var(--line);border-radius:8px;min-width:0}
+.yrm.off{border-style:dashed;opacity:.75}
+.yrm.cur{border-color:var(--ac);opacity:1}
+.yrh{font-weight:700;font-size:13px}
+.yro{font-size:12px;color:var(--mut,#8a94ab);padding:4px 0}
+.yrm button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 7px;text-align:left;font-size:12px;background:var(--p2);border:1px solid var(--line);border-left:3px solid var(--line);color:var(--tx);min-width:0;margin:0}
+.yrm button span,.yrm button b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.yrm button.dn{opacity:.7;border-left-color:var(--ok,#4cc38a)}
+.yrm button.nx{border-left-color:var(--ac);background:#2a2f3a}

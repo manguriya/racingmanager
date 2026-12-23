@@ -160,7 +160,7 @@ function viewSeason(sub){sub=sub||'ov';ensure();if(sub=='gra')return viewStdGrap
   body=act+`<div class="card"><button onclick="goTab('season','gra')">📈 순위 그래프 보기 (구단 · 드라이버 점수 추이)</button></div><div class="grid2"><div class="card"><h3>컨스트럭터 순위</h3><table class="rt"><tr><th>#<th>팀<th>점수<th>승<th>포디움<th>명성</tr>${ts.map((t,i)=>{const w=rs.filter(x=>x.wt==t.name).length,p=rs.reduce((a,x)=>a+x.podT.filter(n=>n==t.name).length,0);return`<tr class="${t.me?'me':''}"><td class="pos">${i+1}<td>${dotTS(t.color,t.name)}<td><b>${t.pts}</b><td>${w}<td>${p}<td><span class="rb t${repTier(t.rep||0)}">${REP_N[repTier(t.rep||0)]}</span></tr>`}).join('')}</table></div>
   <div class="card"><h3>드라이버 순위</h3><div style="max-height:560px;overflow:auto"><table class="rt"><tr><th>#<th>드라이버<th>점수<th>승<th>포디움<th>폴<th>FL</tr>${dr.map((x,i)=>{const s=sg(x.d.name);return`<tr class="${x.t.me?'me':''}"><td class="pos">${i+1}<td style="box-shadow:inset 4px 0 0 ${CL(x.t.color)}"><b>${E(x.d.name)}</b><div class="mut" style="font-size:12px">${tNm(x.t)}</div><td><b>${x.d.pts}</b><td>${s.w}<td>${s.p}<td>${s.pl}<td>${s.fl}</tr>`}).join('')}</table></div></div></div>`;
  }else{
-  const upc=G.cal.slice(rs.length).map((c,i)=>`<tr><td class="pos">${rs.length+i+1}<td>${trk(c).n}<td class="mut" colspan="6">${trk(c).km}km · ${trk(c).l}랩 · 예정</tr>`).join('');
+  const upc=G.cal.slice(rs.length).map((c,i)=>`<tr><td class="pos">${rs.length+i+1}<td>${trk(c).n}<td class="mut" colspan="6">${dateTx(rs.length+i)} · ${contName(trk(c))} · ${trk(c).km}km · ${trk(c).l}랩 · 예정</tr>`).join('');
   body=`<div class="card"><h3>시즌 ${G.season} 경기 결과</h3>${raceTable(rs)}${upc?`<table class="rt rt2" style="margin-top:8px">${upc}</table>`:''}</div>`;
  }
  $('#app').innerHTML=(sub=='ov'?'':head)+body;injectNav('season',sub)}
@@ -182,13 +182,13 @@ function nxCard(T){const c=T.cl||(T.climate?{a:T.climate.air,s:T.climate.sun,r:T
   c?`<span class="nxp">🌡 ${c.a}℃</span>`:'',
   c?`<span class="nxp nxrain" title="비 올 확률">${wi} 비 ${rain}%<i style="--w:${rain}%"></i></span>`:'',
   ab?`<span class="nxp ab-${ab[1]}" title="노면 마모">🏎️ 노면 마모 ${ab[0]}</span>`:''].join('');
- return`<div class="card nxc"><h3>다음 경기 · R${G.race+1} / ${G.cal.length}</h3>
- <div class="nxn"><b>${E(T.n)}</b><span class="nxb${T.st?' st':''}">${T.st?'시가지':'상설'}</span>${nightTag(T)?'<span class="nxb nt">🌙 야간</span>':''}</div>
+ return`<div class="card nxc"><h3>다음 경기 · R${G.race+1} / ${G.cal.length} · ${dateTx(G.race)}</h3>
+ <div class="nxn"><b>${E(T.n)}</b><span class="nxb">${contName(T)}</span><span class="nxb${T.st?' st':''}">${T.st?'시가지':'상설'}</span>${nightTag(T)?'<span class="nxb nt">🌙 야간</span>':''}</div>
  <div class="nxmap">${atlMap(T,280,160,14)}</div>
  <div class="nxg">${tile('코스 길이',T.km,'km')}${tile('랩 수',T.l,'랩')}${tile('코너',T.t,'개')}</div>
  <div class="nxcs">${chips}</div>
  ${r&&r.bl?`<div class="nxbl"><span class="mut">🏆 베스트 랩</span><b>${FQ(r.bl.t)}</b><span class="mut">${E(r.bl.d)}</span></div>`:''}</div>`}
-function calStrip(rs){return`<div class="card"><h3>시즌 ${G.season} 일정</h3><div class="cstrip" style="--cc:${Math.ceil(G.cal.length/Math.ceil(G.cal.length/8))}">${G.cal.map((c,i)=>{const x=rs.find(q=>q.r==i+1),st=i<G.race?'dn':i==G.race?'nx':'';return`<button class="${st}" onclick="calendar(${i})"><span class="mut">R${i+1}</span><b>${E(trk(c).n)}</b><span class="mut">${x?E(x.w):i==G.race?'다음 경기':trk(c).l+'랩'}</span></button>`}).join('')}</div></div>`}
+function calStrip(rs){return seasonBoard(rs)}
 
 /* ---------- 구단 (명성) ---------- */
 function viewTeam(sub){sub=sub||'ov';ensure();

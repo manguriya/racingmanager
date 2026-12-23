@@ -1,6 +1,6 @@
 /* ---------- track ---------- */
 let CIRC=[];/* 트랙 데이터는 data/tracks.json (js/tracks.js 가 불러와 채움) */
-const newCal=()=>CIRC.map((_,i)=>[Math.random(),i]).sort((a,b)=>a[0]-b[0]).slice(0,RACES).map(v=>CIRC[v[1]].id);
+const newCal=()=>tourCal('any');/* 대륙별 투어 순서 (js/season.js) */
 /* 일정(G.cal)은 트랙 id 배열. id→CIRC 인덱스/트랙 변환 도우미 */
 let _tm=null,_tc=null;
 const TI=id=>{if(_tc!==CIRC){_tc=CIRC;_tm=new Map(CIRC.map((t,i)=>[t.id,i]))}const i=_tm.get(id);return i==null?-1:i};

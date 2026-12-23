@@ -14,9 +14,7 @@ function rulesApply(){const r=Object.assign({},RDEF,(typeof G!=='undefined'&&G&&
 {const en=ensure;ensure=function(){const v=en.apply(this,arguments);try{rulesApply()}catch(e){}return v}}
 
 /* 일정: 시가지 제외 / 시가지 위주 */
-function ruleCal(mode){const sh=a=>a.map(t=>[Math.random(),t]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]),st=CIRC.filter(t=>t.st),ps=CIRC.filter(t=>!t.st);
- let pick;if(mode=='nost')pick=sh(ps);else if(mode=='st')pick=sh([...sh(st).slice(0,Math.ceil(RACES/2)),...sh(ps)].slice(0,RACES));else pick=sh(CIRC);
- return pick.slice(0,RACES).map(t=>t.id)}
+function ruleCal(mode){return tourCal(mode)}
 {const ns=nextSeason;nextSeason=function(){const old=(G.cal||[]).slice();ns.apply(this,arguments);const r=G.rules||{};let ch=false;
  if(r.fixed&&old.length){G.cal=old;ch=true}else if(r.circ&&r.circ!='any'){G.cal=ruleCal(r.circ);ch=true}
  if(ch){save();pre()}}}
@@ -125,6 +123,7 @@ function newGameView(){HOME.last='new';document.body.classList.remove('rc','notw
 <div class="card"><h3>② 시즌 설정</h3>
 ${S('참가 팀 수','내 팀 포함, 팀당 2대','teams',[[6,'6팀'],[8,'8팀'],[10,'10팀']])}
 ${S('시즌당 경기 수','많을수록 시즌이 길어요','races',[[6,'6'],[8,'8'],[10,'10'],[12,'12'],[16,'16'],[20,'20'],[24,'24']])}
+<p class="mut" style="margin:-2px 0 8px;font-size:12px">📅 ${monthPlanTx(SU.races)}<br>1·2월 프리시즌 · 7월 여름 휴식 · 12월 시즌 종료</p>
 ${S('난이도','AI 팀의 판단력 (전략·세팅·개발)','diff',[['easy','쉬움'],['normal','보통'],['hard','어려움']])}
 <p class="mut" style="margin:-2px 0 8px;font-size:12px">${Object.keys(DIF).map(x=>`<span style="display:block;margin-bottom:4px;${x==SU.diff?'color:#f5d142':''}">${x==SU.diff?'▶ ':''}<b>${DIF[x].n}</b><br>${difLines(x).map(l=>'· '+l).join('<br>')}</span>`).join('')}난이도는 AI 팀의 판단력만 바꾸고, AI 속도와 내 타이어 마모는 바꾸지 않아요. 플레이 중 허브의 ⚖ 버튼으로 바꿀 수도 있어요.</p>
 ${S('시작 자금','💰','money',[[200,'200'],[300,'300'],[500,'500'],[800,'800']])}

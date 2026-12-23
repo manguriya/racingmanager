@@ -15,7 +15,7 @@ function sbBadges(m){const b=[];
 function sbHTML(){try{ensure();const m=ME(),end=G.race>=RACES,T=end?null:trk(G.cal[G.race%RACES]),f=G.fin&&G.fin.s==G.season?G.fin:null,last=f&&f.races&&f.races.length?f.races[f.races.length-1]:null,
   bd=sbBadges(m),pc=Math.min(100,Math.round(Math.min(G.race,RACES)/RACES*100)),
   ch=(t,v)=>`<span class="sb-d ${v>0?'up':v<0?'dn':''}" title="${t}">${v>0?'▲':v<0?'▼':'■'} ${sbNum(v)}</span>`;
- return`<div class="sbar"><div class="sb-r"><b>시즌 ${G.season}</b><span class="mut">${end?'시즌 종료':`R${G.race+1} / ${RACES}`}</span></div><div class="sb-bar" title="시즌 진행 ${pc}%"><i style="width:${pc}%"></i></div>
+ return`<div class="sbar"><div class="sb-r"><b>시즌 ${G.season}</b><span class="mut">${end?'12월 · 시즌 종료':`${nowTx()} · R${G.race+1} / ${RACES}`}</span></div><div class="sb-bar" title="시즌 진행 ${pc}%"><i style="width:${pc}%"></i></div>
  ${T?`<div class="sb-nx" onclick="goTab('sched')" title="${E(T.n)} · ${T.km}km × ${T.l}랩 · 코너 ${T.t} — 눌러서 일정 보기"><span class="mut">다음 경기</span><b>🏁 ${E(T.n)}</b><span class="mut">${T.km}km · ${T.l}랩${T.st?' · 시가지':''}</span></div>`:`<div class="sb-nx" onclick="goTab('season')"><span class="mut">시즌 결산을 확인하세요</span></div>`}
  <div class="sb-r"><span>💰 <b>${Math.round(m.money).toLocaleString()}</b></span><span class="sb-ch">${last?ch('직전 경기 손익',last.sum):''}${f?ch('이번 시즌 누계 손익',m.money-f.start):''}</span></div>
  <div class="sb-bd">${bd.length?bd.map(([t,d,c,tab,sub])=>`<span class="sb-b ${c}" title="${E(d)}" onclick="goTab('${tab}','${sub}')">${t}</span>`).join(''):'<span class="sb-b ok" title="부품·엔진·스폰서·자금 모두 이상 없음">✔ 이상 없음</span>'}</div></div>`}catch(e){return''}}
