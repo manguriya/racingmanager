@@ -1,6 +1,6 @@
 /* ---------- track ---------- */
 let CIRC=[];/* 트랙 데이터는 data/tracks.json (js/tracks.js 가 불러와 채움) */
-const newCal=()=>tourCal('any');/* 대륙별 투어 순서 (js/season.js) */
+const newCal=()=>tourCal('any',G&&G.cal);/* 실제 F1식 일정 (js/season.js). G.cal 이 있으면(다음 시즌) 대부분 유지 */
 /* 일정(G.cal)은 트랙 id 배열. id→CIRC 인덱스/트랙 변환 도우미 */
 let _tm=null,_tc=null;
 const TI=id=>{if(_tc!==CIRC){_tc=CIRC;_tm=new Map(CIRC.map((t,i)=>[t.id,i]))}const i=_tm.get(id);return i==null?-1:i};

@@ -1,9 +1,9 @@
 /* ---------- 대륙별 투어 일정 · 월 단위 시즌 달력 ----------
    1·2월 프리시즌 → 3~6월 전반기 → 7월 여름 휴식 → 8~11월 후반기 → 12월 시즌 종료.
    일정(G.cal = 트랙 id 배열)은 그대로 쓰고, 몇 월 몇 주차인지는 라운드 번호와 경기 수로 계산한다(세이브 필드 없음).
-   새 시즌 일정은 대륙을 묶어 도는 순서로 짠다. 진행 중인 시즌의 일정은 바꾸지 않는다. */
+   새 시즌 일정은 실제 F1처럼 짠다. 진행 중인 시즌의 일정은 바꾸지 않는다. */
 const CONT={oc:['오세아니아','🌏'],as:['아시아','🌏'],me:['중동','🕌'],af:['아프리카','🌍'],eu:['유럽','🏰'],na:['북미','🗽'],sa:['남미','🌎']};
-/* 기본 트랙: 대륙별 목록. 안의 순서 = 그 대륙을 도는 순서 */
+/* 기본 트랙: 대륙별 목록 */
 const CONT_T={
  oc:['albert-park'],
  as:['sepang','shanghai','suzuka','fuji','singapore'],
@@ -17,23 +17,45 @@ const CONT_N={oc:'호주 뉴질랜드',as:'대한민국 한국 일본 중국 말
 function contOf(t){if(!t)return null;for(const k in CONT_T)if(CONT_T[k].includes(t.id))return k;
  const m=/\(([^()]+)\)\s*$/.exec(t.n||''),nat=m&&m[1].trim();if(nat)for(const k in CONT_N)if(CONT_N[k].split(' ').includes(nat))return k;return null}
 const contName=t=>{const k=contOf(t);return k?CONT[k][0]:'기타'};
-const contRank=t=>{const k=contOf(t),i=k?CONT_T[k].indexOf(t.id):-1;return i<0?99:i};
 
-/* ---------- 새 시즌 일정 짜기 ---------- */
-const TOUR_W={eu:9,na:5,as:4,me:3,sa:1,oc:1,af:.5,etc:.5};/* 대륙별 경기 비중 (실제 F1 일정 참고) */
-function tourCal(mode){const sh=a=>a.map(t=>[Math.random(),t]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);
- const pick=mode=='st'?sh(CIRC.filter(t=>t.st)).slice(0,Math.ceil(RACES/2)):[],pool={},n={};
- sh(CIRC.filter(t=>(mode!='nost'&&mode!='st')||!t.st)).forEach(t=>(pool[contOf(t)||'etc']||=[]).push(t));
- pick.forEach(t=>{const k=contOf(t)||'etc';n[k]=(n[k]||0)+1});
+/* ---------- 새 시즌 일정 짜기 (실제 F1 방식) ----------
+   · 개최지는 해마다 대부분 유지하고 1~2곳만 바뀐다. 호주·모나코·몬차·실버스톤·아부다비 같은 고정 개최지는 빠지지 않는다.
+   · 순서는 실제 F1 흐름(호주/바레인 개막 → 아시아 → 북미 → 유럽 → 아제르바이잔·싱가포르 → 아메리카 → 카타르·아부다비 최종전)을 따르고, 이웃한 경기끼리만 가끔 자리를 바꾼다. */
+const F1_ORDER=['albert-park','shanghai','suzuka','sepang','fuji','bahrain','detroit','montreal','imola','monaco','barcelona-catalunya','jarama','dijon','zolder','aintree',
+ 'red-bull-ring','silverstone','brands-hatch','donington-park','spa-francorchamps','hungaroring','zandvoort','monza','madrid','ain-diab','baku','singapore','austin','mexico-city','interlagos','las-vegas','lusail','yas-marina'];
+/* 지금 F1 달력에 있는 서킷(먼저 뽑는다) · 고정 개최지(10경기 이상이면 항상 포함) */
+const F1_NOW=['albert-park','shanghai','suzuka','bahrain','montreal','monaco','barcelona-catalunya','red-bull-ring','silverstone','spa-francorchamps','hungaroring','zandvoort','monza','madrid','baku','singapore','austin','mexico-city','interlagos','las-vegas','lusail','yas-marina'];
+const F1_KEEP=['albert-park','monaco','monza','silverstone','yas-marina'];
+/* 해마다 순서가 바뀔 수 있는 이웃 경기 */
+const F1_SWAP=[['shanghai','suzuka'],['detroit','montreal'],['red-bull-ring','silverstone'],['spa-francorchamps','hungaroring'],['monza','madrid'],['austin','mexico-city'],['interlagos','las-vegas']];
+const TOUR_W={eu:9,na:5,as:4,me:3,sa:1,oc:1,af:.5,etc:.5};/* 대륙별 경기 비중 */
+const shuf=a=>a.map(t=>[Math.random(),t]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);
+const contK=t=>contOf(t)||'etc';
+/* mode: any · nost(시가지 제외) · st(시가지 위주). prev = 지난 시즌 일정(있으면 대부분 유지) */
+function tourCal(mode,prev){const ok=CIRC.filter(t=>mode!='nost'||!t.st),by=new Map(ok.map(t=>[t.id,t])),pick=[],has=t=>pick.includes(t),add=t=>{if(t&&!has(t)&&pick.length<RACES)pick.push(t)};
+ const old=(prev||[]).map(id=>by.get(id)).filter(Boolean);
+ if(old.length){const keep=new Set(F1_KEEP),drop=new Set(shuf(old.filter(t=>!keep.has(t.id))).slice(0,RACES<=8?(Math.random()<.7?1:0):1+(Math.random()<.5?1:0)));
+  old.filter(t=>!drop.has(t)).forEach(add);
+  /* 빠진 자리: 같은 대륙에서 새 개최지, 없으면 아무 곳 */
+  drop.forEach(d=>{const free=shuf(ok.filter(t=>!old.includes(t)&&!has(t)));add(free.find(t=>contK(t)==contK(d))||free[0])})}
+ else{if(mode=='st')shuf(ok.filter(t=>t.st)).sort((a,b)=>F1_NOW.includes(b.id)-F1_NOW.includes(a.id)).slice(0,Math.ceil(RACES/2)).forEach(add);
+  if(RACES>=10)F1_KEEP.forEach(id=>add(by.get(id)))}
+ /* 남은 자리는 대륙 비중대로, 지금 F1 서킷부터 */
+ const pool={},n={};shuf(ok.filter(t=>!has(t)&&(mode!='st'||old.length||!t.st))).sort((a,b)=>F1_NOW.includes(a.id)-F1_NOW.includes(b.id)).forEach(t=>(pool[contK(t)]||=[]).push(t));
+ pick.forEach(t=>n[contK(t)]=(n[contK(t)]||0)+1);
  while(pick.length<RACES){let best=null,bs=0;for(const k in pool){if(!pool[k].length)continue;const s=TOUR_W[k]/((n[k]||0)+1)*(.6+Math.random()*.8);if(s>bs){bs=s;best=k}}
-  if(!best)break;pick.push(pool[best].pop());n[best]=(n[best]||0)+1}
+  if(!best)break;add(pool[best].pop());n[best]=(n[best]||0)+1}
+ /* 그래도 모자라면(조건에 맞는 서킷 부족) 남은 서킷에서 채운다 */
+ shuf(ok).forEach(add);
  return tourOrder(pick).map(t=>t.id)}
-/* 도는 순서: 오세아니아 → 아시아 → 중동 → 북미 → 아프리카 → 유럽(여름 휴식을 걸침) → 아시아 → 북미 → 남미 → 중동(최종전) */
-function tourOrder(list){const by={};list.forEach(t=>(by[contOf(t)||'etc']||=[]).push(t));
- for(const k in by)by[k].sort((a,b)=>contRank(a)-contRank(b));
- const g=k=>by[k]||[],head=(k,f)=>g(k).slice(0,f(g(k).length)),tail=(k,f)=>g(k).slice(f(g(k).length));
- const half=l=>Math.floor(l/2),few=l=>Math.floor(l*.4);
- return[...g('oc'),...head('as',half),...head('me',half),...head('na',few),...g('af'),...g('eu'),...g('etc'),...tail('as',half),...tail('na',few),...g('sa'),...tail('me',half)]}
+function tourOrder(list){
+ /* 사용자 트랙은 같은 대륙의 마지막 경기 뒤에 */
+ const rank=t=>{const i=F1_ORDER.indexOf(t.id);if(i>=0)return i;const k=contK(t);let last=F1_ORDER.length-3;F1_ORDER.forEach((id,j)=>{if(k!='etc'&&(CONT_T[k]||[]).includes(id)&&k!='me')last=j});return last+.5};
+ const out=[...list].sort((a,b)=>rank(a)-rank(b)),at=id=>out.findIndex(t=>t.id==id),swap=(i,j)=>{[out[i],out[j]]=[out[j],out[i]]};
+ F1_SWAP.forEach(([a,b])=>{const i=at(a),j=at(b);if(i>=0&&j>=0&&Math.random()<.3)swap(i,j)});
+ /* 개막전: 가끔 바레인 (2027 시즌처럼) */
+ const bh=at('bahrain');if(bh>0&&Math.random()<.4)out.unshift(...out.splice(bh,1));
+ return out}
 
 /* ---------- 월 · 주차 ---------- */
 const HALF1=[3,4,5,6],HALF2=[8,9,10,11];
