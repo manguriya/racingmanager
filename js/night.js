@@ -1,12 +1,12 @@
 /* ---------- 야간 경기 · 서킷 조명 ----------
    (2026-12-19) 어둠(m.cv)은 #cv 에, 투광기 점·빛 번짐(m.lc)은 가장 위 #cvL 에 그린다 — 어두운 필터 아래에 깔리지 않는다
-   야간 서킷(싱가포르·라스베이거스·바레인·루사일·야스 마리나)은 화면 전체를 어둡게 덮고,
+   야간 서킷(싱가포르·라스베이거스·바레인·제다·루사일·야스 마리나)은 화면 전체를 어둡게 덮고,
    트랙 옆 투광기 줄이 비추는 곳만 구멍을 뚫어 밝게 보이게 한다 (F1 야간 경기 느낌).
    - 조명 맵(R.nm): 월드 좌표 한 장. 짙은 남색 바탕에서 도로 중심선·피트 구역·서비스 도로 가로등 둘레를 destination-out 으로 뚫고,
      그 위에 따뜻한 빛 번짐과 투광기 점(트랙 양옆 줄)을 올려 둔다. 서킷마다 한 번만 만든다 (저해상도 — 흐린 그림이라 충분)
    - nightDraw(x,V): render.js drawAll() 이 차량·소품을 그린 뒤 부른다. 조명 맵을 현재 화면에 맞춰 얹는다 (차는 밝은 도로 위라 그대로 보인다)
    - 야간 여부: 트랙 데이터에 night:true 가 있거나 NIGHT_IDS 에 id 가 있으면 야간. 날씨·세이브·경기 시뮬레이션에는 영향 없음 */
-const NIGHT_IDS=new Set(['singapore','las-vegas','bahrain','lusail','yas-marina']);
+const NIGHT_IDS=new Set(['singapore','las-vegas','bahrain','jeddah','lusail','yas-marina']);
 const NT={dark:'rgba(5,9,28,.76)',pool:150,core:62,step:36,poleOff:70,poleGap:72,maxPx:2.4e6,glow:'255,238,205'};
 const nightId=id=>NIGHT_IDS.has(id);
 /* 트랙에 night(전달 후 legacy 의 nt)가 true/false 로 있으면 그 값, 없으면 NIGHT_IDS 기본값 */

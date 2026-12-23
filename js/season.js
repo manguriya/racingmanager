@@ -7,10 +7,10 @@ const CONT={oc:['오세아니아','🌏'],as:['아시아','🌏'],me:['중동','
 const CONT_T={
  oc:['albert-park'],
  as:['sepang','shanghai','suzuka','fuji','singapore'],
- me:['bahrain','lusail','yas-marina'],
+ me:['bahrain','jeddah','lusail','yas-marina'],
  af:['ain-diab'],
- eu:['imola','monaco','barcelona-catalunya','jarama','dijon','zolder','aintree','red-bull-ring','silverstone','brands-hatch','donington-park','spa-francorchamps','hungaroring','zandvoort','monza','madrid','baku'],
- na:['detroit','montreal','austin','mexico-city','las-vegas'],
+ eu:['imola','monaco','barcelona-catalunya','jarama','dijon','zolder','aintree','red-bull-ring','silverstone','brands-hatch','donington-park','spa-francorchamps','hungaroring','zandvoort','monza','madrid','baku','portimao','istanbul'],
+ na:['miami','detroit','montreal','austin','mexico-city','las-vegas'],
  sa:['interlagos']};
 /* 사용자 트랙: 이름 끝의 (나라)로 판단 */
 const CONT_N={oc:'호주 뉴질랜드',as:'대한민국 한국 일본 중국 말레이시아 싱가포르 태국 인도 인도네시아 베트남',me:'바레인 카타르 아랍에미리트 사우디 사우디아라비아 쿠웨이트 이스라엘',af:'모로코 남아공 남아프리카공화국 이집트 케냐 르완다',eu:'영국 이탈리아 모나코 스페인 프랑스 벨기에 네덜란드 헝가리 오스트리아 독일 포르투갈 스위스 스웨덴 핀란드 노르웨이 덴마크 폴란드 체코 튀르키예 터키 러시아 그리스 아제르바이잔 아일랜드',na:'미국 캐나다 멕시코',sa:'브라질 아르헨티나 칠레 콜롬비아 페루 우루과이'};
@@ -21,10 +21,10 @@ const contName=t=>{const k=contOf(t);return k?CONT[k][0]:'기타'};
 /* ---------- 새 시즌 일정 짜기 (실제 F1 방식) ----------
    · 개최지는 해마다 대부분 유지하고 1~2곳만 바뀐다. 호주·모나코·몬차·실버스톤·아부다비 같은 고정 개최지는 빠지지 않는다.
    · 순서는 실제 F1 흐름(호주/바레인 개막 → 아시아 → 북미 → 유럽 → 아제르바이잔·싱가포르 → 아메리카 → 카타르·아부다비 최종전)을 따르고, 이웃한 경기끼리만 가끔 자리를 바꾼다. */
-const F1_ORDER=['albert-park','shanghai','suzuka','sepang','fuji','bahrain','detroit','montreal','imola','monaco','barcelona-catalunya','jarama','dijon','zolder','aintree',
- 'red-bull-ring','silverstone','brands-hatch','donington-park','spa-francorchamps','hungaroring','zandvoort','monza','madrid','ain-diab','baku','singapore','austin','mexico-city','interlagos','las-vegas','lusail','yas-marina'];
+const F1_ORDER=['albert-park','shanghai','suzuka','sepang','fuji','bahrain','jeddah','miami','detroit','montreal','imola','monaco','portimao','barcelona-catalunya','jarama','dijon','zolder','aintree',
+ 'red-bull-ring','silverstone','brands-hatch','donington-park','spa-francorchamps','hungaroring','zandvoort','monza','madrid','ain-diab','istanbul','baku','singapore','austin','mexico-city','interlagos','las-vegas','lusail','yas-marina'];
 /* 지금 F1 달력에 있는 서킷(먼저 뽑는다) · 고정 개최지(10경기 이상이면 항상 포함) */
-const F1_NOW=['albert-park','shanghai','suzuka','bahrain','montreal','monaco','barcelona-catalunya','red-bull-ring','silverstone','spa-francorchamps','hungaroring','zandvoort','monza','madrid','baku','singapore','austin','mexico-city','interlagos','las-vegas','lusail','yas-marina'];
+const F1_NOW=['albert-park','shanghai','suzuka','bahrain','jeddah','miami','portimao','istanbul','montreal','monaco','barcelona-catalunya','red-bull-ring','silverstone','spa-francorchamps','hungaroring','zandvoort','monza','madrid','baku','singapore','austin','mexico-city','interlagos','las-vegas','lusail','yas-marina'];
 const F1_KEEP=['albert-park','monaco','monza','silverstone','yas-marina'];
 /* 해마다 순서가 바뀔 수 있는 이웃 경기 */
 const F1_SWAP=[['shanghai','suzuka'],['detroit','montreal'],['red-bull-ring','silverstone'],['spa-francorchamps','hungaroring'],['monza','madrid'],['austin','mexico-city'],['interlagos','las-vegas']];

@@ -37,7 +37,11 @@ const REAL={
 'jarama':[73.5,'',1981,69.5,'',1981,1],
 'dijon':[75.0,'',1984,71.0,'',1984,1],
 'donington-park':[77.0,'',1993,71.5,'',1993,1],
-'detroit':[102.0,'',1988,98.0,'',1988,1]};
+'detroit':[102.0,'',1988,98.0,'',1988,1],
+'jeddah':[90.734,'Hamilton',2021,87.294,'Verstappen',2025],
+'miami':[89.708,'Verstappen',2023,86.204,'Verstappen',2025],
+'portimao':[78.750,'Hamilton',2020,76.652,'Hamilton',2020],
+'istanbul':[84.770,'Montoya',2005,82.998,'Bottas',2021]};
 /* 시뮬레이션이 낸 '깨끗한 최고 랩'(시뮬 초, 33개 트랙 전체 레이스 측정). 트랙 K = 목표 랩타임 ÷ 이 값 */
 const SIMMIN={'ain-diab':22.392,'albert-park':25.292,'mexico-city':26.884,'interlagos':25.958,'bahrain':28.526,'baku':25.424,'brands-hatch':24.042,'aintree':23.059,'zolder':24.517,'barcelona-catalunya':26.633,'jarama':26.316,'dijon':23.767,'donington-park':25.683,'detroit':26.891,'fuji':26.017,'imola':22.7,'monaco':29.774,'monza':23.517,'spa-francorchamps':28.491,'zandvoort':27.266,'las-vegas':25.642,'austin':27.316,'sepang':30.9,'madrid':25.875,'singapore':27.958,'yas-marina':25.916,'silverstone':26.684,'red-bull-ring':23.959,'suzuka':27.292,'shanghai':27.125,'lusail':28.258,'montreal':24.266,'hungaroring':27.734};
 function realRec(T){T=T||TK();const r=REAL[T.id];if(r)return{lr:r[0],lrd:r[1],lry:r[2],pl:r[3],pld:r[4],ply:r[5],a:!!r[6]};
