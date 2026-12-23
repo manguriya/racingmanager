@@ -208,7 +208,7 @@ function transfer(){tlInit();const m=ME(),open=!!offState(),prow=(d,sel)=>{const
   const nw=G.news.filter(n=>!n.c||n.c=='mkt').slice(0,14).map(n=>`<tr class="${n.me?'me':''}"><td class="mut">S${n.s}<td>${E(n.txt)}</tr>`).join('');
   $('#app').innerHTML=`<div class="top"><h1>선수 · 이적 시장</h1><div>💰 <b>${Math.round(m.money)}</b> · 스카우터 ${m.st.sc||0}</div></div>
 <p class="mut">${open?'프리시즌·여름휴가: 영입·교체가 가능합니다.':'시즌 중에는 재계약(계약 마지막 해)과 스카우팅만 가능합니다.'} 이름이나 팀 이름을 누르면 상세 정보창이 열립니다. 파악도가 낮으면 능력치 1~2개만 범위로 보이고 나머지는 ??–?? 로 가려지며, 파악도가 오를수록 확인되는 능력치가 늘어나고 범위도 좁아집니다. 성장 한계(잠재력)는 파악도가 100%여도 예상 범위로만 보이며, 정보가 적으면 75–?? 처럼 하한만 알 수 있습니다. 스카우터 수준이 높을수록 스카우트와 경기당 자동 파악이 빨라집니다. 표의 제목 칸(이름·팀·능력치 등)을 누르면 그 기준으로 정렬됩니다.</p>
-<div class="card"><h3>내 드라이버</h3><div class="tw"><table class="rt rt2 mkt mkt-me"><tr><th>이름<th>나이<th>성향<th>페이스<th>잠재력<th>급여<th>계약<th>몸값<th>재계약 (계약금)</tr>${mine}</table></div>
+<div class="card"><h3>내 드라이버</h3><button data-cmp="">⚖ 드라이버 비교</button><div class="tw"><table class="rt rt2 mkt mkt-me"><tr><th>이름<th>나이<th>성향<th>페이스<th>잠재력<th>급여<th>계약<th>몸값<th>재계약 (계약금)</tr>${mine}</table></div>
 <p class="mut" style="font-size:12px">계약이 끝나는 시즌(‘이번 시즌 만료’)에 재계약하지 않으면 시즌 종료 때 자유계약선수가 되어 떠납니다. 재계약 급여는 현재 몸값(성적 · 명성 등급 · 잠재력 반영) 기준입니다.</p></div>
 <div class="card"><h3>자유 계약 선수 <span class="mut">${G.mk.length}명</span></h3><div class="tw"><table class="rt rt2 mkt mkt-fa"><tr><th>이름<th>나이<th>성향<th>페이스<th>잠재력<th>파악도<th>몸값<th>스카우트<th>계약금<th>영입 (교체할 선수)</tr>${fa}</table></div><button ${m.money<TLT.newCost?'disabled':''} onclick="refresh()">새 후보 찾기 ${TLT.newCost}💰</button></div>
 <div class="card"><h3>다른 팀 선수 (이적 제의)</h3><div class="tw"><table class="rt rt2 mkt mkt-ot"><tr><th>이름<th>소속<th>나이<th>페이스<th>잠재력<th>파악도<th>계약<th>스카우트<th>이적료<th>영입 (교체할 선수)</tr>${oth}</table></div><p class="mut" style="font-size:12px">이적료 = 계약금 × (1 + 남은 계약 × 0.4). 소속 팀은 빈자리를 자유계약 선수·신인으로 채웁니다.</p></div>
@@ -228,12 +228,12 @@ function trainStat(i,k){const m=ME(),d=m.drivers[i];prof(d);const g=tlTrainGain(
 function tlDrvCard(){const a=$('#app');if(!a)return;const m=ME();
   a.insertAdjacentHTML('beforeend',`<div class="card"><h3>🌱 성장 · 계약 현황</h3><table class="rt rt2"><tr><th>선수<th>나이 · 단계<th>성장 속도<th>성장 타입<th>예상 잠재력(한계)<th>은퇴 예상<th>계약<th>몸값</tr>${m.drivers.map(d=>`<tr><td>${tlNl(d.name)}<td>${d.age}세 · ${tlStage(d.age)}<td>×${(tlAM(d.age)*d.gr).toFixed(2)}<td>${tlGrow(d)}<td>${tlRt(tlCapOf(d,'pace'))}<td>${tlRetTxt(d)}<td>${d.yrs<=1?'<b style="color:var(--bad)">이번 시즌 만료</b>':d.yrs+'년'}<td>${tlSal(d)}</tr>`).join('')}</table>
   <p class="mut" style="font-size:12px">어릴수록 기본 능력치는 낮지만 훈련과 경기로 오르는 폭이 큽니다. 성장 속도는 나이(어릴수록 ↑) × 성장 재능이며, 능력치마다 한계가 있어 한계에 가까울수록 오름폭이 줄어듭니다. 31세부터 서서히 하락하고 은퇴 나이(보통 34~40세)가 되면 은퇴합니다. 신체 능력(속도·출발)이 경험 능력(추월·수비·침착함·일관성·웨트·제동)보다 먼저 떨어집니다.</p>
-  <button onclick="goTab('drv','mkt')">🧑‍✈️ 이적 시장 · 재계약</button></div>`)}
+  <button onclick="goTab('drv','mkt')">🧑‍✈️ 이적 시장 · 재계약</button> <button data-cmp="">⚖ 드라이버 비교</button></div>`)}
 
 /* ---------- 정보창 (이름 · 팀 이름을 누르면) ---------- */
 function tlModal(k,n,keep){let el=document.getElementById('tlm');if(!el){el=document.createElement('div');el.id='tlm';el.className='tlm';document.body.appendChild(el);
     el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-x]'))tlClose()})}
-  TLX.open={k,n};let h;try{h=k=='t'?tlTeamHTML(n):k=='news'?tlNewsHTML():tlDrvHTML(n)}catch(e){console.error(e);h='<p>정보를 표시하지 못했습니다.</p>'}
+  TLX.open={k,n};let h;try{h=k=='t'?tlTeamHTML(n):k=='news'?tlNewsHTML():k=='cmp'?cmpHTML(n):tlDrvHTML(n)}catch(e){console.error(e);h='<p>정보를 표시하지 못했습니다.</p>'}
   el.innerHTML=`<div class="tlb"><button class="tlx" data-x="1">✕</button>${h}</div>`;el.style.display='flex';if(!keep)el.scrollTop=0;try{tlLivDraw()}catch(e){console.error(e)}}
 function tlClose(){const el=document.getElementById('tlm');if(el)el.style.display='none';TLX.open=null}
 document.addEventListener('keydown',e=>{if(e.key=='Escape')tlClose()});
@@ -274,7 +274,7 @@ function tlDrvHTML(name){const d=tlFindD(name),db=G.db&&G.db.drv&&G.db.drv[name]
 <p class="mut" style="margin:0 0 8px">경기당 팬 수입 효과 +${typeof dfFan=='function'?dfFan(d):0}💰 · 드라이버 명성이 높을수록 몸값과 스폰서·팬 수입이 함께 오릅니다.</p>
 <div class="pr"><b>정보 파악도</b><span class="bar" style="width:140px"><i style="width:${k}%;background:#6fd3ff"></i></span><span>${k}%${k<100?` <span class="mut">· 능력치 ${tlNRev(d)}/${TLT.ST.length} 확인</span>`:''}</span>${!own&&k<100?`<button ${ME().money<TLT.scout?'disabled':''} onclick="tlScout('${E(d.name)}')">스카우트 ${TLT.scout}💰</button>`:''}</div>
 <h3>📈 능력치 ${k<100?'<span class="mut" style="font-size:12px">· 범위로 표시 (파악도 100%에서 정확한 값)</span>':''}</h3>${rateLegend()}${rows}${car(db)}
-<p>${!t&&open?`<button onclick="tlClose();goTab('drv','mkt')">이적 시장에서 영입하기</button>`:t&&!own?`<button onclick="tlClose();goTab('drv','mkt')">이적 시장 (이적 제의)</button>`:''}</p>`}
+<p><button data-cmp="${E(d.name)}">⚖ 다른 선수와 비교</button> ${!t&&open?`<button onclick="tlClose();goTab('drv','mkt')">이적 시장에서 영입하기</button>`:t&&!own?`<button onclick="tlClose();goTab('drv','mkt')">이적 시장 (이적 제의)</button>`:''}</p>`}
 
 /* ---------- 화면의 선수·팀 이름을 눌러 볼 수 있게 (#app 안 글자를 찾아 링크로 감싼다) ---------- */
 function tlRx(){const ns=new Set();G.teams.forEach(t=>{ns.add(t.name);t.drivers.forEach(d=>d&&ns.add(d.name))});(G.mk||[]).forEach(d=>ns.add(d.name));(G.ret||[]).forEach(r=>ns.add(r.name));Object.keys((G.db&&G.db.drv)||{}).forEach(n=>ns.add(n));

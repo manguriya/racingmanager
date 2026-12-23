@@ -71,6 +71,7 @@ window.APP_FILES=[
   'js/tips.js',
   'js/uiplus.js',
   'js/talent.js',
+  'js/drvcompare.js',
   'js/inbox.js',
   'js/board.js',
   'js/identity.js',
