@@ -48,6 +48,7 @@ window.APP_FILES=[
   'js/predict.js',
   'js/pro.js',
   'js/parts.js',
+  'js/partsui.js',
   'js/trackdir.js',
   'js/atlas.js',
   'js/tracked.js',
