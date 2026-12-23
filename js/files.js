@@ -6,6 +6,7 @@ window.APP_FILES=[
   'js/biome.js',
   'js/events.js',
   'js/drvbalance.js',
+  'js/homerace.js',
   'js/perf.js',
   'js/track.js',
   'js/tracks.js',

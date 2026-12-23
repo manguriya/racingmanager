@@ -9,7 +9,7 @@ function inZone(d){if(!G||!d||!d.name)return false;let h=2166136261;for(const ch
   h=Math.imul(h^(h>>>15),2246822507);h^=h>>>13;return(h>>>0)/4294967296<zoneP(d)}
 /* 주행 계산에 쓰는 능력치. 비가 올수록 드라이버 차이가 커진다 */
 function drvSpd(d,key,rain,zone=true){const v=d[key]??d.pace??70,k=DRB.k+DRB.wet*Math.min(1,rain||0);
-  return DRB.mid+(v-DRB.mid)*k+(zone&&inZone(d)?DRB.boost:0)}
+  return DRB.mid+(v-DRB.mid)*k+(zone&&inZone(d)?DRB.boost:0)+(typeof homeBonus=='function'?homeBonus(d):0)}
 /* 결과 화면 직후 소식함에 '인생 경기'를 남긴다 (6위 안) */
 let zoneLog=[];
 EV.on('race:result',function zbSeen(){zoneLog=((R&&R.fin)||[]).map((c,i)=>({c,p:i+1})).filter(x=>x.p<=6&&inZone(x.c.drv)).map(x=>[x.c.drv.name,x.p,!!x.c.pl,TK().n])},210,'균형: 인생 경기 기록');
