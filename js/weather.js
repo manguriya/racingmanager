@@ -99,4 +99,5 @@ function radarCardHTML(){
  const row=i=>`<tr class="${i==lv?'me':''}"><td>Lv ${i}<td>강우 예보 틀릴 확률 ${Math.round(wxErr(i)*100)}%<td>기온 ±${(WXC.tErr0-WXC.tErrStep*i).toFixed(1)}℃<td class="mut">${i?(radarCost(i-1))+'💰':'기본'}</tr>`;
  return`<div class="card"><h3>📡 시설 · 기상 레이더 <span class="mut">Lv ${lv}/${mx}</span></h3><p class="mut">레이더를 업그레이드할수록 레이스 주말의 강우·기온 예보가 정확해집니다. 비가 잦은 서킷(스파, 세팡, 싱가포르 등)에서 타이어·전략 판단에 큰 도움이 됩니다.</p>
  <div class="pr"><b>레이더</b><span class="bar"><i style="width:${lv/mx*100}%;background:#6fd3ff"></i></span><span>Lv ${lv}</span><span style="flex:1"></span><button ${can?'':'disabled'} onclick="buyRadar()">${lv>=mx?'최대 레벨':'Lv '+(lv+1)+' 업그레이드 · '+c+'💰'}</button></div>
+   <p class="mut" style="font-size:12px">라이벌 팀 레이더 · ${G.teams.filter(t=>!t.me).map(t=>E(t.name)+' Lv '+aiRadar(t)).join(' · ')}</p>
  <table class="rt rt2" style="margin-top:6px"><tr><th>레벨<th>강우 예보 오차<th>기온 예보 오차<th>비용</tr>${Array.from({length:mx+1},(_,i)=>row(i)).join('')}</table></div>`}

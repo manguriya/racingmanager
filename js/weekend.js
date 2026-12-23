@@ -189,8 +189,20 @@ function aiNextTyre(c,rem){const base=TIRE[c.tire]?TIRE[c.tire].w:6,k=aiRate(c)/
  return cmpValid([...used,'H'])?'H':cmpPick(c,rem)}
 /* AI 우천 대응. 이슬비(AIWX.drizzle)는 2랩 이상 이어질 때만 인터 */
 const AIWX={drizzle:.1};
-function aiWetStart(plan){return wetTyre(plan[0]||0)||((plan[0]||0)>=AIWX.drizzle&&(plan[1]||0)>=AIWX.drizzle?'I':null)}
-function aiWx(c){const now=R.rt,nx=R.plan[Math.min(LAPS,R.lead+1)-1]||0,w=wetTyre(c.aiq>=2?Math.max(now,nx):now);
+/* AI 팀 기상 레이더. 저장값이 없으면 차 성능 순위로 정한다(상위 3 → 하위 0) */
+function aiRadar(t){if(t.radar!=null)return clampN(t.radar|0,0,WXC.radar.max);
+ const a=G.teams.filter(x=>!x.me).sort((x,y)=>(y.car||0)-(x.car||0)),i=Math.max(0,a.indexOf(t));
+ return Math.max(0,3-Math.floor(i*4/(a.length||1))-(AIQ()<=0?1:0))}
+/* 팀별 랩 예보(강우 세기): 플레이어 예보와 같은 방식으로 레이더 레벨만큼 틀린다. 경기마다 새로 뽑음 */
+const AIFC=new WeakMap();
+function aiFc(t,plan){let m=AIFC.get(plan);if(!m)AIFC.set(plan,m=new Map());let f=m.get(t);
+ if(!f){const e=wxErr(aiRadar(t)),al=G.wx&&G.wx.al;
+  f=plan.map((r,i)=>{let v=al&&al.length==plan.length?al[i]:lvOf(r,.5);if(Math.random()<e)v=clampN(v+(Math.random()<.5?-1:1)*(Math.random()<.25?2:1),0,WXN);return WXL[v].r});m.set(t,f)}
+ return f}
+function aiWetStart(t,plan){const r=plan[0]||0;return wetTyre(r)||(r>=AIWX.drizzle&&(aiFc(t,plan)[1]||0)>=AIWX.drizzle?'I':null)}
+function aiWx(c){const now=R.rt,f=aiFc(c.team,R.plan),i=Math.min(LAPS,R.lead+1)-1,nx=f[i]||0,
+ soon=Math.min(nx,f[Math.min(LAPS-1,i+1)]||0),/* 미리 바꾸는 것은 2랩 연속 비 예보일 때만 */
+ w=wetTyre(c.aiq>=1?Math.max(now,soon):now);
  if(w)return w;
  if(now>=AIWX.drizzle){if(c.tire=='I'||c.tire=='W')return'I';if(nx>=AIWX.drizzle)return'I'}
  return null}
@@ -212,7 +224,7 @@ function aiRdTick(t){const q=AIQ(),pr=(.35+t.st.eng/250)*(q<=0?.75:q>=2?1.15:1);
  const P=Object.keys(PART).filter(k=>k!='cool'),p=q>=2?P.map(k=>[k,99-t.rd[k]+rnd(0,6)]).sort((a,b)=>b[1]-a[1])[0][0]:pick(P);
  aiAdd(t,p,devN(t,q>=2&&Math.random()<.4?2:1));aiCool(t,1)}
 /* 시즌 사이 성장: iq 1 = 예전과 같음 (부품 2개 무작위 +1~4 · 크루 1개 +3) */
-function aiSeasonGrow(t){const q=AIQ(),P=Object.keys(PART).filter(k=>k!='cool'),C=Object.keys(CREW);aiCool(t,2);
+function aiSeasonGrow(t){const q=AIQ();t.radar=Math.min(WXC.radar.max,aiRadar(t)+(Math.random()<(q<=0?.2:q>=2?.5:.35)?1:0));const P=Object.keys(PART).filter(k=>k!='cool'),C=Object.keys(CREW);aiCool(t,2);
  if(q<2){for(let k=0;k<(q<=0?1:2);k++){const p=pick(P);aiAdd(t,p,devN(t,Math.round(rnd(1,4))))}const c=pick(C);t.pc[c]=Math.min(99,t.pc[c]+3);return}
  const low=(o,ks)=>ks.slice().sort((a,b)=>o[a]-o[b]);
  low(t.rd,P).slice(0,2).forEach(p=>{aiAdd(t,p,devN(t,Math.round(rnd(1,4))))});
