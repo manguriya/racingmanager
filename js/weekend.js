@@ -88,7 +88,7 @@ if(s<2)[...part].sort((a,b)=>b.t[s]-a.t[s]).slice(0,qCut()[s]).forEach(x=>x.out=
 function qGrid(){const key=x=>x.out==null?[0,x.t[2]]:[x.out==1?1:2,x.t[x.out]];return[...G.wk.q.e].sort((a,b)=>{const A=key(a),B=key(b);return A[0]-B[0]||A[1]-B[1]})}
 const buildGrid=()=>{let g=qGrid().map(x=>{const t=G.teams[x.ti];return{team:t,drv:t.drivers[x.di],num:x.ti*2+x.di+1,str:0,pl:!!t.me,di:x.di}});
  /* 엔진 사용 횟수 초과 → 그리드 페널티: 내 드라이버를 엔진 초과 수만큼 뒤로 (parts.js engPenalty) */
- for(const di of [0,1]){const n=engPenalty(di),k=g.findIndex(c=>c.pl&&c.di==di);if(n>0&&k>=0){const [c]=g.splice(k,1);c.pn=Math.min(n,g.length-k);g.splice(Math.min(g.length,k+n),0,c)}}
+ for(const x of g.filter(c=>gridPen(c)>0)){const n=gridPen(x),k=g.indexOf(x);g.splice(k,1);x.pn=Math.min(n,g.length-k);g.splice(Math.min(g.length,k+n),0,x)}
  /* 파크 페르메 위반(윙 사양 변경): 맨 뒤 출발 */
  for(const di of [0,1]){const k=g.findIndex(c=>c.pl&&c.di==di);if(k>=0&&typeof wgPit=='function'&&wgPit(di))g.push(...g.splice(k,1))}
  return banGrid(g)};

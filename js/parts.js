@@ -10,7 +10,7 @@ const PRT={list:{eng:['엔진',9,.35],gbx:['기어박스',8,.25],chs:['섀시',6
 const COOL={on:true,k:.0075,hot:30,lo:.8,hi:1.25};
 const coolF=(t,tt)=>{if(!COOL.on)return 1;const r=t.rd;if(!r||r.cool==null)return 1;
  const h=Math.min(1,Math.max(0,((tt||(typeof R!=='undefined'&&R&&R.tt)||34)-34)/COOL.hot)),d=r.cool-(t.car==null?r.cool:t.car);return Math.max(COOL.lo,Math.min(COOL.hi,1-COOL.k*d*h))};
-const partScale=()=>{const c=PRT.cs,v=c[0]+((ME().car||50)-50)*c[1];return Math.max(c[2],Math.min(c[3],v))};
+const partScale=(car=ME().car)=>{const c=PRT.cs,v=c[0]+((car||50)-50)*c[1];return Math.max(c[2],Math.min(c[3],v))};
 /* 스태프 전문성: 50=배율 1.0, 100=0.8, 0=1.2 (파워유닛 엔지니어=엔진·배터리, 섀시 엔지니어=섀시·기어박스) */
 const PSPEC={eng:'pu',bat:'pu',gbx:'ch',chs:'ch',fw:'ch',rw:'ch',fl:'ch',cool:'pu'},specF=v=>1.2-.004*(v??50),partRate=(t,n,tt)=>PRT.list[n][1]*specF(t.st[PSPEC[n]])*(n=='eng'||n=='bat'?engWear(t)*coolF(t,tt):1)*durK(t,n);
 /* 엔진 공급 계약 · 사용 횟수 제한 (me.sup, me.engN[드라이버] 이번 시즌 쓴 엔진 수, me.engPen[드라이버] 다음 경기 그리드 후퇴) */
@@ -58,7 +58,7 @@ const partRisk=c=>1+Math.max(0,PRT.fail-partMin(c))*PRT.failK;
 /* Phase 3 ② 레이스 중 실시간 내구도: 지금 값(c.pv) = 시작값(c.pS) − 마모(partK) + 보정(c.pA: 사고 파손 −, 피트 수리 +). 끝날 때 정산(partFinish)도 같은 식.
    60 미만 성능 저하 → 25 미만 부품별 고장(c.fl): 엔진=블로우(리타이어) · 기어박스=속도 제한 · 섀시=핸들링 저하 · 배터리=오버테이크·충전 불가.
    기어박스·섀시·배터리 고장은 피트에서 수리(+PRT.repT 초, 내구도 PRT.repTo 로 복구) */
-function partLive(c){const p=carParts(c);if(!c.pl&&!c.pS){const th=aiSvcTh(c.team);for(const n in PRT.list)if(!(p[n]>=th))p[n]=100}c.pS||={...p};c.pA||=zeroP();c.pv||={};
+function partLive(c){const p=carParts(c);if(!c.pl&&!c.pS&&c.team.svc==null){/* 옛 세이브 첫 경기만 무료 교체 */const th=aiSvcTh(c.team);for(const n in PRT.list)if(!(p[n]>=th))p[n]=100}c.pS||={...p};c.pA||=zeroP();c.pv||={};
  const k=partK(c,Math.min(1,Math.max(0,c.d/TL/LAPS)));for(const n in PRT.list)c.pv[n]=Math.max(0,Math.min(100,c.pS[n]-partRate(c.team,n)*k+c.pA[n]))}
 const partMsg=(c,t)=>c.pl&&rEv('race:msg',c,{kind:'part'},'#'+c.num+' '+c.code+' '+t,6);
 function partFail(c,n){
@@ -88,7 +88,7 @@ function spMake(n){const m=ME(),c=spMkCost(n);spares();if(m.money<c||m.build.len
 function spTick(){const m=ME();spares();m.build.forEach(b=>b.left--);m.build.filter(b=>b.left<=0).forEach(b=>m.spare[b.n]++);m.build=m.build.filter(b=>b.left>0)}
 /* 피트에서 스페어 교체: 고장 났거나 60 미만인 부품에 스페어가 있으면 갈아 끼움(+PRT.swapT 초/개) */
 const partSwaps=c=>{const sp=spares();return c.pl&&c.pv?Object.keys(PRT.list).filter(n=>sp[n]>0&&((c.fl&&c.fl[n])||c.pv[n]<(puOver(n,c.di)?PRT.fail:PRT.slow))/* 할당을 다 쓴 PU 는 위험 수준일 때만 자동 교체(페널티 방지) */):[]};
-const partPitExtra=c=>(partPitRaw(c)+wingPit(c))*specF(c.team.st.mech),partPitRaw=c=>{const sw=partSwaps(c),fl=c.fl?Object.keys(c.fl).filter(n=>!sw.includes(n)).length:0;return(fl?PRT.repT:0)+sw.length*PRT.swapT};
+const partPitExtra=c=>(partPitRaw(c)+wingPit(c))*specF(c.team.st.mech)*(typeof facRepK=='function'?facRepK():1),partPitRaw=c=>{const sw=partSwaps(c),fl=c.fl?Object.keys(c.fl).filter(n=>!sw.includes(n)).length:0;return(fl?PRT.repT:0)+sw.length*PRT.swapT};
 function partRepair(c){if(!c.pv)return;const sp=c.pl?spares():{},out=[];
  for(const k in c.wb||{}){if(sp[k]>0){sp[k]--;delete c.wb[k];c.pA[k]+=100-c.pv[k];c.pv[k]=100;if(c.fl)delete c.fl[k];out.push('스페어 '+WSP[k][0])}else if(c.wb[k]==1){c.wb[k]=WDM.temp;out.push(WSP[k][0]+' 임시 수리')}}
  for(const n of partSwaps(c)){sp[n]--;puUse(n,c.di);c.pA[n]+=100-c.pv[n];c.pv[n]=100;if(c.fl)delete c.fl[n];out.push('스페어 '+PNK[n])}
@@ -103,12 +103,23 @@ function partStep(dt){for(const c of R.cars)if(!c.fin&&!c.dnf){c.tAll=(c.tAll||0
 /* 마모 배율 k: 달린 비율(done 0~1) × 공격 주행 비중 × 고온 × 메카닉. 결과 정산(partFinish)과 레이스 중 예측(predict.js partForecast)이 같은 식을 쓴다.
    tt = 노면 온도(기본: 지금 R.tt). 부품별 마모량 = PRT.list[부품][1] × k */
 const partK=(c,done,tt)=>done*(1+(PRT.push-1)*(c.tPush||0)/(c.tAll||1))*(1+Math.max(0,(tt||R.tt||34)-34)*.01)*(1.3-c.team.st.mech*.006);
+/* AI 부품 예산·PU 한도: 경기 뒤 정비. 수입 inc(쉬움·보통·어려움) × 차량 수준 배율, 모자라면 닳은 채로 다음 경기.
+   team.svc 예산 · team.puN[차량] 시즌 사용 수 · team.puPen[차량] 다음 그리드 후퇴 */
+const AIPART={inc:[20,24,28],start:60,cap:150};
+const aiPuSeason=t=>{if(t.puS!==G.season){t.puS=G.season;t.puN=[{eng:1,bat:1},{eng:1,bat:1}];t.puPen=[0,0]}};
+const gridPen=c=>c.pl?engPenalty(c.di):(c.team.puS===G.season&&c.team.puPen[c.di||0])||0;
+function aiService(t){aiPuSeason(t);const sc=partScale(t.car),th=aiSvcTh(t);t.svc=Math.min(AIPART.cap,(t.svc??AIPART.start)+AIPART.inc[Math.max(0,Math.min(2,AIQ()))]*sc);
+ for(const di of [0,1]){const p=fullP((t.parts||=[{},{}])[di]),used=t.puN[di];
+  for(const n of Object.keys(PRT.list).filter(n=>p[n]<th).sort((a,b)=>p[a]-p[b])){const pu=n=='eng'||n=='bat';if(pu&&used[n]>=puLim(n)&&p[n]>=PRT.fail)continue;
+   const cost=Math.ceil((100-p[n])*PRT.list[n][2]*sc);if(cost>t.svc)continue;t.svc-=cost;p[n]=100;
+   if(pu){const o=++used[n]-puLim(n);if(o>0)t.puPen[di]+=ENGLIM.pen*(o==1?2:1)}}}}
 function partFinish(){const w=G.wk;if(!R||!w||w.partDone)return;w.partDone=true;
  for(const c of R.cars){const p=carParts(c),done=Math.min(1,Math.max(0,c.d/TL/LAPS)),
   k=partK(c,done),A=c.pA||{};
   for(const n in p)p[n]=Math.max(0,Math.min(100,p[n]-partRate(c.team,n)*k+(A[n]||0)));
   if(c.dnf)p.chs=Math.max(0,p.chs-10)}
- spTick();for(const c of R.pl)if(c.pn)ME().engPen[c.di]=Math.max(0,(ME().engPen[c.di]||0)-c.pn);save()}
+ spTick();for(const c of R.cars)if(c.pn){const a=c.pl?ME().engPen:c.team.puPen,i=c.di||0;if(a)a[i]=Math.max(0,(a[i]||0)-c.pn)}
+  G.teams.forEach(t=>{if(!t.me)aiService(t)});save()}
 EV.on('race:finish',partFinish,0,'부품 내구도');
 const partCost=(i,n)=>Math.ceil((100-parts(i)[n])*PRT.list[n][2]*engCost()*partScale());
 function partNew(i,n){parts(i)[n]=100;puUse(n,i)}

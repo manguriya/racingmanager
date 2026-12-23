@@ -1301,3 +1301,10 @@ body:not(.sg-season) .sgb-r,body.sg-season .sgb-s{background:var(--ac);color:#1a
 .pxg{grid-template-columns:repeat(4,minmax(0,1fr))}
 .pxs.eq{border-color:#4cc38a!important}.parts{overflow-x:auto}
 @media(max-width:700px){.pxg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- 팩토리 시설 (js/facility.js) ---------- */
+.facg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:8px}
+.facc{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#111829;font-size:12.5px}
+.fach{display:flex;gap:8px;align-items:center;font-size:15px}.fach i{font-style:normal}.fach span{margin-left:auto;font-size:12px;color:var(--mut)}
+.facp{display:flex;gap:4px}.facp u{flex:1;height:6px;border-radius:3px;background:#2b3652}.facp u.on{background:#4cc38a}.facp u.bd{background:repeating-linear-gradient(135deg,#ffb43a 0 4px,#2b3652 4px 8px)}
+.facc p{margin:0}.facc button{margin:auto 0 0}

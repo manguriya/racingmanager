@@ -49,6 +49,7 @@ window.APP_FILES=[
   'js/pro.js',
   'js/parts.js',
   'js/partsui.js',
+  'js/facility.js',
   'js/trackdir.js',
   'js/atlas.js',
   'js/tracked.js',
