@@ -19,11 +19,11 @@ const devLeft=m=>{if(m.devS!==G.season){m.devS=G.season;m.devBud=DEVR.bud}return
 function devOrder(){const a=G.teams.map((t,i)=>[t.pts||0,i]);if(!a.some(x=>x[0]))return null;const o=[];a.sort((x,y)=>y[0]-x[0]).forEach(([,i],n)=>o[i]=n);return o}
 /* 시즌 시작(지난 시즌 순위)과 시즌 중반에 한 번씩 갱신 */
 function devRank(t){const h=G.race>=Math.floor(RACES/2)?1:0,c=G.atr;if(!c||c.s!==G.season||c.h!==h)G.atr={s:G.season,h,o:(h?devOrder():null)||G.atrPrev||null};return G.atr.o?G.atr.o[G.teams.indexOf(t)]:null}
-function devEff(t){const n=devRank(t);return n==null?1:DEVR.top+(DEVR.last-DEVR.top)*n/Math.max(1,G.teams.length-1)}
+function devEff(t){if(t.me)return .85;/* 내 팀은 순위 배분을 풍동·CFD 사용량(js/facility.js)으로 받음 */const n=devRank(t);return n==null?1:DEVR.top+(DEVR.last-DEVR.top)*n/Math.max(1,G.teams.length-1)}
 /* 효율을 곱한 상승폭 (소수점은 확률로 올림) */
 const devN=(t,g)=>{const v=g*devEff(t),f=Math.floor(v);return f+(Math.random()<v-f?1:0)};
 const aduo=t=>{const best=Math.max(...G.teams.map(x=>x.rd.eng)),gap=1-t.rd.eng/best;return gap>=DEVR.aduo[1]?2:gap>=DEVR.aduo[0]?1:0};
-const devInfo=()=>{const m=ME(),n=devRank(m),a=aduo(m);return`<span title="시즌마다 새로 지급되며 개발에만 씁니다">개발 예산 <b>${devLeft(m)}</b> / ${DEVR.bud}</span><span title="순위가 낮을수록 개발 효율이 높아요. 시즌 시작과 중반에 갱신">개발 효율 <b>${Math.round(devEff(m)*100)}%</b>${n==null?'':' ('+(n+1)+'위 기준)'}</span>${a?`<span title="선두 엔진과 차이가 커서 엔진 개발에 추가 상승">엔진 따라잡기 <b>+${a}</b></span>`:''}`};
+const devInfo=()=>{const m=ME(),n=devRank(m),a=aduo(m);return`<span title="시즌마다 새로 지급되며 개발에만 씁니다">개발 예산 <b>${devLeft(m)}</b> / ${DEVR.bud}</span><span title="순위가 낮을수록 풍동·CFD 사용량이 많아요. 시즌 시작과 중반에 갱신">풍동 배분 <b>${Math.round(atrPct(m)*100)}%</b>${n==null?'':' ('+(n+1)+'위 기준)'}</span>${a?`<span title="선두 엔진과 차이가 커서 엔진 개발에 추가 상승">엔진 따라잡기 <b>+${a}</b></span>`:''}`};
 function rdAdd(t,p,g){if(p==='eng')g+=aduo(t);if(p==='aero'&&t.rd.fw!=null)AERO3.forEach(k=>t.rd[k]=Math.min(99,t.rd[k]+g));else t.rd[p]=Math.min(99,t.rd[p]+g);rdDerive(t)}
 /* S2-5c: AI 의 공력 개발은 윙·플로어에 나눠 담는다. 세 값의 상승 합은 3×g 그대로라 공력 평균(=차량 종합)은 예전과 같고 배분만 다르다.
    쉬움(iq0): 무작위로 2점 옮김(편차 허용 8) · 보통(iq1): 팀마다 정해진 성향으로 1점(허용 3) · 어려움(iq2): 효과가 큰 플로어로 1점(허용 4).
@@ -67,7 +67,7 @@ const pcCost=(t,k)=>Math.round(30+t.pc[k]*.8),stCost=(t,k)=>Math.round(45+t.st[k
 function pitPlan(t,di=0){const p=t.pc,base=1.3+(100-p.gun)*.016+(100-p.jack)*.006+(100-p.rel)*.004,err=Math.random()<(.02+.14*(1-avg(p)/100))*specF(t.st&&t.st['re'+di]);return{t:base+(err?rnd(1,2.6):0)+rnd(0,.25),err}}
 /* 시설 (2026-12-20): R&D 센터 레벨이 오를수록 동시에 진행할 수 있는 개발 슬롯이 늘어난다. m.fac.rd = 레벨(없으면 0, 옛 세이브 그대로 호환)
    slots[레벨] = 최대 동시 개발 수 · cost[레벨] = 그 레벨에서 다음 레벨로 올리는 비용. 부품이 5종이라 5칸이면 전부 동시에 개발 가능 */
-const RDF={max:3,slots:[2,3,4,5],cost:[150,300,520]};
+const RDF={max:5,slots:[2,3,4,5,6,7],cost:[150,300,520,850,1300]};
 const rdFacLv=m=>Math.max(0,Math.min(RDF.max,((m.fac&&m.fac.rd)|0))),rdSlotMax=m=>RDF.slots[rdFacLv(m)];
 function buyRdFac(){const m=ME(),lv=rdFacLv(m),c=RDF.cost[lv];if(lv>=RDF.max||m.money<c)return;m.money-=c;m.fac=m.fac||{};m.fac.rd=lv+1;save();facView()}
 /* ATR(공기역학 테스트 제한): 공력 계열은 동시에 2건까지 */

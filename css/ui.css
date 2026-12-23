@@ -1308,3 +1308,6 @@ body:not(.sg-season) .sgb-r,body.sg-season .sgb-s{background:var(--ac);color:#1a
 .fach{display:flex;gap:8px;align-items:center;font-size:15px}.fach i{font-style:normal}.fach span{margin-left:auto;font-size:12px;color:var(--mut)}
 .facp{display:flex;gap:4px}.facp u{flex:1;height:6px;border-radius:3px;background:#2b3652}.facp u.on{background:#4cc38a}.facp u.bd{background:repeating-linear-gradient(135deg,#ffb43a 0 4px,#2b3652 4px 8px)}
 .facc p{margin:0}.facc button{margin:auto 0 0}
+.wtb{display:grid;grid-template-columns:80px 1fr 120px;gap:10px;align-items:center;margin:4px 0}.wtb i{height:8px;border-radius:4px;background:#2b3652;overflow:hidden}.wtb u{display:block;height:100%;background:var(--ac)}.wtb b{text-align:right;font-size:12.5px}
+.wtr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.wtr>b{min-width:90px}.wtr>span{flex:1}.wtr button{margin:0;padding:4px 10px;font-size:12px}
+.wtt{width:100%;text-align:center;font-size:12.5px}.wtt tr.me{background:rgba(255,180,58,.18)}
