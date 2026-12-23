@@ -89,5 +89,7 @@ window.APP_FILES=[
   'js/replay.js',
   'js/recroom.js',
   'js/offseason.js',
+  'js/regulation.js',
+  'js/newsroom.js',
   'js/main.js'
   ];

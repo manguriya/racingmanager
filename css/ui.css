@@ -1338,3 +1338,9 @@ body:not(.rc) .pxi{display:flex;flex-direction:column;height:0;min-height:100%}
 /* 프리시즌·여름휴가 */
 .offc{border-color:var(--ac)!important}.offg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
 .offc button.offb{display:flex;flex-direction:column;gap:4px;margin:0;padding:12px;text-align:left}.offb b{font-size:15px}.offb small{opacity:.8}.offn{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+/* 📰 뉴스함 */
+.nrm{border-left:4px solid var(--c);border-radius:6px;margin-bottom:6px;background:rgba(255,255,255,.03)}.nrm.new{background:rgba(255,180,58,.1)}.nrm.op{background:rgba(255,255,255,.06)}
+.nr button.nrh{display:flex;align-items:baseline;gap:10px;width:100%;margin:0;padding:11px 12px;background:none;border:0;box-shadow:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.nrc{flex:0 0 84px;font-size:12px;font-weight:700;color:var(--c)}.nrt1{flex:1;min-width:0;overflow-wrap:anywhere}.nrm.op .nrt1{font-size:17px;font-weight:700}.nrv{color:var(--mut)}
+.nrb{padding:2px 14px 14px 106px;line-height:1.7}.nrb>p{max-width:68ch;margin:6px 0}.nrb h4{margin:14px 0 4px}.nrb .tw{max-width:640px}
+@media(max-width:640px){.nr button.nrh{flex-wrap:wrap;gap:4px 8px}.nrt1{flex-basis:100%;order:3}.nrb{padding-left:14px}}

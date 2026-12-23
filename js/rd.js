@@ -24,7 +24,7 @@ function devEff(t){if(t.me)return .85;/* 내 팀은 순위 배분을 풍동·CFD
 const devN=(t,g)=>{const v=g*devEff(t),f=Math.floor(v);return f+(Math.random()<v-f?1:0)};
 const aduo=t=>{const best=Math.max(...G.teams.map(x=>x.rd.eng)),gap=1-t.rd.eng/best;return gap>=DEVR.aduo[1]?2:gap>=DEVR.aduo[0]?1:0};
 const devInfo=()=>{const m=ME(),n=devRank(m),a=aduo(m);return`<span title="시즌마다 새로 지급되며 개발에만 씁니다">개발 예산 <b>${devLeft(m)}</b> / ${DEVR.bud}</span><span title="순위가 낮을수록 풍동·CFD 사용량이 많아요. 시즌 시작과 중반에 갱신">풍동 배분 <b>${Math.round(atrPct(m)*100)}%</b>${n==null?'':' ('+(n+1)+'위 기준)'}</span>${a?`<span title="선두 엔진과 차이가 커서 엔진 개발에 추가 상승">엔진 따라잡기 <b>+${a}</b></span>`:''}`};
-function rdAdd(t,p,g){if(p==='eng')g+=aduo(t);if(p==='aero'&&t.rd.fw!=null)AERO3.forEach(k=>t.rd[k]=Math.min(99,t.rd[k]+g));else t.rd[p]=Math.min(99,t.rd[p]+g);rdDerive(t)}
+function rdAdd(t,p,g){if(p==='eng')g+=aduo(t);if(typeof regGain=='function')g=regGain(t,p,g);if(p==='aero'&&t.rd.fw!=null)AERO3.forEach(k=>t.rd[k]=Math.min(99,t.rd[k]+g));else t.rd[p]=Math.min(99,t.rd[p]+g);rdDerive(t);return g}
 /* S2-5c: AI 의 공력 개발은 윙·플로어에 나눠 담는다. 세 값의 상승 합은 3×g 그대로라 공력 평균(=차량 종합)은 예전과 같고 배분만 다르다.
    쉬움(iq0): 무작위로 2점 옮김(편차 허용 8) · 보통(iq1): 팀마다 정해진 성향으로 1점(허용 3) · 어려움(iq2): 효과가 큰 플로어로 1점(허용 4).
    평균과의 차이가 cap 을 넘으면 똑같이 올린다. 99 를 넘친 점수는 낮은 부품으로 옮긴다. 조정값: AIAERO */
@@ -93,7 +93,7 @@ const rdFacCardHTML=m=>{const lv=rdFacLv(m),mx=RDF.max,c=RDF.cost[lv],can=lv<mx&
  <table class="rt rt2" style="margin-top:6px"><tr><th>레벨<th>개발 슬롯<th>비용</tr>${Array.from({length:mx+1},(_,i)=>row(i)).join('')}</table></div>`};
 /* 개발 중인 부품 막대: 현재 값 + 예상 성과 구간(옅은 띠: 최소~최대) */
 const rdBarQ=(m,q,k)=>{const v=m.rd[k],r=rdQ(m,q),a=Math.min(99-v,r.lo),b=Math.min(99-v,r.hi);return`<span class="bar" style="position:relative"><i style="width:${v}%;background:${rateCol(v)}"></i><i class="rdgh" style="left:${v}%;width:${a}%"></i><i class="rdgh x" style="left:${v+a}%;width:${Math.max(0,b-a)}%"></i></span>`};
-function tickRD(all){const done=[];G.teams.forEach(t=>{if(t.me){t.proj=t.proj.filter(q=>{if(all||--q.left<=0){const g=Math.min(99-t.rd[q.p],q.gain);rdAdd(t,q.p,g);done.push(`${partNm(q.p)} +${g}`);return false}return true})}
+function tickRD(all){const done=[];G.teams.forEach(t=>{if(t.me){t.proj=t.proj.filter(q=>{if(all||--q.left<=0){const v=t.rd[q.p],g=Math.min(99-v,rdAdd(t,q.p,q.gain));done.push(`${partNm(q.p)} +${g}`);return false}return true})}
 else aiRdTick(t);sync(t)});return done}
 /* 개발실 아이템 줄: 왼쪽 등급 배지와 막대 색(core.js RATE)으로 업그레이드 단계를 보여 줌. 설명은 마우스를 올리면 표시 */
 const rdNext=v=>{const r=[...RATE].reverse().find(r=>r[0]>v);return r?`${r[1]}등급까지 ${r[0]-v}`:'최고 등급'};
