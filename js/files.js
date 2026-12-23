@@ -80,6 +80,7 @@ window.APP_FILES=[
   'js/trainrec.js',
   'js/trainfx.js',
   'js/recpop.js',
+  'js/drvprofile.js',
   'js/tsort.js',
   'js/home.js',
   'js/homebg.js',

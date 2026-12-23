@@ -2480,3 +2480,9 @@
 - 파악도에 따른 가림은 그대로. 범위가 겹치거나 미확인이면 우세 표시를 하지 않음
 - 수정 파일: js/drvcompare.js(새 파일), js/files.js, js/talent.js, css/ui.css, index.html, README.txt, 개발 계획.txt
 - 세이브 형식·밸런스 변경 없음
+
+[선수 프로필 (S4-6 ②)]  APP_VER 20261224h
+- 선수 정보창에 서킷 숙련도(기록이 있는 선수)와 능력치 성장 그래프(내 선수) 추가. 시즌별 기록 표는 기존 것을 그대로 사용
+- 새 저장 필드 d.gh(내 선수, 최근 60경기). 이전 세이브는 다음 경기부터 쌓임. SAVE_VERSION 변경 없음
+- 확인: node --check, index-test.html 오류 없음(PC·모바일), test-save.py --no-race 33/33
+- 수정 파일: js/drvprofile.js(새 파일), js/files.js, css/ui.css, index.html, README.txt, 개발 계획.txt
