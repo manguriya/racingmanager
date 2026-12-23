@@ -2,19 +2,20 @@
 const PX={cat:'all',sel:'sp:eng',view:'part'};
 const PXCAT=[['all','전체'],['eng','엔진'],['gbx','기어박스'],['chs','섀시'],['bat','배터리'],['wing','윙'],['fl','플로어'],['cool','냉각']];
 const pxName=n=>(PRT.list[n]||WSP[n])[0];
-const pxIn=n=>PX.cat=='all'||(PX.cat=='wing'?n in WSP:PX.cat==n);
+const pxIn=n=>PX.only?n==PX.only:PX.cat=='all'||(PX.cat=='wing'?n in WSP:PX.cat==n);
 const pxFoc=(k,f)=>(FOC[k]||[]).filter(([a])=>f[a]).map(([a,l,r])=>(f[a]>0?r:l)+' '+Math.abs(f[a])).join(', ')||'균형';
 const pxOn=(m,k,x)=>x.v==m.rd[k]&&focKey(x.f)==focKey((m.foc||{})[k]);
 function pxVers(){const m=ME();specSync(m);return SLOTK.filter(k=>m.rd[k]!=null&&!(k=='aero'&&m.rd.fw!=null)).flatMap(k=>(m.pspec[k]||[]).map((x,i)=>({id:'ver:'+k+':'+i,n:k,type:'ver',i,x,on:pxOn(m,k,x),tag:'Mk.'+(i+1),val:'성능 '+x.v})))}
-function pxView(v){PX.view=v;PX.cat='all';PX.sel=v=='ver'?(pxVers()[0]||{}).id||'':'sp:eng';pxDraw()}
+function pxView(v){PX.only=null;PX.view=v;PX.cat='all';PX.sel=v=='ver'?(pxVers()[0]||{}).id||'':'sp:eng';pxDraw()}
 function pxSpec(){const m=ME(),[,k,i]=PX.sel.split(':'),x=(m.pspec[k]||[])[+i];if(slotRacing()||slotBusy(m,k)||!x)return;m.rd[k]=x.v;(m.foc||={})[k]={...x.f};rdDerive(m);sync(m);save();viewParts()}
 function pxItems(){if(PX.view=='ver')return pxVers();const m=ME(),sp=spares(),L=[];
  for(const n of Object.keys(PRT.list))L.push({id:'sp:'+n,n,type:'sp',q:sp[n],tag:'새 부품',val:'×'+sp[n]});
  (m.pinv||[]).forEach((x,j)=>L.push({id:'used:'+j,n:x.n,type:'used',j,v:x.v,tag:'중고',val:x.v+'%'}));
  m.build.forEach((b,j)=>L.push({id:'mk:'+j,n:b.n,type:'mk',left:b.left,tag:'제작 중',val:b.left+'경기'}));
  return L}
+const pxStock=n=>(spares()[n]||0)+(ME().pinv||[]).filter(x=>x.n==n).length;
 function pxTile(i,n){const m=ME(),v=Math.floor(parts(i)[n]),s=PST(v),sp=spares(),c=partCost(i,n),id='eq:'+i+':'+n;
- return`<div class="pxt${PX.sel==id?' sel':''}" style="--sc:${s.c}"><button class="pxt-m" onclick="pxSel('${id}')">${partArt(n,'pxa')}<span><b>${pxName(n)}</b><small>${s.n}</small></span><strong>${v}%</strong></button>${pdBar(v,Math.max(0,v-Math.round(partRate(m,n,34)*(1.3-m.st.mech*.006))))}
+ return`<div class="pxt${PX.sel==id?' sel':''}" style="--sc:${s.c}"><button class="pxt-m" onclick="pxSel('${id}')">${partArt(n,'pxa')}<span><b>${pxName(n)}</b><small>${s.n}</small><em class="${pxStock(n)?'has':''}">${pxStock(n)?'창고 '+pxStock(n)+'개':'창고 없음'}</em></span><strong>${v}%</strong></button>${pdBar(v,Math.max(0,v-Math.round(partRate(m,n,34)*(1.3-m.st.mech*.006))))}
  <button class="pxt-b" ${!c||(m.money<c&&!sp[n])?'disabled':''} onclick="partFix(${i},'${n}')">${c?(sp[n]?'스페어 교체':'교체 '+c+'💰'):'새 부품'}</button></div>`}
 function pxCar(d,i){const m=ME(),sp=spares(),keys=Object.keys(PRT.list),p=parts(i),mn=Math.floor(Math.min(...keys.map(n=>p[n]))),tot=keys.reduce((a,n)=>a+(sp[n]>0?0:partCost(i,n)),0);
  return`<div class="pxc"><div class="pxc-h"><b>차량 ${i+1}</b><select aria-label="차량 ${i+1} 드라이버" onchange="carAssign(${i},+this.value)">${m.drivers.map((x,k)=>`<option value="${k}" ${k==i?'selected':''}>${E(x.name)}</option>`).join('')}</select><span class="mut">성능 ${(100-Math.max(0,PRT.slow-mn)*PRT.slowK*100).toFixed(1)}%</span><button ${keys.some(n=>partCost(i,n)>0)?'':'disabled'} onclick="partFixAll(${i})">모두 교체${tot?' · '+tot+'💰':''}</button></div><div class="pxg">${keys.map(n=>pxTile(i,n)).join('')}</div></div>`}
@@ -38,14 +39,19 @@ function pxDetail(){if(PX.view=='ver')return pxVerDetail();const m=ME(),sp=spare
  return`<div class="pxd"><div class="pxd-h">${partArt(n,'pxa')}<div><b>${pxName(n)}</b><small>${state}</small></div></div>
  <p>${wing?PDESC[n]+' · 접촉 사고로 부러질 수 있음':PDESC[n]}</p><dl>${rows.map(([a,v])=>`<dt>${a}</dt><dd>${v}</dd>`).join('')}</dl>
  ${n=='eng'&&it.type=='sp'?'<p class="pxw">새 엔진을 달면 시즌 사용 횟수가 1기 늘어납니다.</p>':''}<div class="pxact">${act.join('')}</div></div>`}
-function pxInv(){const m=ME(),L=pxItems().filter(x=>pxIn(x.n));
- const det=pxDetail();
- return`<div class="card pxi" id="pxi"><h3>부품 창고 <span class="mut">제작 ${m.build.length}/${PRT.mkMax}</span></h3><div class="pxf">${[['part','부품'],['ver','설계 버전']].map(([k,t])=>`<button class="${PX.view==k?'on':''}" onclick="pxView('${k}')">${t}</button>`).join('')}</div><div class="pxf">${PXCAT.map(([k,t])=>`<button class="${PX.cat==k?'on':''}" onclick="pxCat('${k}')">${t}</button>`).join('')}</div>
- <div class="pxl">${L.map(x=>`<button class="pxs ${x.type}${x.type=='sp'&&!x.q?' none':''}${x.on?' eq':''}${PX.sel==x.id?' sel':''}" onclick="pxSel('${x.id}')">${partArt(x.n,'pxa')}<b>${slotNm(x.n)}</b><small>${x.tag} ${x.val}</small></button>`).join('')}</div>${det}</div>`}
-const pxHTML=()=>`<div class="pxw-g" id="px"><div class="pxcars">${ME().drivers.map(pxCar).join('')}</div>${pxInv()}</div>`;
+function pxInv(){const m=ME(),all=pxItems().filter(x=>pxIn(x.n)),det=pxDetail(),ver=PX.view=='ver';
+ const card=x=>`<button class="pxs ${x.type}${x.type=='sp'&&!x.q?' none':''}${x.on?' eq':''}${PX.sel==x.id?' sel':''}" onclick="pxSel('${x.id}')">${partArt(x.n,'pxa')}<b>${slotNm(x.n)}</b><small>${x.type=='sp'&&!x.q?'구매 '+spBuyCost(x.n)+'💰':x.tag+' '+x.val}</small></button>`;
+ const grp=(t,L)=>L.length?`<h4>${t} <span>${L.length}</span></h4><div class="pxl">${L.map(card).join('')}</div>`:'';
+ const list=ver?grp('장착 중인 설계',all.filter(x=>x.on))+grp('보관 중인 설계',all.filter(x=>!x.on))
+  :grp('바로 장착 가능',all.filter(x=>x.type=='used'||x.type=='sp'&&x.q))+grp('제작 중',all.filter(x=>x.type=='mk'))+grp('재고 없음 · 눌러서 구매/제작',all.filter(x=>x.type=='sp'&&!x.q));
+ let pick='';if(PX.sel.startsWith('eq:')){const[,i,n]=PX.sel.split(':');pick=`<div class="pxpick">차량 ${+i+1}의 <b>${pxName(n)}</b> 칸을 선택했습니다. 바꿔 끼울 부품을 고르세요. <button onclick="pxCat('all')">전체 보기</button></div>`}
+ return`<div class="card pxi" id="pxi"><h3>부품 창고 <span class="mut">제작 대기 ${m.build.length}/${PRT.mkMax}</span></h3><div class="pxf pxtab">${[['part','부품 (내구도 관리)'],['ver','설계 버전 (성능 교체)']].map(([k,t])=>`<button class="${PX.view==k?'on':''}" onclick="pxView('${k}')">${t}</button>`).join('')}</div>
+ <div class="pxf">${PXCAT.map(([k,t])=>`<button class="${PX.cat==k?'on':''}" onclick="pxCat('${k}')">${t}</button>`).join('')}</div>${pick}<div class="pxb"><div class="pxscroll">${list||'<p class="mut">표시할 항목이 없습니다.</p>'}</div>${det}</div></div>`}
+const pxGuide='<ol class="pxgd"><li><b>칸 선택</b>왼쪽 차량에서 바꿀 부품을 누릅니다</li><li><b>부품 고르기</b>창고에서 새 부품이나 중고를 누릅니다</li><li><b>장착 · 보충</b>차량에 장착하고, 없으면 구매(즉시)나 제작(2경기)을 합니다</li></ol>';
+const pxHTML=()=>`<div id="px">${pxGuide}<div class="pxw-g"><div class="pxcars">${ME().drivers.map(pxCar).join('')}</div>${pxInv()}</div></div>`;
 function pxDraw(){const e=document.getElementById('px');if(e)e.outerHTML=pxHTML()}
-function pxSel(id){PX.sel=id;pxDraw()}
-function pxCat(c){PX.cat=c;const f=pxItems().find(x=>pxIn(x.n));if(f)PX.sel=f.id;pxDraw()}
+function pxSel(id){PX.sel=id;if(id.startsWith('eq:')){const n=id.split(':')[2];PX.view='part';PX.only=n;PX.cat=n=='fw'||n=='rw'?'wing':n}pxDraw()}
+function pxCat(c){PX.only=null;PX.cat=c;if(PX.sel.startsWith('eq:'))PX.sel='';const f=pxItems().find(x=>pxIn(x.n));if(f)PX.sel=f.id;pxDraw()}
 function pxEquip(i){const m=ME(),s=PX.sel,sp=spares();if(typeof R!='undefined'&&R&&R.run)return;
  if(s.startsWith('sp:')){const n=s.slice(3);if(!(sp[n]>0)||parts(i)[n]>=100)return;sp[n]--;partNew(i,n)}
  else{const j=+s.split(':')[1],x=m.pinv[j];if(!x)return;PX.last=x.n;const p=parts(i),old=p[x.n];m.pinv.splice(j,1);if(typeof famDrop=='function')famDrop(i,x.n);p[x.n]=x.v;invKeep(m,x.n,old)}

@@ -1311,3 +1311,20 @@ body:not(.sg-season) .sgb-r,body.sg-season .sgb-s{background:var(--ac);color:#1a
 .wtb{display:grid;grid-template-columns:80px 1fr 120px;gap:10px;align-items:center;margin:4px 0}.wtb i{height:8px;border-radius:4px;background:#2b3652;overflow:hidden}.wtb u{display:block;height:100%;background:var(--ac)}.wtb b{text-align:right;font-size:12.5px}
 .wtr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.wtr>b{min-width:90px}.wtr>span{flex:1}.wtr button{margin:0;padding:4px 10px;font-size:12px}
 .wtt{width:100%;text-align:center;font-size:12.5px}.wtt tr.me{background:rgba(255,180,58,.18)}
+
+/* 부품 화면 2차: 좁은 장착 칸 · 넓은 창고 · 이용 안내 */
+.pxw-g{grid-template-columns:minmax(0,560px) minmax(0,1fr)}
+.pxgd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;list-style:none;counter-reset:g;margin:0 0 8px;padding:0}
+.pxgd li{counter-increment:g;position:relative;padding:7px 10px 7px 42px;border:1px solid var(--line);border-radius:10px;background:var(--p);font-size:12px;color:var(--mut)}
+.pxgd li::before{content:counter(g);position:absolute;left:10px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:var(--ac);color:#1a1206;font-weight:700;display:grid;place-items:center}
+.pxgd b{display:block;font-size:13.5px;color:var(--tx)}
+.pxg{gap:5px}.pxt{padding:5px}.pxt-m .pxa{height:36px}.pxt-m b{font-size:12.5px}.pxt-m strong{font-size:16px}.pxt-m em{font-style:normal;font-size:11px;color:var(--mut)}.pxt-m em.has{color:#4cc38a}
+.pxtab button{flex:1;font-size:13.5px!important;padding:7px!important}
+.pxpick{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 10px;margin-bottom:8px;border-radius:8px;border:1px solid var(--ac);font-size:12.5px}.pxpick button{margin:0 0 0 auto;padding:3px 8px;font-size:12px}
+.pxb{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:10px;align-items:start}
+.pxscroll{max-height:520px;overflow-y:auto;padding:3px}.pxscroll h4{margin:4px 0;font-size:12.5px}.pxscroll h4 span{color:var(--mut);font-weight:400}
+.pxl{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));max-height:none;overflow:visible;margin-bottom:8px}
+.pxi button.pxs{padding:9px 3px;font-size:12.5px}.pxs .pxa{width:70px;height:38px}
+.pxb .pxd{margin:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:#111829}
+@media(max-width:1150px){.pxw-g{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.pxb,.pxgd{grid-template-columns:minmax(0,1fr)}}
