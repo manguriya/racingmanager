@@ -1402,3 +1402,21 @@ body:not(.rc) .pxi{display:flex;flex-direction:column;height:0;min-height:100%}
 
 /* 컴파운드 지정 표 (js/tyrespec.js) */
 .tsp{overflow-x:auto;margin-bottom:10px}.tsp td,.tsp th{padding-left:6px;padding-right:6px;white-space:nowrap}
+
+/* 프랙티스: 타이어 · 부품 · 데이터를 왼쪽 세로 열로 (한눈에 보기) */
+@media(min-width:1000px){
+.fpx{grid-template-columns:320px minmax(480px,1.5fr) minmax(280px,1fr);grid-template-areas:"more set run" "more set out" "more set end"}
+.fpx>.fpx-more{align-self:start;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto}
+.fpx-more>div{grid-template-columns:minmax(0,1fr);gap:10px}
+.fpx-more table{font-size:11.5px;width:100%}.fpx-more th,.fpx-more td{padding:3px 4px}
+.fpx-more .tsp td,.fpx-more .tsp th{padding:3px 2px;font-size:11px}.fpx-more section{padding-left:6px;padding-right:6px}
+.fpx-more .ptb{min-width:0}.fpx-more .ptb tbody{display:grid;grid-template-columns:64px repeat(2,minmax(0,1fr));grid-template-rows:repeat(9,auto);grid-auto-flow:column}
+.fpx-more .ptb tr{display:contents}
+.fpx-more .ptb td,.fpx-more .ptb th{display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:space-between;gap:2px;min-width:0;text-align:left}
+.fpx-more .ptb td>i{order:3;width:100%}.fpx-more .ptb td>button{margin:0;padding:1px 5px;font-size:10.5px}
+.fpx-more .ptb td>small{width:100%}
+}
+@media(min-width:1360px){.fpx{grid-template-columns:320px minmax(480px,1.5fr) minmax(285px,.9fr) minmax(260px,1fr);grid-template-areas:"more set run out" "more set run end"}
+.fpx>#cs-card .cs2-r{grid-template-columns:44px 24px minmax(44px,1fr) 24px 18px 50px}}
+@media(min-width:1000px){.fpx-more td>i[style]{width:7px!important;margin-right:1px!important}.fpx-more td .mut{font-size:10.5px}}
+@media(min-width:1000px) and (max-width:1359px){.fpx>#cs-card .cs2-r{grid-template-columns:44px 24px minmax(40px,1fr) 24px 18px 50px}.fpx>#cs-card .row{gap:6px}}
