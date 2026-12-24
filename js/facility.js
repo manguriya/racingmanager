@@ -7,7 +7,8 @@ const FACS={
  gar:{n:'정비고',ic:'🔧',cost:[250,500,900,1400,2000],time:[1,2,2,3,3],up:[0,4,9,15,23,32],eff:l=>l?`피트 작업 −${l*1.5}% · 부품 수리·교체 −${l*7}%`:'효과 없음'}};
 const facLv=(k,m=ME())=>Math.max(0,Math.min(5,((m.fac&&m.fac[k])|0)));
 const facRepK=()=>1-facLv('gar')*.07;
-const AEROP=['aero','fw','rw','fl'];
+/* 풍동·CFD 를 쓸 수 있는 부품과 효율(성과 배율). 엔진·배터리는 다이노 영역이라 제외 */
+const WTE={aero:1,fw:1,rw:1,fl:1,chs:.7,cool:.6},AEROP=Object.keys(WTE);
 function facBuy(k){const m=ME(),f=FACS[k],l=facLv(k),c=f.cost[l];if(l>=5||m.money<c||m.fac?.build?.[k])return;m.money-=c;((m.fac||={}).build||={})[k]=f.time[l];save();facView()}
 /* 풍동: 개발을 시작할 때 성과(소수는 확률 반올림)와 기간에 반영 */
 {const s=startRD;startRD=function(p){const m=ME(),n=m.proj.length;s.apply(this,arguments);const l=facLv('wt'),q=m.proj[n];if(!l||!q)return;const k=1+l*(AEROP.includes(p)?.03:.015);
@@ -39,12 +40,12 @@ const wtRisk=q=>Math.max(.02,.25-.04*facLv('wt')-.01*(q.cf||0));
 const wtGain=()=>.3+.04*facLv('wt');
 function wtUse(i,t){const m=ME(),q=m.proj[i],s=wtState();if(!q||(q[t]||0)>=WT.cap||(t=='wt'?s.left<WT.rb:s.cleft<WT.cb))return;q[t]=(q[t]||0)+1;if(t=='wt')m.wt.run+=WT.rb;else m.wt.cfd+=WT.cb;save();rdView()}
 /* 완료되는 개발에 투입분 반영. 상관관계 불량이면 풍동 몫은 사라지고 CFD 몫만 남음 */
-{const tk=tickRD;tickRD=function(all){const bad=[];for(const q of ME().proj){if(!(all||q.left<=1)||!(q.wt||q.cf))continue;const fail=q.wt&&Math.random()<wtRisk(q),v=(q.cf||0)*.15+(fail?0:(q.wt||0)*wtGain());q.gain+=Math.floor(v+Math.random());delete q.wt;delete q.cf;if(fail)bad.push(partNm(q.p))}
+{const tk=tickRD;tickRD=function(all){const bad=[];for(const q of ME().proj){if(!(all||q.left<=1)||!(q.wt||q.cf))continue;const fail=q.wt&&Math.random()<wtRisk(q),v=((q.cf||0)*.15+(fail?0:(q.wt||0)*wtGain()))*(WTE[q.p]||1);q.gain+=Math.floor(v+Math.random());delete q.wt;delete q.cf;if(fail)bad.push(partNm(q.p))}
  const done=tk.apply(this,arguments);bad.forEach(n=>{const i=done.findIndex(d=>d.includes(n));if(i>=0)done[i]+=' (풍동 상관관계 불량)'});return done}}
 function wtCardHTML(){const m=ME(),s=wtState(),n=devRank(m),bar=(l,v,t,u)=>`<div class="wtb"><span>${l}</span><i><u style="width:${v/t*100}%"></u></i><b>${v} / ${t}${u}</b></div>`;
- const rows=m.proj.map((q,i)=>!AEROP.includes(q.p)?'':`<div class="wtr"><b>${partNm(q.p)}</b><span class="mut">남은 ${q.left}경기 · 상관관계 불량 ${Math.round(wtRisk(q)*100)}%</span><button ${(q.wt||0)>=WT.cap||s.left<WT.rb?'disabled':''} onclick="wtUse(${i},'wt')">풍동 ${WT.rb}런 (${q.wt||0}/${WT.cap})</button><button ${(q.cf||0)>=WT.cap||s.cleft<WT.cb?'disabled':''} onclick="wtUse(${i},'cf')">CFD ${WT.cb}개 (${q.cf||0}/${WT.cap})</button></div>`).join('');
+ const rows=m.proj.map((q,i)=>!AEROP.includes(q.p)?'':`<div class="wtr"><b>${partNm(q.p)}</b><span class="mut">효율 ${Math.round(WTE[q.p]*100)}% · 남은 ${q.left}경기 · 상관관계 불량 ${Math.round(wtRisk(q)*100)}%</span><button ${(q.wt||0)>=WT.cap||s.left<WT.rb?'disabled':''} onclick="wtUse(${i},'wt')">풍동 ${WT.rb}런 (${q.wt||0}/${WT.cap})</button><button ${(q.cf||0)>=WT.cap||s.cleft<WT.cb?'disabled':''} onclick="wtUse(${i},'cf')">CFD ${WT.cb}개 (${q.cf||0}/${WT.cap})</button></div>`).join('');
  return`<div class="card"><h3>🌬️ 풍동 · CFD 운영 <span class="mut">배분 ${Math.round(s.p*100)}% (${n==null?'신규 팀':(n+1)+'위'}) · ${WT.per}경기마다 새로 지급, 남은 양은 사라짐</span></h3>${bar('풍동 런',s.left,s.run,'')}${bar('바람 가동',s.left*WT.hr,s.run*WT.hr,'시간')}${bar('CFD 형상',s.cleft,s.cfd,'개')}
- ${rows||'<p class="mut">공력 부품(윙·플로어)을 개발 중일 때 풍동 런과 CFD를 투입할 수 있어요.</p>'}<p class="mut">풍동 1묶음 성과 +${wtGain().toFixed(2)} (상관관계가 맞을 때) · CFD 1묶음 +0.15, 불량 확률 −1%p</p></div>`}
+ ${rows||'<p class="mut">윙·플로어·섀시·냉각 부품을 개발 중일 때 풍동 런과 CFD를 투입할 수 있어요.</p>'}<p class="mut">적용 효율: ${AEROP.filter(k=>k!='aero').map(k=>partNm(k)+' '+Math.round(WTE[k]*100)+'%').join(' · ')}</p><p class="mut">풍동 1묶음 성과 +${wtGain().toFixed(2)} (상관관계가 맞을 때) · CFD 1묶음 +0.15, 불량 확률 −1%p</p></div>`}
 const wtTableHTML=()=>{const me=devRank(ME());return`<div class="card"><h3>📊 ATR 순위별 배분</h3><table class="wtt"><tr><th>순위</th><th>비율</th><th>풍동 런</th><th>CFD</th></tr>${G.teams.map((t,i)=>{const p=atrOf(i);return`<tr class="${i==me?'me':''}"><td>${i+1}위</td><td>${Math.round(p*100)}%</td><td>${Math.round(WT.runs*p)}</td><td>${Math.round(WT.cfd*p)}</td></tr>`}).join('')}</table></div>`};
 {const rv=rdView;rdView=function(){rv.apply(this,arguments);document.querySelector('#app .rdx-sum')?.insertAdjacentHTML('afterend',wtCardHTML())}}
 {const fv=facView;facView=function(){fv.apply(this,arguments);document.querySelector('#app .facg')?.closest('.card').insertAdjacentHTML('afterend',wtTableHTML())}}
