@@ -185,7 +185,7 @@ function nxCard(T){const c=T.cl||(T.climate?{a:T.climate.air,s:T.climate.sun,r:T
  return`<div class="card nxc"><h3>다음 경기 · R${G.race+1} / ${G.cal.length} · ${dateTx(G.race)}</h3>
  <div class="nxn"><b>${E(T.n)}</b><span class="nxb">${contName(T)}</span><span class="nxb${T.st?' st':''}">${T.st?'시가지':'상설'}</span>${nightTag(T)?'<span class="nxb nt">🌙 야간</span>':''}</div>
  <div class="nxmap">${atlMap(T,280,160,14)}</div>
- <div class="nxg">${tile('코스 길이',T.km,'km')}${tile('랩 수',T.l,'랩')}${tile('코너',T.t,'개')}</div>
+ <div class="nxg">${tile('코스 길이',T.km,'km')}${tile('랩 수',T.l,'랩')}${typeof tspLabel=='function'?tile('타이어',tspLabel(T.id),''):''}${tile('코너',T.t,'개')}</div>
  <div class="nxcs">${chips}</div>
  ${r&&r.bl?`<div class="nxbl"><span class="mut">🏆 베스트 랩</span><b>${FQ(r.bl.t)}</b><span class="mut">${E(r.bl.d)}</span></div>`:''}</div>`}
 function calStrip(rs){return seasonBoard(rs)}

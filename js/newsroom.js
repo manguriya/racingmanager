@@ -11,8 +11,9 @@ function nrSnap(n){if(n.c==='fin'&&n.txt.startsWith('💰')&&G.log&&G.log[0])ret
   if(L.length)return{k:'drv',list:L.map(([d,t])=>[d.name,t,d.age,d.tr,tlRt(tlShow(d,'pace',d.pace))])}}
  return null}
 {const f=tlNews;tlNews=function(){f.apply(this,arguments);try{const n=G.news[0],d=nrSnap(n);if(d)n.d=d}catch(e){console.error(e)}}}
-const nrSport=d=>d.sport&&d.sport!='std'?`<h4>${RGSP[d.sport].n}</h4>`+nrP(RGSP[d.sport].txt):'';
-function nrReg(d){if(d.k==='intro')return nrP('새 시즌이 시작될 때마다 기술 규정이 바뀌고, 모든 차의 성능이 <b>기준 성능 '+RG.base+'</b> 쪽으로 돌아갑니다. 기준보다 앞선 만큼 중 일부만 새 차에 이어집니다.',
+const nrSport=d=>d.sport!='std'&&RGSP[d.sport]?`<h4>${RGSP[d.sport].n}</h4>`+nrP(RGSP[d.sport].txt):'';
+function nrReg(d){if(d.k==='tyre')return tspNewsHTML(d);
+ if(d.k==='intro')return nrP('새 시즌이 시작될 때마다 기술 규정이 바뀌고, 모든 차의 성능이 <b>기준 성능 '+RG.base+'</b> 쪽으로 돌아갑니다. 기준보다 앞선 만큼 중 일부만 새 차에 이어집니다.',
    `규정은 안정 · 공력 · 파워유닛 · 차체 개정 중 하나이며, ${RG.era}시즌마다(${RG.era+1}, ${RG.era*2+1}시즌…) 대규정 개편이 옵니다. 다음 시즌 규정은 시즌 중반에 예고됩니다.`,
    '쌓은 노력은 남습니다. <b>구단 연구</b>는 이어지는 비율과 기본 성능을 올리고, <b>누적 데이터</b>는 지난 시즌 수준까지의 재개발을 빠르게 합니다. 시설 · 스태프 · 선수 성장은 그대로 유지됩니다.');
  if(d.k==='next'){const R=RGT[d.type],cut=R.cut.filter(k=>k!=='aero').map(rgNm);return nrP(R.txt,cut.length?`영향이 큰 부품: <b>${cut.join(' · ')}</b> — 기준 이상 개발분의 ${Math.round(R.low*100)}%만 남습니다. 그 밖의 부품은 ${Math.round(R.keep*100)}%.`:`모든 부품에서 기준 이상 개발분의 <b>${Math.round(R.keep*100)}%</b>가 남습니다.`,

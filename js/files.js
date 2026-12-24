@@ -97,6 +97,7 @@ window.APP_FILES=[
   'js/offseason.js',
   'js/season.js',
   'js/regulation.js',
+  'js/tyrespec.js',
   'js/newsroom.js',
   'js/famebadge.js',
   'js/main.js'

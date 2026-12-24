@@ -1399,3 +1399,6 @@ body:not(.rc) .pxi{display:flex;flex-direction:column;height:0;min-height:100%}
 .dpbar{height:5px;border-radius:3px;background:rgba(255,255,255,.1);margin-bottom:8px}.dpbar i{display:block;height:100%;border-radius:3px;background:#6fd3ff}
 .dpl{flex:1}.dpr{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;gap:10px;align-items:center;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.07)}.dpr>b{text-align:right;font-weight:600}
 .rivx{overflow-x:auto}.rivx td,.rivx th{padding-left:6px;padding-right:6px;white-space:nowrap}
+
+/* 컴파운드 지정 표 (js/tyrespec.js) */
+.tsp{overflow-x:auto;margin-bottom:10px}.tsp td,.tsp th{padding-left:6px;padding-right:6px;white-space:nowrap}
