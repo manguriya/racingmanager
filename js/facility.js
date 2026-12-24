@@ -3,7 +3,7 @@
    조정값: FACS (cost 건설비 · time 건설 경기 수 · up 레벨별 경기당 유지비) */
 const FACS={
  wt:{n:'풍동',ic:'🌬️',cost:[400,800,1400,2100,3000],time:[2,3,3,4,4],up:[0,8,16,28,42,60],eff:l=>l?`공력 개발 성과 +${l*3}% · 그 외 +${l*1.5}% · 풍동 런 효과↑ · 상관관계 불량↓${l>=2?' · 공력 개발 1경기 단축':''}`:'효과 없음'},
- sim:{n:'시뮬레이터',ic:'🖥️',cost:[300,600,1000,1500,2200],time:[1,2,2,3,3],up:[0,5,10,18,27,38],eff:l=>l?`경기마다 트랙 숙련도 +${l*2} · 차량 숙련도 +${l}`:'효과 없음'},
+ sim:{n:'시뮬레이터',ic:'🖥️',cost:[300,600,1000,1500,2200],time:[1,2,2,3,3],up:[0,5,10,18,27,38],eff:l=>l?`프랙티스 세팅 진행 +${l*2}% · 경기마다 트랙 숙련도 +${l*2} · 차량 숙련도 +${l}`:'효과 없음'},
  gar:{n:'정비고',ic:'🔧',cost:[250,500,900,1400,2000],time:[1,2,2,3,3],up:[0,4,9,15,23,32],eff:l=>l?`피트 작업 −${l*1.5}% · 부품 수리·교체 −${l*7}%`:'효과 없음'}};
 const facLv=(k,m=ME())=>Math.max(0,Math.min(5,((m.fac&&m.fac[k])|0)));
 const facRepK=()=>1-facLv('gar')*.07;
@@ -14,6 +14,7 @@ function facBuy(k){const m=ME(),f=FACS[k],l=facLv(k),c=f.cost[l];if(l>=5||m.mone
  q.gain=Math.floor(q.gain*k+Math.random());q.hi=Math.ceil(q.hi*k);if(l>=2&&AEROP.includes(p)&&q.left>1){q.left--;q.t--}save();rdView()}}
 {const pp=pitPlan;pitPlan=function(t){const r=pp.apply(this,arguments);if(t&&t.me)r.t*=1-facLv('gar',t)*.015;return r}}
 /* 시뮬레이터 */
+const simSetK=t=>t.me?1+facLv('sim',t)*.02:1;   /* 프랙티스 '세팅 개선' 진행 폭 (내 팀만, Lv5 = +10%) */
 EV.on('race:finish',()=>{const l=facLv('sim');if(!l||!R||!G.wk||G.wk.simDone)return;G.wk.simDone=true;const e=proTrk(TK().id);
  for(const c of R.pl){const v=e.d[c.drv.name]||0;e.d[c.drv.name]=Math.min(100,v+2*l*Math.max(0,1-v/130));famGain(c.di,l)}save()},0,'시뮬레이터');
 /* 경기 정산: 유지비를 내고 공사를 한 경기 진행 (이번에 완공된 시설은 다음 경기부터 유지비) */

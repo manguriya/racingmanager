@@ -42,7 +42,7 @@ const r=qCalc(t,d,{rain,tire,push:p=='qs'?'att':'norm',set:csEff(di),qb:w.qb[di]
 const w0=used||0;let wear=w0,best=1e9,sum=0;
 for(let l=0;l<n;l++){const lt=r.t*(1+rnd(0,.012))*Math.pow(gripE(r.tire,w0,rain,d,tt)/gripE(r.tire,wear,rain,d,tt),LEXP);best=Math.min(best,lt);sum+=lt;wear=Math.min(100,wear+wplB(d,t,r.tire,rain,tt)*rnd(.9,1.1))}
 if(p!='set')tsUse(0,di,r.tire,Math.max(1,(wear-w0)*TSC.carry),reuse);
-const k=n/FPS.ref,up=Math.min(100,w.set[di]+k*(p=='set'?(rnd(11,16)*(2-specF(t.st.ana))+proOf(d.name)*PRO.set+(stLv(t,'re'+di)-50)*.04)*(1-w.set[di]/160):3));
+const k=n/FPS.ref,up=Math.min(100,w.set[di]+k*(p=='set'?(rnd(11,16)*(2-specF(t.st.ana))+proOf(d.name)*PRO.set+(stLv(t,'re'+di)-50)*.04)*(typeof simSetK=='function'?simSetK(t):1)*(1-w.set[di]/160):3));
 w.set[di]=Math.round(up*10)/10;
 const add=(v,x)=>Math.min(3,Math.round((v+x)*100)/100);
 if(p=='qs')w.qb[di]=add(w.qb[di],k);else if(p!='set')w.kn[p]=add(w.kn[p]||0,k*(1+Math.max(0,stLv(t,'ana')-50)/100));

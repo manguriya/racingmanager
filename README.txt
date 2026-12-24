@@ -2532,3 +2532,12 @@
 - 읽기 전용. 세이브 형식·경제·밸런스 변경 없음
 - 확인: node --check, index-test.html 폭 1400·860·420 의 구단 탭 4개에서 __errors·__lf 비어 있고 가로 넘침 0, 레이스 1회 완주→결과→본부→두 화면 오류 없음, 고정 지출 합계가 정산 지출 항목과 일치(시설 유지비 0 인 상태. 시설을 지은 상태는 미확인)
 - 수정 파일: js/dept.js(새 파일), js/files.js, js/tips.js, css/ui.css, index.html, README.txt, 개발 계획.txt
+
+[운영 규정(S4-3) · 시뮬레이터 세팅 보조(S4-2)]  APP_VER 20261224o
+- 기술 규정과 함께 '운영 규정'이 시즌 중반에 예고되고 다음 시즌에 적용: 유지(40%) / 타이어 마모 +15% / 소프트 세트 8→6 / 시간 페널티 1.5배(의무 피트·타이어 2종 미이행은 그대로)
+- 모든 팀에 똑같이 적용. 예고에 없던 시즌(이전 세이브의 이미 나온 예고 포함)은 바뀌지 않음. 값: js/regulation.js 의 RGS
+- 소식함 기사·시즌 발표 제목·차량 설계의 규정 카드에 표시
+- 시뮬레이터: 내 팀 프랙티스 '세팅 개선' 진행 +2%/레벨 (Lv5 +10%). 예선 유불리(S1-6 기준)에 주는 영향은 미측정
+- 세이브: 선택 필드 G.reg.sport · G.regNext.sport (SAVE_VERSION 9 그대로). 밸런스 미측정
+- 확인: node --check, index-test.html 에서 네 규정 각각 시즌 넘김 → 프랙티스·예선·전략·레이스 완주 오류 0, 값 복귀 확인, test-save.py --no-race 33/33, test-tyreset.py 11/11
+- 수정 파일: js/regulation.js, js/newsroom.js, js/facility.js, js/weekend.js, index.html, README.txt, 개발 계획.txt
