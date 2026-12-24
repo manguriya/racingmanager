@@ -1420,3 +1420,5 @@ body:not(.rc) .pxi{display:flex;flex-direction:column;height:0;min-height:100%}
 .fpx>#cs-card .cs2-r{grid-template-columns:44px 24px minmax(44px,1fr) 24px 18px 50px}}
 @media(min-width:1000px){.fpx-more td>i[style]{width:7px!important;margin-right:1px!important}.fpx-more td .mut{font-size:10.5px}}
 @media(min-width:1000px) and (max-width:1359px){.fpx>#cs-card .cs2-r{grid-template-columns:44px 24px minmax(40px,1fr) 24px 18px 50px}.fpx>#cs-card .row{gap:6px}}
+/* 두 드라이버 세팅 칸을 줄 단위로 맞춤 */
+@media(min-width:701px){.fpx>#cs-card .row{row-gap:0}.fpx>#cs-card .row>.cs2-d{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span 20;align-content:start;row-gap:0}}

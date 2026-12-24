@@ -74,7 +74,7 @@ function csHead(di){const L=csLast(di),s=L&&L.sat!=null?L.sat:null,m=csMem(di),
   bar=(n,v,c)=>`<div class="cs2-b"><span>${n}</span><span class="cs2-m"><i style="width:${v}%;background:${c}"></i></span><b>${v}%</b></div>`;
  const sc=s==null?'#888':s>=80?'#4cc38a':s>=50?'#f5b942':'#e5604d';
  return`<div class="cs2-s">${s==null?'<div class="cs2-b"><span>만족도</span><span class="mut">주행 전</span></div>':bar((s>=80?'😄':s>=50?'😐':'😟')+' 만족도',s,sc)}${bar('차량 숙련',Math.round(famArr()[di]),'#6fd3ff')}${bar('트랙 숙련',Math.round(proOf(csKey(di))),'#b58cff')}</div>
- ${m?`<button class="cs2-l" onclick="csLoad(${di})">📂 이 트랙 기록 세팅 불러오기 (만족도 ${m.sat}%)</button>`:''}`}
+ ${m?`<button class="cs2-l" onclick="csLoad(${di})">📂 이 트랙 기록 세팅 불러오기 (만족도 ${m.sat}%)</button>`:'<button class="cs2-l" disabled>📂 이 트랙 저장 기록 없음</button>'}`}
 function csDrv(di){const w=G.wk,d=ME().drivers[di];
  return`<div class="cs2-d"><p><b>#${di+1} ${d.name}</b></p>${csHead(di)}${csWingNote(di)}${CS.map(([k,nm,lo,hi])=>{const v=w.su[di][k],off=csLock()&&k!='fw',b=(s,l)=>`<button aria-label="${nm} ${l}" ${off||Math.abs(v+s)>CSC.lim?'disabled':''} onclick="csSet(${di},'${k}',${v+s})">${l}</button>`;
   return`<div class="cs2-r" title="${CSX[k]}"><span class="cs2-n">${off?'🔒':''}${nm.replace('브레이크 밸런스','브레이크').replace('타이어 압력','압력')}</span>${b(-1,'−')}<span class="cs2-g" style="position:relative">${csBand(di,k)}<i style="left:${(v+CSC.lim)/(CSC.lim*2)*100}%"></i></span>${b(1,'+')}<b>${csFmt(v)}</b>${csTip(di,k)}</div>`}).join('')}
