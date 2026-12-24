@@ -139,6 +139,16 @@ function hub(){ensure();
 const raceTable=L=>L.length?`<table class="rt rt2"><tr><th>R<th>서킷<th>우승<th>포디움<th>폴<th>패스트랩<th>MVP<th>내 결과</tr>${L.map(x=>`<tr><td class="pos">${x.r}<td>${E(x.tn)}<td style="box-shadow:inset 4px 0 0 ${CL(x.wc)}"><b>${E(x.w)}</b><div class="mut" style="font-size:12px">${tNm(x.wt,x.wd)}</div><td class="mut" style="font-size:12px">${x.pod.map((n,i)=>(i+1)+' '+E(n)).join('<br>')}<td>${E(x.pole)}<td>${E(x.fl)}${x.flt?`<div class="mut" style="font-size:12px">${FQ(x.u?x.flt:x.flt*3)}</div>`:''}<td>${E(x.dotd)}<td>${(x.my||[]).map(p=>p?'P'+p:'DNF').join(' · ')}${x.mp?` <b>+${x.mp}</b>`:''}</tr>`).join('')}</table>`:'<p class="mut">아직 기록된 레이스가 없습니다. 첫 레이스를 마치면 쌓이기 시작합니다.</p>';
 const chip=(a,b,c)=>`<div class="chip"><span class="mut">${a}</span><b>${b}</b><span class="mut">${c||''}</span></div>`;
 
+/* 순위 변동: 직전 경기 전 누적 점수(G.db.prog, standings.js)로 낸 순위와 지금 순위를 비교.
+   base 는 정렬 전 목록 (동점 순서를 지금 순위표와 똑같이 맞추기 위해). 비교할 기록이 없으면 표시하지 않음 */
+function rkMove(base,sorted,kind,name,rounds){
+  const S=((G.db.prog||{})[G.season]||{})[kind],prev=x=>{const e=S&&S[name(x)],p=e&&(kind=='d'?e.p:e);return p?p[rounds-2]:null};
+  const ok=rounds>1&&base.some(x=>prev(x)!=null),old=ok?[...base].sort((a,b)=>(prev(b)||0)-(prev(a)||0)):null;
+  return(x,i)=>{let m='';
+    if(ok&&prev(x)!=null){const d=old.indexOf(x)-sorted.indexOf(x);
+      m=`<i class="mv ${d>0?'u':d<0?'d':''}" title="${d?`지난 경기 후 ${Math.abs(d)}계단 ${d>0?'상승':'하락'}`:'순위 변동 없음'}">${d>0?'▲'+d:d<0?'▼'+-d:'–'}</i>`}
+    return`<td class="pos rkc" data-sv="${i+1}">${i+1}${m}`}}
+
 /* ---------- 시즌 ---------- */
 function viewSeason(sub){sub=sub||'ov';ensure();if(sub=='gra')return viewStdGraph();
  const me=ME(),end=G.race>=RACES,db=G.db,rs=db.races.filter(x=>x.s==G.season),ts=[...G.teams].sort((a,b)=>b.pts-a.pts),dr=G.teams.flatMap(t=>t.drivers.map(d=>({d,t}))).sort((a,b)=>b.d.pts-a.d.pts),sd=db.seasons.find(x=>x.s==G.season),k=repTier(me.rep||0),pos=ts.indexOf(me)+1;
@@ -146,19 +156,21 @@ function viewSeason(sub){sub=sub||'ov';ensure();if(sub=='gra')return viewStdGrap
  const act=end?`<div class="card"><h2>🏆 시즌 ${G.season} 종료 — 컨스트럭터 챔피언: ${E(ts[0].name)}</h2>${sd&&sd.dch?`<p>드라이버 챔피언 <b>${E(sd.dch.n)}</b> (${E(sd.dch.tm)}) · 내 팀 ${sd.my.pos}위 · ${sd.my.pts}점</p>`:''}<button class="big" onclick="nextSeason()">다음 시즌 (프리시즌)</button> <button onclick="goTab('rec','awd')">🏅 시즌 수상 보기</button></div>`
   :`<div class="card"><button class="big" onclick="prep()">▶ 레이스 위크엔드 (프랙티스·예선·전략) — R${G.race+1} ${TK().n}, ${TK().l}랩</button> <button onclick="cycDiff()" title="${difLines(G.diff||'normal').join(' / ').replace(/"/g,'')}">⚖ 난이도: ${DIF[G.diff||'normal'].n}</button>${G.debt?`<p>⚠ 적자 ${G.debt}경기 연속.${debtMax()<99?` ${debtMax()}경기 연속이면 파산합니다.`:''}</p>`:''}</div>`;
  let body='';
+ const dBase=G.teams.flatMap(t=>t.drivers.map(d=>({d,t}))),dOld=dBase.map(x=>dr.find(y=>y.d===x.d)),
+  tMv=rkMove(G.teams,ts,'t',t=>t.name,rs.length),dMv=rkMove(dOld,dr,'d',x=>x.d.name,rs.length);
  if(sub=='ov'){
   const last=rs[rs.length-1],top=dr.slice(0,10).map((x,i)=>[x,i]).concat(dr.map((x,i)=>[x,i]).slice(10).filter(([x])=>x.t.me));
   const cta=end?'':`<div class="sgo"><button class="big" onclick="prep()" title="프랙티스 · 예선 · 전략">▶ 레이스 위크엔드</button><button onclick="cycDiff()" title="${difLines(G.diff||'normal').join(' / ').replace(/"/g,'')}">⚖ 난이도: ${DIF[G.diff||'normal'].n}</button></div>${G.debt?`<p class="swarn">⚠ 적자 ${G.debt}경기 연속.${debtMax()<99?` ${debtMax()}경기 연속이면 파산합니다.`:''}</p>`:''}`;
   body=`<div class="dash sdash"><div class="d-full">${end?act:''}${seaSum(me,pos,ts.length,k)}</div>
   ${end?'':`<div class="d-col">${nxCard(TK()).replace(/<\/div>$/,()=>cta+'</div>')}</div>`}
-  <div class="card"><h3>팀 순위</h3><table><tr><th>#<th>팀<th>점수</tr>${ts.map((t,i)=>`<tr class="${t.me?'me':''}"><td>${i+1}<td>${dotTS(t.color,t.name)}<td>${t.pts}</tr>`).join('')}</table></div>
-  <div class="card"><h3>드라이버 순위 <span class="mut">TOP10</span></h3><table><tr><th>#<th>드라이버<th>팀<th>점수</tr>${top.map(([x,i])=>`<tr class="${x.t.me?'me':''}"><td>${i+1}<td>${E(x.d.name)}<td>${tNm(x.t)}<td>${x.d.pts}</tr>`).join('')}</table></div>
+  <div class="card"><h3>팀 순위</h3><table class="trk"><tr><th>#<th>팀<th>점수</tr>${ts.map((t,i)=>`<tr class="${t.me?'me':''}">${tMv(t,i)}<td>${dotTS(t.color,t.name)}<td>${t.pts}</tr>`).join('')}</table></div>
+  <div class="card"><h3>드라이버 순위 <span class="mut">TOP10</span></h3><table class="drk"><tr><th>#<th>드라이버<th>팀<th>점수</tr>${top.map(([x,i])=>`<tr class="${x.t.me?'me':''}">${dMv(x,i)}<td>${E(x.d.name)}<td>${tNm(x.t)}<td>${x.d.pts}</tr>`).join('')}</table></div>
   ${last?`<div class="d-full slast"><b>지난 경기 R${last.r} ${E(last.tn)}</b>${(last.my||[]).length?`<span class="smy">내 팀 ${last.my.map(p=>p?'P'+p:'DNF').join(' · ')}${last.mp?` (+${last.mp}점)`:''}</span>`:''}<span class="mut">우승 ${E(last.w)} · 폴 ${E(last.pole)} · 패스트랩 ${E(last.fl)} · MVP ${E(last.dotd)}</span></div>`:''}
   <div class="d-full">${calStrip(rs)}</div></div>`;
  }else if(sub=='std'){
   const sg=n=>{const x=db.drv[n],s=x&&x.sea[G.season];return s||{w:0,p:0,pl:0,fl:0}};
-  body=act+`<div class="card"><button onclick="goTab('season','gra')">📈 순위 그래프 보기 (구단 · 드라이버 점수 추이)</button></div><div class="grid2"><div class="card"><h3>컨스트럭터 순위</h3><table class="rt"><tr><th>#<th>팀<th>점수<th>승<th>포디움<th>명성</tr>${ts.map((t,i)=>{const w=rs.filter(x=>x.wt==t.name).length,p=rs.reduce((a,x)=>a+x.podT.filter(n=>n==t.name).length,0);return`<tr class="${t.me?'me':''}"><td class="pos">${i+1}<td>${dotTS(t.color,t.name)}<td><b>${t.pts}</b><td>${w}<td>${p}<td><span class="rb t${repTier(t.rep||0)}">${REP_N[repTier(t.rep||0)]}</span></tr>`}).join('')}</table></div>
-  <div class="card"><h3>드라이버 순위</h3><div style="max-height:560px;overflow:auto"><table class="rt"><tr><th>#<th>드라이버<th>점수<th>승<th>포디움<th>폴<th>FL</tr>${dr.map((x,i)=>{const s=sg(x.d.name);return`<tr class="${x.t.me?'me':''}"><td class="pos">${i+1}<td style="box-shadow:inset 4px 0 0 ${CL(x.t.color)}"><b>${E(x.d.name)}</b><div class="mut" style="font-size:12px">${tNm(x.t)}</div><td><b>${x.d.pts}</b><td>${s.w}<td>${s.p}<td>${s.pl}<td>${s.fl}</tr>`}).join('')}</table></div></div></div>`;
+  body=act+`<div class="card"><button onclick="goTab('season','gra')">📈 순위 그래프 보기 (구단 · 드라이버 점수 추이)</button></div><div class="grid2"><div class="card"><h3>컨스트럭터 순위</h3><table class="rt"><tr><th>#<th>팀<th>점수<th>승<th>포디움<th>명성</tr>${ts.map((t,i)=>{const w=rs.filter(x=>x.wt==t.name).length,p=rs.reduce((a,x)=>a+x.podT.filter(n=>n==t.name).length,0);return`<tr class="${t.me?'me':''}">${tMv(t,i)}<td>${dotTS(t.color,t.name)}<td><b>${t.pts}</b><td>${w}<td>${p}<td><span class="rb t${repTier(t.rep||0)}">${REP_N[repTier(t.rep||0)]}</span></tr>`}).join('')}</table></div>
+  <div class="card"><h3>드라이버 순위</h3><div style="max-height:560px;overflow:auto"><table class="rt"><tr><th>#<th>드라이버<th>점수<th>승<th>포디움<th>폴<th>FL</tr>${dr.map((x,i)=>{const s=sg(x.d.name);return`<tr class="${x.t.me?'me':''}">${dMv(x,i)}<td style="box-shadow:inset 4px 0 0 ${CL(x.t.color)}"><b>${E(x.d.name)}</b><div class="mut" style="font-size:12px">${tNm(x.t)}</div><td><b>${x.d.pts}</b><td>${s.w}<td>${s.p}<td>${s.pl}<td>${s.fl}</tr>`}).join('')}</table></div></div></div>`;
  }else{
   const upc=G.cal.slice(rs.length).map((c,i)=>`<tr><td class="pos">${rs.length+i+1}<td>${trk(c).n}<td class="mut" colspan="6">${dateTx(rs.length+i)} · ${contName(trk(c))} · ${trk(c).km}km · ${trk(c).l}랩 · 예정</tr>`).join('');
   body=`<div class="card"><h3>시즌 ${G.season} 경기 결과</h3>${raceTable(rs)}${upc?`<table class="rt rt2" style="margin-top:8px">${upc}</table>`:''}</div>`;

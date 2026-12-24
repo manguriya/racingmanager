@@ -213,3 +213,13 @@ h2 .rb.fmb{margin-left:8px;font-size:12px;line-height:20px;padding:0 9px}
 .dash table[data-fame] th:nth-child(3){width:58px}
 .dash table[data-fame] th:nth-child(4){width:34px}
 .dash table[data-fame] .rb.fmb{padding:0 4px}
+
+/* 순위 변동 표시 */
+td.rkc{white-space:nowrap}
+.mv{display:inline-block;min-width:24px;margin-left:4px;padding:0 3px;border-radius:4px;font-style:normal;font-size:10px;font-weight:700;text-align:center;color:#8a97b0}
+.mv.u{color:#4cc38a;background:rgba(76,195,138,.16)}.mv.d{color:#ff6b57;background:rgba(229,96,77,.16)}
+/* 시즌 개요 TOP10: 이름 칸을 줄이고 명성·팀·점수를 고르게 배치 */
+.dash table.drk[data-fame] th:first-child,.dash table.trk th:first-child{width:56px}
+.dash table.drk[data-fame] th:nth-child(2){width:38%}
+.dash table.drk[data-fame] th:nth-child(n+3){width:auto}
+.dash table.drk[data-fame] :is(th,td):nth-child(n+3){text-align:center}
