@@ -1424,3 +1424,21 @@ body:not(.rc) .pxi{display:flex;flex-direction:column;height:0;min-height:100%}
 @media(min-width:701px){.fpx>#cs-card .row{row-gap:0}.fpx>#cs-card .row>.cs2-d{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span 20;align-content:start;row-gap:0}}
 .cs2-td{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:12px;padding-top:10px;border-top:1px solid #2a3555;font-size:12px}.cs2-td>b{width:100%}
 .cs2-td>span{display:flex;align-items:center;gap:6px;flex:1 1 130px}.cs2-td .cs2-m{flex:1;height:6px;border-radius:3px;background:#2a3555;overflow:hidden}.cs2-td .cs2-m i{display:block;height:100%}
+
+/* ---------- 차량 설계: 탭 · 가독성 ---------- */
+.rdx [data-rdp][hidden]{display:none!important}
+.rdx-sum{background:var(--p);border-radius:12px;padding:8px 12px;gap:8px 20px}
+.rdtabs{display:flex;gap:6px;border-bottom:1px solid var(--line);padding-bottom:8px;flex-wrap:wrap}
+.rdtabs button{margin:0;padding:8px 18px;font-size:14px;font-weight:700}
+.rdtabs button.on{background:var(--ac);color:#10151f}
+.rdtabs i{display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:#4cc38a;vertical-align:middle}
+.rdinfo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px;align-items:stretch}
+.rdinfo>.card{margin:0;min-width:0}.rdinfo p{font-size:13px;line-height:1.65}
+.rdinfo .wtb{grid-template-columns:70px minmax(40px,1fr) 92px;font-size:12.5px}.rdinfo .wtb b{text-align:right;white-space:nowrap}
+/* 개발 슬롯: 두 칸씩, 잠긴 칸은 다음에 열릴 하나만 */
+.rdl-a .dvs-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rdl-a .dvs.lock~.dvs.lock{display:none}
+.rdl-a .dvs-h{flex-basis:auto}
+/* 차량 스펙 표: 순위가 두 줄이 되지 않게 */
+.rdl .sp-h,.rdl .sp-r{grid-template-columns:minmax(90px,130px) minmax(30px,1fr) 44px 80px 88px 68px;font-size:13px}
+.rdl .sp-r>*{white-space:nowrap}.rdl .sp-r>:last-child{text-align:right}

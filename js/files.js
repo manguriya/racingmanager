@@ -100,5 +100,6 @@ window.APP_FILES=[
   'js/tyrespec.js',
   'js/newsroom.js',
   'js/famebadge.js',
+  'js/rdhub.js',
   'js/main.js'
   ];
