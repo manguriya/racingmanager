@@ -84,8 +84,11 @@ function csGuide(){const w=G.wk,q=w.ph=='q',has=w.fb.some(x=>x);
   :[['추천 윙 사양 선택','아래 차량 세팅 맨 위에서 고릅니다'],['‘세팅 개선’ 프로그램으로 주행','피드백이 가장 정확합니다'],['▲▼ 조언대로 조절 → 다시 주행','FP는 3번. 마지막 세팅이 예선·경기에 쓰입니다']];
  const now=q?(w.q.seg>=3?2:csLock()?1:0):(has?2:wgOf(0)==wgIdeal()&&wgOf(1)==wgIdeal()?1:0);
  return`<div class="card cs2-guide" id="cs-guide"><h3>${q?'예선':'프랙티스'} — 이렇게 하세요</h3><ol>${S.map(([a,b],i)=>`<li class="${i==now?'now':''}"><b>${a}</b><span class="mut">${b}</span></li>`).join('')}</ol><button onclick="document.getElementById('cs-card').scrollIntoView({behavior:'smooth'})">차량 세팅으로 ↓</button></div>`}
+/* 타이어 데이터 (팀 공통): 프랙티스 세팅 카드 아래 */
+function csTyreData(){const w=G.wk;if(document.querySelector('.qx'))return'';
+ return`<div class="cs2-td"><b>타이어 데이터</b>${Object.keys(TIRE).map(k=>{const v=Math.round((w.kn[k]||0)/3*100);return`<span>${tg({tire:k})}<span class="cs2-m"><i style="width:${v}%;background:#6fd3ff"></i></span>${v}%</span>`}).join('')}</div>`}
 function csCard(){csEnsure();const w=G.wk;if(!w||!w.su)return'';
- return`<div class="card" id="cs-card" style="margin-top:10px"><h3>차량 세팅</h3><p class="mut">정답은 숨겨져 있고, 윙만 엔지니어 예상 범위(파란 띠)를 보여 줍니다. <b>주행 → 조언 확인 → −/+ 조절</b>을 반복해 맞추세요.</p>${wgCard()}<details><summary>세팅 항목 설명 (− / + 의 뜻)</summary>${CS.map(([k,nm,lo,hi])=>`<div style="font-size:12px"><b>${nm}</b> (− ${lo} / + ${hi}) · ${CSX[k]}</div>`).join('')}</details><div class="row">${[0,1].map(csDrv).join('')}</div></div>`}
+ return`<div class="card" id="cs-card" style="margin-top:10px"><h3>차량 세팅</h3><p class="mut">정답은 숨겨져 있고, 윙만 엔지니어 예상 범위(파란 띠)를 보여 줍니다. <b>주행 → 조언 확인 → −/+ 조절</b>을 반복해 맞추세요.</p>${wgCard()}<details><summary>세팅 항목 설명 (− / + 의 뜻)</summary>${CS.map(([k,nm,lo,hi])=>`<div style="font-size:12px"><b>${nm}</b> (− ${lo} / + ${hi}) · ${CSX[k]}</div>`).join('')}</details><div class="row">${[0,1].map(csDrv).join('')}</div>${csTyreData()}</div>`}
 function csRedraw(){const e=document.getElementById('cs-card');if(e)e.outerHTML=csCard();const g=document.getElementById('cs-guide');if(g)g.outerHTML=csGuide()}
 /* 윙 사양(-1 저 · 0 중 · 1 고 다운포스, w.wg)과 파크 페르메: 예선 시작 뒤에는 프론트 윙 각도만 조정. 사양을 바꾸면 피트레인 출발(그리드 맨 뒤로 처리), 되돌리면 취소.
    추천 사양은 숨은 뒤 윙 이상값에서 정함. 한 단계 어긋날 때마다 세팅 값 −WGK */

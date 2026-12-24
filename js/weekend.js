@@ -63,7 +63,6 @@ ${done?'':me.drivers.map((d,i)=>{const left=FPS.laps-S.laps[i],pb=([k,nm,ds])=>{
 <h3>누적 준비도</h3>${me.drivers.map((d,i)=>`<div class="pr"><b>${d.name.split(' ')[0]}</b><span class="mut">세팅</span>${bar(w.set[i],'#f5b942')}<span>${Math.round(w.set[i])}%</span><span class="mut">예선 연습</span><span>${+w.qb[i].toFixed(1)}/3</span></div>`).join('')}
 </div><div class="fpx-out"><div class="card fpx-log"><h3>③ 결과 확인 · 주행 기록</h3>${S.runs.length||w.lastRuns?'':'<p class="mut">주행하면 기록이 쌓입니다.</p>'}${S.runs.length?'<h3>이번 세션 주행 기록</h3>'+fpRunsHTML(S.runs):w.lastRuns?'<h3>지난 세션 주행 기록</h3>'+fpRunsHTML(w.lastRuns):''}</div><div class="card fpx-rank"><h3>${w.fpRes?'FP'+(S.res?n+1:n)+' 순위':'기록 없음'}</h3>${w.fpRes?fpTable(w.fpRes):'<p class="mut">주행하면 전 팀의 기록이 표시됩니다.</p>'}</div></div><div class="card fpx-more"><h3>타이어 · 부품 · 데이터</h3><div><section>${tsCardHTML()}</section>
 <section>${partsCard()}
-<div class="pr"><b>타이어 데이터</b>${Object.keys(TIRE).map(k=>`<span>${tg({tire:k})} ${bar(Math.round((w.kn[k]||0)/3*100),'#6fd3ff')}</span>`).join('')}</div>
 <p class="mut" style="font-size:12px">세션마다 드라이버당 ${FPS.laps}랩을 나눠 씁니다. 주행 효과는 랩 수에 비례하며, 주행 사이에 차량 세팅을 바꿔 다시 확인할 수 있습니다.</p></section></div></div><div class="card fpx-end"><h3>④ 세션 마무리</h3>${tsRetHTML()}<p><button class="big" ${S.res?'':'disabled'} onclick="fpEnd()">FP${Math.min(3,n+1)} 종료</button> <button onclick="wkGo('q')">${done?'예선으로 →':'예선으로 넘어가기 →'}</button></p></div>
 </div>`}
 /* --- qualifying --- */

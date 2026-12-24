@@ -1422,3 +1422,5 @@ body:not(.rc) .pxi{display:flex;flex-direction:column;height:0;min-height:100%}
 @media(min-width:1000px) and (max-width:1359px){.fpx>#cs-card .cs2-r{grid-template-columns:44px 24px minmax(40px,1fr) 24px 18px 50px}.fpx>#cs-card .row{gap:6px}}
 /* 두 드라이버 세팅 칸을 줄 단위로 맞춤 */
 @media(min-width:701px){.fpx>#cs-card .row{row-gap:0}.fpx>#cs-card .row>.cs2-d{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span 20;align-content:start;row-gap:0}}
+.cs2-td{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:12px;padding-top:10px;border-top:1px solid #2a3555;font-size:12px}.cs2-td>b{width:100%}
+.cs2-td>span{display:flex;align-items:center;gap:6px;flex:1 1 130px}.cs2-td .cs2-m{flex:1;height:6px;border-radius:3px;background:#2a3555;overflow:hidden}.cs2-td .cs2-m i{display:block;height:100%}
