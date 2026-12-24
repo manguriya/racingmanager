@@ -1,6 +1,6 @@
 /* Phase 3 ① 부품 내구도 (me.parts[차량][부품] 0~100, 상수는 PRT) */
 const PRT={list:{eng:['엔진',9,.35],gbx:['기어박스',8,.25],chs:['섀시',6,.25],bat:['배터리',7,.2],fw:['프론트 윙',5,.12],rw:['리어 윙',4,.14],fl:['플로어',5,.12],cool:['냉각',5,.1]},slow:60,slowK:.001,fail:25,failK:.12,push:1.35,
- hz:.0007,hzW:.0025,repT:9,repTo:60,dmg:[6,14],lmp:.85,hnd:.94,
+ hz:.0003,hzW:.0012,repT:9,repTo:60,dmg:[6,14],lmp:.85,hnd:.94,
  swapT:4,buyK:1.6,mkK:.9,mkN:2,mkMax:4,
  cs:[.3,.035,.3,2.5]};/* 부품 값 배율 = 기본 + (차량 수준−50)×증가, 최저~최고. 차량이 좋아질수록 부품도 비싸짐 (econ-sim 재검증 2026-12-11) */
 /* S2-3 냉각: 엔진·배터리 마모 × coolF. 냉각 cool 이 팀 종합 t.car 보다 높으면 고온(노면 34℃ 초과) 레이스에서 마모↓, 낮으면 ↑.
@@ -68,8 +68,8 @@ function partFail(c,n){
  else if(n=='gbx')partMsg(c,'기어박스 고장 — 속도 제한. 피트 수리 필요');
  else if(n!='chs')partMsg(c,PNK[n]+' 고장 — 성능 저하. 피트 수리 필요');
   else partMsg(c,'섀시 손상 — 핸들링 저하. 피트 수리 필요')}
-/* 마모 리타이어(내 팀·AI 공통): 초당 확률 = hzW × (가장 닳은 부품의 손상 비율)² × 메카닉 × 전문 스태프. 새 부품이면 0 */
-function partWearOut(c,dt){const n=Object.keys(PRT.list).reduce((a,b)=>c.pv[b]<c.pv[a]?b:a),d=1-c.pv[n]/100;
+/* 마모 리타이어(내 팀·AI 공통): 초당 확률 = hzW × (가장 닳은 부품의 손상 비율)² × 메카닉 × 전문 스태프. 내구도 slow(60) 이상이면 0 */
+function partWearOut(c,dt){const n=Object.keys(PRT.list).reduce((a,b)=>c.pv[b]<c.pv[a]?b:a),d=Math.max(0,PRT.slow-c.pv[n])/PRT.slow;
  if(Math.random()>=dt*PRT.hzW*d*d*(1.3-c.team.st.mech*.006)*specF(c.team.st[PSPEC[n]]))return;
  if(n=='eng')return partFail(c,n);
  if(!incStart(c,'mech')){c.dnf=true;c.v=0;R.dnf.push(c);rEv('race:dnf',c,{why:'mech',lap:c.lap},'#'+c.num+' '+c.code+' '+PNK[n]+' 고장! 리타이어',6);rcCaution(c.code,'dnf',0,.6)}}
