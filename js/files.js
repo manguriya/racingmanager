@@ -74,6 +74,7 @@ window.APP_FILES=[
   'js/drvcompare.js',
   'js/inbox.js',
   'js/board.js',
+  'js/dept.js',
   'js/identity.js',
   'js/brandgen.js',
   'js/brand.js',
