@@ -24,7 +24,7 @@ function regGain(t,p,g){const v=t.rd[p];if(v==null||g<=0)return g;let m=1;
 /* ---- AI 개발: 시즌 목표량을 경기 수로 나눠 올린다 (경기 수가 달라도 시즌 성장량은 같음) ---- */
 const aiTech=t=>t.tech??(t.tech=Math.random());
 const aiSeasonGain=t=>(RG.ai.min+RG.ai.span*aiTech(t)+Math.min(G.season-1,RG.ai.growMax)*RG.ai.grow)*RG.ai.q[Math.max(0,Math.min(2,AIQ()))];
-aiRdTick=function(t){const per=aiSeasonGain(t)/RACES;rgKeys(t).forEach(p=>{if(p==='cool')return;const x=per*rnd(.6,1.4),f=Math.floor(x),g=f+(Math.random()<x-f?1:0);if(g)t.rd[p]=Math.min(99,t.rd[p]+regGain(t,p,g))});rdDerive(t)/* rdAdd 를 거치면 엔진 따라잡기가 경기마다 겹쳐서 직접 더함 */;aiCool(t,1)};
+aiRdTick=function(t){const per=aiSeasonGain(t)*aiCapMul(t)/RACES;rgKeys(t).forEach(p=>{if(p==='cool')return;const x=per*rnd(.6,1.4),f=Math.floor(x),g=f+(Math.random()<x-f?1:0);if(g)t.rd[p]=Math.min(99,t.rd[p]+regGain(t,p,g))});rdDerive(t)/* rdAdd 를 거치면 엔진 따라잡기가 경기마다 겹쳐서 직접 더함 */;aiCool(t,1)};
 {const f=aiSeasonGrow;aiSeasonGrow=function(t){const rd={...t.rd};f.apply(this,arguments);Object.assign(t.rd,rd)}}/* 크루·스태프·선수 성장만 남기고 부품은 규정 적용에 맡긴다 */
 
 /* ---- 운영 규정 (S4-3 변경 풀): 페널티 배율. 모든 팀 동일. 타이어 내구도는 js/tyrespec.js
@@ -60,7 +60,7 @@ function regPost(txt,d){tlNews(txt,true,'reg');G.news[0].d=d}
 {const ns=nextSeason;nextSeason=function(){const nx=G.regNext;const r=ns.apply(this,arguments);tlInit();
   const type=nx&&nx.s===G.season?nx.type:rgPick(G.season);
   G.teams.forEach(t=>{if(!t.me)t.res=Math.max(0,Math.min(40,t.st.eng*.3+rnd(-8,10)))});
-  const rep=regApply(type,nx&&nx.s===G.season?nx.sport:'std');devLeft(ME());G.mk.forEach(d=>d.pts=0);G.off=null;
+  const rep=regApply(type,nx&&nx.s===G.season?nx.sport:'std');devLeft(ME());aiCapSeason();G.mk.forEach(d=>d.pts=0);G.off=null;
   regPost(`📜 시즌 ${G.season} 기술 규정 발표 — ${RGT[type].n}${rgSpName(rep.sport)}`,{k:'reg',...rep});save();pre();return r}}
 /* 시즌 첫 소개 · 여름에 다음 시즌 규정 예고 */
 function regNotices(){if(!G||!G.teams||!ME())return;tlInit();let dirty=false;

@@ -31,6 +31,23 @@ const devLeft=m=>{if(m.devS!==G.season&&!(m.devS!=null&&G.reg&&G.reg.s<G.season)
 const capOf=m=>{devLeft(m);return m.devCap||DEVR.bud};
 /* 지금 쓸 수 있는 최대치 = 남은 캡 + 초과 허용분 */
 const devAvail=m=>devLeft(m)+Math.round(capOf(m)*DEVR.over);
+/* AI 코스트 캡: 새 시즌마다 지난 지출을 정산(삭감·이월)하고 초과·절약을 고른다. AI 는 자금이 없어 벌금은 없음. 저장: team.cap={s,cap,spend} */
+const AICAP={push:.2,chase:.25,era:.15,major:.2,save:.2};
+function aiCapSeason(){const audit=[],era=G.reg&&G.reg.type!=='stable';
+ G.teams.forEach((t,i)=>{if(t.me)return;const p=t.cap;let adj=0;
+  if(p&&p.s===G.season-1){const over=p.spend-p.cap;
+   if(over>0){const maj=over>p.cap*DEVR.minor;adj=-Math.round(over*(maj?DEVR.penMaj:DEVR.penMin)[0]);audit.push(`${t.name} ${over} 초과(${maj?'중대':'경미'}) → 캡 ${adj}`)}
+   else adj=Math.min(-over,Math.round(p.cap*DEVR.carry))}
+  /* 지난 시즌 2~4위는 우승 추격, 규정 개편 해에는 더 과감하게. 벌칙을 받은 해에는 초과하지 않음 */
+  const n=G.atrPrev?G.atrPrev[i]:null,cap=capBase()+adj;
+  const push=adj<0?0:AICAP.push+(n>=1&&n<=3?AICAP.chase:0)+(era?AICAP.era:0);
+  let r=1;
+  if(Math.random()<push)r=Math.random()<AICAP.major?rnd(1.06,1+DEVR.over):rnd(1.01,1+DEVR.minor);
+  else if(!era&&Math.random()<AICAP.save)r=1-DEVR.carry;
+  t.cap={s:G.season,cap,spend:Math.round(cap*r)}});
+ if(audit.length)tlNews('🔎 코스트 캡 감사 — '+audit.join(' · '),false,'mkt')}
+/* AI 개발량 배율: 쓴 금액 ÷ 기본 캡. 정보가 없으면(첫 시즌·옛 세이브) 1 */
+const aiCapMul=t=>t.cap&&t.cap.s===G.season?t.cap.spend/DEVR.bud:1;
 /* 컨스트럭터 순위(팀 번호 → 0부터). 점수가 아직 없으면 null */
 function devOrder(){const a=G.teams.map((t,i)=>[t.pts||0,i]);if(!a.some(x=>x[0]))return null;const o=[];a.sort((x,y)=>y[0]-x[0]).forEach(([,i],n)=>o[i]=n);return o}
 /* 시즌 시작(지난 시즌 순위)과 시즌 중반에 한 번씩 갱신 */
