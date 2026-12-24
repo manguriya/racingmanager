@@ -23,7 +23,7 @@ function deptRows(d,m){const L=[],cost=costs(),of=p=>-((cost.find(c=>c[0].starts
  return L}
 function deptHTML(){const m=ME(),D=DEPTS.map(d=>{const rows=deptRows(d,m);return{d,rows,sum:rows.reduce((a,r)=>a+(r[2]||0),0)}}),
   total=-costs().reduce((a,c)=>a+c[1],0)+Object.keys(FACS).reduce((a,k)=>a+FACS[k].up[facLv(k)],0),max=Math.max(1,...D.map(x=>x.sum));
- return`<div class="chips">${chip('경기당 고정 지출',total+'💰','급여 · 계약 · 정비 · 유지비')}${chip('보유 자금',Math.round(m.money)+'💰',total>0?'고정 지출 약 '+Math.max(0,Math.floor(m.money/total))+'경기분':'')}${chip('개발 예산',devLeft(m)+' / '+DEVR.bud,'이번 시즌 남은 양')}${chip('개발 슬롯',m.proj.length+' / '+rdSlotMax(m),'진행 중')}</div>
+ return`<div class="chips">${chip('경기당 고정 지출',total+'💰','급여 · 계약 · 정비 · 유지비')}${chip('보유 자금',Math.round(m.money)+'💰',total>0?'고정 지출 약 '+Math.max(0,Math.floor(m.money/total))+'경기분':'')}${chip('개발 예산',devLeft(m)+' / '+capOf(m),'이번 시즌 남은 양')}${chip('개발 슬롯',m.proj.length+' / '+rdSlotMax(m),'진행 중')}</div>
  <div class="dpg">${D.map(({d,rows,sum})=>`<div class="card dpc"><h3>${d.n} <span class="mut">경기당 ${dpNum(sum)}💰</span></h3><div class="dpbar"><i style="width:${sum/max*100}%"></i></div>
  <div class="dpl">${rows.map(([n,v,c])=>`<div class="dpr"><span>${n}</span><span>${v}</span><b>${c?dpNum(c)+'💰':'–'}</b></div>`).join('')||'<p class="mut">경기당 지출 항목이 없습니다.</p>'}</div>
  <p>${d.go.map(([t,n])=>`<button onclick="goTab('${t}')">${n}</button>`).join(' ')}</p></div>`).join('')}</div>

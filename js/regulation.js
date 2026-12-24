@@ -60,7 +60,7 @@ function regPost(txt,d){tlNews(txt,true,'reg');G.news[0].d=d}
 {const ns=nextSeason;nextSeason=function(){const nx=G.regNext;const r=ns.apply(this,arguments);tlInit();
   const type=nx&&nx.s===G.season?nx.type:rgPick(G.season);
   G.teams.forEach(t=>{if(!t.me)t.res=Math.max(0,Math.min(40,t.st.eng*.3+rnd(-8,10)))});
-  const rep=regApply(type,nx&&nx.s===G.season?nx.sport:'std');G.mk.forEach(d=>d.pts=0);G.off=null;
+  const rep=regApply(type,nx&&nx.s===G.season?nx.sport:'std');devLeft(ME());G.mk.forEach(d=>d.pts=0);G.off=null;
   regPost(`📜 시즌 ${G.season} 기술 규정 발표 — ${RGT[type].n}${rgSpName(rep.sport)}`,{k:'reg',...rep});save();pre();return r}}
 /* 시즌 첫 소개 · 여름에 다음 시즌 규정 예고 */
 function regNotices(){if(!G||!G.teams||!ME())return;tlInit();let dirty=false;

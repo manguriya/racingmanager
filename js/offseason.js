@@ -13,7 +13,7 @@ function resCardHTML(){const m=ME(),r=resOf(m),can=canDev(m),done=m.resAt===resK
  <p>새 규정 적용 때: 남는 개발분 <b>+${Math.round(RG.resKeep*r)}%p</b>, 모든 부품 <b>+${(RG.resLift*r/100).toFixed(1)}</b></p><button ${can||done||m.money<REG.cost?'disabled':''} onclick="doResearch()">${can?'지금은 개발할 수 있어 연구 대기':done?'이번 라운드 연구 완료':`연구 진행 ${REG.cost}💰`}</button></div>`}
 /* 휴식기 한 턴: 개발·스페어 제작·공사가 1칸 진행되고, 고른 집중 분야의 보너스를 받음 */
 function offTurn(f){const o=offState();if(!o)return;const m=ME();
- if(f=='dev'){m.proj.forEach(q=>q.gain++);devLeft(m);m.devBud+=REG.dev}
+ if(f=='dev'){m.proj.forEach(q=>q.gain++);devLeft(m);m.devBud+=REG.dev;m.devCap=capOf(m)+REG.dev}
  else if(f=='res')resAdd(m,REG.turnPt);
  else{for(const k in m.pc)m.pc[k]=Math.min(99,m.pc[k]+2);[0,1].forEach(i=>{const p=parts(i);for(const n in PRT.list)p[n]=Math.min(100,p[n]+25)});sync(m)}
  const done=tickRD(false);spTick();facStep();if(done.length)tlNews(`📐 ${OFF[o.k].n} 개발 완료: ${done.join(', ')}`,true,'car');

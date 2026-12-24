@@ -13,8 +13,24 @@ const partNm=p=>(PART[p]||WPART[p])[0];
 const cmpKeys=()=>Object.keys(PART).flatMap(k=>k=='aero'?[k,...Object.keys(WPART)]:[k]),rdVal=(t,k)=>t.rd[k]??t.rd.aero;
 function rdDerive(t){if(t.rd.fw!=null)t.rd.aero=Math.round(AERO3.reduce((a,k)=>a+t.rd[k],0)/3)}
 /* 개발 규정: 시즌 개발 예산(모든 팀 같은 금액) · 순위별 개발 효율(ATR) · 엔진 따라잡기(ADUO). 조절: DEVR */
-const DEVR={bud:600,top:.7,last:1.15,aduo:[.05,.10]};
-const devLeft=m=>{if(m.devS!==G.season){m.devS=G.season;m.devBud=DEVR.bud}return m.devBud};
+const DEVR={bud:600,top:.7,last:1.15,aduo:[.05,.10],
+ /* 코스트 캡: 경기 수 보정(10경기 기준, 1경기당) · 규정 개편 추가분 · 이월 상한 · 초과 허용치 · 경미/중대 경계 */
+ perRace:20,reg:{aero:60,pu:60,chs:60,era:120},carry:.10,over:.10,minor:.05,
+ /* [다음 시즌 캡 삭감 배율, 벌금 배율] */
+ penMin:[1.25,1],penMaj:[2,2]};
+const capBase=()=>DEVR.bud+(RACES-10)*DEVR.perRace+((G.reg&&G.reg.s===G.season&&DEVR.reg[G.reg.type])||0);
+/* 시즌이 바뀌면 지난 시즌을 정산: 남은 돈은 일부 이월, 초과분은 벌금 + 캡 삭감. 새 규정이 정해지기 전에는 정산을 미룬다 */
+const devLeft=m=>{if(m.devS!==G.season&&!(m.devS!=null&&G.reg&&G.reg.s<G.season)){
+ let adj=0,note='';const cap=m.devCap||DEVR.bud,left=m.devBud;
+ if(m.devS===G.season-1){
+  if(left<0){const over=-left,maj=over>cap*DEVR.minor,[cut,fine]=maj?DEVR.penMaj:DEVR.penMin,pay=Math.round(over*fine);
+   adj=-Math.round(over*cut);m.money=Math.max(0,m.money-pay);note=`지난 시즌 ${maj?'중대':'경미'} 초과 ${over}: 벌금 ${pay}💰, 캡 ${adj}`}
+  else{adj=Math.min(left,Math.round(cap*DEVR.carry));if(adj)note=`지난 시즌 이월 +${adj}`}}
+ m.devS=G.season;m.devCap=capBase()+adj;m.devBud=m.devCap;m.capNote=note}
+ return m.devBud};
+const capOf=m=>{devLeft(m);return m.devCap||DEVR.bud};
+/* 지금 쓸 수 있는 최대치 = 남은 캡 + 초과 허용분 */
+const devAvail=m=>devLeft(m)+Math.round(capOf(m)*DEVR.over);
 /* 컨스트럭터 순위(팀 번호 → 0부터). 점수가 아직 없으면 null */
 function devOrder(){const a=G.teams.map((t,i)=>[t.pts||0,i]);if(!a.some(x=>x[0]))return null;const o=[];a.sort((x,y)=>y[0]-x[0]).forEach(([,i],n)=>o[i]=n);return o}
 /* 시즌 시작(지난 시즌 순위)과 시즌 중반에 한 번씩 갱신 */
@@ -23,7 +39,7 @@ function devEff(t){if(t.me)return .85;/* 내 팀은 순위 배분을 풍동·CFD
 /* 효율을 곱한 상승폭 (소수점은 확률로 올림) */
 const devN=(t,g)=>{const v=g*devEff(t),f=Math.floor(v);return f+(Math.random()<v-f?1:0)};
 const aduo=t=>{const best=Math.max(...G.teams.map(x=>x.rd.eng)),gap=1-t.rd.eng/best;return gap>=DEVR.aduo[1]?2:gap>=DEVR.aduo[0]?1:0};
-const devInfo=()=>{const m=ME(),n=devRank(m),a=aduo(m);return`<span title="시즌마다 새로 지급되며 개발에만 씁니다">개발 예산 <b>${devLeft(m)}</b> / ${DEVR.bud}</span><span title="순위가 낮을수록 풍동·CFD 사용량이 많아요. 시즌 시작과 중반에 갱신">풍동 배분 <b>${Math.round(atrPct(m)*100)}%</b>${n==null?'':' ('+(n+1)+'위 기준)'}</span>${a?`<span title="선두 엔진과 차이가 커서 엔진 개발에 추가 상승">엔진 따라잡기 <b>+${a}</b></span>`:''}`};
+const devInfo=()=>{const m=ME(),n=devRank(m),a=aduo(m);return`<span title="시즌 코스트 캡. 남으면 10%까지 이월, 최대 10%까지 초과할 수 있지만 다음 시즌에 벌칙">코스트 캡 잔여 <b>${devLeft(m)}</b> / ${capOf(m)}${m.capNote?' · '+m.capNote:''}</span><span title="순위가 낮을수록 풍동·CFD 사용량이 많아요. 시즌 시작과 중반에 갱신">풍동 배분 <b>${Math.round(atrPct(m)*100)}%</b>${n==null?'':' ('+(n+1)+'위 기준)'}</span>${a?`<span title="선두 엔진과 차이가 커서 엔진 개발에 추가 상승">엔진 따라잡기 <b>+${a}</b></span>`:''}`};
 function rdAdd(t,p,g){if(p==='eng')g+=aduo(t);if(typeof regGain=='function')g=regGain(t,p,g);if(p==='aero'&&t.rd.fw!=null)AERO3.forEach(k=>t.rd[k]=Math.min(99,t.rd[k]+g));else t.rd[p]=Math.min(99,t.rd[p]+g);rdDerive(t);return g}
 /* S2-5c: AI 의 공력 개발은 윙·플로어에 나눠 담는다. 세 값의 상승 합은 3×g 그대로라 공력 평균(=차량 종합)은 예전과 같고 배분만 다르다.
    쉬움(iq0): 무작위로 2점 옮김(편차 허용 8) · 보통(iq1): 팀마다 정해진 성향으로 1점(허용 3) · 어려움(iq2): 효과가 큰 플로어로 1점(허용 4).
@@ -74,7 +90,7 @@ function buyRdFac(){const m=ME(),lv=rdFacLv(m),c=RDF.cost[lv];if(lv>=RDF.max||m.
 const ATR={list:['aero','fw','rw','fl'],max:2};
 const atrFull=(m,p)=>ATR.list.includes(p)&&m.proj.filter(q=>ATR.list.includes(q.p)).length>=ATR.max;
 /* mul = 개발비 배율(설계 중점 단계·업그레이드 할인), ex = 개발 항목에 같이 저장할 값(f 중점 · up 업그레이드 대상) */
-function startRD(p,mul,ex){if(atrFull(ME(),p))return;const m=ME(),c=Math.round(rdCost(m,p)*(mul||1));if(devLeft(m)<c||m.proj.length>=rdSlotMax(m)||m.proj.some(q=>q.p==p)||m.rd[p]>=99)return;m.devBud-=c;const[a,b]=rdGain(m);m.proj.push({p,left:rdTime(m),t:rdTime(m),lo:a,hi:b,gain:rdRoll(a,b,rdFacLv(m)),...(ex||{})});save();rdView()}
+function startRD(p,mul,ex){if(atrFull(ME(),p))return;const m=ME(),c=Math.round(rdCost(m,p)*(mul||1));if(devAvail(m)<c||m.proj.length>=rdSlotMax(m)||m.proj.some(q=>q.p==p)||m.rd[p]>=99)return;const ov=c-devLeft(m);if(ov>0){const tot=Math.max(0,-(m.devBud-c)),maj=tot>capOf(m)*DEVR.minor,[cut,fine]=maj?DEVR.penMaj:DEVR.penMin;if(!confirm(`코스트 캡을 ${tot} 초과합니다 (${maj?'중대':'경미'}).\n시즌 종료 때 벌금 ${Math.round(tot*fine)}💰, 다음 시즌 캡 -${Math.round(tot*cut)}. 진행할까요?`))return}m.devBud-=c;const[a,b]=rdGain(m);m.proj.push({p,left:rdTime(m),t:rdTime(m),lo:a,hi:b,gain:rdRoll(a,b,rdFacLv(m)),...(ex||{})});save();rdView()}
 function trainPC(k){const m=ME(),c=pcCost(m,k);if(m.money<c||m.pc[k]>=99)return;m.money-=c;m.pc[k]=Math.min(99,m.pc[k]+5);sync(m);save();facView()}
 function upST(k){const m=ME(),c=stCost(m,k);if(m.money<c||m.st[k]>=99)return;m.money-=c;m.st[k]=Math.min(99,m.st[k]+5);save();facView()}
 /* UI-5 ③ R&D 진행 표시 (화면만): q.t=시작 때 기간 · q.lo~q.hi=시작 때 예상 성과(옛 세이브엔 없어 현재 값으로 대체). 실제 성과 q.gain 은 화면에 쓰지 않음 */
@@ -116,7 +132,7 @@ const ic=(k,sp={})=>`<i class="tl-ic">${sp[k]||TLICO[k]||'🔩'}</i>`;
 const rdIc=k=>partArt(k,'wic');
 const carRow=([k,[n,d]])=>{const q=m.proj.find(q=>q.p==k),v=m.rd[k],rank=`리그 ${rk(k)}위`+(k=='cool'&&typeof coolF=='function'?` · 50℃ 마모 ×${coolF(m,50).toFixed(2)}`:'');
  if(q){const r=rdQ(m,q);return rdItem(rdIc(k)+n,d,v,rank,`<span class="rdx-on">${q.left}경기 남음</span>`,`<div class="rdx-dev"><span class="rdx-pg"><i style="width:${Math.max(6,r.pct)}%"></i></span><span>예상 +${r.lo}~${r.hi} → ${rateTag(Math.min(99,v+r.lo))} ~ ${rateTag(Math.min(99,v+r.hi))}</span></div>`)}
- return rdItem(rdIc(k)+n,d,v,rank,rdBtn('개발',rdCost(m,k),v>=99,devLeft(m),`openDesign('${k}')`,m.proj.length>=rdSlotMax(m)?'슬롯이 가득 참':atrFull(m,k)?'ATR 한도(공력 동시 2건)':''),rdPreview(m,k))};
+ return rdItem(rdIc(k)+n,d,v,rank,rdBtn('개발',rdCost(m,k),v>=99,devAvail(m),`openDesign('${k}')`,m.proj.length>=rdSlotMax(m)?'슬롯이 가득 참':atrFull(m,k)?'ATR 한도(공력 동시 2건)':''),rdPreview(m,k))};
 const car=Object.entries(PART).map(e=>carRow(e)+(e[0]=='aero'&&m.rd.fw!=null?Object.entries(WPART).map(([k,[n,d]])=>carRow([k,['└ '+n,d]])).join(''):'')).join('');
 const crew=Object.entries(CREW).map(([k,[n,d]])=>rdItem(ic(k)+n,d,m.pc[k],'',rdBtn('+5',pcCost(m,k),m.pc[k]>=99,m.money,`trainPC('${k}')`))).join('');
 const staff=keys=>keys.filter(k=>STAFF[k]).map(k=>{const[n,d]=STAFF[k],v=m.st[k]??40;return rdItem(ic(k,TLSICO)+n,d,v,fx[k]||'',rdBtn('+5',stCost(m,k),v>=99,m.money,`upST('${k}')`))}).join('');
