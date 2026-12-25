@@ -51,10 +51,10 @@ function rcResolve(a,b,cin){
  n.res++;
  if(kind=='both'){/* 서로 안 비킴: 의지가 더 큰 쪽이 책임 */
   const fl=rcWill(ld)>=rcWill(ch)?ld:ch,vi=fl===ld?ch:ld;
-  rcContact(fl,vi,'코너에서 서로 양보하지 않아 접촉',hair);return}
+  rcTry(fl,vi,()=>rcContact(fl,vi,'코너에서 서로 양보하지 않아 접촉',hair));return}
  const o=y===ld?ch:ld;
  if(Math.random()<rcFail(y,hair)){/* 양보에 실패 → 접촉, 책임은 양보했어야 할 차 */
-  rcContact(y,o,kind=='def'?'방어 실패 후 접촉 (코너 우선권 위반)':'무리한 코너 진입으로 접촉',hair)}
+  rcTry(y,o,()=>rcContact(y,o,kind=='def'?'방어 실패 후 접촉 (코너 우선권 위반)':'무리한 코너 진입으로 접촉',hair))}
  else{y.rcYo=o;y.rcY=t+(hair?2.8:2.2);n.yld++;
   /* 헤어핀에서 안쪽을 판 후행차는 탈출이 늦어, 선행차가 스위치백으로 되찾을 수 있다 */
   if(hair&&chIn&&kind=='def'){ch.rcSw=t+2.5;ld.rcSb=t+2.5}}}
@@ -62,7 +62,7 @@ function rcResolve(a,b,cin){
 function rcBrkHit(c,ch){
  if(!ch||ch.dnf||ch.ps)return;
  ch.rcSlow=R.t+1.1;
- if(Math.random()<.1*cmpX(ch,1.5,1)*(1.4-(ch.drv.brk??50)/100))rcContact(c,ch,'브레이킹 중 진로 변경으로 접촉',false,false)}
+ if(Math.random()<.1*cmpX(ch,1.5,1)*(1.4-(ch.drv.brk??50)/100))rcTry(c,ch,()=>rcContact(c,ch,'브레이킹 중 진로 변경으로 접촉',false,false))}
 /* 매 프레임, 차량마다 호출 — 목표 옆위치(to)를 돌려준다 */
 function rcRule(c,to,x){
  const t=R.t,act=x.act,dt=x.dt,kA=x.kA,ak=x.ak,bz=x.bz,cin=x.cin,ch=x.ch;
@@ -93,7 +93,7 @@ function rcRule(c,to,x){
    /* 실수: 침착함이 낮고 공격적일수록 옆 차를 보지 못하고 움직인다 */
    if(!(c.rcMis>t)&&!(c.rcMc>t)&&Math.random()<dt*.5*cmpX(c,1.5,1)*(.5+rcAg(c))){c.rcMis=t+.7;c.rcMc=t+6}
    if(c.rcMis>t){
-    if(gap<13&&c.ov*dir>3&&!(c.sbT>t)){rcEv(c,'나란히 달리는 중 진로 침범',RULES.sbs.s);c.sbT=t+5;nb.sqT=.6;rcCnt().sbs++}}
+    if(gap<15&&c.ov*dir>3&&!(c.sbT>t)){rcEv(c,'나란히 달리는 중 진로 침범',RULES.sbs.s);c.sbT=t+5;nb.sqT=.6;rcCnt().sbs++}}
    else if(gap<16&&(to-c.off)*dir>0)to=c.off}}
  /* ③ 코너 직전(브레이킹 전) 방어 라인: 뒤차가 붙어 있으면 다음 코너 안쪽을 미리 선점 (인-인-아웃) — 직선 방어 1회와 별개 */
  if(ch&&!bz&&ak<.3&&!(c.dfAct>0)&&!(c.rcLn>t)&&!(c.rcLc>t)){

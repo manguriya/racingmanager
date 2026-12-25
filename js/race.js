@@ -147,8 +147,8 @@ const pE=.93+(t.rd.eng+engPow(t))*.0014,pA=.93+t.rd.aero*.0014,cB=t.rd.chs+focMo
 let vd=BASE*((pE+pA)/2)*(.95+drvSpd(c.drv,'pace',R.rain)*.001)*grip(c)*m.s*c.noise*(1-kA*(.2-.12*(.25*q+.15*drvSpd(c.drv,'tm',R.rain)/100+.35*drvSpd(c.drv,'cor',R.rain)/100+.25*drvSpd(c.drv,'brk',R.rain)/100)));
 const scv=sc?scSpeed(c,o):0;if(sc)vd=Math.min(vd,scv);if(R.t<4)vd*=1+((c.drv.st??50)-50)*.0006*(1-R.t/4);
 let near=null,blk=null;
-for(let j=i-1;j>=0;j--){const a=o[j],g=a.d-c.d;if(g>SLP.see)break;if(a.ps==2||a.fin||a.dnf)continue;if(!near)near=a;if(!blk&&g<(sc?40:32)&&Math.abs(c.off-a.off)<(a.v<BLKG.slow?BLKG.pass:12))blk=a}
-if(!blk)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin||a.yld)continue;const L=c.d-a.d,k=Math.round(L/TL),ph=a.d+k*TL-c.d;if(k>=1&&ph>0&&ph<(sc?40:32)&&Math.abs(c.off-a.off)<(a.v<BLKG.slow?BLKG.pass:12)){blk=Object.create(a,{d:{get:()=>a.d+k*TL}});break}}
+for(let j=i-1;j>=0;j--){const a=o[j],g=a.d-c.d;if(g>SLP.see)break;if(a.ps==2||a.fin||a.dnf)continue;if(!near)near=a;if(!blk&&g<(sc?40:32)&&Math.abs(c.off-a.off)<(a.v<BLKG.slow?BLKG.pass:13.5))blk=a}
+if(!blk)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin||a.yld)continue;const L=c.d-a.d,k=Math.round(L/TL),ph=a.d+k*TL-c.d;if(k>=1&&ph>0&&ph<(sc?40:32)&&Math.abs(c.off-a.off)<(a.v<BLKG.slow?BLKG.pass:13.5)){blk=Object.create(a,{d:{get:()=>a.d+k*TL}});break}}
 let atk=!!near&&near.d-c.d<45;if(!atk)atk=R.cars.some(a=>a!==c&&!a.dnf&&!a.ps&&c.d>a.d&&c.d-a.d<35);
 c.vis=sprayBlind(c,near);vd*=1-RFX.pace*c.vis;/* 앞차 물보라에 가린 시야 */
 const straight=kA<.2&&!neu&&c.d>0;
@@ -205,7 +205,7 @@ if(!inside||chain){if(c.sq>0){c.sq-=dt;to=Math.max(-44,Math.min(44,rv.off-away*1
 c.sqCh=chain/* 페널티는 상대가 실제로 트랙 밖으로 밀려났을 때 limitCut 에서 */
 }}
 else{if(c.sq>0)c.sq=0;c.sqCh=false}
-if(c.dive>0){c.dive-=dt;if(!bz&&ak>.35){to=-cin*24;c.sm*=.96;if(!c.dvX)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;if(Math.abs(a.d-c.d)<14&&Math.abs(a.off-c.off)<13){c.dvX=true;if(Math.random()<.2+.6*cmpOf(a.drv)/100){a.sqT=.6;break}/* 상대가 침착하게 피해 접촉 없음 */if(Math.abs(a.off-c.off)<9)rcSanction(c,'SG','위험한 다이브봄 (충돌 유발)',RULES.lp.severe);else rcEv(c,'다이브봄 (상대를 코스 밖으로 밀어냄)',RU.dive.s,RU.dive.pp);a.sqT=1.2;partDmg(c,'다이브봄 접촉',3,8);partDmg(a,'접촉',3,8);break}}}}
+if(c.dive>0){c.dive-=dt;if(!bz&&ak>.35){to=-cin*24;c.sm*=.96;if(!c.dvX)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;if(Math.abs(a.d-c.d)<14&&Math.abs(a.off-c.off)<16){c.dvX=true;if(Math.random()<.2+.6*cmpOf(a.drv)/100){a.sqT=.6;break}/* 상대가 침착하게 피해 접촉 없음 */rcTry(c,a,()=>{rcSanction(c,'SG','위험한 다이브봄 (충돌 유발)',RULES.lp.severe);a.sqT=1.2;partDmg(c,'다이브봄 접촉',3,8);partDmg(a,'접촉',3,8)},1,()=>{rcEv(c,'다이브봄 (상대를 코스 밖으로 밀어냄)',RU.dive.s,RU.dive.pp);a.sqT=1.2});break}}}}
 to=rcRule(c,to,{act,dt,kA,ak,bz,cin,ch});/* F1 규칙 층 (js/racecraft.js) */
 /* 3) 블루플래그: 1랩 뒤처진(곧 따라잡힐) 차는 무조건 양보한다 — 무시 없음.
    선두권 차가 BFR 안으로 접근하면 즉시 한쪽 가장자리(c.ys)로 비키고 감속, 추월한 차가 40px 이상 앞서 나가거나 BFR+50 보다 멀어질 때까지 유지(바로 풀면 다시 붙어 깜빡임) */
@@ -249,7 +249,7 @@ drive(c,dt,top,135*m.lat*pa**3*(1+.25*(.4*q+.6*drvSpd(c.drv,'tm',R.rain)/100-.6)
 lockCheck(c,dt,sc);
 c.wear=Math.min(100,c.wear+(c.drv.tr=='공격형'?1.1:c.drv.tr=='안정형'?.9:1)*(TL/1900)*WK*TW.w*(R.twf||1)*chTyre(c)*TIRE[c.tire].w*(neu?1:m.w)*tyreLoad(c,neu,dt)*/* SC·VSC 중엔 모드 계수 대신 실제 부하만 */tyreWearK(c.tire,R.rain)*AS.wear*(1+.5*c.dirty*AS.dirty)*(1+FUEL.wear*(fuelKg(c)/FUEL.max-.5))*(1-SLP.wear*(c.tow||0))*(1.25-c.drv.tm*.005)*(1.1-cB*.002)*(c.w2w>R.t?1.15:1)*c.v*dt/TL);
 book(c,o,neu)});
-sepStep(dt);
+hitStep(dt);sepStep(dt);
 for(const c of R.cars)pose(c,dt);
 R.flag=R.flag>=2?R.flag:(yel?1:0);
 if(R.fin.length+R.dnf.length==R.cars.length){R.fin.sort((a,b)=>endL(b)-endL(a)||a.finT+a.pen/K-(b.finT+b.pen/K));if(R.cars.some(c=>c.pen))rEv('race:msg',null,{kind:'final'},'페널티 반영 최종 순위 확정',8);R.done=true;lpApply();$('#done').innerHTML='<div class="card"><button class="big" onclick="podium()">🏆 시상식</button> <button onclick="results()">결과 보기</button></div>';setTimeout(podium,1500)}}
@@ -289,12 +289,12 @@ const awOf=c=>(.55*(c.drv.ovt??50)+.2*(c.drv.con??50)+.25*c.drv.pace)/100;
 function laneScore(c,x,vd,L){let v=vd;const lo=Math.min(c.off,x)-11,hi=Math.max(c.off,x)+11;
 for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;const g=a.d-c.d;
 if(x!=c.off&&Math.abs(g)<24&&Math.abs(a.off-c.off)>=10&&a.off>lo&&a.off<hi)return-1e9;
-if(g>=0&&g<L&&Math.abs(a.off-x)<12)v=Math.min(v,a.v+Math.max(0,g-27)*2.5)}
+if(g>=0&&g<L&&Math.abs(a.off-x)<13.5)v=Math.min(v,a.v+Math.max(0,g-27)*2.5)}
 return v}
 function laneFind(c,vd,kA,rl,blk,sc){const aw=awOf(c),L=45+85*aw;c.lt=(.55-.4*aw+Math.random()*.15)*(1+RFX.react*(c.vis||0))*(1-.6*reaQ(c.drv));
 let th=null,tg=1e9;
 if(blk&&(blk.v<vd-1||blk.stopT>0)){th=blk;tg=blk.d-c.d}
-for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;const g=a.d-c.d;if(g>0&&g<L&&g<tg&&Math.abs(a.off-c.off)<13&&(a.v<vd-3||a.stopT>0)){th=a;tg=g}}
+for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;const g=a.d-c.d;if(g>0&&g<L&&g<tg&&Math.abs(a.off-c.off)<14&&(a.v<vd-3||a.stopT>0)){th=a;tg=g}}
 if(!th||(sc&&!(th.stopT>0))){if(c.tlT<=0)c.tl=null;return}
 /* 헤어핀 안에서는 '내 직선 최고속(vd)보다 느림'만으로 비켜 가지 않는다(앞차도 코너라 느린 것). 정말 느리거나 바로 앞일 때만 회피 */
 if(RLH(c.d+c.v*.3)>.35&&!(th.stopT>0)&&th.v>c.v*.85&&tg>28){c.tl=null;return}
@@ -308,7 +308,7 @@ if(bx!=null&&bs>cur+2+(1-aw)*8){c.tl=bx;c.tlT=1+1.2*aw}else if(c.tlT<=0)c.tl=nul
 const inX=d=>{const p=((d%TL)+TL)%TL;return XZONE.some(z=>z.a<=z.b?p>=z.a&&p<=z.b:p>=z.a||p<=z.b)};
 /* 이상 라인에서 벗어날수록 코너 한계 속도가 낮아진다(추월·방어 라인의 대가). 직선에는 영향 없음 */
 const OFFL={bonus:.02,loss:.08,w:30};
-const BLKG={k:1.5,floor:.6,slow:25,nose:14,creep:32,lat:9,pass:9.5};/* slow = 이 속도 미만이면 '서 있는 차' · nose = 서 있는 차에 이만큼까지 기어서 접근 · creep = 그때의 기어가는 속도 · lat = 정차 직전에도 보장하는 옆 이동 속도 · pass = 서 있는 차는 옆 간격이 이 이상이면 막는 차가 아니다(비켜 갈 수 있음) *//* 앞차 간격 유지: k = 간격 부족 1당 줄이는 속도, floor = 앞차 속도 대비 최소 목표 */
+const BLKG={k:1.5,floor:.6,slow:25,nose:14,creep:32,lat:9,pass:13.5};/* slow = 이 속도 미만이면 '서 있는 차' · nose = 서 있는 차에 이만큼까지 기어서 접근 · creep = 그때의 기어가는 속도 · lat = 정차 직전에도 보장하는 옆 이동 속도 · pass = 서 있는 차는 옆 간격이 이 이상이면 막는 차가 아니다(비켜 갈 수 있음) *//* 앞차 간격 유지: k = 간격 부족 1당 줄이는 속도, floor = 앞차 속도 대비 최소 목표 */
 function drive(c,dt,top,lat,brake,power,blk){let vt=top;lat*=1+OFFL.bonus-OFFL.loss*Math.min(1,Math.abs(c.off-RL(c.d,1))/OFFL.w);
 for(let x=0;x<=170;x+=10){const k=curAt(c.d+x);if(k>1e-4){const bz=2*brake*.85*x;let v=Math.sqrt(lat/k+bz);v=Math.sqrt(latV(lat,v)/k+bz);v=Math.sqrt(latV(lat,(v+Math.sqrt(lat/k+bz))/2)/k+bz);vt=Math.min(vt,v)}}/* 다운포스: 코너 한계 속도가 빠를수록 접지 한계가 커진다(공력 그립 AEROG) */
 if(blk){const g=blk.d-c.d;let f=Math.max(blk.v*BLKG.floor,blk.v+(g-27)*BLKG.k);
@@ -342,7 +342,7 @@ function steerTo(c,t,dt){if((c.lkT||0)>0)return;if((c.lkR||0)>0&&Math.abs(c.ov)>
  want=Math.sign(e)*Math.min(top,Math.abs(e)*(2.5+2.5*h),Math.sqrt(1.4*MOV.acc*(1+h)*Math.abs(e)));
  c.ov+=lim(want-c.ov,MOV.acc*(1+h)*dt);let n=c.off+c.ov*dt;
  for(const a of R.cars){if(a===c||a.dnf||a.ps)continue;
-  if(Math.abs(a.d-c.d)<20&&Math.abs(n-a.off)<10&&Math.abs(n-a.off)<Math.abs(c.off-a.off)){c.ov*=Math.max(0,1-10*dt);n=c.off;break}}
+  if(Math.abs(a.d-c.d)<20&&Math.abs(n-a.off)<13.3&&Math.abs(n-a.off)<Math.abs(c.off-a.off)){c.ov*=Math.max(0,1-10*dt);n=c.off;break}}
  c.off=n;if((c.lkR||0)>0&&Math.abs(c.off)>LOCK.edge){c.off=Math.sign(c.off)*LOCK.edge;if(c.ov*c.off>0)c.ov*=Math.exp(-LOCK.damp*dt)}}
 /* 차체 방향과 앞바퀴 각: 실제로 지나간 경로에서 구한다(각속도 제한으로 갑자기 꺾이지 않음) */
 function pose(c,dt){if(dt<=0)return;
@@ -405,12 +405,11 @@ function pitBehind(c){const P=pitG();let w=null,wg=1e9;for(const a of R.cars){if
  const g=((c.d-a.d)%TL+TL)%TL;if(g>TL/2)continue;const need=PITX.safe+Math.max(a.v,30)*PITX.safeT;if(g<need&&g<wg){w=a;wg=g}}return w}
 const pitClear=c=>!pitBehind(c);
 /* 피트 레인 제한속도 (2026-12-19): 예전에는 레인이 짧아진 만큼 리미터 속도를 깎아(pitK) 레인 통과 시간을 억지로 맞췄다 → 몬자처럼 레인이 길면 약 56km/h 까지 느려져
-   피트 손실이 50초대가 나왔다. 이제 제한속도는 실제 규정(보통 80km/h, 시가지 등 60km/h)을 게임 속도로 환산해 쓰고, 레인 길이에 상관없이 같은 속도로 달린다.
+   피트 손실이 50초대가 나왔다. 이제 제한속도는 실제 규정(모나코 60km/h, 그 밖 80km/h · SC 중에도 같음)을 게임 속도로 환산해 쓰고, 레인 길이에 상관없이 같은 속도로 달린다.
    km/h → 게임 속도: v = km/h ÷ 3.6 × K × TL ÷ (km × 1000)  (kmhOf 의 역). 사용자 트랙은 데이터의 pitKmh 로 지정할 수 있다. */
-const PIT60=new Set(['monaco','albert-park','zandvoort','singapore','detroit','baku','imola','jarama','dijon','aintree']);
-const pitKmh=T=>{T=T||TK();const v=Number(T&&T.pitKmh);return v>0?v:(T&&(T.st||PIT60.has(T.id))?60:80)};
+const pitKmh=T=>{T=T||TK();const v=Number(T&&T.pitKmh);return v>0?v:(T&&T.id==='monaco'?60:80)};/* 모나코만 60, 나머지 80 (2026-12-26) */
 const pitV2G=(kmh,k,tl,km)=>kmh/3.6*k*tl/((km>0?km:5)*1000);
-const pitLimV=sc=>pitV2G(pitKmh()*(sc?.77:1),K,TL,Number(TK().km));
+const pitLimV=sc=>pitV2G(pitKmh(),K,TL,Number(TK().km));
 /* 피트 손실 추정 (편집기·전략 화면 공용): 실제 레이스와 같은 가감속 규칙(브레이크 PITX.brake·최대 감속 170·출발 가속 PITX.acc)으로 1차원 시뮬레이션.
    입구 54(월드)부터 출구 뒤 330(월드)까지의 통과 시간 + 정차 시간 − 같은 구간을 평소 속도로 달렸을 때의 시간 = 손실(표시 초).
    a·z·c = 입구·출구·차고(게임 거리), tl·gs·k·km = 코스 길이·배율·시간 배율·실제 km, stop = 정차 작업(표시 초) */

@@ -2616,3 +2616,9 @@
 - js/render.js: CARSZ 0.8 → 0.88 (그리드 칸 앞선도 따라 이동)
 - 확인: node --check, index-test.html 레이스 출발 화면 __errors·__lf 비어 있음
 - 수정 파일: js/render.js, index.html, README.txt, 개발 계획.txt
+
+[적용·2026-12-26] 차량 외곽선 충돌 · 차고 크기 · 피트 제한속도 (APP_VER='20261225s', 세이브 형식 변화 없음)
+ - 접촉은 차 모양 사각형 6개(js/sanction.js CARBOX, 1.25×CARSZ)가 실제로 겹칠 때만 처리. 접촉 판정 뒤 닿지 않으면 접촉 없음(rcTry/hitStep). 방호벽도 외곽선 기준(incExt).
+ - 차폭에 맞춰 간격 값 조정(SEP.gap 13.3, TLIM.gap 13.4, BLKG.pass 13.5 등). 차고 간격 PS 64→56, 크루 바퀴 위치·carL 조정.
+ - 피트 제한속도: 모나코 60, 그 밖 80km/h (트랙 데이터 pitKmh 가 있으면 우선). SC 중 추가 감속 없음.
+ - 확인: node --check, 몬자·모나코 시드 1 레이스 완주 오류 없음, 몬자 피트 화면. 밸런스 측정은 하지 않음.

@@ -72,12 +72,37 @@ function flagLimit(c,near){let cap=Infinity;c.noPass=false;
 
 /* ---- 겹침 해소: 차체가 실제로 포개진 두 차(앞뒤 SEP.len 이내, 옆 간격 SEP.gap 미만)는 속도와 무관하게 옆으로 벌어진다.
    steerTo 는 '간격이 줄어드는' 이동만 막을 뿐, 이미 겹쳐 있거나 속도 0 이라 못 움직이는 차는 풀어 주지 못했다. 서 있는 차(stopT)는 움직이지 않고 상대만 비킨다 ---- */
-const SEP={len:15,gap:9,rate:26,edge:34};
+/* ---- 차량 외곽선 충돌 (2026-12-26) ----
+   그려지는 차 모양(차체 좌표, 앞 = +x) 사각형 6개. [뒤 끝, 앞 끝, 반폭] = 리어윙 · 뒷바퀴 · 차체 · 앞바퀴 · 코 · 프런트윙.
+   그리기 배율(1.25×CARSZ)을 곱하므로 CARSZ 를 바꾸면 판정도 따라간다. */
+const CARBOX=[[-11,-8,5.5],[-8.2,-4.6,5.85],[-8,6,3.5],[4.7,7.7,5.4],[6,8,.9],[8,11,5.8]];
+const carHalfL=()=>11*1.25*CARSZ,carHalfW=()=>5.85*1.25*CARSZ;
+function carRects(c){const k=1.25*CARSZ,p=c.wp||pt(c.d,c.off),a=head(c.d)+(c.yaw||0)+(c.spin||0),u=Math.cos(a),v=Math.sin(a);
+ return{p,u,v,R:CARBOX.map(([x0,x1,w])=>{const m=(x0+x1)/2*k;return[p[0]+u*m,p[1]+v*m,(x1-x0)/2*k,w*k]})}}
+function carHit(a,b){
+ if(!a.wp&&!b.wp){let L=a.d-b.d;L-=Math.round(L/TL)*TL;if(Math.abs(L)*GS>5*carHalfL())return false}
+ const A=carRects(a),B=carRects(b),dx=B.p[0]-A.p[0],dy=B.p[1]-A.p[1],far=2*Math.hypot(carHalfL(),carHalfW());
+ if(dx*dx+dy*dy>far*far)return false;
+ const c=Math.abs(A.u*B.u+A.v*B.v),s=Math.abs(A.u*B.v-A.v*B.u);
+ for(const[ax,ay,al,aw]of A.R)for(const[bx,by,bl,bw]of B.R){const x=bx-ax,y=by-ay;/* 분리축 4개 */
+  if(Math.abs(x*A.u+y*A.v)<al+bl*c+bw*s&&Math.abs(y*A.u-x*A.v)<aw+bl*s+bw*c&&Math.abs(x*B.u+y*B.v)<bl+al*c+aw*s&&Math.abs(y*B.u-x*B.v)<bw+al*s+aw*c)return true}
+ return false}
+/* 접촉 판정이 나와도 외곽선이 실제로 닿는 순간에만 fn 실행. wait 초 안에 못 닿으면 접촉 없음(miss) */
+function rcTry(f,v,fn,wait=2,miss){if(carHit(f,v))fn();else f.hitW={v,fn,miss,until:R.t+wait}}
+function hitStep(dt){for(const c of R.cars){const h=c.hitW;if(!h)continue;const v=h.v;
+  if(R.flag>=2||c.dnf||v.dnf||c.ps||v.ps||c.fin||v.fin||c.ix||v.ix){c.hitW=null;continue}
+  if(R.t>h.until){c.hitW=null;if(h.miss)h.miss();continue}
+  let L=v.d-c.d;L-=Math.round(L/TL)*TL;
+  if(Math.abs(L)*GS<2*carHalfL()+2){const e=v.off-c.off;c.off+=Math.sign(e)*Math.min(Math.abs(e),45*dt)}
+  if(carHit(c,v)){c.hitW=null;h.fn()}}}
+const SEP={len:15,gap:13.3,rate:26,edge:34};
 function sepStep(dt){const C=R.cars.filter(c=>!c.dnf&&!c.ps&&!c.ix&&c.d>0&&!c.fin);
  for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){const a=C[i],b=C[j];
   let L=b.d-a.d;L-=Math.round(L/TL)*TL;if(Math.abs(L)>SEP.len)continue;
-  const e=b.off-a.off,ae=Math.abs(e);if(ae>=SEP.gap)continue;
-  const dir=e?Math.sign(e):(a.num<b.num?1:-1),mv=Math.min(SEP.gap-ae,SEP.rate*dt),fa=a.stopT>0?0:1,fb=b.stopT>0?0:1,s=fa+fb;if(!s)continue;
+  if((a.hitW&&a.hitW.v===b)||(b.hitW&&b.hitW.v===a))continue;
+   if(!carHit(a,b))continue;/* 외곽선이 실제로 겹친 두 차만 벌린다 */
+   const e=b.off-a.off,ae=Math.abs(e);
+  const dir=e?Math.sign(e):(a.num<b.num?1:-1),mv=ae<SEP.gap?Math.min(SEP.gap-ae,SEP.rate*dt):SEP.rate*dt,fa=a.stopT>0?0:1,fb=b.stopT>0?0:1,s=fa+fb;if(!s)continue;
   const ma=mv*fa/s,mb=mv*fb/s,lm=x=>Math.max(SEP.edge,Math.abs(x.off)),cl=(v,x)=>Math.max(-lm(x),Math.min(lm(x),v));/* 이미 가장자리 밖인 차를 안쪽으로 끌어오지는 않는다 */
   let na=a.off-dir*ma,nb=b.off+dir*mb;
   if(fa&&fb){const la=Math.abs(na-cl(na,a)),lb=Math.abs(nb-cl(nb,b));/* 가장자리에 막힌 만큼은 상대가 더 비켜 준다 */nb=cl(nb+dir*la,b);na=cl(na-dir*lb,a)}
@@ -87,7 +112,7 @@ function sepStep(dt){const C=R.cars.filter(c=>!c.dnf&&!c.ps&&!c.ix&&c.d>0&&!c.fi
 /* ---- 트랙 리미트 · 얻은 이득 ---- */
 /* 트랙 리미트 판정선: 흰 선 바깥 끝(38) + 안쪽 바퀴의 안쪽 가장자리(차 중심에서 4.2) = 네 바퀴가 모두 선 밖.
    선 위에 걸친 바퀴는 위반이 아니다. gap = 옆 차를 밀어내기 시작하는 간격 */
-const TLIM={line:38,wheel:4.2,gap:11,rearm:5,scrub:.05};
+const TLIM={line:38,wheel:4.2,gap:13.4,rearm:5,scrub:.05};
 /* 한계 코너링으로 바깥으로 밀림(언더스티어): 부하(stress) − 드라이버가 버티는 여유(base+sk×숙련) 가 양수일 때만, 그만큼 코너 바깥으로 흐른다.
    부하 = 타이어 마모·젖은 노면과 타이어 불일치·더티 에어·푸시 모드·뒤차의 압박·물보라 시야·오버테이크 출력·휠락 직후.
    wob = 위치·랩·번호에서 나오는 완만한 변동(주사위 아님) */

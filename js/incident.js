@@ -44,8 +44,10 @@ const incAng=a=>{a%=2*Math.PI;return a>Math.PI?a-2*Math.PI:a<-Math.PI?a+2*Math.P
 const incPro=(s,sd)=>{if(typeof BRZ==='undefined'||BRZ.key!==TR)return 0;const n=Math.ceil(TL/2),k=(((Math.floor(((s%TL)+TL)%TL/2))%n)+n)%n;return BRZ.p[sd<0?0:1][k]||0};
 const roF=(s,sd)=>roB(s,sd)-incPro(s,sd);
 /* 노면 종류 */
-function incSurf(s,off){const a=Math.abs(off);if(a<=34)return'trk';if(a<=39)return'curb';
- const sd=off<0?-1:1,f=roB(s,sd);if(a>=roF(s,sd)-2)return'wall';
+/* rel = 트랙 방향에 대한 차체 각. 방호벽은 외곽선(모서리)이 닿아야 충돌 */
+const incExt=rel=>carHalfL()*Math.abs(Math.sin(rel||0))+carHalfW()*Math.abs(Math.cos(rel||0));
+function incSurf(s,off,rel){const a=Math.abs(off);if(a<=34)return'trk';
+ const sd=off<0?-1:1,f=roB(s,sd);if(a+incExt(rel)>=roF(s,sd))return'wall';if(a<=39)return'curb';
  const st=TK().roStyle||RO_AUTO[TK().id]||'classic',F=RO_STYLE[st]?RO_STYLE[st].f:.5,sp=39+(f-39)*F;
  return roGravAt(s,sd)?(a<sp?'pave':'grav'):(a<sp+(f-sp)*.5?'pave':'grass')}
 /* ① 미끄러짐 경로 (스핀 · 브레이킹 실수) */
@@ -95,7 +97,7 @@ function incSlide(c,kind){
   /* 코스 좌표 찾기: 코너 안쪽·코스에서 멀리 떨어진 곳에서는 한 번에 크게 움직이면 엉뚱한 구간(맞은편·교차 구간)으로 튀므로
      한 걸음에 움직이는 양을 차의 이동 거리 안으로 제한하고 여러 번 나눠 맞춘다 */
   {let bud=(V*dt*1.5+6)/GS;for(let i=0;i<6;i++){const q=pos(dd),h=head(dd);let dl=((x-q[0])*Math.cos(h)+(y-q[1])*Math.sin(h))/GS;dl=Math.max(-bud,Math.min(bud,dl));dd+=dl;bud-=Math.abs(dl);if(Math.abs(dl)<.01||bud<=0)break}}
-  const q=pos(dd),h=head(dd),ex=x-q[0],ey=y-q[1],off=-ex*Math.sin(h)+ey*Math.cos(h),sf=incSurf(dd,off);
+  const q=pos(dd),h=head(dd),ex=x-q[0],ey=y-q[1],off=-ex*Math.sin(h)+ey*Math.cos(h),sf=incSurf(dd,off,b-h);
   let rel=b-h;if(P.length){const pr=P[P.length-1].b;rel=pr+incAng(rel-pr)}
   P.push({d:dd,off,b:rel,V,sf,x,y,ang:b,st:spin?S.dl:undefined});sfEnd=sf;
   /* 노면이 바뀌는 순간(연석·잔디·자갈에 올라설 때) 차체가 튄다 */
@@ -108,7 +110,7 @@ function incSlide(c,kind){
     const nvx=tx*(ty_?.6:.72)-(ty_?.07:.22)*vn*nx,nvy=ty*(ty_?.6:.72)-(ty_?.07:.22)*vn*ny;V=Math.hypot(nvx,nvy);ph=Math.atan2(nvy,nvx);
     om+=(Math.random()-.5)*7*Math.min(1,vn/300)}
    else V=Math.max(0,V-(INCSF.grav.mu*gA+INCSF.grav.drag*V)*dt);
-   let push=Math.abs(off)-(roF(dd,sg)-4);if(push>0){push=Math.min(push,V*dt*1.2+1);/* 이동 거리 안으로만 밀어낸다 *//* 타이어 구간 시작점에서 한 번에 튀지 않도록 한 걸음 이동 거리 안으로 제한 */x-=nx*push;y-=ny*push}
+   let push=Math.abs(off)+incExt(b-h)-(roF(dd,sg)-1);if(push>0){push=Math.min(push,V*dt*1.2+1);/* 이동 거리 안으로만 밀어낸다 *//* 타이어 구간 시작점에서 한 번에 튀지 않도록 한 걸음 이동 거리 안으로 제한 */x-=nx*push;y-=ny*push}
    if(spin){S.vx=V*Math.cos(ph);S.vy=V*Math.sin(ph);S.om=om}}
   else{const sk=sf==='wall'?'grav':sf,F=INCSF[sk],mu=incMu(sk,kind);
    if(spin){Q.m=mu*gA;Q.lat=F.lat;Q.lam=INCSP.lam*F.lon;Q.drag=F.drag}else V=Math.max(0,V-(mu*gA*F.lon+F.drag*V)*dt)}
@@ -123,12 +125,12 @@ function incSlide(c,kind){
 /* ② 고장: 서서히 속도가 줄며 코스 바깥으로 비켜 선다 */
 function incCoast(c){
  const gA=9.8*K*K/incMD()*GS,dt=INC.dt,sd=(Math.abs(c.off)>8?Math.sign(c.off):(ks(c.d)>0?-1:1)),tg=sd*(46+Math.random()*10);
- let V=c.v*GS,d=c.d,off=c.off,vo=Math.max(-12,Math.min(12,c.ov||0));const P=[{d,off,b:Math.atan2(vo,Math.max(V,40)),V,sf:incSurf(d,off)}];/* 출발 지점부터 기록 — 첫 프레임에 한 칸 건너뛰지 않게 */
+ let V=c.v*GS,d=c.d,off=c.off,vo=Math.max(-12,Math.min(12,c.ov||0));const P=[{d,off,b:Math.atan2(vo,Math.max(V,40)),V,sf:incSurf(d,off,Math.atan2(vo,Math.max(V,40)))}];/* 출발 지점부터 기록 — 첫 프레임에 한 칸 건너뛰지 않게 */
  for(let tt=0;tt<INC.tmax;tt+=dt){/* 옆으로 비키는 속도는 앞으로 가는 속도에 묶인다(차는 게걸음을 못 친다): 느려질수록 거의 직진 · 조향은 서서히 */
   const lim=Math.min(26,.22*V),want=Math.max(-lim,Math.min(lim,(tg-off)*1.6));vo+=(want-vo)*Math.min(1,dt*3);off+=vo*dt;
   /* 코너 바깥쪽 라인은 같은 d 간격이 더 먼 거리라서, d 로 속도를 주면 바깥에서 실제보다 빨리 달린다 → 지금 위치에서 d 1칸이 월드 몇 px 인지로 나눈다 */
   {/* 한 걸음에 월드에서 실제로 V·dt(앞으로 가는 성분) 만큼만 가도록 d 를 구한다. 출발점의 ppd 만 쓰면 코너 시작처럼 ppd 가 급히 변하는 곳에서 한 걸음 어긋나 화면 속도가 늘었다 줄었다(고무줄) 했다 */const q1=pt(d,off),q2=pt(d+.5,off),ppd=Math.max(.35*GS,Math.hypot(q2[0]-q1[0],q2[1]-q1[1])/.5),Vf=Math.sqrt(Math.max(0,V*V-vo*vo)),want=Vf*dt;let d2=d+want/ppd;for(let it=0;it<4;it++){const q=pt(d2,off),w=Math.hypot(q[0]-q1[0],q[1]-q1[1]);if(w<1e-6)break;d2=d+(d2-d)*Math.max(.5,Math.min(2,want/w))}d=d2}
-  V=Math.max(0,V-INC.coast*gA*dt*(Math.abs(off)>39?2.2:1));P.push({d,off,b:Math.atan2(vo,Math.max(V,40)),V,sf:incSurf(d,off)});if(V<3)break}
+  V=Math.max(0,V-INC.coast*gA*dt*(Math.abs(off)>39?2.2:1));P.push({d,off,b:Math.atan2(vo,Math.max(V,40)),V,sf:incSurf(d,off,Math.atan2(vo,Math.max(V,40)))});if(V<3)break}
  return{P,imp:[],gEntry:0,sfEnd:P[P.length-1].sf,rest:P[P.length-1]}}
 /* ③ 결과 판정 */
 function incOutcome(c,kind,S){
@@ -259,7 +261,7 @@ function incTick(c,dt){
   while(x.hit<S.imp.length&&S.imp[x.hit].i<=i){incImpact(c,S.imp[x.hit],x.hit);x.hit++}
   /* 미끄러지는 차가 다른 차와 겹치면 연쇄 접촉 */
   if(c.v>30)for(const a of R.cars){if(a===c||a.ix||a.dnf||a.ps||a.fin||x.hs.has(a))continue;
-   if(Math.abs(sWrap(a.d-c.d,TL))*GS<22&&Math.abs(a.off-c.off)<10){x.hs.add(a);
+   if(carHit(c,a)){x.hs.add(a);
     a.v*=.8;if(Math.random()<.28)incStart(a,'spin','사고 연루');else{incDeb(a,2,false,null);incDamage(a,1,'#'+a.num+' '+a.code+' 사고 파편과 접촉')}}}
   if(f>=P.length-1)incRest(c);return}
  c.v=0;c.stopT=99;c.steer=(c.steer||0)*(1-Math.min(1,dt*5));/* 멈춘 뒤 앞바퀴는 서서히 바로 */

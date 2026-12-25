@@ -432,7 +432,7 @@ function crewDraw(x,Q){Q.sort((a,b)=>a.y-b.y);for(const c of Q){const s=c.z*c.sz
 /* ---------- 롤리팝 신호수 (팀별 상태 · 부드럽게 이동/올림/뒤집기) ----------
    상태는 팀마다 따로 (SG.m). 박스 앞에 서서 차가 들어오면 서서히 판을 올리고(정지), 작업이 끝나면 판을 뒤집어 초록(출발)으로 바꾸며
    차 진로 밖으로 비켜선다. 차량 뒷부분이 박스 구역을 완전히 벗어날 때까지 초록 신호를 흔들어 유지한 뒤 판을 내리고 대기 위치로 돌아간다. */
-const SGP={stop:[31,-3],go:[30,11],idle:[24,7.5],carL:21,rate:7,flipT:.16,goAt:.88,chkAt:.7};
+const SGP={stop:[31,-3],go:[30,11],idle:[24,7.5],carL:24.2,rate:7,flipT:.16,goAt:.88,chkAt:.7};
 const SG={r:null,m:new Map()};
 function sigState(t){if(SG.r!==R){SG.r=R;SG.m=new Map()}let s=SG.m.get(t.name);if(!s){s={t:R.t,x:SGP.idle[0],y:SGP.idle[1],lx:SGP.idle[0],ly:-60,up:0,flip:0,ph:0,ln:0,aA:0,aB:0};SG.m.set(t.name,s)}return s}
 /* 차량이 박스 구역(가로 폭 2h)을 완전히 벗어났나 — 차 뒤끝이 박스 앞 경계를 지나야 true */
@@ -461,7 +461,7 @@ function lolli(x,g,h){if(g.up<.04||!h)return;const hx=h[0],hy=h[1],U=g.up,len=2.
  if(sx>.45){x.strokeStyle='#fff';x.fillStyle='#fff';x.lineWidth=.75;if(go){x.beginPath();x.moveTo(-1.4,.8);x.lineTo(0,-1);x.lineTo(1.4,.8);x.stroke()}else x.fillRect(-1.5,-.5,3,1)}
  x.restore()}
 function tyre(x,px,py,col){x.fillStyle='#151515';x.beginPath();x.arc(px,py,2.7,0,7);x.fill();x.strokeStyle=col;x.lineWidth=.8;x.beginPath();x.arc(px,py,1.9,0,7);x.stroke()}
-function drawPit(x){const W=[[8,-6.5],[8,6.5],[-7,-6.5],[-7,6.5]];
+function drawPit(x){const W=[[6.8,-5.2],[6.8,5.2],[-7,-5.2],[-7,5.2]];/* 그려지는 바퀴 위치 */
 G.teams.forEach((t,ti)=>{const PL=pitG(),sd=PL.side,s=PL.c+(ti-(G.teams.length-1)/2)*PS/GS,cars=R.cars.filter(c=>c.team===t&&!c.serve),/* 페널티 이행 중인 차에는 크루가 나오지 않는다 */sv=cars.find(c=>c.ps==2),inc=cars.find(c=>c.ps==1),h0=(PS-4)/2,out=cars.find(c=>c.ps==3&&!c.dnf&&!boxCleared(c,h0));
 /* 차가 들어오는/서 있는 박스는 테두리를 밝히고, 정차 중이면 진행 막대를 채운다 */
 if(sv||inc||out){const q=pt(s,0),h=(PS-4)/2;x.save();x.translate(q[0],q[1]);x.rotate(q[2]);x.scale(1,sd);x.strokeStyle=t.color;x.globalAlpha=.3+.2*Math.sin(R.t*9);x.lineWidth=5;x.strokeRect(-h,77.5,h*2,31.5);x.globalAlpha=1;x.lineWidth=1.8;x.strokeRect(-h,77.5,h*2,31.5);
