@@ -8,11 +8,12 @@ function dcSlope(a){const n=a.length;if(n<4)return null;const mx=(n-1)/2,my=dcAv
 /* 지정 컴파운드 [H,M,S] 번호. 옛 기록은 서킷·시즌으로 환산 */
 const dcCp=(id,sn)=>tspNom(id,{s:sn,max:sn>1?6:5}),dcC=(r,k)=>{const i='HMS'.indexOf(k);return i<0?dcTy(k):'C'+(r.cp||dcCp(r.id,r.s))[i]};
 function dcCollect(e){if(typeof R=='undefined'||!R||!R.pl)return;const T=dcTrk(),w=G.wk||{};
+ /* 예선 결과는 w.q.e 에 있다. qGrid() 순서 = 예선 순위 */
+ const Q=w.q&&w.q.seg>=3?qGrid():[];
  const d=R.pl.map((c,di)=>{const h=c.hist||[],ts=h.map(x=>x.t).sort((a,b)=>a-b),med=ts[ts.length>>1]||0,ok=ts.filter(t=>t<med*1.07),av=dcAvg(ok),st=[];
   h.forEach((x,i)=>{const p=h[i-1],dw=x.w-(p?p.w:x.w);let s=st[st.length-1];if(!s||s.k!=x.k||dw<0)st.push(s={k:x.k,n:0,sum:0,m:0});s.n++;if(dw>0){s.sum+=dw;s.m++}});
-  return{n:c.drv.name,laps:h.map(x=>[x.l,+x.t.toFixed(3),+x.w.toFixed(1),x.k,x.p,+(x.g||0).toFixed(2)]),q:((w.q&&w.q.res)||[]).filter(x=>x.ti==0&&x.di==di).map(x=>x.t)[0]||0,pos:h.length?h[h.length-1].p:0,dnf:!!c.dnf,best:c.best||0,avg:av,sd:Math.sqrt(dcAvg(ok.map(t=>(t-av)**2))),st:st.map(s=>({k:s.k,n:s.n,r:s.m?s.sum/s.m:0})),
+  return{n:c.drv.name,laps:h.map(x=>[x.l,+x.t.toFixed(3),+x.w.toFixed(1),x.k,x.p,+(x.g||0).toFixed(2)]),q:Q.filter(x=>x.ti==0&&x.di==di).map(x=>x.t.filter(v=>v!=null).pop())[0]||0,pos:h.length?h[h.length-1].p:0,dnf:!!c.dnf,best:c.best||0,avg:av,sd:Math.sqrt(dcAvg(ok.map(t=>(t-av)**2))),st:st.map(s=>({k:s.k,n:s.n,r:s.m?s.sum/s.m:0})),
    su:(w.suLog||[]).filter(l=>l.di==di).map(l=>({sat:l.sat,t:l.t,su:l.su}))}});
- const Q=(w.q&&w.q.res)||[];
  const all=(R.cars||[]).map(c=>{const h=c.hist||[],ts=h.map(x=>x.t).sort((a,b)=>a-b),med=ts[ts.length>>1]||0,ok=ts.filter(t=>t<med*1.07),av=dcAvg(ok),st=[];
   h.forEach((x,i)=>{const q=h[i-1],dw=x.w-(q?q.w:x.w);let z=st[st.length-1];if(!z||z[0]!=x.k||dw<0)st.push(z=[x.k,0,0,0,[]]);z[1]++;if(i&&x.t<med*1.07)z[4].push(x.t);if(dw>0){z[2]+=dw;z[3]++}});
   const ti=G.teams.indexOf(c.team);return{t:ti,n:c.drv.name,p:h.length?h[h.length-1].p:0,q:Q.findIndex(x=>x.ti==ti&&x.di==c.di)+1,x:c.dnf?1:0,b:+(c.best||0).toFixed(3),a:+av.toFixed(3),sd:+Math.sqrt(dcAvg(ok.map(t=>(t-av)**2))).toFixed(3),g:c.gp||0,pt:(c.pits||[]).map(y=>+y.t.toFixed(2)),pe:(c.pits||[]).filter(y=>y.err).length,pn:c.pen||0,sc:(c.sb||[]).map(v=>v<1e8?+v.toFixed(3):0),
@@ -37,7 +38,7 @@ const DC_CSS=`<style>.dc{padding:12px 16px}.dc h2{margin:0}.dc-hd{display:flex;f
 .dc-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:10px;margin-bottom:10px;align-items:start}
 .dc-b{border:1px solid var(--line,#8884);border-radius:8px;padding:10px 12px;overflow:auto;background:#ffffff08;min-width:0}.dc-b h3{margin:0 0 8px;font-size:14px}
 .dc table{width:100%;border-collapse:collapse;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}.dc td,.dc th{padding:3px 6px;border-bottom:1px solid #8882;white-space:nowrap}.dc th{color:var(--mut);position:sticky;top:-10px;background:var(--bg,#10151f)}.dc td:first-child,.dc th:first-child{text-align:left}
-.dc-sc{max-height:380px}.dc-win{font-weight:800;font-size:15px;background:#ffffff12}.dc-r{display:grid;grid-template-columns:96px 1fr 48px;gap:8px;align-items:center;font-size:13px;margin:3px 0}.dc-r em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.dc-sc{max-height:380px}.dc-nar td,.dc-nar th{padding:3px 3px}.dc-win{font-weight:800;font-size:15px;background:#ffffff12}.dc-r{display:grid;grid-template-columns:96px 1fr 48px;gap:8px;align-items:center;font-size:13px;margin:3px 0}.dc-r em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
 .dc-t{display:block;position:relative;height:9px;background:#8882;border-radius:2px}.dc-t i{position:absolute;top:0;bottom:0;border-radius:2px}
 .dc-k{border-left:4px solid var(--ac)}.dc-k b{display:block;font-size:18px;margin:2px 0}
 .dc-f{display:inline-block;min-width:26px;padding:1px 3px;margin:1px;border-radius:3px;text-align:center;background:#8883;font-size:12px}.dc-f.p{background:#f5b942;color:#111;font-weight:700}.dc-f.x{background:#c0392b;color:#fff}
@@ -114,7 +115,7 @@ function dcViewTeam(rs,m){const T=dcTeams(rs);if(!T.length)return dcBox('팀 비
   +dcBox('섹터별 격차 % <span class="mut">낮을수록 빠름</span>',dcTable(['팀','섹터 1','섹터 2','섹터 3'],T.filter(t=>S[t.i]).map(t=>[nm(t.i),...S[t.i].map(a=>dcAv(a,2))])))}
 function dcViewCar(rs,m,p){const my=dcMy(m),K=Object.keys(DC_CAR),H=rs.filter(r=>r.rd).slice(-10);
  const rel=m.drivers.map((d,i)=>{const a=rs.flatMap(r=>(r.all||[]).filter(c=>c.t==my&&c.n==d.name));return[dcName(d.name,i),a.length,a.filter(c=>c.x).length,a.length?Math.round((1-a.filter(c=>c.x).length/a.length)*100)+'%':'–',a.reduce((q,c)=>q+(c.pe||0),0),a.reduce((q,c)=>q+(c.pn||0),0)]});
- return dcGrid([dcCar(m).h,dcBox('신뢰성 · 실수',dcTable(['드라이버','출전','리타이어','완주율','피트 실수','페널티(초)'],rel)),...dcIns(p,/장단점|개발|세팅/)])
+ return dcGrid([dcCar(m).h,dcBox('신뢰성 · 실수',dcTable(['드라이버','출전','DNF','완주율','피트 실수','벌칙(초)'],rel),'dc-nar'),...dcIns(p,/장단점|개발|세팅/)])
   +dcBox('업데이트 효과 검증',dcTable(['경기','트랙',...K.map(k=>DC_CAR[k]),'평균 순위'],H.map((r,j)=>['S'+r.s+' R'+r.r,r.trk,...K.map(k=>{const v=r.rd[k];if(v==null)return'–';const df=j&&H[j-1].rd[k]!=null?v-H[j-1].rd[k]:0;return Math.round(v)+(df?` <b style="color:${df>0?'#3ecf8e':'#ff6b5e'}">${df>0?'▲':'▼'}${+Math.abs(df).toFixed(1)}</b>`:'')}),dcAv(r.d.filter(d=>!d.dnf&&d.pos).map(d=>d.pos),1)]).reverse()),'dc-sc')}
 function dcGo(k,v){DC[k]=v;if(k=='sn')DC.ri=0;viewData()}
 function viewData(){ensure();if(dcG().rep[0]?.key!=dcKey())dcAnalyze();const g=dcG(),m=ME(),lv=stLv(m,'ana'),SS=[...new Set(g.races.map(r=>r.s))],p=g.rep[0];
@@ -124,7 +125,7 @@ function viewData(){ensure();if(dcG().rep[0]?.key!=dcKey())dcAnalyze();const g=d
  DC.ri=Math.min(DC.ri,Math.max(0,R_.length-1));const x=R_[R_.length-1-DC.ri];let h='';
  if(DC.tab=='rnd'){let det='';if(x){const L=n=>of(x,n).laps||[],len=Math.max(0,...names.map(n=>L(n).length)),xl=[...Array(len)].map((_,j)=>(j+1)+'랩'),S=c=>names.map(n=>({n,v:L(n).map(l=>l[c]||0)}));
     det=`<div class="dc-nav" style="margin-bottom:10px">${R_.slice().reverse().slice(0,12).map((r,j)=>btn(j==DC.ri,`dcGo('ri',${j})`,'S'+r.s+' R'+r.r)).join('')}<b>${x.trk}</b></div>`+dcGrid([dcLine('랩타임 (초)',S(1),xl),dcLine('타이어 마모 %',S(2),xl),dcLine('랩별 순위',S(4),xl,true),
-    dcBox('스틴트',dcTable(['드라이버','#','컴파운드','랩 수','랩당 마모'],x.d.flatMap(d=>d.st.map((s,j)=>[d.n,j+1,dcC(x,s.k),s.n,dcF(s.r,1)+'%']))),'dc-sc'),...x.d.map(d=>dcBox(d.n+' 프랙티스 세팅',dcTable(['회차','만족도','기록',...CS.map(c=>c[1])],d.su.map((l,j)=>[j+1,Math.round(l.sat),dcF(l.t),...CS.map(c=>Math.round(l.su[c[0]]))])),'dc-sc'))])}
+    dcBox('스틴트',dcTable(['드라이버','#','컴파운드','랩 수','랩당 마모'],x.d.flatMap(d=>(d.st||[]).map((s,j)=>[d.n,j+1,dcC(x,s.k),s.n,dcF(s.r,1)+'%']))),'dc-sc'),...x.d.map(d=>dcBox(d.n+' 프랙티스 세팅',dcTable(['회차','만족도','기록',...CS.map(c=>c[1])],(d.su||[]).map((l,j)=>[j+1,Math.round(l.sat),dcF(l.t),...CS.map(c=>Math.round(l.su[c[0]]))])),'dc-sc'))])}
    h=dcViewRound(R_,m,names)+'<br>'+D.rank+more(det)}
  else if(DC.tab=='tyre')h=dcViewTyre(R_,m,p);
  else if(DC.tab=='team')h=dcViewTeam(R_,m);
