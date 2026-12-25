@@ -59,7 +59,7 @@ const rpEnt=e=>e?{k:e[0],d:e[1],off:e[2],rel:e[3]}:null;
 const rpE2=(a,b,u)=>a&&b?[a[0],a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u,rpAng(a[3],b[3],u)]:a;
 function rpApply(pos){
  if(!RPY.buf.length)return;const[A,B,u]=rpFind(pos);
- R.flag=A.flag;R.scPh=A.scPh;R.scD=(A.scD!=null&&B.scD!=null)?A.scD+(B.scD-A.scD)*u:A.scD;R.scOff=A.scOff;
+ R.t=pos;rpMarkSync(pos);R.flag=A.flag;R.scPh=A.scPh;R.scD=(A.scD!=null&&B.scD!=null)?A.scD+(B.scD-A.scD)*u:A.scD;R.scOff=A.scOff;
  R.cars.forEach((c,i)=>{const a=A.cs[i],b=B.cs[i];if(!a)return;const ok=b&&Math.abs(b.d-a.d)<TL*.3;
   for(const k of RPF){let v=a[k];if(ok&&RPN.has(k)&&typeof v==='number'&&typeof b[k]==='number')v=RPA.has(k)?rpAng(v,b[k],u):v+(b[k]-v)*u;c[k]=v}
   if(ok&&a.wp&&b.wp)c.wp=[a.wp[0]+(b.wp[0]-a.wp[0])*u,a.wp[1]+(b.wp[1]-a.wp[1])*u];
@@ -72,22 +72,38 @@ function rpApply(pos){
   leave:rpL(A.lv,B.lv,u,3).map(r=>({k:r[0],d:r[1],off:r[2],rel:r[3],c:R.cars[r[4]]}))};
  R.ix=W}
 
+/* ---------- 타이어 자국 · 자갈 홈 되감기 ----------
+   자국은 누적 그림이라, 장면 시작 뒤에 생긴 진한 자국(M.log)을 잠시 지웠다가 시각에 맞춰 다시 그린다. 닫으면 원본 그림으로 복구 */
+let RPM=null;
+const rpStroke=(M,s,erase)=>{const x=s[1]?M.gx:M.x;if(!x)return;x.save();if(erase)x.globalCompositeOperation='destination-out';
+ x.strokeStyle=erase?'#000':s[5];x.lineWidth=erase?s[6]+1.2:s[6];x.lineCap='butt';x.beginPath();x.moveTo(s[2][0],s[2][1]);x.quadraticCurveTo(s[3][0],s[3][1],s[4][0],s[4][1]);x.stroke();x.restore();M.key='';M.n++};
+const rpCopy=cv=>{if(!cv)return null;const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(cv,0,0);return c};
+const rpPut=(x,img)=>{if(!x||!img)return;x.save();x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,img.width,img.height);x.drawImage(img,0,0);x.restore()};
+function rpMarkEnd(){const M=R&&R.mk;if(M&&RPM){rpPut(M.x,RPM.cv);rpPut(M.gx,RPM.gcv);M.key=''}RPM=null}
+function rpMarkBegin(a){rpMarkEnd();const M=R.mk;if(!M)return;const L=(M.log||[]).filter(s=>s[0]>a);
+ RPM={L,i:0,a,last:a,cv:rpCopy(M.cv),gcv:rpCopy(M.gcv)};L.forEach(s=>rpStroke(M,s,true))}
+function rpMarkSync(pos){const M=R.mk;if(!M||!RPM)return;
+ if(pos<RPM.last){RPM.L.forEach(s=>rpStroke(M,s,true));RPM.i=0}
+ RPM.last=pos;while(RPM.i<RPM.L.length&&RPM.L[RPM.i][0]<=pos)rpStroke(M,RPM.L[RPM.i++])}
+/* 다시보기 중에는 새 자국을 남기지 않는다 */
+{const f=rubMarks;rubMarks=function(){if(RPY.on){for(const c of R.cars){c.rp=null;rubBreak(c)}return}return f.apply(this,arguments)}}
+
 /* ---------- 열기 · 닫기 ---------- */
 function rpOpen(e){
  if(!e||!R||R!==RPY.R||!RPY.buf.length)return;
  const t0=RPY.buf[0].t,t1=RPY.buf[RPY.buf.length-1].t,a=Math.max(e.a,t0),b=Math.min(e.b,t1);if(b-a<1)return;
  if(!RPY.on){
-  RPY.save={sp:R.speed,sp0:R.sp0,cam:R.cam,cx:R.cx,cy:R.cy,zoom:R.zoom,zf:R.zf,sel:R.sel,flag:R.flag,scPh:R.scPh,scD:R.scD,scOff:R.scOff,ix:R.ix,
+  RPY.save={t:R.t,sp:R.speed,sp0:R.sp0,cam:R.cam,cx:R.cx,cy:R.cy,zoom:R.zoom,zf:R.zf,sel:R.sel,flag:R.flag,scPh:R.scPh,scD:R.scD,scOff:R.scOff,ix:R.ix,
    cs:R.cars.map(c=>{const o={ix:c.ix,lamp:c.lamp};for(const k of RPF)o[k]=c[k];return o})};
   _rpSetSp(0);RPY.on=true;document.body.classList.add('rp');
   const bar=$('#rpbar'),v=$('#rpv');if(bar)bar.hidden=false;if(v)v.hidden=false}
- RPY.clip={a,b,e};RPY.pos=a;RPY.pause=false;RPY.tn=performance.now();
+ rpMarkBegin(a);RPY.clip={a,b,e};RPY.pos=a;RPY.pause=false;RPY.tn=performance.now();
  if(e.car){R.sel=e.car;setCam(true)}/* 차가 있는 장면은 그 차를 따라가는 추적 카메라 */
  rpApply(a);rpBarSync()}
 function rpClose(sp){
  if(!RPY.on)return;const L=RPY.save;RPY.on=false;RPY.clip=null;
  R.cars.forEach((c,i)=>{const o=L.cs[i];if(!o)return;for(const k of RPF)c[k]=o[k];c.ix=o.ix;c.lamp=o.lamp});
- R.ix=L.ix;R.flag=L.flag;R.scPh=L.scPh;R.scD=L.scD;R.scOff=L.scOff;R.sel=L.sel;
+ rpMarkEnd();R.t=L.t;R.ix=L.ix;R.flag=L.flag;R.scPh=L.scPh;R.scD=L.scD;R.scOff=L.scOff;R.sel=L.sel;
  setCam(!!L.cam);R.cx=L.cx;R.cy=L.cy;R.zoom=L.zoom;R.zf=L.zf;
  document.body.classList.remove('rp');const bar=$('#rpbar'),v=$('#rpv');if(bar)bar.hidden=true;if(v)v.hidden=true;
  RPY.lastT=-9;RPY.save=null;_rpSetSp(sp||L.sp||L.sp0||1)}
@@ -137,7 +153,7 @@ function rpMount(){
 {const f=draw;draw=function(){if(RPY.on&&R&&R===RPY.R&&!R.loading){try{rpTick()}catch(e){console.error('다시보기 오류:',e);rpClose()}}return f.apply(this,arguments)}}
 {const f=fxDraw;fxDraw=function(x){if(RPY.on)return;return f.call(this,x)}}/* 멈춰 있는 고무 파편·연기 입자는 다시보기 중 숨긴다 */
 {const f=startRace;startRace=function(){const r=f.apply(this,arguments);try{rpMount()}catch(e){console.error('다시보기 준비 오류:',e)}return r}}
-{const f=releaseRace;releaseRace=function(){document.body.classList.remove('rp');RPY.on=false;RPY.R=null;RPY.buf=[];RPY.ev=[];RPY.clip=null;RPY.save=null;
+{const f=releaseRace;releaseRace=function(){document.body.classList.remove('rp');RPY.on=false;RPM=null;RPY.R=null;RPY.buf=[];RPY.ev=[];RPY.clip=null;RPY.save=null;
  const b=$('#rpbar'),v=$('#rpv');if(b)b.hidden=true;if(v)v.hidden=true;return f.apply(this,arguments)}}
 setSp=function(s){if(RPY.on&&s){rpClose(s);return}return _rpSetSp.apply(this,arguments)};/* 다시보기 중 ▶ · x1~x8 · 스페이스 = 원래 화면으로 */
 document.addEventListener('keydown',e=>{if(!R||!document.body.classList.contains('rc')||(e.target&&e.target.tagName==='INPUT'))return;

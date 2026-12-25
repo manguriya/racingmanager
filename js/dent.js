@@ -29,7 +29,7 @@ function brHit(c,sev,p){if(!R||BRZ.key!==TR||!(c.d>0))return;const sg=c.off<0?-1
  const D=R.dent&&R.dent.key===TR?R.dent:(R.dent={key:TR,t:new Map(),b:new Map(),near:new Set(),wall:[]});
  let hit=0;const gp=pt(c.d,sg*(roF(c.d,sg)-7));/* 덮을 바닥색을 뽑는 점: 흡수재 바로 앞 맨바닥 (충돌마다 하나) */
  const push=(M,i,ax,ay,fly)=>{const d=Math.hypot(ax-hx,ay-hy);if(d>rad)return;hit++;
-  const f=Math.cos(d/rad*1.45),o=M.get(i)||{dx:0,dy:0,rot:0,t0:R.t,gp};
+  const f=Math.cos(d/rad*1.45),old=M.get(i),o={...(old||{dx:0,dy:0,rot:0,t0:R.t,gp}),t:R.t,prev:old};/* 이전 변형을 남겨 다시보기에서 그 시점 모습을 쓴다 */
   if(fly&&sev>=3&&d<rad*.4&&Math.random()<.6){const a=rnd(0,6.28),r=rnd(12,30);o.dx=Math.cos(a)*r-nx*14;o.dy=Math.sin(a)*r-ny*14;o.fly=true}
   else if(!o.fly){o.dx+=nx*depth*f+rnd(-1,1)*f*2;o.dy+=ny*depth*f+rnd(-1,1)*f*2;const m=Math.hypot(o.dx,o.dy);if(m>18){o.dx*=18/m;o.dy*=18/m}o.rot+=rnd(-.04,.04)*sev*f}
   M.set(i,o)};
@@ -48,7 +48,7 @@ function brGround(o,px,py){const B=R.bg;if(!B)return'#8a8578';let e=_gc.get(o);i
  _gc.set(o,{B,c});return c}
 function brDentDraw(x){const D=R&&R.dent;if(!D||D.key!==TR||BRZ.key!==TR)return;
  const ease=t0=>{const k=Math.max(0,Math.min(1,(R.t-t0)/.3));return 1-(1-k)**3+Math.sin(k*Math.PI)*.18};
- const h=3.5,up=h*S3.tilt;x.save();
+ const h=3.5,up=h*S3.tilt,then=o=>{while(o&&R.t<o.t)o=o.prev;return o};x.save();
  /* 벽·가드레일 */
  for(const w of D.wall){if(R.t<w.t0)continue;const e=ease(w.t0),H=TK().st?5*S3.tilt:2,line=(k,dy,col,lw)=>{x.strokeStyle=col;x.lineWidth=lw;x.beginPath();w.P.forEach(([a,b,dx,dz],i)=>{const X=a+dx*k,Y=b+dz*k-dy;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()};
   x.lineCap='butt';line(0,H/2,brGround(w,w.at[0],w.at[1]),H+3.5);
@@ -60,10 +60,10 @@ function brDentDraw(x){const D=R&&R.dent;if(!D||D.key!==TR||BRZ.key!==TR)return;
  for(const[i,o]of D.t){const t=BRZ.t[i];if(!t||R.t<o.t0)continue;cover(o,()=>{x.beginPath();const P=[[t.a,t.b],[t.a,t.b-up],[t.a+3,t.b+2]];if(t.wx!=null)P.push([t.wx,t.wy]);for(const[u,v]of P){x.moveTo(u+4.4,v);x.arc(u,v,4.4,0,7)}})}
  for(const[i,o]of D.b){const b=BRZ.b[i];if(!b||R.t<o.t0)continue;cover(o,()=>{x.beginPath();b.P.forEach(([a,c],k)=>k?x.lineTo(a,c):x.moveTo(a,c));x.closePath()})}
  /* 테크프로 */
- for(const[i,o]of D.b){const b=BRZ.b[i];if(!b)continue;const e=R.t<o.t0?0:ease(o.t0),cx=(b.P[0][0]+b.P[2][0])/2,cy=(b.P[0][1]+b.P[2][1])/2,cs=Math.cos(o.rot*3*e),sn=Math.sin(o.rot*3*e);
+ for(let[i,o]of D.b){const b=BRZ.b[i];if(!b)continue;o=then(o)||o;const e=R.t<o.t0?0:ease(o.t0),cx=(b.P[0][0]+b.P[2][0])/2,cy=(b.P[0][1]+b.P[2][1])/2,cs=Math.cos(o.rot*3*e),sn=Math.sin(o.rot*3*e);
   s3Prism(x,b.P.map(([a,c])=>[cx+(a-cx)*cs-(c-cy)*sn+o.dx*e,cy+(a-cx)*sn+(c-cy)*cs+o.dy*e]),0,b.h,b.side,b.top)}
  /* 타이어 + 벨트 */
- const at=i=>{const t=BRZ.t[i],o=D.t.get(i),e=o&&R.t>=o.t0?ease(o.t0):0;return{t,x:t.a+(o?o.dx*e:0),y:t.b+(o?o.dy*e:0),e,fly:o&&o.fly&&e>0}};
+ const at=i=>{const t=BRZ.t[i],o=then(D.t.get(i)),e=o&&R.t>=o.t0?ease(o.t0):0;return{t,x:t.a+(o?o.dx*e:0),y:t.b+(o?o.dy*e:0),e,fly:o&&o.fly&&e>0}};
  const L=[...D.near].filter(i=>BRZ.t[i]).map(at);
  L.slice().sort((a,b)=>a.y-b.y).forEach(q=>{if(!q.fly)brTyre(x,q.x,q.y,q.t.col);else{/* 튕겨 나간 타이어는 눕는다 */x.fillStyle=shC(.2);x.beginPath();x.arc(q.x+1,q.y+1,3.4,0,7);x.fill();x.fillStyle='#24262b';x.beginPath();x.arc(q.x,q.y,3.2,0,7);x.fill();x.fillStyle='#4a4236';x.beginPath();x.arc(q.x,q.y,1.4,0,7);x.fill()}});
  let prev=null;for(const i of[...D.near].sort((a,b)=>a-b)){const q=at(i),t=q.t;if(!t||t.wx==null||q.fly){prev=null;continue}

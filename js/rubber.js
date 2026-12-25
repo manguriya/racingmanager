@@ -26,7 +26,9 @@ function rubMarbles(){const M=R.mk,n=Math.floor(M.mbl.length*rubBuild());
 /* 타이어 자국: 프레임마다 직선을 이어 붙이면 꺾임·계단·점(둥근 끝 겹침)이 생긴다.
    차선(lane)마다 '이전 점·이전 중간점'을 기억해, 이전 중간점 → 새 중간점을 이전 점을 제어점으로 하는 이차곡선으로 그린다 (끝은 butt, 접선이 이어져 매끈함) */
 function rubQ(c,lane,P,al,w){const x=R.mk.x,k='rq'+lane,st=c[k];if(!st){c[k]={p:P,m:P};return}
- const m=[(st.p[0]+P[0])/2,(st.p[1]+P[1])/2];x.strokeStyle=`rgba(22,17,15,${al})`;x.lineWidth=w;x.lineCap='butt';x.beginPath();x.moveTo(st.m[0],st.m[1]);x.quadraticCurveTo(st.p[0],st.p[1],m[0],m[1]);x.stroke();c[k]={p:P,m:m};R.mk.n++}
+ const m=[(st.p[0]+P[0])/2,(st.p[1]+P[1])/2];x.strokeStyle=`rgba(22,17,15,${al})`;x.lineWidth=w;x.lineCap='butt';x.beginPath();x.moveTo(st.m[0],st.m[1]);x.quadraticCurveTo(st.p[0],st.p[1],m[0],m[1]);x.stroke();if(al>.08)rubLog(0,st,m,x);c[k]={p:P,m:m};R.mk.n++}
+/* 다시보기 되감기용: 진한 자국·자갈 홈을 최근 75초만 기억 */
+function rubLog(g,st,m,x){const L=R.mk.log||(R.mk.log=[]);L.push([R.t,g,st.m,st.p,m,x.strokeStyle,x.lineWidth]);if(L.length>200&&L[0][0]<R.t-75)L.splice(0,L.findIndex(s=>s[0]>=R.t-75))}
 const rubBreak=c=>{c.rq0=c.rq1=null};
 /* 거리에 따라 천천히 변하는 흔들림 (프레임 난수 대신): 같은 위치는 항상 같은 값, 부드럽게 이어짐 */
 const rubWob=(d,seed)=>{const h=i=>{const v=Math.sin(i*127.1+seed*311.7)*43758.5453;return v-Math.floor(v)},t=d*GS/60,i=Math.floor(t),f=t-i,u=f*f*(3-2*f);return((h(i)*(1-u)+h(i+1)*u)-.5)*2};
@@ -80,11 +82,11 @@ const GRV={zone:58,carry:160,step:3.2,cap:1400,sweep:.9,wash:.06,grip:.07,carryG
 function gravZone(c){return Math.abs(c.off)>GRV.zone&&roGravAt(c.d,c.off>0?1:-1)}
 function rubGrv(){const M=R.mk,B=R.bg;if(!M.gx){const Zg=Math.min(2,Math.sqrt(PERF.px(6e6)/(B.w*B.h))),gcv=document.createElement('canvas');gcv.width=B.w*Zg;gcv.height=B.h*Zg;const gx=gcv.getContext('2d');gx.setTransform(Zg,0,0,Zg,-B.x*Zg,-B.y*Zg);M.gcv=gcv;M.gx=gx}return M.gx}
 function gvQ(c,ln,P,w,col){const x=rubGrv(),k='gq'+ln,st=c[k];if(!st){c[k]={p:P,m:P};return}
- const m=[(st.p[0]+P[0])/2,(st.p[1]+P[1])/2];x.strokeStyle=col;x.lineWidth=w;x.lineCap='butt';x.beginPath();x.moveTo(st.m[0],st.m[1]);x.quadraticCurveTo(st.p[0],st.p[1],m[0],m[1]);x.stroke();c[k]={p:P,m:m}}
+ const m=[(st.p[0]+P[0])/2,(st.p[1]+P[1])/2];x.strokeStyle=col;x.lineWidth=w;x.lineCap='butt';x.beginPath();x.moveTo(st.m[0],st.m[1]);x.quadraticCurveTo(st.p[0],st.p[1],m[0],m[1]);x.stroke();rubLog(1,st,m,x);c[k]={p:P,m:m}}
 const gdCK=(cx,cy)=>(cx+4096)*8192+(cy+4096),/* 셀 번호 → 숫자 키 (±4096 셀 = ±57000px 안). 문자열 키는 매 호출 9개씩 만들어졌다 */
 gdKey=(x,y)=>gdCK(Math.floor(x/GRV.cell),Math.floor(y/GRV.cell));
 function gdInit(){return R.gd||(R.gd={list:[],grid:new Map(),t:0})}
-function gdAdd(g){const D=gdInit(),k=gdKey(g.x,g.y);D.list.push(g);let a=D.grid.get(k);if(!a)D.grid.set(k,a=[]);a.push(g)}
+function gdAdd(g){const D=gdInit(),k=gdKey(g.x,g.y);g.t=R.t;D.list.push(g);let a=D.grid.get(k);if(!a)D.grid.set(k,a=[]);a.push(g)}
 function gdNear(x,y,r,fn){const D=gdInit();if(!D.list.length)return;const cx=Math.floor(x/GRV.cell),cy=Math.floor(y/GRV.cell);
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=D.grid.get(gdCK(cx+i,cy+j));if(!a)continue;for(const g of a){if(g.al<=.06)continue;const dx=g.x-x,dy=g.y-y;if(dx*dx+dy*dy<r*r)fn(g)}}}
 function gdCompact(){const D=gdInit();D.list=D.list.filter(g=>g.al>.06);if(D.list.length>GRV.cap)D.list.splice(0,D.list.length-GRV.cap);D.grid=new Map();for(const g of D.list){const k=gdKey(g.x,g.y);let a=D.grid.get(k);if(!a)D.grid.set(k,a=[]);a.push(g)}}
@@ -106,7 +108,7 @@ function gravStep(dt){const D=gdInit();if(!R.cars)return;
  D.t+=dt;if(D.t>1){D.t=0;if(R.rain>.15)for(const g of D.list)g.al-=GRV.wash*R.rain;gdCompact()}}
 /* 트랙 위 조각 그리기: 그림자 + 모래색 몸체 + 하이라이트 (rubDraw 가 부름, 이미 월드 좌표 변환이 걸려 있다) */
 function gravDraw(x,V,cv){const D=R.gd;if(!D||!D.list.length)return;const z=V.z,W=cv.width,H=cv.height;
- for(const g of D.list){if(g.al<=.06)continue;const sx=g.x*z+V.ox,sy=g.y*z+V.oy;if(sx<-12||sy<-12||sx>W+12||sy>H+12)continue;
+ for(const g of D.list){if(g.al<=.06||g.t>R.t)continue;const sx=g.x*z+V.ox,sy=g.y*z+V.oy;if(sx<-12||sy<-12||sx>W+12||sy>H+12)continue;
   const rw=g.w*.7,rh=g.h*.7,a=Math.min(1,g.al);
   x.fillStyle=`rgba(0,0,0,${a*.38})`;x.beginPath();x.ellipse(g.x+.6,g.y+.7,rw,rh,g.a,0,7);x.fill();
   x.fillStyle=`rgba(201,176,120,${a})`;x.beginPath();x.ellipse(g.x,g.y,rw,rh,g.a,0,7);x.fill();
