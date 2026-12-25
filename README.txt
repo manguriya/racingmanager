@@ -2598,3 +2598,6 @@
 - js/simhud.js: 안내 카드·상태 줄 위치 계산을 매 프레임 → 0.2초마다
 - js/perf.js: FPS 표시(P 키 또는 ?fps)에 최악 프레임(ms)·튄 프레임 수 추가
 - 확인: node --check, index-test.html 레이스 오류 없음. 실기기(GPU) 효과는 미확인
+
+## 프레임 고정 옵션 (설정 → 그래픽)
+- js/settings.js(옵션 cap: 제한 없음/60/30, 수직동기 n회당 1회 그리기), js/race.js(루프), js/perf.js(자동 경량 기준 보정)

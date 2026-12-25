@@ -87,7 +87,7 @@ $('#mm').onclick=e=>{const r=e.target.getBoundingClientRect(),m=R.mmT;if(!m)retu
 $('#tw').ondblclick=e=>{const r=e.target.closest('tr');if(r){R.sel=R.cars[+r.dataset.i];setCam(true)}};
 $('#st').onpointerdown=$('#tw').onpointerdown;$('#st').ondblclick=$('#tw').ondblclick;if(innerWidth<800)document.body.classList.add('notw','noside');else document.body.classList.remove('notw','noside');
 layersInit();camInput();const ro=new ResizeObserver(()=>fit());['#hd','#ctl'].forEach(s=>ro.observe($(s)));R.ro=ro;fit();if(typeof uiHud=='function')uiHud();cancelAnimationFrame(raf);let last=performance.now();
-const loop=now=>{PERF.frame(now);R.live=true;const dt=Math.min(.1,(now-last)/1000);PERF.auto(now,(now-last)/1000);last=now;let left=dt*R.speed;const t0=performance.now();while(left>1e-6){const u=Math.min(1/60,left);step(u);left-=u}PERF.rec('step',performance.now()-t0);
+const loop=now=>{if(!fpsGate(now)){raf=requestAnimationFrame(loop);return}PERF.frame(now);R.live=true;const dt=Math.min(.1,(now-last)/1000);PERF.auto(now,(now-last)/1000);last=now;let left=dt*R.speed;const t0=performance.now();while(left>1e-6){const u=Math.min(1/60,left);step(u);left-=u}PERF.rec('step',performance.now()-t0);
 draw();if(now-R.lastMon>200){R.lastMon=now;PERF.time('mon',mon)}raf=requestAnimationFrame(loop)};rcLoad(R,()=>{last=performance.now();raf=requestAnimationFrame(loop)})}
 /* 경기 들어가기 전 로딩 화면: 배경(날씨별)을 굽는 동안 진행률을 보여 준다. 끝나면 go() 로 경기 시작 */
 function rcLoad(R0,go){

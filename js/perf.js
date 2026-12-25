@@ -37,5 +37,5 @@ const PERF={
 PERF.autoLite=true;PERF.al={t:0,n:0,s:0,bad:0};
 PERF.auto=function(now,dt){const a=this.al;if(!this.autoLite||typeof R==='undefined'||!R||R.lite||R.loading||!R.speed||document.hidden)return;
  if(!a.t){a.t=now;return}if(dt>0&&dt<.2){a.n++;a.s+=dt}
- if(now-a.t>3000){const avg=a.n>20?a.s/a.n*1000:0;a.bad=avg>30?a.bad+1:0;a.t=now;a.n=a.s=0;if(a.bad>=2){R.lite=true;a.bad=0;if(R.fx)R.fx.gs=null}}};
+ if(now-a.t>3000){const avg=a.n>20?a.s/a.n*1000:0;a.bad=avg>Math.max(30,typeof FPSG!=='undefined'&&FPSG.hz?FPSG.n*1300/FPSG.hz:0)?a.bad+1:0;/* 프레임 고정 중에는 기준도 함께 늦춘다 */a.t=now;a.n=a.s=0;if(a.bad>=2){R.lite=true;a.bad=0;if(R.fx)R.fx.gs=null}}};
 if(/[?&]fps\b/.test(location.search))addEventListener('load',()=>PERF.toggle(true));
