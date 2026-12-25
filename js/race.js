@@ -389,7 +389,7 @@ if(c.pl&&c.sp&&!c.ps){const s=c.sp.find(s=>!s.done&&s.l==L);if(s){s.done=true;c.
 if(!c.pl&&!c.ps&&!c.pit&&c.aiSp){const s=c.aiSp.find(s=>!s.done&&s.l==L);if(s){s.done=true;if(rem>1){c.pit=true;c.nt=wetTyre(R.rt)||s.t}}}
 if(!c.pl&&!c.ps&&!c.pit&&rem>2&&aiPitNow(c,rem,sc)){c.pit=true;c.nt=wetTyre(R.rt)||(c.aiq>=2?aiNextTyre(c,rem):cmpPick(c,rem));if(c.aiSp){const s=c.aiSp.find(s=>!s.done);if(s)s.done=true}}
 if(!c.pl&&!c.ps&&!c.pit&&rem>2&&c.fl){c.pit=true;c.nt=wetTyre(R.rt)||cmpPick(c,rem)}/* S2-5 AI: 고장 부품 수리 피트 */
-if(!c.pl&&!c.ps&&!c.pit&&c.stops<RULES.pit.min&&rem>1&&rem<=Math.max(3,Math.round(LAPS*.4))){c.pit=true;c.nt=wetTyre(R.rt)||cmpPick(c,rem)}
+if(!c.pl&&!c.ps&&!c.pit&&c.stops<RULES.pit.min&&rem>1&&rem<=Math.max(3,Math.round(LAPS*.4))+2*(RULES.pit.min-c.stops-1)){c.pit=true;c.nt=wetTyre(R.rt)||cmpPick(c,rem)}
 if(!c.pl&&!c.ps&&rem>1)aiWetCall(c);
 }}
 const boxS=c=>pitG().c+(G.teams.findIndex(t=>t.name===c.team.name)-(G.teams.length-1)/2)*PS/GS;

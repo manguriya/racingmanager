@@ -36,8 +36,11 @@ const rgSpName=s=>s!='std'&&RGSP[s]?' · '+RGSP[s].n:'';
 const RGPEN=[['def','s'],['cut','s'],['sqz','s'],['dive','s'],['brk','s'],['apx','s'],['apx','s2'],['sbs','s'],['blue','s'],['adv','s'],['pitLine','s'],['unsafe','s'],['touch','s'],['dt','late'],['sg','late']];
 const RGBASE={pen:RGPEN.map(([a,b])=>RULES[a][b])};
 const rgSport=()=>(typeof G!='undefined'&&G&&G.reg&&RGSP[G.reg.sport])?G.reg.sport:'std';
+/* 게임 설정(rulesApply: 페널티 강도)을 먼저 적용한 뒤 그 위에 얹는다. 여러 번 불러도 겹쳐지지 않는다 */
 function rgSportApply(){const s=rgSport();
-  RGPEN.forEach(([a,b],i)=>RULES[a][b]=Math.round(RGBASE.pen[i]*(s=='pen'?RGS.pen:1)));
+  RGPEN.forEach(([a,b],i)=>{if(b=='late')RULES[a][b]=RGBASE.pen[i]});/* 'late' 는 설정 배율 대상이 아니라 직접 되돌린다 */
+  rulesApply();
+  if(s=='pen')RGPEN.forEach(([a,b])=>RULES[a][b]=Math.round(RULES[a][b]*RGS.pen));
   if(typeof tspApply=='function')tspApply()}
 /* 유지 70% · 페널티 강화 30% (연달아 나오지 않음) */
 const rgSportPick=prev=>prev!='pen'&&Math.random()<.3?'pen':'std';

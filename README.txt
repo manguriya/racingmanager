@@ -2541,3 +2541,18 @@
 - 세이브: 선택 필드 G.reg.sport · G.regNext.sport (SAVE_VERSION 9 그대로). 밸런스 미측정
 - 확인: node --check, index-test.html 에서 네 규정 각각 시즌 넘김 → 프랙티스·예선·전략·레이스 완주 오류 0, 값 복귀 확인, test-save.py --no-race 33/33, test-tyreset.py 11/11
 - 수정 파일: js/regulation.js, js/newsroom.js, js/facility.js, js/weekend.js, index.html, README.txt, 개발 계획.txt
+
+[의무 피트 2회 운영 규정(S4-3) · 페널티 강도 설정 버그 수정]  APP_VER 20261225h
+- 시즌 운영 규정에 '의무 피트 2회' 추가. 선택 비율: 유지 55% · 페널티 강화 25% · 의무 피트 20% (같은 규정 연속 없음, 새 비율은 임시값: js/regulation.js 의 RGS)
+- 게임 설정의 의무 피트가 '없음'이면 적용하지 않고, 이미 '2회'면 뽑지 않음
+- 전략 추천·AI 전략·AI 강제 피트 시점·전략 화면/경기 중 경고를 2회 기준에 맞춤
+- 버그 수정: 새 게임의 '페널티 강도' 설정이 운영 규정 적용 때 기본값으로 덮어써지던 문제 (경고만/관대/엄격이 반영되지 않았음)
+- 세이브: G.reg.sport 에 'pit2' 값 추가 (SAVE_VERSION 9 그대로)
+- 확인: node --check, 설정 3종 × 운영 규정 3종의 값, 2회 규정 레이스 14회 완주(__errors·__lf 비어 있음), test-save.py --no-race 통과. 14회 중 1회(몬차)에서 AI 2대가 1회만 피트해 페널티를 받음(원인 미확인). 밸런스·브라우저 화면 미확인
+- 수정 파일: js/regulation.js, js/weekend.js, js/race.js, js/strategy.js, js/stplan.js, index.html, README.txt, 개발 계획.txt
+
+[의무 피트 2회 운영 규정 제거]  APP_VER 20261225i
+- 사용자 결정: 시즌에 따라 의무 피트 횟수가 바뀌지 않음. 직전 항목의 '의무 피트 2회' 규정만 삭제(운영 규정은 유지 70% · 페널티 강화 30%)
+- 유지: 페널티 강도 설정 버그 수정, 새 게임 설정에서 '2회'를 고른 경우의 전략 추천·AI·경고 보완
+- 이미 'pit2'가 저장된 세이브는 '운영 규정 유지'로 처리
+- 수정 파일: js/regulation.js, index.html, README.txt, 개발 계획.txt

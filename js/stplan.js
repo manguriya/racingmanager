@@ -76,7 +76,7 @@ function stPredict(B){const g=G.grid||[],n=TK().l,rain=wx0(),ref=qRef();
 const stMove=d=>d>0?`<span style="color:#4cc38a">▲${d}</span>`:d<0?`<span style="color:#ff6b5e">▼${-d}</span>`:'<span class="mut">–</span>';
 /* 드라이버 카드 */
 function stCard(i,gp,b,x){const w=G.wk,d=ME().drivers[i],sp=w.sp[i],p={p:G.pick[i],m:smOf(i),s:sp},r=simPlan(i,p.p,sp,p.m),dl=stDelta(i,p,b),id=w.pa[i];
-  const warn=(cmpValid([p.p,...sp.map(s=>s.t)])?'':' <span style="color:#ff9a4d">⚠ 컴파운드 2종 필요</span>')+tsWarn(i,p.p,sp);
+  const warn=(sp.length<RULES.pit.min?` <span style="color:#ff9a4d">⚠ 의무 피트 ${RULES.pit.min}회 필요</span>`:'')+(cmpValid([p.p,...sp.map(s=>s.t)])?'':' <span style="color:#ff9a4d">⚠ 컴파운드 2종 필요</span>')+tsWarn(i,p.p,sp);
   return`<div class="card stc"><div class="sth"><b class="stn2">#${i+1} ${E(d.name)}</b><span class="mut">예상 레이스 ${stFmt(r.tm*K)} · ${dl<-.05?'추천보다 <b style="color:#4cc38a">'+dl.toFixed(1)+'s</b>':dl<.05?'<b style="color:#4cc38a">추천 전략</b>':'추천 대비 <b style="color:#e5604d">+'+dl.toFixed(1)+'s</b>'}</span></div>${warn?`<div class="stwarn">${warn}</div>`:''}
 <div class="stx"><div><small>출발</small><b>P${gp}</b></div><div class="main"><small>예상 순위</small><b>${x?'P'+x.pos:'–'} ${x?stMove(gp-x.pos):''}</b></div><div><small>예상 범위</small><b>${x?'P'+x.lo+'~'+x.hi:'–'}</b></div><div><small>포디움</small><b>${x?x.pod+'%':'–'}</b></div><div><small>10위 안</small><b>${x?x.pt+'%':'–'}</b></div></div>
 <div class="bdg" data-di="${i}"></div>

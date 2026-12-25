@@ -120,7 +120,7 @@ return{rows,tm}}
 function bestPlan(di,k,free){const n=TK().l,T=Object.keys(TIRE),sets=[];if(k==0)sets.push([]);
 for(let a=2;a<n;a++){if(k==null||k==1)sets.push([a]);if(k==null||k==2)for(let b=a+2;b<n;b++)sets.push([a,b])}
 let best={tm:1e12};for(const ls of sets)for(let m=0;m<Math.pow(T.length,ls.length+1);m++){const tr=[];let z=m;for(let j=0;j<=ls.length;j++){tr.push(T[z%T.length]);z=Math.floor(z/T.length)}
-if(ls.length&&!cmpValid(tr))continue;const stops=ls.map((l,j)=>({l,t:tr[j+1]}));if(!free&&tsOver(di,tr[0],stops).length)continue;const r=simPlan(di,tr[0],stops);if(r.tm<best.tm)best={tm:r.tm,start:tr[0],stops}}
+if(k==null&&ls.length<RULES.pit.min)continue;if(ls.length&&!cmpValid(tr))continue;const stops=ls.map((l,j)=>({l,t:tr[j+1]}));if(!free&&tsOver(di,tr[0],stops).length)continue;const r=simPlan(di,tr[0],stops);if(r.tm<best.tm)best={tm:r.tm,start:tr[0],stops}}
 if(best.tm>=1e12&&!free)return bestPlan(di,k,true);return best}
 function spDone(){G.wk.sp.forEach(s=>s.sort((a,b)=>a.l-b.l));stSync();save();prepView()}
 function spAdd(i){const s=G.wk.sp[i],n=TK().l;if(s.length>=3)return;const t0=Math.round(n*(s.length+1)/(s.length+2)),ok=l=>l>=2&&l<n&&!s.some(y=>Math.abs(y.l-l)<2);let l=-1;for(let k=0;k<n&&l<0;k++){if(ok(t0-k))l=t0-k;else if(ok(t0+k))l=t0+k}if(l>0)s.push({l,t:'M',m:'norm'});spDone()}
@@ -167,7 +167,7 @@ function aiSim(t,d,sup,start,stops){const n=TK().l,st=[...stops].sort((a,b)=>a.l
 function aiBest(t,d,di){const n=TK().l,sup=1+aiSet(t,di)*.00012,wet=Math.max(0,...(G.plan||[0]))>.15,T=wet?Object.keys(TIRE):['S','M','H'],
  kmin=Math.max(0,RULES.pit.min),step=Math.max(1,Math.round(n/12)),sets=[];
  if(kmin==0)sets.push([]);
- for(let a=2;a<n;a+=step){if(kmin<=1)sets.push([a]);if(n>=8)for(let b=a+2*step;b<n;b+=step)sets.push([a,b])}
+ for(let a=2;a<n;a+=step){if(kmin<=1)sets.push([a]);if(n>=8||kmin>=2)for(let b=a+2*step;b<n;b+=step)sets.push([a,b])}
  let best={tm:1e12,start:'M',stops:[]};
  for(const ls of sets)for(let m=0;m<Math.pow(T.length,ls.length+1);m++){const tr=[];let z=m;for(let j=0;j<=ls.length;j++){tr.push(T[z%T.length]);z=Math.floor(z/T.length)}
   if(!cmpValid(tr))continue;const stops=ls.map((l,j)=>({l,t:tr[j+1]})),tm=aiSim(t,d,sup,tr[0],stops);if(tm<best.tm)best={tm,start:tr[0],stops}}
