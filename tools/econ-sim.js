@@ -19,7 +19,7 @@ function makeCtx(){
   document:{querySelector:()=>el,querySelectorAll:()=>[],getElementById:()=>el,createElement:()=>el,body:{classList:{add(){},remove(){},toggle(){}},style:{},insertAdjacentHTML(){}},addEventListener(){}},
   location:{protocol:'file:',search:'',hash:''},addEventListener(){},ResizeObserver:function(){this.observe=()=>{}},Blob:function(){},URL:{createObjectURL:()=>''},performance:{now:()=>Date.now()},navigator:{}};
  sb.window=sb;vm.createContext(sb);return sb}
-const SCRIPTS=['data/tracks-builtin.js','js/core.js','js/events.js','js/track.js','js/tracks.js','js/trackio.js','js/migrate.js','js/nation.js','js/game.js','js/weekend.js','js/race.js','js/sanction.js','js/render.js','js/meta.js','js/rd.js','js/records.js','js/econ.js','js/sponsor.js','js/sponsordata.js','js/fame.js','js/finance.js','js/weather.js','js/atlas.js','js/parts.js','js/save.js','js/events-wire.js','js/staff.js'];
+const SCRIPTS=['data/tracks-builtin.js','js/core.js','js/events.js','js/track.js','js/tracks.js','js/trackio.js','js/migrate.js','js/nation.js','js/season.js','js/game.js','js/weekend.js','js/race.js','js/sanction.js','js/render.js','js/meta.js','js/rd.js','js/records.js','js/econ.js','js/sponsor.js','js/sponsordata.js','js/fame.js','js/finance.js','js/weather.js','js/atlas.js','js/parts.js','js/save.js','js/events-wire.js','js/staff.js'];
 function loadGame(){const c=makeCtx();for(const f of SCRIPTS)vm.runInContext(fs.readFileSync(path.join(ROOT,f),'utf8'),c,{filename:f});
  /* identity.js 는 화면 코드라 통째로 못 읽는다 → 타이틀 스폰서 함수만 꺼내 읽고, 표시용 값은 대신 채운다 */
  for(const l of fs.readFileSync(path.join(ROOT,'js/identity.js'),'utf8').split('\n'))if(/^(const|function) +(tiFix|spTt\w*|TI\w*)\b/.test(l))vm.runInContext(l,c,{filename:'identity.js'});

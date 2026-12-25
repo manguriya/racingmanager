@@ -2566,3 +2566,13 @@
 [개발 계획 전면 개편]  APP_VER 20261225j (코드 변경 없음)
 - 개발 계획.txt 를 A(고치기) → G(릴리스) 순서로 다시 작성. 완료 항목·측정 일지는 삭제하고 비교 기준값만 남김
 - 확인 중 발견: tools/econ-sim.js 실행 불가(tourCal is not defined) → 계획 A-1
+
+[econ-sim 복구(A-1) · 부품 고장 빈도 측정과 출발 전 부품 점검(A-2)]  APP_VER 20261225k
+- tools/econ-sim.js: SCRIPTS 에 js/season.js 추가. --runs 2 --seasons 2 실행 확인(전체 --check 합격 여부는 E-1)
+- tools/fail-stat.py(새 파일): 시즌을 이어 달려 부품 고장을 셈. 보통 난이도·10경기
+  · 내 팀이 60 미만을 매번 교체: 2시즌에서 부품 고장 0, 고장 리타이어 0.10 / 0.00 대·경기
+  · 한 번도 교체 안 함: 1시즌에서 내 팀 엔진 블로우 6회(0.6/경기), 다른 부품 고장 0, AI 고장 0
+- 고장 확률·마모 수치는 바꾸지 않음(표본이 작고, 정비하면 거의 나지 않음)
+- 전략 화면 '출발' 위에 '출발 전 부품 점검': 60 미만 부품, 바로 교체 버튼, PU 할당 초과 시 그리드 후퇴 표시
+- 확인: node --check, index-test.html 전략 화면 폭 1400·860·420 에서 경고·교체·비용 차감, 가로 넘침 0, __errors·__lf 비어 있음
+- 수정 파일: tools/econ-sim.js, tools/fail-stat.py, js/parts.js, index.html, README.txt, 개발 계획.txt
