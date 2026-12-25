@@ -54,14 +54,15 @@ function rubMarks(){const M=R.mk,dry=R.rain<=.15;
    전에는 14M·16M 픽셀짜리 캔버스를 통째로 매번 그려서, 시점이 계속 바뀌는 추적캠에서 가장 큰 비용이었다 */
 function rubBlit(x,img,B,V,cw,ch){const Z=img.width/B.w,vx=-V.ox/V.z,vy=-V.oy/V.z,ax=Math.max(vx,B.x),ay=Math.max(vy,B.y),bx=Math.min(vx+cw/V.z,B.x+B.w),by=Math.min(vy+ch/V.z,B.y+B.h);
  if(bx>ax&&by>ay)x.drawImage(img,(ax-B.x)*Z,(ay-B.y)*Z,(bx-ax)*Z,(by-ay)*Z,ax,ay,bx-ax,by-ay)}
-const RUB_DUTY=20,RUB_MAX_MS=900;/* 다시 그리기 비용의 20배 간격 (비용 ~5%), 최대 0.9초 */
-function rubDraw(V){const M=R.mk||rubInit(),now=performance.now();rubMarks();rubMarbles();
+const RUB_DUTY=20,RUB_MIN_MS=600,RUB_MAX_MS=900;/* 시점이 그대로면 0.6~0.9초마다 다시 합쳐 그린다 (큰 캔버스 합성이 주기적인 끊김이 되는 것을 줄임) */
+const NORUB=/[?&]norub\b/.test(location.search);/* 끊김 원인 비교용: 주소 뒤 ?norub 이면 고무 자국 층을 그리지 않는다 */
+function rubDraw(V){if(NORUB)return;const M=R.mk||rubInit(),now=performance.now();rubMarks();rubMarbles();
  if(R.rain>.15&&R.t-M.wash>1){M.wash=R.t;for(const[x,c2]of[[M.x,M.cv],[M.mx,M.mcv]]){x.save();x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-out';x.fillStyle=`rgba(0,0,0,${.12*R.rain})`;x.fillRect(0,0,c2.width,c2.height);x.restore()}M.n++}
  const cv=$('#cvR'),key=cv.width+','+cv.height+','+V.z+','+V.ox+','+V.oy,moved=key!==M.key;
- if(!moved&&(R.speed===0||now-M.t<Math.max(250,Math.min(RUB_MAX_MS,(M.cost||0)*RUB_DUTY))))return;/* 일시정지 중에는 시점이 안 바뀌면 다시 그릴 이유가 없다 */
+ if(!moved&&(R.speed===0||now-M.t<Math.max(RUB_MIN_MS,Math.min(RUB_MAX_MS,(M.cost||0)*RUB_DUTY))))return;/* 일시정지 중에는 시점이 안 바뀌면 다시 그릴 이유가 없다 */
  /* 한 번 다시 그리는 데 드는 시간(M.cost, 이동평균)이 길수록 다음 갱신을 늦춘다: 느린 기기에서 250ms 마다 20~40ms 씩 끊기던 것을 줄인다. 빠른 기기는 그대로 250ms */
  M.t=now;const _t0=now;M.key=key;if(now-(M.ti||0)>250){M.ti=now;rubInfo()}
- const x=ctxR,B=R.bg;x.imageSmoothingEnabled=true;x.imageSmoothingQuality=R.cam?'low':'high';x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(V.z,0,0,V.z,V.ox,V.oy);
+ const x=ctxR,B=R.bg;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='low';/* 'high' 는 원본이 바뀔 때마다 축소본을 다시 만들어 비싸다 */x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(V.z,0,0,V.z,V.ox,V.oy);
  const bl=rubBuild(),cw=cv.width,ch=cv.height;
  if(bl>.003){x.globalAlpha=bl;rubBlit(x,M.full,B,V,cw,ch)}/* 쌓인 고무가 없으면(알파 0) 건너뛴다 */
  if(M.n>0){x.globalAlpha=.4+.4*(R.rubL||0);rubBlit(x,M.cv,B,V,cw,ch)}

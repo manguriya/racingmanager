@@ -28,7 +28,9 @@ const PERF={
  toggle(on){this.on=on==null?!this.on:on;document.body.classList.toggle('fpson',this.on);if(this.on){this.reset();if(!this.el){this.el=document.createElement('div');this.el.id='fpsHud';document.body.appendChild(this.el)}this.hud()}else if(this.el){this.el.remove();this.el=null}},
  hud(){if(!this.el)return;const f=this.fps();
   this.el.className=f&&f<this.spec.minFps?'bad':'';
-  this.el.textContent=(f?f.toFixed(0):'-')+' FPS'}
+  /* 최근 180프레임 중: 가장 오래 걸린 프레임, 보통(중앙값)보다 1.5배 넘게 늦은 프레임 수 — 평균 FPS 에 안 보이는 끊김 */
+  const r=this.k.frame;let x='';if(r&&r.n>30){const v=Array.from(r.a.subarray(0,r.n)).sort((a,b)=>a-b),m=v[v.length>>1];x=' · 최악 '+v[v.length-1].toFixed(0)+'ms · 튐 '+v.filter(t=>t>m*1.5).length}
+  this.el.textContent=(f?f.toFixed(0):'-')+' FPS'+x}
 };
 /* 자동 경량 모드: 레이스 중 3초마다 평균 프레임 간격을 보고, 두 번 연달아 30ms(≈33fps)보다 느리면 R.lite 를 켠다 (한 번 켜면 그 경기 동안 유지).
    느린 기기(내장 그래픽 · 하드웨어 가속 꺼짐)에서만 켜지고, 빠른 기기는 화질이 그대로다. PERF.autoLite=false 로 끌 수 있다 */

@@ -2591,3 +2591,10 @@
 - 일정 고정 + 경기 수 증가: 새 서킷을 뒤에 추가 / 감소: 지난 일정에서 고르게 솎음
 - 확인: node --check, 24→6→16→8경기 전환과 8경기 마지막 정산, 폭 1400·420 가로 넘침 0, __errors·__lf 비어 있음, test-save.py --no-race. 경제 밸런스는 E-1 에서 확인
 - 수정 파일: js/seasonset.js(새 파일), js/files.js, js/records.js, js/home.js, js/sponsor.js, index.html, README.txt, 개발 계획.txt
+
+
+## 경기 중 끊김 완화 (APP_VER 20261225n)
+- js/rubber.js: 고무 자국 층 재합성 간격 최소 0.25초 → 0.6초, 축소 품질 high → low. 주소 뒤 ?norub 로 층을 끄고 비교 가능
+- js/simhud.js: 안내 카드·상태 줄 위치 계산을 매 프레임 → 0.2초마다
+- js/perf.js: FPS 표시(P 키 또는 ?fps)에 최악 프레임(ms)·튄 프레임 수 추가
+- 확인: node --check, index-test.html 레이스 오류 없음. 실기기(GPU) 효과는 미확인
