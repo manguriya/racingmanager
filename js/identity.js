@@ -43,5 +43,24 @@ function tiSuggest(){const m=ME();if(!m.lb){const L=m.liv||autoLiv(m);m.lb={p:L.
  $('#app').insertAdjacentHTML('beforeend',h)}catch(e){console.error(e)}return r}}
 /* 팀 정보창: 시즌별 리버리 갤러리 */
 {const f=tlLivHTML;tlLivHTML=function(t){let h=f.apply(this,arguments);try{const ks=Object.keys(t.lh||{}).map(Number).sort((a,b)=>b-a);
- if(ks.length>1)h+=`<div class="mut" style="font-size:12px;margin:6px 0 2px">시즌별 리버리</div><div class="pgrid">${ks.map(s=>`<canvas class="tiG" width="64" height="36" title="시즌 ${s} · ${PAT[t.lh[s].pat]||'단색'}" data-i="${G.teams.indexOf(t)}" data-s="${s}"></canvas>`).join('')}</div>`}catch(e){}return h}}
+ if(ks.length>1)h+=`<div class="mut" style="font-size:12px;margin:6px 0 2px">시즌별 리버리</div><div class="pgrid">${ks.map(s=>`<canvas class="tiG" width="64" height="36" tabindex="0" role="button" aria-label="시즌 ${s} 리버리 확대" data-cap="시즌 ${s} · ${PAT[t.lh[s].pat]||'단색'}" data-i="${G.teams.indexOf(t)}" data-s="${s}"></canvas>`).join('')}</div>`}catch(e){}return h}}
 {const f=tlLivDraw;tlLivDraw=function(){f.apply(this,arguments);try{document.querySelectorAll('canvas.tiG').forEach(c=>{const t=G.teams[+c.dataset.i],L=t&&t.lh&&t.lh[+c.dataset.s];if(L)drawLiv(c,{...L,num:false},3)})}catch(e){}}}
+/* 역대 리버리 확대: 마우스를 올리면 미리보기, 클릭(Enter)하면 크게 보기 */
+{let hv=null,big=null;
+ const unhover=()=>{if(hv){hv.remove();hv=null}},close=()=>{if(big){big.remove();big=null}};
+ const make=(c,cls)=>{const t=G.teams[+c.dataset.i],L=t&&t.lh&&t.lh[+c.dataset.s];if(!L)return null;
+  const d=document.createElement('div');d.className=cls;d.innerHTML=`<figure><canvas width="960" height="540"></canvas><figcaption>${E(c.dataset.cap)}</figcaption></figure>`;
+  document.body.appendChild(d);drawLiv(d.querySelector('canvas'),L,15,1);return d};
+ const pick=e=>e.target.closest&&e.target.closest('canvas.tiG');
+ document.addEventListener('pointerover',e=>{const c=pick(e);if(!c||big||e.pointerType!='mouse')return;unhover();hv=make(c,'tiHv');if(!hv)return;
+  const r=c.getBoundingClientRect(),w=hv.offsetWidth,h=hv.offsetHeight;
+  hv.style.left=Math.max(8,Math.min(r.left+r.width/2-w/2,innerWidth-w-8))+'px';
+  hv.style.top=(r.top-h-8>8?r.top-h-8:Math.min(r.bottom+8,innerHeight-h-8))+'px'});
+ document.addEventListener('pointerout',e=>{if(pick(e))unhover()});
+ document.addEventListener('scroll',unhover,true);
+ const open=c=>{unhover();close();big=make(c,'tiBig');if(big)big.onclick=close};
+ document.addEventListener('click',e=>{const c=pick(e);if(c)open(c)});
+ /* 캡처 단계: Esc 는 확대창만 닫고 팀 정보창은 그대로 둠 */
+ addEventListener('keydown',e=>{if(big&&e.key=='Escape'){e.stopPropagation();close()}
+  else if((e.key=='Enter'||e.key==' ')&&pick(e)){e.preventDefault();open(pick(e))}
+  else if(e.key=='Escape')unhover()},true)}

@@ -223,3 +223,13 @@ td.rkc{white-space:nowrap}
 .dash table.drk[data-fame] th:nth-child(2){width:38%}
 .dash table.drk[data-fame] th:nth-child(n+3){width:auto}
 .dash table.drk[data-fame] :is(th,td):nth-child(n+3){text-align:center}
+
+/* 역대 리버리 확대 */
+.tiHv,.tiBig{position:fixed;z-index:10000}
+.tiHv{pointer-events:none;width:min(380px,90vw)}
+.tiBig{inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.82);cursor:zoom-out}
+.tiBig figure{width:min(960px,92vw,150vh)}
+.tiHv figure,.tiBig figure{margin:0;padding:8px;background:#222b3d;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.55)}
+.tiHv canvas,.tiBig canvas{display:block;width:100%;height:auto}
+.tiHv figcaption,.tiBig figcaption{text-align:center;color:#fff;font-size:13px;margin-top:4px}
+canvas.tiG{cursor:zoom-in}
