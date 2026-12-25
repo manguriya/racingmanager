@@ -499,7 +499,7 @@ function pickBox(x){const X=11.4,Y=7,L=3.6,P=[[-1,-1],[1,-1],[1,1],[-1,1]],t=per
 /* 차 그림자(태양 방향으로 비스듬히 번지는 것): 차체·바퀴·윙 모양 그대로. 파손(부러진 윙·없는 바퀴)과 윙 눕힘(X-모드)에 맞춰 모양별로 한 번씩 만들어 캐시한다 */
 const _csh=new Map();
 function shadowSet(D){D=(D|0)&DM_BODY;let s=_csh.get(D);if(!s){if(_csh.size>120)_csh.clear();s=[.8,4].map(blur=>{const S=5,cv=document.createElement('canvas');cv.width=40*S;cv.height=28*S;const g=cv.getContext('2d');g.shadowColor='#000';g.shadowBlur=blur*S;g.shadowOffsetX=1000;g.translate(cv.width/2-1000,cv.height/2);g.scale(S*1.25,S*1.25);g.beginPath();f1Body(g);F1WH.forEach(([X,Y,l,w],i)=>{if(!(D&(256<<i)))g.rect(X-l/2,Y-w/2,l,w)});g.fill();dmWingShadow(g,D,5.3,5);return cv});_csh.set(D,s)}return s}
-const CARSZ=.8;/* 트랙 위 차량 크기 배율 (차체·바퀴·그림자·더티 에어 빛, 세이프티카 포함) */
+const CARSZ=.88;/* 트랙 위 차량 크기 배율 (차체·바퀴·그림자·더티 에어 빛, 세이프티카 포함) */
 function carShadow(x,a,D){const sh=shadowSet(D);
  const k=SUN.k,ga=x.globalAlpha;
  for(const[dx,dy,img,al]of[[1.1,.82,sh[0],.42*k],[1.1,.82,sh[1],.2*(1-k)],[0,0,sh[0],.22]]){if(al<=0)continue;x.save();x.scale(CARSZ,CARSZ);x.translate(dx,dy);x.rotate(a);x.globalAlpha=ga*al;x.drawImage(img,-20,-14,40,28);x.restore()}}
