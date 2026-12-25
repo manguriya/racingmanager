@@ -2606,3 +2606,8 @@
 - js/render.js: CARSZ=0.8 추가 — 차체·바퀴·그림자·더티 에어 빛과 차체에 붙은 효과·표시, 세이프티카에 적용. 주행 판정·피트 크루·마셜/구난 차량은 그대로
 - 확인: node --check, index-test.html 레이스 화면 __errors·__lf 비어 있음
 - 수정 파일: js/render.js, index.html, README.txt, 개발 계획.txt
+
+## 출발 그리드 칸을 차량에 맞춤 (APP_VER 20261225q)
+- js/render.js: 차량 80% 축소 뒤에도 예전 위치에 있던 그리드 칸 표시선을 차 앞끝 바로 앞으로 이동(CARSZ 를 따라감). 차량 위치·마셜 그리드 패널은 그대로
+- 확인: node --check, index-test.html 레이스 출발 화면(yas-marina·hungaroring) __errors·__lf 비어 있음
+- 수정 파일: js/render.js, index.html, README.txt, 개발 계획.txt
