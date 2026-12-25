@@ -75,6 +75,7 @@ window.APP_FILES=[
   'js/inbox.js',
   'js/board.js',
   'js/dept.js',
+  'js/maker.js',
   'js/identity.js',
   'js/brandgen.js',
   'js/brand.js',
