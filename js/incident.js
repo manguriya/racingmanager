@@ -159,7 +159,8 @@ function incImpact(c,m,n){
  const x=c.ix,O=x.O,T='#'+c.num+' '+c.code,p=c.wp||pt(c.d,c.off);
  incSparks(p[0],p[1],6+O.sev*4);
  if(n===0){
-  incDeb(c,O.sev>=1?2+O.sev*3:1,O.sev>=3,x);
+  if(typeof brHit==='function')brHit(c,O.sev,p);
+  if(O.sev>=2)incDeb(c,O.sev*2,false,x);/* 잔 조각. 바퀴·윙 파편은 incVis 가 실제 부서진 부위만 만든다 */
   if(O.dnf){c.dnf=true;R.dnf.push(c);
    rEv('race:dnf',c,{why:'crash',lap:c.lap,kmh:O.kmh},T+' 방호벽 충돌 (약 '+O.kmh+'km/h) — '+(O.sev>=4?'대형 사고, 차량 심하게 파손':'파손으로 리타이어'),7)}
   else if(O.sev>=1)incDamage(c,O.sev,T+' 방호벽 접촉 (약 '+O.kmh+'km/h)',true);
@@ -167,16 +168,16 @@ function incImpact(c,m,n){
   else rEv('race:msg',c,{kind:'off'},T+' 방호벽에 살짝 접촉',4);
   if(c.pl)incPart(c,O.sev);
   if(x.callAt==null)x.callAt=x.t+1.2}
- else{incDeb(c,3,false,x);incVis(c,1)}}
+ else{if(typeof brHit==='function')brHit(c,1,p);incVis(c,1)}}
 /* 파손 → 성능 저하 · 피트 */
 /* 사고 때 차체 그림 파손 (c.dm 비트 — js/meta.js 'DM_BODY' 설명). 겹쳐 맞을수록 누적된다 */
-function incVis(c,sev){if(!c||sev<1)return;let m=c.dm|0;const r=Math.random,tip=side=>{m|=side?(r()<.5?1:2):(r()<.5?8:16)},scr=()=>{m|=r()<.5?64:128},
+function incVis(c,sev){if(!c||sev<1)return;const old=c.dm|0;let m=old;const r=Math.random,tip=side=>{m|=side?(r()<.5?1:2):(r()<.5?8:16)},scr=()=>{m|=r()<.5?64:128},
   wheel=()=>{const f=[0,1,2,3].filter(i=>!(m&(256<<i)));if(f.length)m|=256<<f[Math.floor(r()*f.length)]};
  if(sev===1){const q=r();if(q<.45)tip(true);else if(q<.65)tip(false);else scr()}
  else if(sev===2){tip(true);if(r()<.5)tip(false);if(r()<.6)scr();if(r()<.15)wheel()}
  else if(sev===3){if(r()<.7)m|=4;else{m|=3}if(r()<.5)m|=32;else tip(false);scr();if(r()<.6)wheel();if(r()<.4)m|=4096}
  else{m|=4|(r()<.6?32:24);m|=64|128|4096;wheel();if(r()<.5)wheel()}
- if((m&3)===3)m|=4;if((m&24)===24)m|=32;c.dm=m}
+ if((m&3)===3)m|=4;if((m&24)===24)m|=32;c.dm=m;incPartDeb(c,m&~old)}
 function incDamage(c,sev,msg,noVis){if(!noVis)incVis(c,sev);
  const k=c.pl?.5:1;c.dmgK=Math.min(c.dmgK||1,1-(sev==1?rnd(.015,.04):rnd(.05,.12))*k);
  if(!c.pit&&!c.ps&&!c.fin){if(!c.pl){c.pit=true;c.nt=c.nt||c.tire}}
@@ -191,7 +192,7 @@ function incSparks(x,y,n){const X=incW();for(let i=0;i<n&&X.fx.length<170;i++){c
 function incPuff(k,x,y,vx,vy,r,life){const X=incW();if(X.fx.length<170)X.fx.push({k,x,y,vx,vy,r,life,t:0})}
 /* 접촉(휠투휠) 뒤: 작은 파편·앞날개 손상 */
 function incContact(f,v){if(!R)return;for(const q of[f,v]){if(!q||q.dnf||q.ix)continue;
- if(Math.random()<.35){incDeb(q,1+(Math.random()<.35?1:0),false,null);incDamage(q,1,'#'+q.num+' '+q.code+' 접촉')}}}
+ if(Math.random()<.35){incDamage(q,1,'#'+q.num+' '+q.code+' 접촉')}}}
 /* ⑥ 매 프레임 */
 function incWorld(dt){
  if(!R)return;const X=R.ix;if(!X&&!R.cars.some(c=>c.ix))return;const W=incW();
@@ -262,7 +263,7 @@ function incTick(c,dt){
   /* 미끄러지는 차가 다른 차와 겹치면 연쇄 접촉 */
   if(c.v>30)for(const a of R.cars){if(a===c||a.ix||a.dnf||a.ps||a.fin||x.hs.has(a))continue;
    if(carHit(c,a)){x.hs.add(a);
-    a.v*=.8;if(Math.random()<.28)incStart(a,'spin','사고 연루');else{incDeb(a,2,false,null);incDamage(a,1,'#'+a.num+' '+a.code+' 사고 파편과 접촉')}}}
+    a.v*=.8;if(Math.random()<.28)incStart(a,'spin','사고 연루');else{incDamage(a,1,'#'+a.num+' '+a.code+' 사고 파편과 접촉')}}}
   if(f>=P.length-1)incRest(c);return}
  c.v=0;c.stopT=99;c.steer=(c.steer||0)*(1-Math.min(1,dt*5));/* 멈춘 뒤 앞바퀴는 서서히 바로 */
  if(x.st==='gone');/* 견인·철거된 차는 연기·불꽃을 더 내지 않는다 */else if(O.fire&&x.fire!==false){const q=pt(c.d,c.off);if(Math.random()<dt*14)incPuff('fire',q[0]+rnd(-4,4),q[1]+rnd(-4,4),rnd(-8,8),rnd(-14,-4),rnd(3,6),rnd(.3,.6));
@@ -459,7 +460,7 @@ function incDraw(x,V){
  for(const o of W.oil){const n=Math.max(2,Math.ceil(Math.abs(sWrap(o.b-o.a,TL))/12));x.strokeStyle='rgba(18,16,14,.42)';x.lineWidth=9;x.lineCap='round';x.beginPath();
   for(let i=0;i<=n;i++){const q=pt(o.a+sWrap(o.b-o.a,TL)*i/n,Math.sin(i*1.3)*4);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])}x.stroke()}
  for(const p of W.deb){const q=pt(p.d,p.off);x.save();x.translate(q[0],q[1]);x.rotate(q[2]+p.a);
-  if(p.wh){x.fillStyle=p.col;x.beginPath();x.arc(0,0,3.6,0,7);x.fill();x.fillStyle='#6b6f78';x.beginPath();x.arc(0,0,1.5,0,7);x.fill()}
+  if(p.wh||p.k)debDraw(x,p);
   else{x.fillStyle=p.col;x.fillRect(-p.w/2,-p.h/2,p.w,p.h)}x.restore()}
  const ents=[];for(const c of R.cars)if(c.ix&&c.ix.crew){const C=c.ix.crew;if(c.ix.st==='gone')continue;for(const m of C.men)if(m.st!=='off')incMan(x,m,now);if(C.truck)ents.push([C.truck,c]);if(C.med)ents.push([C.med,c])}
  if(W.leave)for(const e of W.leave)ents.push([e,e.c]);

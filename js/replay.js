@@ -24,7 +24,7 @@ function rpIx(c){const x=c.ix;if(!x)return null;const C=x.crew,E=e=>e?[e.k,e.d,e
   men:C?C.men.filter(m=>m.st!=='off').map(m=>[m.x,m.y,m.f||0,m.run?1:0,m.st,m.i,m.ph]):[],tr:C?E(C.truck):null,md:C?E(C.med):null}}
 function rpSnap(){const W=R.ix,s={t:R.t,flag:R.flag,scPh:R.scPh,scD:R.scD,scOff:R.scOff,
  cs:R.cars.map(c=>{const o={};for(const k of RPF)o[k]=c[k];o.ix=rpIx(c);return o}),deb:[],fx:[],oil:[],sw:[],lv:[]};
- if(W){s.deb=W.deb.filter(p=>p.live).map(p=>[p.d,p.off,p.a,p.w,p.h,p.col,p.wh?1:0]);
+ if(W){s.deb=W.deb.filter(p=>p.live).map(p=>[p.d,p.off,p.a,p.w,p.h,p.col,p.wh?1:0,p.k||'',p.col2||'']);
   s.fx=W.fx.slice(0,90).map(f=>[f.k,f.x,f.y,f.r,f.life,f.t]);s.oil=W.oil.map(o=>[o.a,o.b]);
   s.sw=(W.sw||[]).map(m=>[m.x,m.y,m.f||0,m.run?1:0,m.st,m.i,m.ph,m.carry||0]);
   s.lv=(W.leave||[]).concat(W.cl?[W.cl.e]:[]).map(e=>[e.k,e.d,e.off,e.rel,R.cars.indexOf(e.c)])}
@@ -65,7 +65,7 @@ function rpApply(pos){
   if(ok&&a.wp&&b.wp)c.wp=[a.wp[0]+(b.wp[0]-a.wp[0])*u,a.wp[1]+(b.wp[1]-a.wp[1])*u];
   const x=a.ix;if(!x){c.ix=null;return}const y=ok&&b.ix?b.ix:null;
   c.ix={st:x.st,hot:x.hot,hook:x.hook,crew:{men:rpL(x.men,y&&y.men,u,2).map(rpMen),truck:rpEnt(rpE2(x.tr,y&&y.tr,u)),med:rpEnt(rpE2(x.md,y&&y.md,u))}}});
- const W={deb:rpL(A.deb,B.deb,u,2).map(r=>({d:r[0],off:r[1],a:r[2],w:r[3],h:r[4],col:r[5],wh:!!r[6],live:true})),
+ const W={deb:rpL(A.deb,B.deb,u,2).map(r=>({d:r[0],off:r[1],a:r[2],w:r[3],h:r[4],col:r[5],wh:!!r[6],k:r[7],col2:r[8],live:true})),
   fx:rpL(A.fx,B.fx,u).map(r=>({k:r[0],x:r[1],y:r[2],r:r[3],life:r[4],t:r[5]})),
   oil:A.oil.map(r=>({a:r[0],b:r[1]})),haz:[],n:0,
   sw:rpL(A.sw,B.sw,u,2).map(r=>({...rpMen(r),carry:r[7]})),

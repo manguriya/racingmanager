@@ -3,7 +3,13 @@
    테크프로: 앞줄 회색 블록 + 뒷줄 빨강·흰색 블록. 시가지와 초고속(322km/h~) 충돌 지점. */
 /* 충돌 판정용 기록: 그려진 충격 흡수재의 트랙 쪽 면이 펜스(roB)에서 얼마나 안쪽(트랙 쪽)에 있는지.
    BRZ.p[0|1][구간 번호] = 안쪽으로 튀어나온 거리 (없으면 undefined). 그릴 때(render.js 방호벽 루프) 채운다 → js/incident.js 의 roF·incTyre 가 읽는다 */
-const BRZ={key:null,p:[[],[]]};
+const BRZ={key:null,p:[[],[]],t:[],b:[]};/* t·b = 놓인 타이어·테크프로 블록 (충돌 변형용, js/dent.js) */
+/* 타이어 하나 */
+function brTyre(x,a,b,col){const up=3.5*S3.tilt;
+ x.fillStyle=shC(.13);x.beginPath();x.arc(a+3.4,b+2.5,3.8,0,7);x.fill();x.fillStyle=shC(.24);x.beginPath();x.arc(a+2,b+1.5,3.2,0,7);x.fill();
+ x.fillStyle='#24262b';x.beginPath();x.arc(a,b,3.1,0,7);x.fill();
+ x.fillStyle=col;x.beginPath();x.arc(a,b-up,3.1,0,7);x.fill();
+ x.fillStyle='#17181c';x.beginPath();x.arc(a,b-up,1.45,0,7);x.fill()}
 function brMark(sd,a,z,prot){const A=BRZ.p[sd<0?0:1];for(let k=Math.floor(a/2);k<=Math.floor(z/2);k++){const i=((k%Math.ceil(TL/2))+Math.ceil(TL/2))%Math.ceil(TL/2);if(!(A[i]>=prot))A[i]=prot}}
 const BR_TYRE={default:['#d0342c','#ece9e2'],suzuka:['#ece9e2','#ece9e2'],zandvoort:['#2f7d55','#2f7d55']};
 function brWall(sc,c,wid,skip0,fit,rows){
@@ -23,6 +29,7 @@ function brWall(sc,c,wid,skip0,fit,rows){
    brMark(c.sd,s,s1,7+(dp-1)*gap+2.4);/* 테크프로 */
    for(let r=0;r<dp;r++){const f=r*gap,P=[at(s,o-f+2.4),at(s1,o1-f+2.4),at(s1,o1-f-2.4),at(s,o-f-2.4)],front=r===dp-1&&(!st||dp>1),
      red=!front&&mod%2===0,banner=front&&TK().st&&Math.floor(mod/6)%3===0;
+    BRZ.b.push({P,h:front?3.2:5,side:banner?'#d9a81c':front?'#73777e':red?'#8f231c':'#b9bcc2',top:banner?'#f2c230':front?'#a8acb3':red?'#d8392f':'#f1f2f4'});
     sc.add(P[0][1],x=>s3Prism(x,P,0,front?3.2:5,banner?'#d9a81c':front?'#73777e':red?'#8f231c':'#b9bcc2',banner?'#f2c230':front?'#a8acb3':red?'#d8392f':'#f1f2f4'))}
    continue}}}
 /* 타이어 방호벽: 줄마다 실제 길이를 따라 같은 간격으로 놓는다 (곡선에서 벌어지거나 눌리지 않게).
@@ -43,13 +50,11 @@ function brTyres(sc,c,wid,skip,fit,depth){const pitch=6.6,gap=6.8,h=3.5,cols=BR_
      row.push([a,b,cols[Math.floor(n/8)%2],dx/(L||1),dy/(L||1)])}
     left-=L}
    placed.push(...row.filter(Boolean));
+   for(const t of row){if(!t)continue;const k=c.sd>0?1:-1,o={a:t[0],b:t[1],col:t[2]};
+    if(r===depth-1){o.wx=t[0]+t[4]*3.4*k;o.wy=t[1]-t[3]*3.4*k}BRZ.t.push(o)}
    /* 가장 트랙 쪽 줄에는 벨트를 덧댄다 */
    if(r===depth-1){const W=row.map(t=>{if(!t)return null;const k=c.sd>0?1:-1;return[t[0]+t[4]*3.4*k,t[1]-t[3]*3.4*k,t[2]]});
     for(let i=1;i<W.length;i++){const f=W[i-1],g=W[i];if(!f||!g||Math.hypot(f[0]-g[0],f[1]-g[1])>pitch*1.6)continue;
      sc.add(Math.max(f[1],g[1])+.4,x=>{const up=h*S3.tilt;s3Poly(x,[f,g,[g[0],g[1]-up],[f[0],f[1]-up]],g[2]);x.strokeStyle='#2b2d31';x.lineWidth=1.1;x.beginPath();x.moveTo(f[0],f[1]-up);x.lineTo(g[0],g[1]-up);x.stroke()})}}}
   for(const t of placed){const k=Math.floor(t[0]/8)+','+Math.floor(t[1]/8);(G.get(k)||G.set(k,[]).get(k)).push(t);
-   const[a,b,col]=t;sc.add(b,x=>{const up=h*S3.tilt;
-    x.fillStyle=shC(.13);x.beginPath();x.arc(a+3.4,b+2.5,3.8,0,7);x.fill();x.fillStyle=shC(.24);x.beginPath();x.arc(a+2,b+1.5,3.2,0,7);x.fill();
-    x.fillStyle='#24262b';x.beginPath();x.arc(a,b,3.1,0,7);x.fill();
-    x.fillStyle=col;x.beginPath();x.arc(a,b-up,3.1,0,7);x.fill();
-    x.fillStyle='#17181c';x.beginPath();x.arc(a,b-up,1.45,0,7);x.fill()})}}}
+   const[a,b,col]=t;sc.add(b,x=>brTyre(x,a,b,col))}}}
