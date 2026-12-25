@@ -2562,3 +2562,7 @@
 - AI 팀에 공급사를 차 성능 순으로 배정(t.mkr, 선택 필드 · SAVE_VERSION 9 그대로). 정보 표시용이며 AI 성능·경제에는 영향 없음
 - 확인: node --check, index-test.html 폭 1400·860·420 에서 탭 이동·카드 7장·가로 넘침 0·__errors·__lf 비어 있음, test-save.py --no-race 33/33
 - 수정 파일: js/maker.js(새 파일), js/files.js, index.html, README.txt, 개발 계획.txt
+
+[개발 계획 전면 개편]  APP_VER 20261225j (코드 변경 없음)
+- 개발 계획.txt 를 A(고치기) → G(릴리스) 순서로 다시 작성. 완료 항목·측정 일지는 삭제하고 비교 기준값만 남김
+- 확인 중 발견: tools/econ-sim.js 실행 불가(tourCal is not defined) → 계획 A-1
