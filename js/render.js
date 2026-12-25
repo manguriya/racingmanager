@@ -499,9 +499,10 @@ function pickBox(x){const X=11.4,Y=7,L=3.6,P=[[-1,-1],[1,-1],[1,1],[-1,1]],t=per
 /* 차 그림자(태양 방향으로 비스듬히 번지는 것): 차체·바퀴·윙 모양 그대로. 파손(부러진 윙·없는 바퀴)과 윙 눕힘(X-모드)에 맞춰 모양별로 한 번씩 만들어 캐시한다 */
 const _csh=new Map();
 function shadowSet(D){D=(D|0)&DM_BODY;let s=_csh.get(D);if(!s){if(_csh.size>120)_csh.clear();s=[.8,4].map(blur=>{const S=5,cv=document.createElement('canvas');cv.width=40*S;cv.height=28*S;const g=cv.getContext('2d');g.shadowColor='#000';g.shadowBlur=blur*S;g.shadowOffsetX=1000;g.translate(cv.width/2-1000,cv.height/2);g.scale(S*1.25,S*1.25);g.beginPath();f1Body(g);F1WH.forEach(([X,Y,l,w],i)=>{if(!(D&(256<<i)))g.rect(X-l/2,Y-w/2,l,w)});g.fill();dmWingShadow(g,D,5.3,5);return cv});_csh.set(D,s)}return s}
+const CARSZ=.8;/* 트랙 위 차량 크기 배율 (차체·바퀴·그림자·더티 에어 빛, 세이프티카 포함) */
 function carShadow(x,a,D){const sh=shadowSet(D);
  const k=SUN.k,ga=x.globalAlpha;
- for(const[dx,dy,img,al]of[[1.1,.82,sh[0],.42*k],[1.1,.82,sh[1],.2*(1-k)],[0,0,sh[0],.22]]){if(al<=0)continue;x.save();x.translate(dx,dy);x.rotate(a);x.globalAlpha=ga*al;x.drawImage(img,-20,-14,40,28);x.restore()}}
+ for(const[dx,dy,img,al]of[[1.1,.82,sh[0],.42*k],[1.1,.82,sh[1],.2*(1-k)],[0,0,sh[0],.22]]){if(al<=0)continue;x.save();x.scale(CARSZ,CARSZ);x.translate(dx,dy);x.rotate(a);x.globalAlpha=ga*al;x.drawImage(img,-20,-14,40,28);x.restore()}}
 /* 윙 동작(액티브 에어로): X-모드(c.xm·c.xg)에서 앞·뒤 윙 플랩이 눕고, 해제되면 다시 선다. 앞 윙이 먼저·빠르게, 뒷 윙은 조금 늦게 움직인다. 단계 0·1·2 를 비트로 돌려준다(js/meta.js DM_BODY) */
 let WDT=.016;
 function wingBits(c){if(!c)return 0;const tg=c.xm&&!c.dnf&&!c.inPit&&!c.ps?Math.min(1,c.xg||0):0,mv=(v,rate)=>(v||0)+Math.max(-WDT*rate,Math.min(WDT*rate,tg-(v||0))),lv=v=>v<.3?0:v<.85?1:2;
@@ -513,8 +514,8 @@ x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(V
 const car=(d,off,col,pl,c,sc)=>{let p=pos(d),a=head(d),yaw=c?(c.yaw||0)+c.spin:0;x.save();if(c&&c.inPit){const r=sWrap(d,TL),q=pitPt(d,off);x.translate(q[0],q[1]);a=q[2];p=q;yaw-=Math.atan((pitLn(r+4)-pitLn(r-4))/(8*GS))}else if(c&&c.wp)x.translate(c.wp[0],c.wp[1]);/* 사고 미끄러짐 중: 실제 월드 위치 (js/incident.js) */else{let bx=0,by=0;if(c&&c.wpB){const f=1-(R.t-c.wpB.t0)/.9;if(f>0){bx=c.wpB.dx*f;by=c.wpB.dy*f}else c.wpB=null}x.translate(p[0]-Math.sin(a)*off+bx,p[1]+Math.cos(a)*off+by)}
 const DB=sc?0:(c?(c.dm|0)|wingBits(c):0);carShadow(x,a+yaw,DB);
 x.rotate(a+yaw);
-if(c&&c.dirty>.05&&c.dirty>c.slip){/* 더티 에어만 차 뒤에 주황빛. 슬립스트림은 drawWake */const col='255,150,70',al=.05+.3*c.dirty;x.save();x.translate(-24,0);x.scale(1,.38);const gr=x.createRadialGradient(0,0,0,0,0,26);gr.addColorStop(0,`rgba(${col},${al})`);gr.addColorStop(.5,`rgba(${col},${al*.45})`);gr.addColorStop(1,`rgba(${col},0)`);x.fillStyle=gr;x.beginPath();x.arc(0,0,26,0,7);x.fill();x.restore()}
-x.scale(1.25,1.25);const st=c?c.steer||0:carSteer(d,c);if(sc){safetyCar(x,st);x.restore();return p}/* 세이프티카: 슈퍼카 (js/meta.js) */
+if(c&&c.dirty>.05&&c.dirty>c.slip){/* 더티 에어만 차 뒤에 주황빛. 슬립스트림은 drawWake */const col='255,150,70',al=.05+.3*c.dirty;x.save();x.scale(CARSZ,CARSZ);x.translate(-24,0);x.scale(1,.38);const gr=x.createRadialGradient(0,0,0,0,0,26);gr.addColorStop(0,`rgba(${col},${al})`);gr.addColorStop(.5,`rgba(${col},${al*.45})`);gr.addColorStop(1,`rgba(${col},0)`);x.fillStyle=gr;x.beginPath();x.arc(0,0,26,0,7);x.fill();x.restore()}
+x.scale(1.25*CARSZ,1.25*CARSZ);const st=c?c.steer||0:carSteer(d,c);if(sc){safetyCar(x,st);x.restore();return p}/* 세이프티카: 슈퍼카 (js/meta.js) */
 if(c&&c.xm&&!c.ot){x.save();x.globalAlpha=.55*c.xg;x.strokeStyle='#7dffb0';x.lineWidth=1.2;x.lineCap='round';for(const y of[-6.5,6.5]){x.beginPath();x.moveTo(11,y);x.lineTo(-22,y);x.stroke()}x.restore()}
 if(c&&c.ot){const t=performance.now()/1000;x.save();x.globalCompositeOperation='lighter';x.lineCap='round';
 const g=x.createLinearGradient(-48,0,-8,0);g.addColorStop(0,'rgba(0,170,255,0)');g.addColorStop(1,'rgba(90,225,255,.24)');x.strokeStyle=g;

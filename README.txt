@@ -2601,3 +2601,8 @@
 
 ## 프레임 고정 옵션 (설정 → 그래픽)
 - js/settings.js(옵션 cap: 제한 없음/60/30, 수직동기 n회당 1회 그리기), js/race.js(루프), js/perf.js(자동 경량 기준 보정)
+
+## 트랙 위 차량 크기 80% (APP_VER 20261225p)
+- js/render.js: CARSZ=0.8 추가 — 차체·바퀴·그림자·더티 에어 빛과 차체에 붙은 효과·표시, 세이프티카에 적용. 주행 판정·피트 크루·마셜/구난 차량은 그대로
+- 확인: node --check, index-test.html 레이스 화면 __errors·__lf 비어 있음
+- 수정 파일: js/render.js, index.html, README.txt, 개발 계획.txt
