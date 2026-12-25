@@ -15,7 +15,7 @@ function spFill(c,g){g=g||G;c.d??=1;c.fee??=0;c.from??=0;c.b??=1;c.g??=spTarget(
 const spBase=c=>Math.round(spV(SP[c.i][1])*SPC.base*c.b*(c.t?ttMult(c):1));
 const spBonus=c=>Math.round(spV(SP[c.i][4])*SPC.mult[c.d]*SPC.bonus*c.b);
 const spSeason=c=>Math.round(spV(SP[c.i][1])*SPC.season*SPC.mult[c.d]*c.b*(RACES-c.from)/10);
-const spFee=(i,d,b)=>Math.round(spV(SP[i][1])*SPC.fee*SPC.mult[d]*b*dfSpon()*(typeof bdSpon=='function'?bdSpon():1)*Math.max(0,RACES-G.race)/RACES);
+const spFee=(i,d,b)=>Math.round(spV(SP[i][1])*SPC.fee*SPC.mult[d]*b*dfSpon()*(typeof bdSpon=='function'?bdSpon():1)*Math.max(0,RACES-G.race)/10);/* 10경기 = 1.0, 경기 수에 비례 */
 const spRefund=c=>Math.round(c.fee*Math.max(0,RACES-G.race)/Math.max(1,RACES-c.from));
 const spLoyal=i=>{const h=(G.spH||{})[i];return h&&h.s==G.season-1&&h.r=='ok'?SPC.loyal:1};
 function spRefused(i){const h=(G.spH||{})[i];if(!h)return'';if(h.s==G.season)return h.r=='cut'?'올 시즌 해지됨 ('+SPC.cut+'연속 미달)':'올 시즌 재계약 불가';return h.s==G.season-1&&h.r=='fail'?'지난 시즌 목표 미달로 거절':''}

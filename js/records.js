@@ -153,7 +153,7 @@ function rkMove(base,sorted,kind,name,rounds){
 function viewSeason(sub){sub=sub||'ov';ensure();if(sub=='gra')return viewStdGraph();
  const me=ME(),end=G.race>=RACES,db=G.db,rs=db.races.filter(x=>x.s==G.season),ts=[...G.teams].sort((a,b)=>b.pts-a.pts),dr=G.teams.flatMap(t=>t.drivers.map(d=>({d,t}))).sort((a,b)=>b.d.pts-a.d.pts),sd=db.seasons.find(x=>x.s==G.season),k=repTier(me.rep||0),pos=ts.indexOf(me)+1;
  const head=`<div class="top"><h1>${E(me.name)}</h1><div>💰 <b>${Math.round(me.money)}</b> · 시즌 ${G.season} · ${end?'시즌 종료':`R${G.race+1}/${RACES}`}</div></div>`;
- const act=end?`<div class="card"><h2>🏆 시즌 ${G.season} 종료 — 컨스트럭터 챔피언: ${E(ts[0].name)}</h2>${sd&&sd.dch?`<p>드라이버 챔피언 <b>${E(sd.dch.n)}</b> (${E(sd.dch.tm)}) · 내 팀 ${sd.my.pos}위 · ${sd.my.pts}점</p>`:''}<button class="big" onclick="nextSeason()">다음 시즌 (프리시즌)</button> <button onclick="goTab('rec','awd')">🏅 시즌 수상 보기</button></div>`
+ const act=end?`<div class="card"><h2>🏆 시즌 ${G.season} 종료 — 컨스트럭터 챔피언: ${E(ts[0].name)}</h2>${sd&&sd.dch?`<p>드라이버 챔피언 <b>${E(sd.dch.n)}</b> (${E(sd.dch.tm)}) · 내 팀 ${sd.my.pos}위 · ${sd.my.pts}점</p>`:''}<button class="big" onclick="seasonSetup()">다음 시즌 설정</button> <button onclick="goTab('rec','awd')">🏅 시즌 수상 보기</button></div>`
   :`<div class="card"><button class="big" onclick="prep()">▶ 레이스 위크엔드 (프랙티스·예선·전략) — R${G.race+1} ${TK().n}, ${TK().l}랩</button> <button onclick="cycDiff()" title="${difLines(G.diff||'normal').join(' / ').replace(/"/g,'')}">⚖ 난이도: ${DIF[G.diff||'normal'].n}</button>${G.debt?`<p>⚠ 적자 ${G.debt}경기 연속.${debtMax()<99?` ${debtMax()}경기 연속이면 파산합니다.`:''}</p>`:''}</div>`;
  let body='';
  const dBase=G.teams.flatMap(t=>t.drivers.map(d=>({d,t}))),dOld=dBase.map(x=>dr.find(y=>y.d===x.d)),

@@ -86,6 +86,7 @@ window.APP_FILES=[
   'js/profileui.js',
   'js/tsort.js',
   'js/home.js',
+  'js/seasonset.js',
   'js/homebg.js',
   'js/teru.js',
   'js/roads.js',

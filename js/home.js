@@ -16,7 +16,7 @@ function rulesApply(){const r=Object.assign({},RDEF,(typeof G!=='undefined'&&G&&
 /* 일정: 시가지 제외 / 시가지 위주 */
 function ruleCal(mode,prev){return tourCal(mode,prev)}
 {const ns=nextSeason;nextSeason=function(){const old=(G.cal||[]).slice();ns.apply(this,arguments);const r=G.rules||{};let ch=false;
- if(r.fixed&&old.length){G.cal=old;ch=true}else if(r.circ&&r.circ!='any'){G.cal=ruleCal(r.circ,old);ch=true}
+ if(r.fixed&&old.length){G.cal=ssFixedCal(old);ch=true}else if(r.circ&&r.circ!='any'){G.cal=ruleCal(r.circ,old);ch=true}
  /* 개최지 변화는 소식함에 */
  const inn=G.cal.filter(i=>!old.includes(i)),out=old.filter(i=>!G.cal.includes(i)),nm=l=>l.map(i=>trk(i).n).join(', ');
  if(old.length&&(inn.length||out.length)){tlNews(`🗓️ 시즌 ${G.season} 일정 발표 — ${inn.length?'새 개최지: '+nm(inn):''}${inn.length&&out.length?' / ':''}${out.length?'제외: '+nm(out):''}`,true,'club');ch=true}
