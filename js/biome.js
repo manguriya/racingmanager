@@ -465,7 +465,8 @@ const biomeSwatch=b=>`linear-gradient(135deg,${b.sw[0]} 0 50%,${b.sw[1]} 50% 100
 /* 시가지 서킷: 방호벽 뒤를 따라 보도와 건물을 늘어세운다 */
 function bnStreetFront(B,{sc,free,free0,take,inRo}){free=free0||free;const rn=seeded(B.seed+733),walls=['#d8cfc0','#c2a68c','#aeb8c6','#e4d9c4','#b7867a','#9aa5b3'],roofs=['#8a9099','#a4563f','#7a8390','#c6cbd2','#9c8e82'];
  for(let d=0;d<TL;d+=62)for(const side of[-1,1]){const w=50+rn()*26,dp=40+rn()*24,H=30+rn()*rn()*90,q=pt(d+6,0),q0=pt(d-6,0),a=Math.atan2(q[1]-q0[1],q[0]-q0[0]);
-  for(const off of[88,112,140,175]){const p=pt(d,side*(off+dp/2)),R0=Math.min(w,dp)*.55;
+  const PL=pitG(),pd=B.vn&&B.vn.pad;if(pd&&side===pd.sd&&Math.abs(((d-PL.c)%TL+TL*1.5)%TL-TL/2)<(pd.s1-pd.s0)/2+140)continue;
+   for(const off of[88,112]){const p=pt(d,side*(off+dp/2)),R0=Math.min(w,dp)*.55;
    if(inRo(p[0],p[1],R0*.7)||bnWet(B,p,a,w+18,dp+18,H))continue;if(!free(p[0],p[1],R0*.7,0))continue;
    const c=Math.cos(a),n=Math.sin(a),W=w/2+9,D=dp/2+9;sc.add(-1e9,x=>{x.fillStyle='#b9b6ae';x.beginPath();[[-W,-D],[W,-D],[W,D],[-W,D]].forEach(([u,v],k)=>{const X=p[0]+u*c-v*n,Y=p[1]+u*n+v*c;k?x.lineTo(X,Y):x.moveTo(X,Y)});x.fill()});
    take(p[0],p[1],R0);bnBldg(sc,p[0],p[1],a,w,dp,H,walls[(rn()*walls.length)|0],roofs[(rn()*roofs.length)|0],(d*7+side+9)|0);break}}}
@@ -473,7 +474,7 @@ function bnStreetFront(B,{sc,free,free0,take,inRo}){free=free0||free;const rn=se
 /* 시가지 서킷: 화면 끝까지 이어지는 격자 도로망. 서킷이 지나는 곳에서만 끊기고, 블록은 건물과 작은 공원으로 채운다 */
 const CITY_W=300,CITY_RING=265;/* CITY_RING: 트랙 중심선에서 외곽 도로 중심까지 */
 /* 도시 구역 안쪽이면 +: 트랙에서 CITY_RING, 물에서 62 넘게 떨어진 곳. 0 인 선이 트랙·물가를 따라가는 외곽 도로 */
-const bnCityM=(B,x,y)=>Math.min(B.dist(x,y)-CITY_RING,B.wd(x,y)-62);
+const bnCityM=(B,x,y)=>Math.min(B.dist(x,y)-CITY_RING,B.wd(x,y)-62,B.out?B.out(x,y)-45:1e3)/* 경기장 울타리 밖 */;
 /* 건물 자리(회전 사각형)와 위로 솟은 지붕이 물에 닿는지 */
 function bnWet(B,p,a,w,d,H){const c=Math.cos(a),n=Math.sin(a);for(const u of[-.5,0,.5])for(const v of[-.5,0,.5]){const x=p[0]+u*w*c-v*d*n,y=p[1]+u*w*n+v*d*c;if(B.wd(x,y)<20||B.wd(x,y-H*S3.tilt)<8)return true}return false}
 /* 외곽 도로 선분 (marching squares) */
@@ -495,9 +496,15 @@ function bnCityRoads(B,{sc,free,free0,take,inRo}){const c=Math.cos(B.ang),n=Math
    if(inRo(p[0],p[1],34)||bnCityM(B,p[0],p[1])<0){if(L.length>8)roads.push(L);L=[]}else L.push(p)}if(L.length>8)roads.push(L)}/* 끝은 외곽 도로에 닿는다. 짧은 토막은 버림 */
  for(const L of roads)L.forEach((q,i)=>{if(i%3===0)take(q[0],q[1],36)});
  const edge=bnCityLinked(bnCityEdge(B,x0,y0,x1,y1,inRo),roads);for(const[a]of edge)take(a[0],a[1],30);
- sc.add(-3e9,x=>{x.save();x.lineCap='round';for(const[w,col,dash]of[[66,'#b4b2ac'],[48,'#55585e'],[2,'#d9d4bd',[16,16]]]){x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash||[]);
+ const paint=x=>{x.save();x.lineCap='round';for(const[w,col,dash]of[[66,'#b4b2ac'],[48,'#55585e'],[2,'#d9d4bd',[16,16]]]){x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash||[]);
    for(const L of roads){x.beginPath();x.moveTo(L[0][0],L[0][1]);x.lineTo(L[L.length-1][0],L[L.length-1][1]);x.stroke()}
-    if(!dash){x.beginPath();for(const[a,b]of edge){x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1])}x.stroke()}}x.restore()})}
+    if(!dash){x.beginPath();for(const[a,b]of edge){x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1])}x.stroke()}}x.restore()};
+ sc.add(-3e9,paint);
+ if(B.mid){const x=B.mid.cv.getContext('2d'),m=B.mid,rect={x0:m.x,y0:m.y,x1:m.x+m.w,y1:m.y+m.h};paint(x);
+  for(let i=Math.floor(lo(0)/CITY_W);i*CITY_W<hi(0);i++)for(let j=Math.floor(lo(1)/CITY_W);j*CITY_W<hi(1);j++)for(const du of[.33,.69])for(const dv of[.33,.69]){const p=W((i+du)*CITY_W,(j+dv)*CITY_W);
+   if((p[0]>B.near.x0&&p[0]<B.near.x1&&p[1]>B.near.y0&&p[1]<B.near.y1)||bnCityM(B,p[0],p[1])<80)continue;
+   x.save();x.translate(p[0],p[1]);x.rotate(B.ang);x.fillStyle=['#8a9099','#a49a8c','#7a8390','#b4b8be','#9c6a58'][Math.abs(i*7+j*3+(du>.5?1:0)+(dv>.5?2:0))%5];x.fillRect(-44,-40,88,80);x.restore()}
+  bnFade(x,B,rect,170)}}
 function bnCityBlocks(B,{sc,free,free0,take,inRo}){const ok=free0||free,rn=seeded(B.seed+977),c=Math.cos(B.ang),n=Math.sin(B.ang),W=(u,v)=>[u*c-v*n,u*n+v*c];
  const cs=[[BB.x-500,BB.y-400],[BB.x+BB.w+500,BB.y-400],[BB.x-500,BB.y+BB.h+400],[BB.x+BB.w+500,BB.y+BB.h+400]].map(([x,y])=>[x*c+y*n,-x*n+y*c]);
  const rng=k=>[Math.floor(Math.min(...cs.map(q=>q[k]))/CITY_W),Math.ceil(Math.max(...cs.map(q=>q[k]))/CITY_W)],[i0,i1]=rng(0),[j0,j1]=rng(1);
