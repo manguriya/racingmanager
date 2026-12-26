@@ -87,7 +87,7 @@ $('#mm').onclick=e=>{const r=e.target.getBoundingClientRect(),m=R.mmT;if(!m)retu
 $('#tw').ondblclick=e=>{const r=e.target.closest('tr');if(r){R.sel=R.cars[+r.dataset.i];setCam(true)}};
 $('#st').onpointerdown=$('#tw').onpointerdown;$('#st').ondblclick=$('#tw').ondblclick;if(innerWidth<800)document.body.classList.add('notw','noside');else document.body.classList.remove('notw','noside');
 layersInit();camInput();const ro=new ResizeObserver(()=>fit());['#hd','#ctl'].forEach(s=>ro.observe($(s)));R.ro=ro;fit();if(typeof uiHud=='function')uiHud();cancelAnimationFrame(raf);let last=performance.now();
-const loop=now=>{if(!fpsGate(now)){raf=requestAnimationFrame(loop);return}PERF.frame(now);R.live=true;const dt=Math.min(.1,(now-last)/1000);PERF.auto(now,(now-last)/1000);last=now;let left=dt*R.speed*PACE;const t0=performance.now();while(left>1e-6){const u=Math.min(1/60,left);step(u);left-=u}PERF.rec('step',performance.now()-t0);
+const loop=now=>{if(!fpsGate(now)){raf=requestAnimationFrame(loop);return}PERF.frame(now);R.live=true;const dt=Math.min(.25,(now-last)/1000);/* 화면이 버벅여도 시계가 늦어지지 않도록 4fps 까지 보정 */PERF.auto(now,(now-last)/1000);last=now;let left=dt*R.speed*PACE;const t0=performance.now();while(left>1e-6){const u=Math.min(1/60,left);step(u);left-=u}PERF.rec('step',performance.now()-t0);
 draw();if(now-R.lastMon>200){R.lastMon=now;PERF.time('mon',mon)}raf=requestAnimationFrame(loop)};rcLoad(R,()=>{last=performance.now();raf=requestAnimationFrame(loop)})}
 /* 경기 들어가기 전 로딩 화면: 배경(날씨별)을 굽는 동안 진행률을 보여 준다. 끝나면 go() 로 경기 시작 */
 function rcLoad(R0,go){
@@ -103,7 +103,7 @@ function rcLoad(R0,go){
   requestAnimationFrame(tick)};
  setTimeout(tick,80)}
 
-const PACE=.6;/* 화면 진행 속도: x1 이 시뮬레이션 시간의 몇 배로 흐르는지 (작을수록 느림). 시뮬레이션 값·밸런스에는 영향 없음 */
+const PACE=1/K;/* x1 = 실제 시간: 화면 표시 시간은 시뮬레이션 시간×K 이므로 1/K 로 흘려보낸다. 시뮬레이션 값·밸런스에는 영향 없음 */
 function setSp(s){if(!s&&R.speed)R.sp0=R.speed;R.speed=s;const p=$('#sp0');p.textContent=s?'⏸':'▶';p.className=s?'':'on';[1,2,4,8].forEach(x=>$('#sp'+x).className=x==s?'on':'')}
 const LOCK={brk:75,p:.02,t0:.6,t1:.9,wear:1,grip:.5,rec:1.2,recTop:.4,steer:.32,max:.2,edge:46,exitOv:30,exitK:3,damp:6,yawRate:1,recAcc:.45};/* 휠락: 제동 페달 문턱(%) · 제동 구간당 확률 · 지속(초) · 마모 증가 · 남는 제동력 · 잠긴 동안 조향이 듣지 않아 차는 직진 관성으로 코너 바깥으로 밀린다(lkA = 트랙 방향 대비 차체 각) · rec 풀린 뒤 접지 회복까지(초) · recTop 회복 중 조향 한계 배율 · steer 잠긴 채 꺾어 둔 앞바퀴 각 · max 최대 어긋남(rad) · edge 잠긴 채 밀려도 넘지 않는 |off| (트랙 가장자리 34 + 연석 조금) · exitOv·exitK 풀린 뒤 이 옆 속도 위로는 초당 exitK 비율로 서서히 감쇠 · damp 가장자리에서 바깥 옆 속도 감쇠율 · yawRate 휠락·회복 중 차체 회전 속도 상한(rad/s) · recAcc 접지 회복 시작 때 가속 배율(회복되며 1 로) */
 /* ---------- 현실성: 연료 무게 · 공력 그립 · 드라이버 피로 (G-포스 자료 반영) ----------
