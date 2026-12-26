@@ -319,7 +319,7 @@ function bnVenue(B){const V=vnBuild(B);B.out=V&&V.loops.length?(x,y)=>-vnS(V,x,y
  /* 울타리 둘레의 땅색을 부지 잔디 쪽으로 서서히 섞어 경계가 칼같이 잘려 보이지 않게 */
  const g=B.fcv.getContext('2d'),im=g.getImageData(0,0,B.nx,B.ny),px=im.data,L=bnHex(TK().st?'#8f9094':vnLawn(B.id)[0]),city=B.id==='city'&&!TK().st;
  for(let j=0,k=0;j<B.ny;j++)for(let i=0;i<B.nx;i++,k++){const x=B.fx+i*B.CS,y=B.fy+j*B.CS,o=B.out(x,y);if(o>190||B.wd(x,y)<60)continue;
-  const t=TK().st?(1-bnSm(420,620,o))*.96:(1-bnSm(0,190,o+(bnFbm(x/90,y/90,B.seed+411,2)-.5)*130))*(city?.45:.85),p=k*4;for(let c=0;c<3;c++)px[p+c]+=(L[c]-px[p+c])*t}
+  const t=TK().st?(B.wd(x,y)>12?1:0):(1-bnSm(0,190,o+(bnFbm(x/90,y/90,B.seed+411,2)-.5)*130))*(city?.45:.85),p=k*4;for(let c=0;c<3;c++)px[p+c]+=(L[c]-px[p+c])*t}
  g.putImageData(im,0,0)}
 /* 길·개울이 부지를 가로지르지 않고 울타리를 돌아가게 민 뒤 다듬는다 */
 function bnAvoid(B,P,gap){if(!B.out)return P;const cx=BB.x+BB.w/2,cy=BB.y+BB.h/2;
@@ -393,7 +393,7 @@ function bnUserTrees(B,{sc,free,take,inRo}){const rn=seeded(B.seed*11+5);for(con
   if(d>0||(!F&&d<-S.R*.55))continue;const r=5+rn()*4;if(B.wd(a,b)<r||B.dist(a,b)<100||inRo(a,b,r+6)||inRo(a,b-r*1.15*S3.tilt,r+6))continue;bnConifer(sc,a,b,r,rn()<.5?'#2f5f38':'#3c7040')}}}
 function biomeProps(B,E){
  {const f0=E.free,WY=bnAccess(B).concat(B.streams||[]);E={...E,free:(a,b,r,h)=>B.wd(a,b)>r&&!bnNear(WY,a,b,r+10)&&!bnNear(WY,a,b-(h||0)*S3.tilt,r+8)&&f0(a,b,r,h)}}
- if(TK().st){bnCityRoads(B,E);bnStreetFront(B,E)}bnUserTrees(B,E);if(B.id==='city')bnCityProps(B,E);if(B.id==='rural')bnVillage(B,E);if(B.id==='desert')bnOasis(B,E);
+ if(TK().st){bnCityRoads(B,E);bnStreetFront(B,E);bnUserTrees(B,E);bnCityBlocks(B,E);return}bnUserTrees(B,E);if(B.id==='city')bnCityProps(B,E);if(B.id==='rural')bnVillage(B,E);if(B.id==='desert')bnOasis(B,E);
  const{sc,free,take,inRo}=E,id=B.id,ways=(id==='forest'?bnTrails(B):[]).concat(bnAccess(B),B.streams||[]),rn=seeded(B.seed*11+7),T=S3.tilt,r0=B.near,W=r0.x1-r0.x0,H=r0.y1-r0.y0,
   ok=(a,b,r,h)=>!bnNear(ways,a,b,r+9)&&!bnNear(ways,a,b-r*1.2*T,r+6)&&free(a,b,r+3,h==null?r*2.4:h)&&!inRo(a,b,r+6)&&!inRo(a,b-r*1.15*T,r+6)&&B.wd(a,b)>r+24,
   rp=()=>[r0.x0+30+rn()*(W-60),r0.y0+30+rn()*(H-60)],area=W*H/1e4,
@@ -470,20 +470,20 @@ function bnStreetFront(B,{sc,free,free0,take,inRo}){free=free0||free;const rn=se
    const c=Math.cos(a),n=Math.sin(a),W=w/2+9,D=dp/2+9;sc.add(-1e9,x=>{x.fillStyle='#b9b6ae';x.beginPath();[[-W,-D],[W,-D],[W,D],[-W,D]].forEach(([u,v],k)=>{const X=p[0]+u*c-v*n,Y=p[1]+u*n+v*c;k?x.lineTo(X,Y):x.moveTo(X,Y)});x.fill()});
    take(p[0],p[1],R0);bnBldg(sc,p[0],p[1],a,w,dp,H,walls[(rn()*walls.length)|0],roofs[(rn()*roofs.length)|0],(d*7+side+9)|0);break}}}
 
-/* 시가지 서킷: 직선 구간을 코너 너머로 이어 '원래 도시 도로를 막아 만든 코스'처럼 보이게 한다 */
-function bnCityRoads(B,{sc,free,free0,take,inRo}){const ok=free0||free,step=40,A=[];
- for(let d=0;d<TL;d+=step){const p=pt(d,0),q=pt(d+step,0);A.push({p,a:Math.atan2(q[1]-p[1],q[0]-p[0])})}
- const turn=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b))),runs=[];
- for(let i=0;i<A.length;){let j=i;while(j+1<A.length&&turn(A[j+1].a,A[i].a)<.12)j++;if(j-i>=5)runs.push([i,j]);i=j+1}
- const roads=[];
- for(const[i,j]of runs)for(const[k,dir]of[[j,1],[i,-1]]){const o=A[k].p,a=A[k].a,c=Math.cos(a)*dir,n=Math.sin(a)*dir,L=[];
-  for(let t=60;t<1500;t+=20){const x=o[0]+c*t,y=o[1]+n*t;if(inRo(x,y,44)||B.wd(x,y)<50){if(L.length)break;continue}L.push([x,y])}
-  if(L.length>6){roads.push(L);L.forEach(q=>take(q[0],q[1],48))}}
- /* 트랙 주변 빈 땅은 잔디 대신 보도블록 포장 (물·시설 자리는 ok 가 걸러 냄) */
- const G=[],N=36;for(let X=BB.x-420;X<BB.x+BB.w+420;X+=N)for(let Y=BB.y-420;Y<BB.y+BB.h+420;Y+=N){const cx=X+N/2,cy=Y+N/2,d=B.dist(cx,cy);if(d>90&&d<430&&!inRo(cx,cy,N*.7)&&B.wd(cx,cy)>N)G.push([X,Y])}
- sc.add(-3e9,x=>{for(const[X,Y]of G){x.fillStyle=((X/N|0)+(Y/N|0))&1?'#9b9a96':'#96958f';x.fillRect(X,Y,N+.6,N+.6)}});
- sc.add(-2e9,x=>{x.save();x.lineCap='butt';x.lineJoin='round';
-  for(const[w,col,dash]of[[104,'#b9b6ae'],[80,'#4a4d53'],[68,'#e8e8e8'],[64,'#4a4d53'],[3,'#e9bd3f',[18,14]]]){x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash||[]);
-   for(const L of roads){x.beginPath();L.forEach((q,k)=>k?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke()}}
-  x.setLineDash([]);x.fillStyle='#eee';for(const L of roads){const[u,v]=[L[2],L[3]],a=Math.atan2(v[1]-u[1],v[0]-u[0]);x.save();x.translate(u[0],u[1]);x.rotate(a);for(let y=-30;y<28;y+=10)x.fillRect(0,y,22,5);x.restore()}
-  x.restore()})}
+/* 시가지 서킷: 화면 끝까지 이어지는 격자 도로망. 서킷이 지나는 곳에서만 끊기고, 블록은 건물과 작은 공원으로 채운다 */
+const CITY_W=300;
+function bnCityRoads(B,{sc,free,free0,take,inRo}){const c=Math.cos(B.ang),n=Math.sin(B.ang),W=(u,v)=>[u*c-v*n,u*n+v*c],U=(x,y)=>[x*c+y*n,-x*n+y*c];
+ const x0=BB.x-1100,x1=BB.x+BB.w+1100,y0=BB.y-900,y1=BB.y+BB.h+900,Q=[U(x0,y0),U(x1,y0),U(x0,y1),U(x1,y1)];
+ const lo=k=>Math.floor(Math.min(...Q.map(q=>q[k]))/CITY_W)*CITY_W,hi=k=>Math.max(...Q.map(q=>q[k])),roads=[];
+ for(const k of[0,1])for(let a=lo(k);a<=hi(k);a+=CITY_W){let L=[];for(let t=lo(1-k);t<=hi(1-k)+12;t+=12){const p=k?W(t,a):W(a,t);
+   if(inRo(p[0],p[1],34)||B.wd(p[0],p[1])<40){if(L.length>3)roads.push(L);L=[]}else L.push(p)}if(L.length>3)roads.push(L)}
+ for(const L of roads)L.forEach((q,i)=>{if(i%3===0)take(q[0],q[1],36)});
+ sc.add(-3e9,x=>{x.save();x.lineCap='butt';for(const[w,col,dash]of[[66,'#b4b2ac'],[48,'#55585e'],[2,'#d9d4bd',[16,16]]]){x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash||[]);
+   for(const L of roads){x.beginPath();x.moveTo(L[0][0],L[0][1]);x.lineTo(L[L.length-1][0],L[L.length-1][1]);x.stroke()}}x.restore()})}
+function bnCityBlocks(B,{sc,free,free0,take,inRo}){const ok=free0||free,rn=seeded(B.seed+977),c=Math.cos(B.ang),n=Math.sin(B.ang),W=(u,v)=>[u*c-v*n,u*n+v*c];
+ const cs=[[BB.x-500,BB.y-400],[BB.x+BB.w+500,BB.y-400],[BB.x-500,BB.y+BB.h+400],[BB.x+BB.w+500,BB.y+BB.h+400]].map(([x,y])=>[x*c+y*n,-x*n+y*c]);
+ const rng=k=>[Math.floor(Math.min(...cs.map(q=>q[k]))/CITY_W),Math.ceil(Math.max(...cs.map(q=>q[k]))/CITY_W)],[i0,i1]=rng(0),[j0,j1]=rng(1);
+ for(let i=i0;i<i1;i++)for(let j=j0;j<j1;j++){const park=rn()<.12;
+  for(const du of[.33,.69])for(const dv of[.33,.69]){const p=W((i+du)*CITY_W,(j+dv)*CITY_W),w=78+rn()*22,d=72+rn()*26;
+   if(inRo(p[0],p[1],w*.6)||B.wd(p[0],p[1])<w*.6||!ok(p[0],p[1],w*.5,0))continue;take(p[0],p[1],w*.55);
+   if(park)bnBroad(sc,p[0],p[1],14+rn()*6,'#4f8a45');else bnBldg(sc,p[0],p[1],B.ang,w,d,24+rn()*rn()*100,['#d8cfc0','#c2a68c','#aeb8c6','#e4d9c4','#9aa5b3'][(rn()*5)|0],['#8a9099','#a49a8c','#7a8390','#c6cbd2','#9c6a58'][(rn()*5)|0],(i*31+j*7+du*100)|0)}}}
