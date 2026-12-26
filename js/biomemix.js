@@ -50,7 +50,7 @@ function bnCityBorder(x,B,B2,{ver,far,cx,cy,wave}){
  B.inMix=inside;B.road={L,near};
  const trace=(g,P)=>{g.beginPath();P.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]))},runs=bnRuns(L,p=>B.wd(p[0],p[1])<20&&B2.wd(p[0],p[1])<20,80);
  const draw=(g,lo,rect,k)=>{g.save();trace(g,Q);g.closePath();g.clip();bnPaint(g,B2,{lo,rect,rn:seeded(B2.seed*5+k)});if(B2.id==='desert')bnDesertExtra(g,B2);if(B2.id==='mountain')bnStreams(g,B2);if(B2.id==='forest')bnTrailsPaint(g,B2);bnMarina(g,B2);bnAccessPaint(g,B);bnPaintUser(g,B);g.restore();
-  g.save();g.lineJoin=g.lineCap='round';for(const[w,c]of[[70,'rgba(20,28,16,.22)'],[62,'#a9a79e'],[50,'#d6d3c8'],[40,'#55585e']]){g.strokeStyle=c;g.lineWidth=w;for(const r of runs){trace(g,r);g.stroke()}}
+  if(rsKey()==='albert-park')return;/* 시가지 도로(bnCityRoads)와 겹쳐 보여 그리지 않는다 */g.save();g.lineJoin=g.lineCap='round';for(const[w,c]of[[70,'rgba(20,28,16,.22)'],[62,'#a9a79e'],[50,'#d6d3c8'],[40,'#55585e']]){g.strokeStyle=c;g.lineWidth=w;for(const r of runs){trace(g,r);g.stroke()}}
   g.setLineDash([14,14]);g.strokeStyle='#e8e2c4';g.lineWidth=2;for(const r of runs){trace(g,r);g.stroke()}g.restore()};
  const rect={x0:B.fx,y0:B.fy,x1:B.fx+B.fw,y1:B.fy+B.fh},mx=B.mid.cv.getContext('2d');draw(mx,true,rect,1);bnFade(mx,B,rect,170);
  x.save();x.beginPath();x.rect(B.near.x0,B.near.y0,B.near.x1-B.near.x0,B.near.y1-B.near.y0);x.clip();draw(x,false,B.near,2);x.restore()}

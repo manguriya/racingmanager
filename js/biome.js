@@ -378,7 +378,7 @@ function bnRock(sc,a,b,r,c1,c2,seed){const rn=seeded(seed|1),P=[];for(let i=0;i<
   x.fillStyle=c1;x.beginPath();P.forEach((p,i)=>i?x.lineTo(a+p[0]*.84-1,b+p[1]*.84-h):x.moveTo(a+p[0]*.84-1,b+p[1]*.84-h));x.closePath();x.fill();
   x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.ellipse(a-r*.25,b-h-r*.15,r*.32,r*.17,-.4,0,7);x.fill()})}
 function bnBush(sc,a,b,r,c1,c2,fl){sc.add(b,x=>{bnShadow(x,a,b,r*1.1,r*.6);bnDot(x,a,b-r*.4,r,c1);bnDot(x,a-r*.25,b-r*.7,r*.62,c2);if(fl){for(let i=0;i<4;i++)bnDot(x,a+Math.cos(i*1.9)*r*.5,b-r*.5+Math.sin(i*2.3)*r*.35,r*.16,fl)}})}
-function bnBldg(sc,cx,cy,ang,w,d,H,wall,roof,seed){const F=s3Frame(cx,cy,ang),B=s3Quad(F,-w/2,-d/2,w/2,d/2),rn=seeded(seed|1);sc.shadow(B,H);
+function bnBldg(sc,cx,cy,ang,w,d,H,wall,roof,seed){(sc.built||(sc.built=new Set())).add(cx+','+cy);const F=s3Frame(cx,cy,ang),B=s3Quad(F,-w/2,-d/2,w/2,d/2),rn=seeded(seed|1);sc.shadow(B,H);
  sc.add(cy+d/2*Math.abs(Math.sin(ang))+w/2*Math.abs(Math.cos(ang))*.0,x=>s3Prism(x,B,0,H,wall,roof,(i,at)=>{if(H<10)return;const rows=Math.min(9,Math.floor(H/5)),cols=Math.max(2,Math.floor((i%2?d:w)/7));
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const u0=(c+.2)/cols,u1=(c+.8)/cols,v0=(r+.25)/rows,v1=(r+.7)/rows,lit=rn()<.25;s3Poly(x,[at(u0,v0),at(u1,v0),at(u1,v1),at(u0,v1)],lit?'#efd98a':'#46566e')}}))}
 function bnHouse(sc,cx,cy,ang,w,d,H,wall,roof){w*=1.5;d*=1.5;H*=1.6;const F=s3Frame(cx,cy,ang),B=s3Quad(F,-w/2,-d/2,w/2,d/2);sc.shadow(B,H+4);
@@ -475,7 +475,7 @@ function bnStreetFront(B,{sc,free,free0,take,inRo}){free=free0||free;const rn=se
   const PL=pitG(),pd=B.vn&&B.vn.pad;if(pd&&side===pd.sd&&Math.abs(((d-PL.c)%TL+TL*1.5)%TL-TL/2)<(pd.s1-pd.s0)/2+140)continue;
    for(const off of[88,112]){const p=pt(d,side*(off+dp/2)),R0=Math.min(w,dp)*.55;
    if(inRo(p[0],p[1],R0*.7)||bnWet(B,p,a,w+18,dp+18,H)||zone.hit(p,a,w+22,dp+22)||zone.hit([p[0],p[1]-H*S3.tilt],a,w,dp))continue;if(!free(p[0],p[1],R0*.7,0))continue;
-   const c=Math.cos(a),n=Math.sin(a),W=w/2+9,D=dp/2+9;sc.add(-1e9,x=>{x.fillStyle='#b9b6ae';x.beginPath();[[-W,-D],[W,-D],[W,D],[-W,D]].forEach(([u,v],k)=>{const X=p[0]+u*c-v*n,Y=p[1]+u*n+v*c;k?x.lineTo(X,Y):x.moveTo(X,Y)});x.fill()});
+   const c=Math.cos(a),n=Math.sin(a),W=w/2+9,D=dp/2+9;sc.add(-1e9,x=>{if(rsKey()==='albert-park'&&!(sc.built&&sc.built.has(p[0]+','+p[1])))return;/* 건물이 빠진 자리에는 바닥판도 칠하지 않는다 */x.fillStyle='#b9b6ae';x.beginPath();[[-W,-D],[W,-D],[W,D],[-W,D]].forEach(([u,v],k)=>{const X=p[0]+u*c-v*n,Y=p[1]+u*n+v*c;k?x.lineTo(X,Y):x.moveTo(X,Y)});x.fill()});
    take(p[0],p[1],R0);bnBldg(sc,p[0],p[1],a,w,dp,H,walls[(rn()*walls.length)|0],roofs[(rn()*roofs.length)|0],(d*7+side+9)|0);break}}}
 
 /* 시가지 서킷: 화면 끝까지 이어지는 격자 도로망. 서킷이 지나는 곳에서만 끊기고, 블록은 건물과 작은 공원으로 채운다 */
