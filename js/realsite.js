@@ -5,10 +5,19 @@ const RS={
 const rsKey=()=>{const t=TK();if(!t)return'';return String(t.id==='te-preview'?(TE.id||TE.m.id):t.id).replace(/-(copy|edit).*$/,'')};
 function rsInside(x,y){let c=false,a=pt(0,0);for(let s=40;s<=TL+39;s+=40){const b=pt(s%TL,0);if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;a=b}return c}
 /* 원하는 랩 위치 근처에서 트랙과 겹치지 않는 자리 */
-function rsSpot(f,inside,w,h,inRo,used){for(const S of[1,.75,.55])for(const gap of[14,40,80,130])for(const ds of[0,.012,-.012,.025,-.025])for(const sd of[-1,1]){
+/* 이미 자리가 정해진 것: 관중석 · 피트 · 경기장 시설 · 안쪽 도로 */
+function rsTaken(B){const no=new Set(),V=B.vn,PL=pitG(),key=(a,b)=>Math.floor(a/20)+','+Math.floor(b/20),mark=(a,b)=>no.add(key(a,b));
+ for(const q of standList()){const c=STDM[q.kind==='g'?'g':'s'],far=c.r0+standRows(q)*c.dr+20;for(let s=q.at-q.len/2-16;s<=q.at+q.len/2+16;s+=8)for(let o=c.r0-10;o<=far;o+=10)mark(...pt(s,q.side*o))}
+ for(let s=PL.a-30;s<=PL.z+30;s+=8)for(let o=40;o<=236;o+=12)mark(...pt(s,PL.side*o));
+ for(const P of(V&&V.draw)||[])for(const p of P)mark(p[0],p[1]);
+ for(const s of(V&&V.sites)||[]){if(s.kind==='lot'&&cityLook())continue;const c=Math.cos(s.a||0),n=Math.sin(s.a||0),W=(s.w||46)/2+8,H=(s.h||46)/2+8;for(let u=-W;u<=W;u+=10)for(let v=-H;v<=H;v+=10)mark(s.x+u*c-v*n,s.y+u*n+v*c)}
+ return(a,b)=>no.has(key(a,b))}
+/* 사각형 안을 촘촘히 훑는다 (모서리만 보면 큰 시설이 겹친다) */
+function rsClear(r,bad){const c=Math.cos(r.a),n=Math.sin(r.a),nu=Math.ceil(r.w/14),nv=Math.ceil(r.h/14);for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=(i/nu-.5)*r.w,v=(j/nv-.5)*r.h;if(bad(r.x+u*c-v*n,r.y+u*n+v*c))return false}return true}
+function rsSpot(f,inside,w,h,bad,used){for(const S of[1,.8,.62,.48])for(const gap of[26,50,85,130,190])for(const ds of[0,.012,-.012,.025,-.025,.045,-.045])for(const sd of[-1,1]){
   const s=((f+ds)%1)*TL,p=pt(s,0),q=pt((s+8)%TL,0),a=Math.atan2(q[1]-p[1],q[0]-p[0]),W=w*S,H=h*S,c=pt(s,sd*(roB(s,sd)+gap+H/2));
-  if(rsInside(c[0],c[1])!==!!inside)continue;const r={x:c[0],y:c[1],a,w:W,h:H},C=vnCorners(r);
-  if(C.concat([c],C.map((v,i)=>[(v[0]+C[(i+1)%4][0])/2,(v[1]+C[(i+1)%4][1])/2])).some(v=>inRo(v[0],v[1],4))||used.some(o=>vnOver(r,o)))continue;used.push(r);return r}}
+  if(rsInside(c[0],c[1])!==!!inside)continue;const r={x:c[0],y:c[1],a,w:W,h:H};
+  if(used.some(o=>vnOver({...r,m:14},o))||!rsClear({...r,w:W+16,h:H+16},bad))continue;used.push(r);return r}}
 function rsDraw(x,kind,r){const{w,h}=r,W=w/2,H=h/2,box=(a,b,c,d,col)=>{x.fillStyle=col;x.fillRect(a,b,c,d)},oval=(a,b,rx,ry,col)=>{x.fillStyle=col;x.beginPath();x.ellipse(a,b,rx,ry,0,0,7);x.fill()},
   blk=(a,b,c,d,z,wall,roof)=>{box(a+z*.6,b+z*.6,c,d,'rgba(0,0,0,.28)');box(a,b,c,d+z*.5,wall);box(a,b-z*.2,c,d,roof)};
  x.save();x.translate(r.x,r.y);x.rotate(r.a);
@@ -24,11 +33,11 @@ function rsDraw(x,kind,r){const{w,h}=r,W=w/2,H=h/2,box=(a,b,c,d,col)=>{x.fillSty
  else if(kind==='tents')for(let u=-W;u<W-20;u+=30)for(const v of[-H,4]){box(u+4,v+4,24,22,'rgba(0,0,0,.25)');box(u,v,24,22,'#f7f7f2');x.strokeStyle='#c3c8cc';x.beginPath();x.moveTo(u,v);x.lineTo(u+24,v+22);x.moveTo(u+24,v);x.lineTo(u,v+22);x.stroke()}
  x.restore()}
 /* 시설을 먼저 잡고, 그 자리를 inRo 로 막아 건물·나무가 덮지 않게 한다 */
-{const props=biomeProps;biomeProps=function(B,E){const list=RS[rsKey()];if(!list)return props(B,E);const used=[],{sc,inRo}=E;
+{const props=biomeProps;biomeProps=function(B,E){const list=RS[rsKey()];if(!list)return props(B,E);const used=[],{sc,inRo}=E,taken=rsTaken(B);window.RS_LOG=[];
  for(const[kind,f,inside,w,h]of list){if(kind==='tunnel'){ /* 반투명 지붕 */
     for(let s=f*TL;s<inside*TL;s+=10){const Q=[pt(s,-roB(s,-1)),pt(s+11,-roB(s+11,-1)),pt(s+11,roB(s+11,1)),pt(s,roB(s,1))];sc.add(1e8,x=>s3Poly(x,Q,'rgba(120,112,100,.42)'))}continue}
-  const r=rsSpot(f,inside,w,h,inRo,used);if(r)sc.add(kind==='tents'?r.y:-5e8,x=>rsDraw(x,kind,r))}
- const blocked=(a,b,m)=>inRo(a,b,m)||used.some(r=>vnOver(r,{x:a,y:b,a:0,w:10,h:10}));
+  const wet=kind!=='marina'&&kind!=='boats',r=rsSpot(f,inside,w,h,(a,b)=>inRo(a,b,6)||taken(a,b)||(wet&&bnWet(B,[a,b],0,8,8,0)),used);RS_LOG.push(kind+(r?':'+Math.round(r.w):':X'));if(r)sc.add(kind==='tents'?r.y:-5e8,x=>rsDraw(x,kind,r))}
+ const blocked=(a,b,m)=>inRo(a,b,m)||used.some(r=>vnOver({...r,w:r.w+28,h:r.h+28},{x:a,y:b,a:0,w:10,h:10}));
  if(rsKey()==='albert-park'){const rn=seeded(B.seed+1601);for(const sd of[-1,1])for(const gap of[16,42])for(let s=gap;s<TL;s+=24){const p=pt(s,sd*(roB(s,sd)+gap+rn()*8));
    if(!blocked(p[0],p[1],9)&&!bnWet(B,p,0,14,14,0))bnBroad(sc,p[0],p[1],6+rn()*3,['#2f6134','#438745','#69a957'])}}
- props(B,{...E,inRo:blocked})}}
+ const clear=fn=>fn&&((a,b,r,h)=>!blocked(a,b,(r||8))&&fn(a,b,r,h));props(B,{...E,inRo:blocked,free:clear(E.free),free0:clear(E.free0)})}}

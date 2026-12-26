@@ -6,7 +6,7 @@
 /* 도시 테마: g 포장 · w 벽색 · r 지붕색 · k 건물 크기 · H [최소,추가] · m 상징물. 목록에 없는 시가지(st) 트랙은 base */
 const ct=(g,w,r,k,H,m)=>({g,w:w.split(' '),r:r.split(' '),k,H,m:m?m.split(' '):[]});
 const CITY_LOOK={base:ct('#a8a399','#d8cfc0 #c2a68c #aeb8c6 #e4d9c4','#8a9099 #a4563f #7a8390 #9c8e82',1.3,[14,30]),
- monaco:ct('#a8a399','#f3ead8 #e9d9bd #e3c3a0 #d99f7e #c9d2da','#b4573f #c27152 #8f949c #e8e2d4',1.3,[16,32],'dome pool tower'),
+ monaco:ct('#a8a399','#f3ead8 #e9d9bd #e3c3a0 #d99f7e #c9d2da','#b4573f #c27152 #8f949c #e8e2d4',1.7,[16,32],'dome pool tower'),
  singapore:ct('#8d9194','#9fc4cc #7f9db5 #d5dbe0 #5f7f95','#5d6a75 #7d8b93 #3f6b52 #b9c2c8',1.6,[30,55],'wheel tower dome'),
  baku:ct('#b9a988','#dcc49a #cfb488 #e8d6b0 #c2a67c','#b09468 #9c8460 #c9b48c',1.4,[14,26],'tower tower dome'),
  jeddah:ct('#cdbfa0','#f4efe2 #e9dfc8 #ffffff #d9cbb0','#d8d2c4 #c2b59a #7fa8a0',1.4,[14,30],'dome tower pool'),
@@ -101,12 +101,12 @@ function cityFront(B,{sc,take,inRo}){const rn=seeded(B.seed+1409),V=B.vn,T=S3.ti
  for(const s of(V&&V.sites)||[]){if(s.kind!=='lot')continue;const c=Math.cos(s.a),n=Math.sin(s.a);
   for(const u of[-24,24])for(const v of[-16,16]){const r={x:s.x+u*c-v*n,y:s.y+u*n+v*c,a:s.a,w:42,h:27},H=HH();if(fits(r,H))build(r,H)}}
  /* 트랙을 따라 */
- for(const gap of[18,54,90])for(const sd of[-1,1])for(let s=0;s<TL;s+=14*K){
+ for(const gap of[22,76])for(const sd of[-1,1])for(let s=0;s<TL;s+=14*K){
   const w=(28+rn()*24)*K,h=(22+rn()*12)*K,H=HH(),p=pt(s,0),q=pt(s+8,0),a=Math.atan2(q[1]-p[1],q[0]-p[0]),
    c=pt(s,sd*(roB(s,sd)+gap+h/2)),r={x:c[0],y:c[1],a,w,h};if(fits(r,H))build(r,H)}
  /* 남은 빈터: 방향을 맞춘 작은 건물 */
  const ca=Math.cos(B.ang),sa=Math.sin(B.ang),cx=BB.x+BB.w/2,cy=BB.y+BB.h/2,R=Math.hypot(BB.w,BB.h)/2+260;
- for(let u=-R;u<R;u+=40*K)for(let v=-R;v<R;v+=36*K){const x=cx+u*ca-v*sa,y=cy+u*sa+v*ca;if(B.dist(x,y)>330)continue;
+ for(let u=-R;u<R;u+=40*K)for(let v=-R;v<R;v+=36*K){const x=cx+u*ca-v*sa,y=cy+u*sa+v*ca;if(B.dist(x,y)>330||rn()<.4)continue;
   const r={x,y,a:B.ang,w:(26+rn()*10)*K,h:(20+rn()*10)*K},H=HH();if(fits(r,H))build(r,H)}}
 /* 바깥 도로망의 블록 안 빈터도 건물로 채운다 (도로·기존 건물은 free 가 피한다) */
 function cityOuter(B,{sc,free0,free,take}){const rn=seeded(B.seed+1511),ok=free0||free,c=Math.cos(B.ang),n=Math.sin(B.ang),r={x0:BB.x-500,y0:BB.y-400,x1:BB.x+BB.w+500,y1:BB.y+BB.h+500},
