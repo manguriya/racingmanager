@@ -103,7 +103,7 @@ function rcLoad(R0,go){
   requestAnimationFrame(tick)};
  setTimeout(tick,80)}
 
-const PACE=1/K;/* 속도값 1(화면 표시 x0.5) = 실제 시간, 버튼 글자는 속도값÷2: 화면 표시 시간은 시뮬레이션 시간×K 이므로 1/K 로 흘려보낸다. 시뮬레이션 값·밸런스에는 영향 없음 */
+const SPEEDUP=1.2,PACE=SPEEDUP/K;/* 속도값 1(화면 표시 x0.5) = 실제 시간의 SPEEDUP 배, 버튼 글자는 속도값÷2: 화면 표시 시간은 시뮬레이션 시간×K 이므로 1/K 로 흘려보낸다. 시뮬레이션 값·밸런스에는 영향 없음 */
 function setSp(s){if(!s&&R.speed)R.sp0=R.speed;R.speed=s;const p=$('#sp0');p.textContent=s?'⏸':'▶';p.className=s?'':'on';[1,2,4,8].forEach(x=>$('#sp'+x).className=x==s?'on':'')}
 const LOCK={brk:75,p:.02,t0:.6,t1:.9,wear:1,grip:.5,rec:1.2,recTop:.4,steer:.32,max:.2,edge:46,exitOv:30,exitK:3,damp:6,yawRate:1,recAcc:.45};/* 휠락: 제동 페달 문턱(%) · 제동 구간당 확률 · 지속(초) · 마모 증가 · 남는 제동력 · 잠긴 동안 조향이 듣지 않아 차는 직진 관성으로 코너 바깥으로 밀린다(lkA = 트랙 방향 대비 차체 각) · rec 풀린 뒤 접지 회복까지(초) · recTop 회복 중 조향 한계 배율 · steer 잠긴 채 꺾어 둔 앞바퀴 각 · max 최대 어긋남(rad) · edge 잠긴 채 밀려도 넘지 않는 |off| (트랙 가장자리 34 + 연석 조금) · exitOv·exitK 풀린 뒤 이 옆 속도 위로는 초당 exitK 비율로 서서히 감쇠 · damp 가장자리에서 바깥 옆 속도 감쇠율 · yawRate 휠락·회복 중 차체 회전 속도 상한(rad/s) · recAcc 접지 회복 시작 때 가속 배율(회복되며 1 로) */
 /* ---------- 현실성: 연료 무게 · 공력 그립 · 드라이버 피로 (G-포스 자료 반영) ----------
@@ -128,7 +128,7 @@ const gone=c=>c.fin&&c.d>endL(c)*TL+300;
 const lapped=(c,l)=>!c.dnf&&(R.fin.length?endL(c)<LAPS:l.d-c.d>=TL);
 function chequer(w){for(const c of R.cars)if(c!==w&&!c.dnf&&!c.fin)c.endL=Math.min(LAPS,Math.floor(Math.max(0,c.d)/TL)+1)}
 function order(){return[...R.cars].sort((a,b)=>{if(a.dnf!=b.dnf)return a.dnf?1:-1;const l=endL(b)-endL(a);if(l)return l;if(a.fin&&b.fin)return R.fin.indexOf(a)-R.fin.indexOf(b);if(a.fin)return-1;if(b.fin)return 1;return b.d-a.d})}
-function step(dt){if(R.done)return;if(R.intro===undefined)introStart();if(R.intro){introStep(dt);return}if(R.cd>0){R.cd-=dt*K/2;return}/* 출발 신호: 화면 x1(속도값 2)에서 불 하나 = 1초. 트랙 K 와 무관 */R.t+=dt;R.rt=R.plan[Math.min(LAPS,R.lead)-1];R.rain+=Math.sign(R.rt-R.rain)*Math.min(Math.abs(R.rt-R.rain),dt*.06);R.ct=WXL[R.lv[Math.min(LAPS,R.lead)-1]].c;R.cl+=Math.sign(R.ct-R.cl)*Math.min(Math.abs(R.ct-R.cl),dt*.06);{const li=Math.min(LAPS,R.lead)-1;R.mmL[li]=(R.mmL[li]||0)+wxMM(R.rain)*dt*K/3600}{const tg=trkTemp(R.air,R.sun,R.rain,R.cl);R.tt+=(tg-R.tt)*Math.min(1,dt*WXC.lagT);R.twf=twFactor(R.tt);R.tth[Math.min(LAPS,R.lead)-1]=R.tt}wetStep(dt);rubStep(dt);R.rubH[Math.min(LAPS,R.lead)-1]=R.rubL;partStep(dt);
+function step(dt){if(R.done)return;if(R.intro===undefined)introStart();if(R.intro){introStep(dt);return}if(R.cd>0){R.cd-=dt/(2*PACE);return}/* 출발 신호: 화면 x1(속도값 2)에서 불 하나 = 1초. 트랙 K 와 무관 */R.t+=dt;R.rt=R.plan[Math.min(LAPS,R.lead)-1];R.rain+=Math.sign(R.rt-R.rain)*Math.min(Math.abs(R.rt-R.rain),dt*.06);R.ct=WXL[R.lv[Math.min(LAPS,R.lead)-1]].c;R.cl+=Math.sign(R.ct-R.cl)*Math.min(Math.abs(R.ct-R.cl),dt*.06);{const li=Math.min(LAPS,R.lead)-1;R.mmL[li]=(R.mmL[li]||0)+wxMM(R.rain)*dt*K/3600}{const tg=trkTemp(R.air,R.sun,R.rain,R.cl);R.tt+=(tg-R.tt)*Math.min(1,dt*WXC.lagT);R.twf=twFactor(R.tt);R.tth[Math.min(LAPS,R.lead)-1]=R.tt}wetStep(dt);rubStep(dt);R.rubH[Math.min(LAPS,R.lead)-1]=R.rubL;partStep(dt);
 vscStep(dt);nuStep();jumpStep();incWorld(dt);if(R.red)return;/* 이번 프레임에 적기 발령 */const o=order(),sc=R.flag==2,neu=R.flag>=2;let yel=false;R.lead=o[0].lap;if(sc)scRun(dt,o);
 const mv=(c,t,sp)=>{const e=t-c.off;c.off+=Math.sign(e)*Math.min(Math.abs(e),dt*sp)};
 const mvs=(c,t)=>steerTo(c,t,dt);

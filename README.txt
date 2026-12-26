@@ -2654,3 +2654,5 @@
 [2026-12-26] 레이스 시작 배속을 x2 로 (x1 = 실시간). 수정: js/race.js js/tips.js index.html
 
 [2026-12-26] 레이스 배속 표기를 x0.5·x1·x2·x4 로 변경(실제 속도는 이전 x1·x2·x4·x8 그대로, 기본은 x1). 출발 신호 간격을 x1 에서 1초로 맞춤. 수정: js/race.js js/tips.js index.html
+
+[2026-12-26] 레이스 화면 속도를 모든 배속에서 20% 올림 (js/race.js 의 SPEEDUP=1.2, 다시보기 포함). 출발 신호 1초 간격 유지, 시뮬레이션 변화 없음. 수정: js/race.js js/tips.js index.html
