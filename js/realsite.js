@@ -40,4 +40,11 @@ function rsDraw(x,kind,r){const{w,h}=r,W=w/2,H=h/2,box=(a,b,c,d,col)=>{x.fillSty
  const blocked=(a,b,m)=>inRo(a,b,m)||used.some(r=>vnOver({...r,w:r.w+28,h:r.h+28},{x:a,y:b,a:0,w:10,h:10}));
  if(rsKey()==='albert-park'){const rn=seeded(B.seed+1601);const busy=p=>[[0,0],[12,0],[-12,0],[0,12],[0,-12]].some(([u,v])=>taken(p[0]+u,p[1]+v));for(const sd of[-1,1])for(const gap of[16,42])for(let s=gap;s<TL;s+=24){const p=pt(s,sd*(roB(s,sd)+gap+rn()*8));
    if(!blocked(p[0],p[1],9)&&!busy(p)/* 피트·관중석·도로·시설 위에는 심지 않는다 */&&!bnWet(B,p,0,14,14,0))bnBroad(sc,p[0],p[1],6+rn()*3,['#2f6134','#438745','#69a957'])}}
- const clear=fn=>fn&&((a,b,r,h)=>!blocked(a,b,(r||8))&&fn(a,b,r,h));props(B,{...E,inRo:blocked,free:clear(E.free),free0:clear(E.free0)})}}
+ /* 앨버트 파크: 배경 건물은 시설·주차장·시설 도로·먼저 놓인 건물과 겹치지 않게, 나무는 건물 위에 심지 않게 */
+  const keep=[bnBldg,bnHouse,bnBroad];
+  if(rsKey()==='albert-park'){
+   const solid=used.slice(),fit=(x,y,a,w,h)=>{const r={x,y,a,w:w+8,h:h+8};if(!rsClear(r,taken)||solid.some(q=>vnOver(q,r)))return false;solid.push(r);return true};
+   bnBldg=(c,x,y,a,w,h,...z)=>{if(fit(x,y,a,w,h))keep[0](c,x,y,a,w,h,...z)};
+   bnHouse=(c,x,y,a,w,h,...z)=>{if(fit(x,y,a,w*1.5,h*1.5))keep[1](c,x,y,a,w,h,...z)};
+   bnBroad=(c,x,y,r,...z)=>{if(!solid.some(q=>vnOver(q,{x,y,a:0,w:r*2.4,h:r*2.4})))keep[2](c,x,y,r,...z)}}
+  try{const clear=fn=>fn&&((a,b,r,h)=>!blocked(a,b,(r||8))&&fn(a,b,r,h));props(B,{...E,inRo:blocked,free:clear(E.free),free0:clear(E.free0)})}finally{[bnBldg,bnHouse,bnBroad]=keep;}}}
