@@ -15,7 +15,7 @@ const CITY_LOOK={base:ct('#a8a399','#d8cfc0 #c2a68c #aeb8c6 #e4d9c4','#8a9099 #a
  madrid:ct('#bcae90','#c98a62 #d8b08a #e9e2d4 #b7765a','#a4563f #8a9099 #c9b48c',1.5,[14,26],'stadium tower'),
  detroit:ct('#8f8d89','#8c5a4a #a8705a #9aa0a8 #6d7480','#5a5f68 #7a5045 #8a8e94',1.6,[28,55],'tower tower')};
 /* 편집기 미리보기·사본·새 트랙도 적용: TE 의 ID 와 '-copy' 를 떼고 찾는다 */
-const cityTheme=()=>{const t=TK();if(!t||!t.st)return null;const id=String(t.id==='te-preview'?(TE.id||TE.m.id):t.id).replace(/-(copy|edit).*$/,'');return CITY_LOOK[id]||CITY_LOOK.base};
+const cityTheme=()=>{const t=TK();if(!t||!t.st||String(t.id==='te-preview'?(TE.id||TE.m.id):t.id).startsWith('albert-park'))return null;const id=String(t.id==='te-preview'?(TE.id||TE.m.id):t.id).replace(/-(copy|edit).*$/,'');return CITY_LOOK[id]||CITY_LOOK.base};
 const cityLook=()=>!!cityTheme();
 /* ① 연석 값 (render.js kerbs 가 KB 위에 덮어쓴다). k = 연석을 놓는 최소 곡률 */
 const CITY_KB={mid:39.3,out:41.5,h:2,sh:1.1,tooth:.2,k:.42};
@@ -93,7 +93,7 @@ function cityFront(B,{sc,take,inRo}){const rn=seeded(B.seed+1409),V=B.vn,T=S3.ti
  const build=(r,H)=>{placed.push({...r,m:2});take(r.x,r.y,Math.min(r.w,r.h)*.5);
   sc.add(-1e9,x=>{x.fillStyle='#c4bfb3';x.beginPath();vnCorners({...r,m:4}).forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill()});
   bnBldg(sc,r.x,r.y,r.a,r.w,r.h,H,walls[rn()*walls.length|0],roofs[rn()*roofs.length|0],rn()*1e6|0)};
- cityMarks(sc,TH,(r,H)=>{if(!fits(r,H))return false;placed.push({...r,m:14});take(r.x,r.y,r.w*.5);return true});
+ if(!RS[rsKey()])cityMarks(sc,TH,(r,H)=>{if(!fits(r,H))return false;placed.push({...r,m:14});take(r.x,r.y,r.w*.5);return true});
  /* 가로수 자리를 먼저 잡는다: 벽과 건물 사이 한 줄 */
  for(const sd of[-1,1])for(let s=0;s<TL;s+=30){if(Math.floor(s/300)%3===2)continue;const p=pt(s,sd*(roB(s,sd)+11));
   if(inRo(p[0],p[1],7)||inRo(p[0],p[1]-12*T,6)||!open(p[0],p[1]))continue;placed.push({x:p[0],y:p[1],a:0,w:10,h:10});bnBroad(sc,p[0],p[1],4,['#336b36','#4a8a45','#6aab58'])}
