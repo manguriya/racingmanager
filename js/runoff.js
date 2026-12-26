@@ -73,24 +73,51 @@ function roGravAt(s,sd){if(RO.key!==TR)roBuild();for(const c of RO.c){if(c.type!
 function roTaper(PL){const R=120,a=PL.a-30/GS,z=PL.z+30/GS,sm=t=>t*t*(3-2*t);
  return(s,sd)=>{const v=roB(s,sd);if(sd!==PL.side||v<=56)return v;const r=((s+TL/2)%TL+TL)%TL-TL/2;if(r>a&&r<z)return v;
   const g=Math.min(Math.abs(sWrap(r-a,TL)),Math.abs(sWrap(r-z,TL)))*GS;return g>=R?v:56+(v-56)*sm(g/R)}}
+/* 코너마다 따로 덧칠하면 다음 코너의 바탕이 앞 코너의 띠를 덮어 조각나 보인다.
+   → 층(바탕 → 줄무늬 → 자갈 → 인조잔디·모래 띠)별로, 한쪽의 코너 구간들을 하나로 이어 그리고 양 끝은 서서히 좁힌다 */
+const RO_JOIN=150,RO_END=80;/* 이보다 가까운 구간은 잇는다 · 끝이 좁아지는 길이 (화면 px) */
+function roCover(spans,N,u){const on=new Uint8Array(N),g=Math.round(RO_JOIN/GS/u);
+ for(const[a,z]of spans)for(let i=Math.floor(a/u);i<=Math.ceil(z/u);i++)on[((i%N)+N)%N]=1;
+ const st=on.indexOf(1);if(st<0)return null;
+ for(let k=1,last=0;k<=N;k++){const i=(st+k)%N;if(!on[i])continue;const gap=k-last-1;if(gap>0&&gap<=g)for(let m=1;m<=gap;m++)on[(st+last+m)%N]=1;last=k}
+ /* 각 점에서 구간 끝까지의 거리 → 끝 좁힘 비율 0~1 */
+ const d=new Float64Array(N).fill(1e9);for(let i=0;i<N;i++)if(!on[i])d[i]=0;
+ for(let k=1;k<N*2;k++)d[k%N]=Math.min(d[k%N],d[(k-1)%N]+u);for(let k=N*2;k>0;k--)d[(k-1)%N]=Math.min(d[(k-1)%N],d[k%N]+u);
+ return{on,k:Array.from(d,v=>sm01(Math.min(1,v*GS/RO_END)))}}
 function roGround(x,skip,wid=roB){
  roBuild();
- for(const c of RO.c){
-  const band=(from,to,col,start=c.a)=>{let A=[],B=[];const flush=()=>{if(A.length>1){x.beginPath();A.concat(B.reverse()).forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle=col;x.fill()}A=[];B=[]};
-   for(let s=start;s<=c.z;s+=6){const lim=wid(s,c.sd)-7,f=typeof from=='function'?from(s):from,o=Math.min(typeof to=='function'?to(s):to,lim);if(o<=f+1||skip(s,c.sd)){flush();continue}A.push(pt(s,c.sd*f));B.push(pt(s,c.sd*o))}flush()};
-  if(c.type==='st'){band(38,200,'#6a6e74');
-   /* 이스케이프 로드: 급제동 코너 바깥의 비상 통로 (노란 빗금) */
-   if(c.esc)for(let s=c.a;s<=c.z;s+=16){const d=wid(s,c.sd)-10;if(d<72||skip(s,c.sd))continue;const p=pt(s,c.sd*48),q=pt(s+12,c.sd*d);x.strokeStyle='rgba(242,201,60,.75)';x.lineWidth=3;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.stroke()}
-   continue}
-  /* 트랙 끝(연석) → 좁은 자갈·인조잔디 띠(트랙 리밋) → 포장 감속 구간 → 방호벽 앞 자갈 트랩 */
-  const style=TK().roStyle||RO_AUTO[TK().id]||'classic',F=RO_STYLE[style]?RO_STYLE[style].f:.5,
-   trap=c.type==='gravel'||c.kmh>=250||style==='sand',gs=trap?q=>62+Math.max(0,wid(q,c.sd)-69)*F:q=>300;
-  band(38,300,'#60646b');band(42,50,'#3f9a55');
-  if(style==='ricard')for(let o=62,i=0;o<220;o+=17,i++)band(o,q=>Math.min(o+9,gs(q)),o<125?'#2f8fd6':'#d23b3b');
-  if(trap)band(gs,300,'#d8c493');
-  band(52,61,style==='turf'?'#4f9a46':style==='ricard'?'#e9ecef':'#cdb37c',c.am==null?c.a:c.am);
-  /* 자갈 알갱이 · 써레 자국 */
-  if(trap)for(let s=c.a;s<=c.z;s+=5)for(let o=gs(s)+3;o<wid(s,c.sd)-10;o+=7){if(skip(s,c.sd))continue;const p=pt(s+(o*7%11)-5,c.sd*(o+(s*3%5)));x.fillStyle=(o+s|0)%3?'#bda671':'#eadcb4';x.fillRect(p[0],p[1],1.6,1.6)}}}
+ const N=Math.ceil(TL/6),u=TL/N;
+ /* 시가지 */
+ for(const c of RO.c){if(c.type!=='st')continue;
+  let A=[],B=[];const flush=()=>{if(A.length>1){x.beginPath();A.concat(B.reverse()).forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle='#6a6e74';x.fill()}A=[];B=[]};
+  for(let s=c.a;s<=c.z;s+=6){const o=Math.min(200,wid(s,c.sd)-7);if(o<=39||skip(s,c.sd)){flush();continue}A.push(pt(s,c.sd*38));B.push(pt(s,c.sd*o))}flush();
+  /* 이스케이프 로드: 급제동 코너 바깥의 비상 통로 (노란 빗금) */
+  if(c.esc)for(let s=c.a;s<=c.z;s+=16){const d=wid(s,c.sd)-10;if(d<72||skip(s,c.sd))continue;const p=pt(s,c.sd*48),q=pt(s+12,c.sd*d);x.strokeStyle='rgba(242,201,60,.75)';x.lineWidth=3;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.stroke()}}
+ /* 트랙 끝(연석) → 좁은 자갈·인조잔디 띠(트랙 리밋) → 포장 감속 구간 → 방호벽 앞 자갈 트랩 */
+ const style=TK().roStyle||RO_AUTO[TK().id]||'classic',F=RO_STYLE[style]?RO_STYLE[style].f:.5,
+  isTrap=c=>c.type==='gravel'||c.kmh>=250||style==='sand',
+  run=RO.c.filter(c=>c.type!=='st'),
+  layer=(pick,start)=>[-1,1].map(sd=>({sd,cv:roCover(run.filter(c=>c.sd===sd&&pick(c)).map(c=>[start(c),c.z]),N,u)})).filter(l=>l.cv),
+  all=layer(()=>true,c=>c.a),traps=layer(isTrap,c=>c.a),edge=layer(()=>true,c=>c.am==null?c.a:c.am),
+  gs=(s,sd)=>62+Math.max(0,wid(s,sd)-69)*F,
+  /* from~to 사이를 칠한다. outer=true 면 끝에서 바깥(벽 쪽)으로, 아니면 안(도로 쪽)으로 모인다 */
+  ribbon=(L,from,to,col,outer)=>{for(const{sd,cv}of L){let A=[],B=[];
+    const flush=()=>{if(A.length>1){x.beginPath();A.concat(B.reverse()).forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle=col;x.fill()}A=[];B=[]};
+    const z=Math.max(0,cv.on.indexOf(0));
+    for(let n=0;n<=N;n++){const i=(z+n)%N,s=(z+n)*u;if(!cv.on[i]||skip(s,sd)){flush();continue}
+     let f=typeof from=='function'?from(s,sd):from,o=Math.min(typeof to=='function'?to(s,sd):to,wid(s,sd)-7);
+     if(o<=f){o=f}const k=cv.k[i];if(outer)f=o-(o-f)*k;else o=f+(o-f)*k;
+     A.push(pt(s,sd*f));B.push(pt(s,sd*o))}
+    flush()}};
+ ribbon(all,38,300,'#60646b');
+ if(style==='ricard')for(let o=62,i=0;o<220;o+=17,i++)ribbon(all,o,(s,sd)=>Math.min(o+9,isTrapAt(s,sd)?gs(s,sd):300),o<125?'#2f8fd6':'#d23b3b');
+ ribbon(traps,gs,300,'#d8c493',true);
+ ribbon(all,42,50,'#3f9a55');
+ ribbon(edge,52,61,style==='turf'?'#4f9a46':style==='ricard'?'#e9ecef':'#cdb37c');
+ /* 자갈 알갱이 · 써레 자국 */
+ for(const{sd,cv}of traps)for(let s=0;s<TL;s+=5){const i=Math.floor(s/u)%N;if(!cv.on[i]||skip(s,sd))continue;const w=wid(s,sd);
+  for(let o=w-7-(w-7-gs(s,sd))*cv.k[i]+3;o<w-10;o+=7){const p=pt(s+(o*7%11)-5,sd*(o+(s*3%5)));x.fillStyle=(o+s|0)%3?'#bda671':'#eadcb4';x.fillRect(p[0],p[1],1.6,1.6)}}
+ function isTrapAt(s,sd){const L=traps.find(l=>l.sd===sd);return!!L&&!!L.cv.on[((Math.floor(s/u)%N)+N)%N]}}
 
 /* 헤어핀 안쪽처럼 도로를 옆으로 민 선이 서로 엇갈려 생기는 고리를 잘라낸다 (win = 앞으로 몇 점까지 교차를 찾을지) */
 function roLoopCut(V,win){const cross=(p,q,r,s)=>{const d=(q[0]-p[0])*(s[1]-r[1])-(q[1]-p[1])*(s[0]-r[0]);if(Math.abs(d)<1e-9)return null;const t=((r[0]-p[0])*(s[1]-r[1])-(r[1]-p[1])*(s[0]-r[0]))/d,u=((r[0]-p[0])*(q[1]-p[1])-(r[1]-p[1])*(q[0]-p[0]))/d;return t>=0&&t<=1&&u>=0&&u<=1?[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]:null};

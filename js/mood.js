@@ -34,6 +34,12 @@ const moodNow=()=>MOOD[rsKey()];
 /* 포장 덧색 · 코너 탈출 도색 · 전체 빛 */
 {const props=biomeProps;biomeProps=function(B,E){props(B,E);const M=moodNow();if(!M)return;const{sc}=E;
  sc.add(-9e8,x=>{x.save();x.lineJoin='round';x.strokeStyle='rgba('+M.a+')';x.lineWidth=68;x.beginPath();for(let s=0;s<=TL;s+=12){const p=pt(s%TL,0);s?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])}x.stroke();x.restore()});
- if(M.p)for(const sd of[-1,1])for(let s=0;s<TL;s+=16)if(Math.abs(ks(s))>.22&&roB(s,sd)>66){const s1=(s+17)%TL;
-   M.p.forEach((c,i)=>{const Q=[pt(s,sd*(49+i*7)),pt(s1,sd*(49+i*7)),pt(s1,sd*(56+i*7)),pt(s,sd*(56+i*7))];sc.add(-8e8,x=>s3Poly(x,Q,c))})}
+ /* 코너 탈출 도색: 짧게 끊긴 조각 대신 이어진 띠로, 양 끝은 서서히 좁힌다 (runoff.js roCover) */
+ if(M.p){const N=Math.ceil(TL/6),u=TL/N,PL=pitG(),onPit=s=>{const r=((s+TL/2)%TL+TL)%TL-TL/2;return r>PL.a-30/GS&&r<PL.z+30/GS};
+  for(const sd of[-1,1]){const spans=[];let a=-1;
+   for(let i=0;i<=N;i++){const s=i*u,on=i<N&&Math.abs(ks(s))>.22&&roB(s,sd)>66&&!(sd===PL.side&&onPit(s));if(on&&a<0)a=s;if(!on&&a>=0){if((s-a)*GS>=40)spans.push([a,s-u]);a=-1}}
+   const cv=roCover(spans,N,u);if(!cv)continue;const z=Math.max(0,cv.on.indexOf(0));
+   M.p.forEach((c,j)=>{let A=[],B=[];const flush=()=>{if(A.length>1){const Q=A.concat(B.reverse());sc.add(-8e8,x=>s3Poly(x,Q,c))}A=[];B=[]};
+    for(let n=0;n<=N;n++){const i=(z+n)%N,s=(z+n)*u;if(!cv.on[i]||roB(s,sd)<=60||(sd===PL.side&&onPit(s))){flush();continue}const k=cv.k[i];A.push(pt(s,sd*(49+j*7*k)));B.push(pt(s,sd*(49+(j+1)*7*k)))}
+    flush()})}}
  if(M.l)sc.add(9e8,x=>{x.fillStyle='rgba('+M.l+')';x.fillRect(BB.x-900,BB.y-800,BB.w+1800,BB.h+1600)})}}

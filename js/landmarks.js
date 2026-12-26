@@ -16,7 +16,7 @@ for(const[id,s]of Object.entries({
  hungaroring:'hill .3 0 260 180;hill .65 1 220 150;lake .8 0 150 100',
  imola:'river .15 0 380 70;woods .5 1 200 140;village .85 0 220 150',
  'barcelona-catalunya':'hill .45 0 240 160;village .8 0 200 130'}))RS[id]=L2(s);
-function lmDraw(x,kind,r){const W=r.w/2,H=r.h/2,rn=seeded((r.x*7+r.y)|1),box=(a,b,c,d,col)=>{x.fillStyle=col;x.fillRect(a,b,c,d)},oval=(a,b,rx,ry,col)=>{x.fillStyle=col;x.beginPath();x.ellipse(a,b,rx,ry,0,0,7);x.fill()},
+function lmDraw(x,kind,r){const W=r.w/2,H=r.h/2,rn=seeded(Math.abs(r.x*7+r.y)|1),box=(a,b,c,d,col)=>{x.fillStyle=col;x.fillRect(a,b,c,d)},oval=(a,b,rx,ry,col)=>{x.fillStyle=col;x.beginPath();x.ellipse(a,b,rx,ry,0,0,7);x.fill()},
   line=(pts,w,col)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke()},
   scatter=(n,fn)=>{for(let i=0;i<n;i++){const a=rn()*7,d=Math.sqrt(rn());fn(Math.cos(a)*d*W,Math.sin(a)*d*H)}};
  x.save();x.translate(r.x,r.y);x.rotate(r.a);x.lineCap='round';
