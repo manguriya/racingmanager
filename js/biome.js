@@ -464,10 +464,14 @@ const biomeSwatch=b=>`linear-gradient(135deg,${b.sw[0]} 0 50%,${b.sw[1]} 50% 100
 
 /* 시가지 서킷: 방호벽 뒤를 따라 보도와 건물을 늘어세운다 */
 function bnStreetFront(B,{sc,free,free0,take,inRo}){free=free0||free;const rn=seeded(B.seed+733),walls=['#d8cfc0','#c2a68c','#aeb8c6','#e4d9c4','#b7867a','#9aa5b3'],roofs=['#8a9099','#a4563f','#7a8390','#c6cbd2','#9c8e82'];
+ const zone=bnZone(B);
+ sc.add(-2e9,x=>{x.save();const H=zone.H;for(const[lw,col]of[[5,'#3b4046'],[2,'#e8ebee']]){x.strokeStyle=col;x.lineWidth=lw;x.beginPath();
+   H.forEach((a,i)=>{const b=H[(i+1)%H.length],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/12);for(let k=0;k<n;k++){const p=[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n],q=[a[0]+(b[0]-a[0])*(k+1)/n,a[1]+(b[1]-a[1])*(k+1)/n];
+     if(B.dist(p[0],p[1])>75&&B.dist(q[0],q[1])>75&&B.wd(p[0],p[1])>10){x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1])}}});x.stroke()}x.restore()});
  for(let d=0;d<TL;d+=62)for(const side of[-1,1]){const w=50+rn()*26,dp=40+rn()*24,H=30+rn()*rn()*90,q=pt(d+6,0),q0=pt(d-6,0),a=Math.atan2(q[1]-q0[1],q[0]-q0[0]);
   const PL=pitG(),pd=B.vn&&B.vn.pad;if(pd&&side===pd.sd&&Math.abs(((d-PL.c)%TL+TL*1.5)%TL-TL/2)<(pd.s1-pd.s0)/2+140)continue;
    for(const off of[88,112]){const p=pt(d,side*(off+dp/2)),R0=Math.min(w,dp)*.55;
-   if(inRo(p[0],p[1],R0*.7)||bnWet(B,p,a,w+18,dp+18,H))continue;if(!free(p[0],p[1],R0*.7,0))continue;
+   if(inRo(p[0],p[1],R0*.7)||bnWet(B,p,a,w+18,dp+18,H)||zone.hit(p,a,w+22,dp+22)||zone.hit([p[0],p[1]-H*S3.tilt],a,w,dp))continue;if(!free(p[0],p[1],R0*.7,0))continue;
    const c=Math.cos(a),n=Math.sin(a),W=w/2+9,D=dp/2+9;sc.add(-1e9,x=>{x.fillStyle='#b9b6ae';x.beginPath();[[-W,-D],[W,-D],[W,D],[-W,D]].forEach(([u,v],k)=>{const X=p[0]+u*c-v*n,Y=p[1]+u*n+v*c;k?x.lineTo(X,Y):x.moveTo(X,Y)});x.fill()});
    take(p[0],p[1],R0);bnBldg(sc,p[0],p[1],a,w,dp,H,walls[(rn()*walls.length)|0],roofs[(rn()*roofs.length)|0],(d*7+side+9)|0);break}}}
 
@@ -477,6 +481,13 @@ const CITY_W=300,CITY_RING=265;/* CITY_RING: 트랙 중심선에서 외곽 도�
 const bnCityM=(B,x,y)=>Math.min(B.dist(x,y)-CITY_RING,B.wd(x,y)-62,B.out?B.out(x,y)-45:1e3)/* 경기장 울타리 밖 */;
 /* 건물 자리(회전 사각형)와 위로 솟은 지붕이 물에 닿는지 */
 function bnWet(B,p,a,w,d,H){const c=Math.cos(a),n=Math.sin(a);for(const u of[-.5,0,.5])for(const v of[-.5,0,.5]){const x=p[0]+u*w*c-v*d*n,y=p[1]+u*w*n+v*d*c;if(B.wd(x,y)<20||B.wd(x,y-H*S3.tilt)<8)return true}return false}
+/* 시설 구역: 본부 건물·주차장(V.sites)을 모두 감싸는 볼록 다각형. 시가지 건물은 이 안(여유 30 포함)에 놓지 않는다 */
+function bnZone(B){const P=[];for(const s of(B.vn&&B.vn.sites)||[]){if(!s.w)continue;const c=Math.cos(s.a),n=Math.sin(s.a),w=s.w/2+30,h=s.h/2+30;for(const[u,v]of[[-w,-h],[w,-h],[w,h],[-w,h]])P.push([s.x+u*c-v*n,s.y+u*n+v*c])}
+ if(P.length<3)return{H:[],hit:()=>false};P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),half=L=>{const h=[];for(const p of L){while(h.length>1&&cr(h[h.length-2],h[h.length-1],p)<=0)h.pop();h.push(p)}h.pop();return h},H=half(P).concat(half(P.slice().reverse()));
+ /* 사각형(중심 p, 각도 a)의 9 점 중 하나라도 안에 있으면 겹침 */
+ const inside=(x,y)=>H.every((p,i)=>cr(p,H[(i+1)%H.length],[x,y])>=0);
+ return{H,hit:(p,a,w,d)=>{const c=Math.cos(a),n=Math.sin(a);for(const u of[-.5,0,.5])for(const v of[-.5,0,.5])if(inside(p[0]+u*w*c-v*d*n,p[1]+u*w*n+v*d*c))return true;return false}}}
 /* 외곽 도로 선분 (marching squares) */
 function bnCityEdge(B,x0,y0,x1,y1,inRo){const S=24,nx=Math.ceil((x1-x0)/S)+1,ny=Math.ceil((y1-y0)/S)+1,V=new Float32Array(nx*ny),out=[];
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)V[j*nx+i]=bnCityM(B,x0+i*S,y0+j*S);
@@ -505,10 +516,10 @@ function bnCityRoads(B,{sc,free,free0,take,inRo}){const c=Math.cos(B.ang),n=Math
    if((p[0]>B.near.x0&&p[0]<B.near.x1&&p[1]>B.near.y0&&p[1]<B.near.y1)||bnCityM(B,p[0],p[1])<80)continue;
    x.save();x.translate(p[0],p[1]);x.rotate(B.ang);x.fillStyle=['#8a9099','#a49a8c','#7a8390','#b4b8be','#9c6a58'][Math.abs(i*7+j*3+(du>.5?1:0)+(dv>.5?2:0))%5];x.fillRect(-44,-40,88,80);x.restore()}
   bnFade(x,B,rect,170)}}
-function bnCityBlocks(B,{sc,free,free0,take,inRo}){const ok=free0||free,rn=seeded(B.seed+977),c=Math.cos(B.ang),n=Math.sin(B.ang),W=(u,v)=>[u*c-v*n,u*n+v*c];
+function bnCityBlocks(B,{sc,free,free0,take,inRo}){const zone=bnZone(B);const ok=free0||free,rn=seeded(B.seed+977),c=Math.cos(B.ang),n=Math.sin(B.ang),W=(u,v)=>[u*c-v*n,u*n+v*c];
  const cs=[[BB.x-500,BB.y-400],[BB.x+BB.w+500,BB.y-400],[BB.x-500,BB.y+BB.h+400],[BB.x+BB.w+500,BB.y+BB.h+400]].map(([x,y])=>[x*c+y*n,-x*n+y*c]);
  const rng=k=>[Math.floor(Math.min(...cs.map(q=>q[k]))/CITY_W),Math.ceil(Math.max(...cs.map(q=>q[k]))/CITY_W)],[i0,i1]=rng(0),[j0,j1]=rng(1);
  for(let i=i0;i<i1;i++)for(let j=j0;j<j1;j++){const park=rn()<.12;
   for(const du of[.33,.69])for(const dv of[.33,.69]){const p=W((i+du)*CITY_W,(j+dv)*CITY_W),w=78+rn()*22,d=72+rn()*26;
-   if(inRo(p[0],p[1],w*.6)||bnCityM(B,p[0],p[1])<w*.6+30||bnWet(B,p,B.ang,w,d,124)||!ok(p[0],p[1],w*.5,0))continue;take(p[0],p[1],w*.55);
+   if(inRo(p[0],p[1],w*.6)||bnCityM(B,p[0],p[1])<w*.6+30||bnWet(B,p,B.ang,w,d,124)||zone.hit(p,B.ang,w+20,d+20)||!ok(p[0],p[1],w*.5,0))continue;take(p[0],p[1],w*.55);
    if(park)bnBroad(sc,p[0],p[1],14+rn()*6,'#4f8a45');else bnBldg(sc,p[0],p[1],B.ang,w,d,24+rn()*rn()*100,['#d8cfc0','#c2a68c','#aeb8c6','#e4d9c4','#9aa5b3'][(rn()*5)|0],['#8a9099','#a49a8c','#7a8390','#c6cbd2','#9c6a58'][(rn()*5)|0],(i*31+j*7+du*100)|0)}}}
