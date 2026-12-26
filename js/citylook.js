@@ -86,13 +86,13 @@ function cityFront(B,{sc,take,inRo}){const rn=seeded(B.seed+1409),V=B.vn,T=S3.ti
  for(let s=PL.a;s<=PL.z;s+=8)for(let o=40;o<=222;o+=12)mark(pt(s,PL.side*o));
  for(const P of(V&&V.draw)||[])for(const p of P)mark(p);
  const site=(a,b,m)=>V&&V.sites&&V.sites.some(s=>{if(s.kind==='lot')return false;const c=Math.cos(s.a||0),n=Math.sin(s.a||0),dx=a-s.x,dy=b-s.y,w=(s.w||46)/2+m,h=(s.h||46)/2+m;return Math.abs(dx*c+dy*n)<w&&Math.abs(dy*c-dx*n)<h});
- const open=(a,b)=>!no.has(key(a,b))&&!site(a,b,6)&&B.wd(a,b)>26;
+ const open=(a,b)=>!no.has(key(a,b))&&!site(a,b,6)&&B.wd(a,b)>26&&!csRoad(B,a,b,2);
  const fits=(r,H)=>{const C=vnCorners(r),mid=C.map((p,i)=>[(p[0]+C[(i+1)%4][0])/2,(p[1]+C[(i+1)%4][1])/2]),base=C.concat(mid,[[r.x,r.y]]);
   for(const[a,b]of base){if(inRo(a,b,5)||inRo(a,b-H*T,5)||inRo(a,b-H*T*.5,5)||!open(a,b))return false}
   return !placed.some(o=>vnOver(r,o))};
  const build=(r,H)=>{placed.push({...r,m:2});take(r.x,r.y,Math.min(r.w,r.h)*.5);
   sc.add(-1e9,x=>{x.fillStyle='#c4bfb3';x.beginPath();vnCorners({...r,m:4}).forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill()});
-  bnBldg(sc,r.x,r.y,r.a,r.w,r.h,H,walls[rn()*walls.length|0],roofs[rn()*roofs.length|0],rn()*1e6|0)};
+  csBldg(sc,r.x,r.y,r.a,r.w,r.h,H,walls[rn()*walls.length|0],roofs[rn()*roofs.length|0],rn()*1e6|0)};
  if(!RS[rsKey()])cityMarks(sc,TH,(r,H)=>{if(!fits(r,H))return false;placed.push({...r,m:14});take(r.x,r.y,r.w*.5);return true});
  /* 가로수 자리를 먼저 잡는다: 벽과 건물 사이 한 줄 */
  for(const sd of[-1,1])for(let s=0;s<TL;s+=30){if(Math.floor(s/300)%3===2)continue;const p=pt(s,sd*(roB(s,sd)+11));
@@ -117,4 +117,4 @@ function cityOuter(B,{sc,free0,free,take}){const rn=seeded(B.seed+1511),ok=free0
   const x=u*c-v*n,y=u*n+v*c,w=36+rn()*8,h=30+rn()*8,H=14+rn()*26;
   if(x<r.x0||x>r.x1||y<r.y0||y>r.y1||B.dist(x,y)<CITY_RING+30||B.wd(x,y)<60||bnWet(B,[x,y],B.ang,w,h,H)||!ok(x,y,18,0))continue;take(x,y,20);
   bnBldg(sc,x,y,B.ang,w,h,H,cityTheme().w[rn()*cityTheme().w.length|0],cityTheme().r[rn()*cityTheme().r.length|0],rn()*1e6|0)}}
-{const props=biomeProps;biomeProps=function(B,E){if(!cityLook())return props(B,E);cityFront(B,E);props(B,E);cityOuter(B,E)}}
+{const props=biomeProps;biomeProps=function(B,E){if(!cityLook())return props(B,E);cityFront(B,E);const k=[bnBldg,bnHouse];bnBldg=()=>{};bnHouse=()=>{};try{props(B,E)}finally{[bnBldg,bnHouse]=k}}}

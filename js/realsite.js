@@ -36,7 +36,7 @@ function rsDraw(x,kind,r){const{w,h}=r,W=w/2,H=h/2,box=(a,b,c,d,col)=>{x.fillSty
 {const props=biomeProps;biomeProps=function(B,E){const list=RS[rsKey()];if(!list)return props(B,E);const used=[],{sc,inRo}=E,taken=rsTaken(B);window.RS_LOG=[];
  for(const[kind,f,inside,w,h]of list){if(kind==='tunnel'){ /* 반투명 지붕 */
     for(let s=f*TL;s<inside*TL;s+=10){const Q=[pt(s,-roB(s,-1)),pt(s+11,-roB(s+11,-1)),pt(s+11,roB(s+11,1)),pt(s,roB(s,1))];sc.add(1e8,x=>s3Poly(x,Q,'rgba(120,112,100,.42)'))}continue}
-  const wet=kind!=='marina'&&kind!=='boats',r=rsSpot(f,inside,w,h,(a,b)=>inRo(a,b,6)||taken(a,b)||(wet&&bnWet(B,[a,b],0,8,8,0)),used);RS_LOG.push(kind+(r?':'+Math.round(r.w):':X'));if(r)sc.add(kind==='tents'?r.y:-5e8,x=>rsDraw(x,kind,r))}
+  const wet=kind!=='marina'&&kind!=='boats',r=rsSpot(f,inside,w,h,(a,b)=>inRo(a,b,6)||taken(a,b)||csRoad(B,a,b,0)||(wet&&bnWet(B,[a,b],0,8,8,0)),used);RS_LOG.push(kind+(r?':'+Math.round(r.w):':X'));if(r)sc.add(kind==='tents'?r.y:-5e8,x=>rsDraw(x,kind,r))}
  const blocked=(a,b,m)=>inRo(a,b,m)||used.some(r=>vnOver({...r,w:r.w+28,h:r.h+28},{x:a,y:b,a:0,w:10,h:10}));
  if(rsKey()==='albert-park'){const rn=seeded(B.seed+1601);for(const sd of[-1,1])for(const gap of[16,42])for(let s=gap;s<TL;s+=24){const p=pt(s,sd*(roB(s,sd)+gap+rn()*8));
    if(!blocked(p[0],p[1],9)&&!bnWet(B,p,0,14,14,0))bnBroad(sc,p[0],p[1],6+rn()*3,['#2f6134','#438745','#69a957'])}}

@@ -106,5 +106,6 @@ window.APP_FILES=[
   'js/rdhub.js',
   'js/citylook.js',
   'js/realsite.js',
+  'js/citystyle.js',
   'js/main.js'
   ];
