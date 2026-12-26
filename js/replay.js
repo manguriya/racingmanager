@@ -109,7 +109,7 @@ function rpClose(sp){
  RPY.lastT=-9;RPY.save=null;_rpSetSp(sp||L.sp||L.sp0||1)}
 function rpTick(){
  const now=performance.now(),dt=Math.min(.1,(now-RPY.tn)/1000),C=RPY.clip;RPY.tn=now;if(!C)return;
- if(!RPY.pause&&!RPY.drag){RPY.pos+=dt*RPY.rate;if(RPY.pos>=C.b){if(RPY.loop)RPY.pos=C.a;else{RPY.pos=C.b;RPY.pause=true}}}
+ if(!RPY.pause&&!RPY.drag){RPY.pos+=dt*RPY.rate*PACE;if(RPY.pos>=C.b){if(RPY.loop)RPY.pos=C.a;else{RPY.pos=C.b;RPY.pause=true}}}
  rpApply(RPY.pos);rpBarSync()}
 
 /* ---------- 화면 ---------- */
