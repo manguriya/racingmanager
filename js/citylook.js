@@ -86,7 +86,7 @@ function cityFront(B,{sc,take,inRo}){const rn=seeded(B.seed+1409),V=B.vn,T=S3.ti
  for(let s=PL.a;s<=PL.z;s+=8)for(let o=40;o<=222;o+=12)mark(pt(s,PL.side*o));
  for(const P of(V&&V.draw)||[])for(const p of P)mark(p);
  const site=(a,b,m)=>V&&V.sites&&V.sites.some(s=>{if(s.kind==='lot')return false;const c=Math.cos(s.a||0),n=Math.sin(s.a||0),dx=a-s.x,dy=b-s.y,w=(s.w||46)/2+m,h=(s.h||46)/2+m;return Math.abs(dx*c+dy*n)<w&&Math.abs(dy*c-dx*n)<h});
- const open=(a,b)=>!no.has(key(a,b))&&!site(a,b,6)&&B.wd(a,b)>26&&!csRoad(B,a,b,2);
+ const open=(a,b)=>!no.has(key(a,b))&&!site(a,b,6)&&B.wd(a,b)>46&&!csRoad(B,a,b,2);
  const fits=(r,H)=>{const C=vnCorners(r),mid=C.map((p,i)=>[(p[0]+C[(i+1)%4][0])/2,(p[1]+C[(i+1)%4][1])/2]),base=C.concat(mid,[[r.x,r.y]]);
   for(const[a,b]of base){if(inRo(a,b,5)||inRo(a,b-H*T,5)||inRo(a,b-H*T*.5,5)||!open(a,b))return false}
   return !placed.some(o=>vnOver(r,o))};
