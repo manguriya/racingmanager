@@ -338,10 +338,10 @@ function biomeBake(x,id){
  /* 넓은 바깥 층: 코스에서 멀리까지 저해상도로 */
  const rect={x0:B.fx,y0:B.fy,x1:B.fx+B.fw,y1:B.fy+B.fh},Zm=Math.min(1,Math.sqrt(PERF.px(3.2e6)/(B.fw*B.fh))),mc=document.createElement('canvas');mc.width=Math.ceil(B.fw*Zm);mc.height=Math.ceil(B.fh*Zm);
  const mx=mc.getContext('2d');mx.scale(Zm,Zm);mx.translate(-B.fx,-B.fy);mx.lineJoin='round';
- bnPaint(mx,B,{lo:true,rect,rn:seeded(B.seed*5+1)});if(B.id==='desert')bnDesertExtra(mx,B);if(B.id==='mountain')bnStreams(mx,B);if(B.id==='forest')bnTrailsPaint(mx,B);bnAccessPaint(mx,B);bnPaintUser(mx,B);bnMarina(mx,B);bnFade(mx,B,rect,170);
+ bnPaint(mx,B,{lo:true,rect,rn:seeded(B.seed*5+1)});lsLand(mx,B,{lo:true,rect});if(B.id==='desert')bnDesertExtra(mx,B);if(B.id==='mountain')bnStreams(mx,B);if(B.id==='forest')bnTrailsPaint(mx,B);bnAccessPaint(mx,B);bnPaintUser(mx,B);bnMarina(mx,B);if(lsOn(B.id)){mx.fillStyle=dtlPat(mx,'grass');mx.fillRect(rect.x0,rect.y0,B.fw,B.fh)}/* 가까운 층과 같은 질감 (경계선 방지) */bnFade(mx,B,rect,170);
  B.mid={cv:mc,x:B.fx,y:B.fy,w:B.fw,h:B.fh};
  x.save();x.beginPath();x.rect(B.near.x0,B.near.y0,B.near.x1-B.near.x0,B.near.y1-B.near.y0);x.clip();
- bnPaint(x,B,{lo:false,rect:B.near,rn:seeded(B.seed*5+2)});if(B.id==='desert')bnDesertExtra(x,B);if(B.id==='mountain')bnStreams(x,B);if(B.id==='forest')bnTrailsPaint(x,B);bnAccessPaint(x,B);bnPaintUser(x,B);bnMarina(x,B);x.restore();
+ bnPaint(x,B,{lo:false,rect:B.near,rn:seeded(B.seed*5+2)});lsLand(x,B,{lo:false});if(B.id==='desert')bnDesertExtra(x,B);if(B.id==='mountain')bnStreams(x,B);if(B.id==='forest')bnTrailsPaint(x,B);bnAccessPaint(x,B);bnPaintUser(x,B);bnMarina(x,B);x.restore();
  return B}
 
 /* ---------- 소품 (입체) ---------- */
@@ -397,7 +397,7 @@ function bnUserTrees(B,{sc,free,take,inRo}){const rn=seeded(B.seed*11+5);for(con
 function biomeProps(B,E){
  {const f0=E.free,WY=bnAccess(B).concat(B.streams||[]);E={...E,free:(a,b,r,h)=>B.wd(a,b)>r&&!bnNear(WY,a,b,r+10)&&!bnNear(WY,a,b-(h||0)*S3.tilt,r+8)&&f0(a,b,r,h)}}
  if(TK().st){bnCityRoads(B,E);bnStreetFront(B,E);bnUserTrees(B,E);bnCityBlocks(B,E);return}bnUserTrees(B,E);if(B.id==='city')bnCityProps(B,E);if(B.id==='rural')bnVillage(B,E);if(B.id==='desert')bnOasis(B,E);
- const{sc,free,take,inRo}=E,id=B.id,ways=(id==='forest'?bnTrails(B):[]).concat(bnAccess(B),B.streams||[]),rn=seeded(B.seed*11+7),T=S3.tilt,r0=B.near,W=r0.x1-r0.x0,H=r0.y1-r0.y0,
+ const{sc,take,inRo}=E,free=lsOn(B.id)&&B.id!=='desert'?(a,b,r,h)=>E.free(a,b,r,h)&&(B.wd(a,b)<60):E.free,/* 구획 조경을 쓰는 곳은 흩뿌리는 나무를 물가에만 */id=B.id,ways=(id==='forest'?bnTrails(B):[]).concat(bnAccess(B),B.streams||[]),rn=seeded(B.seed*11+7),T=S3.tilt,r0=B.near,W=r0.x1-r0.x0,H=r0.y1-r0.y0,
   ok=(a,b,r,h)=>!bnNear(ways,a,b,r+9)&&!bnNear(ways,a,b-r*1.2*T,r+6)&&free(a,b,r+3,h==null?r*2.4:h)&&!inRo(a,b,r+6)&&!inRo(a,b-r*1.15*T,r+6)&&B.wd(a,b)>r+24,
   rp=()=>[r0.x0+30+rn()*(W-60),r0.y0+30+rn()*(H-60)],area=W*H/1e4,
   many=(dens,fn)=>{const n=Math.round(area*dens);for(let i=0;i<n;i++){const p=rp();fn(p[0],p[1])}},

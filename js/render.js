@@ -226,8 +226,8 @@ const flush=()=>{if(run.length>(trim?5:1)){x.beginPath();run.forEach((p,i)=>i?x.
 for(let s=a;;s+=3/GS){const v=Math.min(s,b),o=typeof off=='function'?off(v):off,p=off.xy?off.xy(v):ptE(v,o);if(trim&&!clear(p,Math.abs(o)-2))flush();else run.push(p);if(v==b)break}flush()}
 function box(s,off,w,hh,col){const p=pt(s,off);x.save();x.translate(p[0],p[1]);x.rotate(p[2]);x.fillStyle=col;x.fillRect(-w/2,-hh/2,w,hh);x.restore()}
 const PL=pitG(),PSD=PL.side,pit=s=>{const r=((s+TL/2)%TL+TL)%TL-TL/2;return r>PL.a-30/GS&&r<PL.z+30/GS};
-x.save();x.translate(3.2,2.4);line(0,TL,0,103,shC(.3,'30,38,20'));x.restore();/* 노면 턱 그림자 */
-{const rim=cityLook()?'#6a6e74':'#a9a58f';line(0,TL,0,100,rim);efPatch(x,50,rim)}
+if(!lsOn(BI)){x.save();x.translate(3.2,2.4);line(0,TL,0,103,shC(.3,'30,38,20'));x.restore()}/* 노면 턱 그림자 (시가지만: 그 밖은 떠 보임) */
+{const rim=cityLook()?'#6a6e74':lsOn(BI)?(String(BI).startsWith('desert')?'#c2a87c':'#7f9556'):'#a9a58f';line(0,TL,0,100,rim);efPatch(x,50,rim)}
 const runs=(test,fn)=>{const n=Math.ceil(TL/4),u=TL/n,m=[...Array(n)].map((_,i)=>test(i*u)),w=m.map((_,i)=>{for(let k=-7;k<=7;k++)if(m[(i+k+n)%n])return true;return false}),z=Math.max(0,w.indexOf(false));
 for(let i=0,a=-1;i<=n;i++){const on=i<n&&w[(z+i)%n];if(on&&a<0)a=i;if(!on&&a>=0){fn((z+a)*u,(z+i)*u);a=-1}}};
 const noRo=(s,sd)=>sd===PSD&&pit(s);
@@ -305,7 +305,7 @@ for(let s=100;s<TL-100;s+=140/GS){const q=Math.floor(s/(140/GS)),sd=q%2?1:-1;if(
 /* 런오프(자갈·아스팔트)와 펜스 안쪽에는 나무를 심지 않는다: 나무 밑동과 잎 높이 두 점을 실제 펜스 거리로 검사 */
 const RZ=[];for(let s=0;s<TL;s+=4){const c=pt(s,0),q=pt(s,1);RZ.push([c[0],c[1],q[0]-c[0],q[1]-c[1],roB(s,1),roB(s,-1)])}
 const inRo=(a,b,m)=>RZ.some(z=>{const u=a-z[0],v=b-z[1],d=(u*z[2]+v*z[3]>=0?z[4]:z[5])+m;return u*u+v*v<d*d});
-yield .62;venueProps(BG,{sc});yield .72;/* 울타리·출입구·팀 트럭·주차장·건물 (js/venue.js) */
+yield .62;venueProps(BG,{sc});lsBelt(x,BG,{sc,free,take,inRo,skip:(s,sd)=>sd===PSD&&pit(s)});yield .72;/* 울타리·출입구·팀 트럭·주차장·건물 (js/venue.js) */
 yield .78;const vin=venueIn(BG);/* 바이옴 소품은 울타리 바깥에만 */
 biomeProps(BG,{free0:free,sc,free:(a,b,r,h)=>free(a,b,r,h)&&!vin(a,b,r+14)&&!vin(a,b-(h||0)*S3.tilt,r+14),take,inRo})}
 CROWD.list.sort((a,b)=>a.y-b.y);CROWD.grid.clear();

@@ -314,6 +314,7 @@ function venueGround(x,B){
  x.save();path(x);x.clip('evenodd');
  {const cx=BB.x+BB.w/2,cy=BB.y+BB.h/2,R=Math.hypot(BB.w,BB.h)/2+VN.margin+60,ang=(B.seed%628)/100;x.translate(cx,cy);x.rotate(ang);x.fillStyle=L[1];x.globalAlpha=.3;for(let k=-Math.ceil(R/38);k<=Math.ceil(R/38);k+=2)x.fillRect(k*38,-R,38,2*R);x.globalAlpha=1}
  x.restore();
+ lsVerge(x,B);
  /* 이하는 울타리 안쪽에서만 */
  x.save();path(x);x.clip('evenodd');
  const road=(pts,w,col,edge)=>{if(pts.length<2)return;x.lineCap='round';x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));if(edge){x.lineWidth=w+2.4;x.strokeStyle=edge;x.stroke()}x.lineWidth=w;x.strokeStyle=col;x.stroke();x.lineCap='butt'};

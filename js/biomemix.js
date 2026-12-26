@@ -17,7 +17,7 @@ const BIO_REAL=(()=>{const o={};('ain-diab coast+desert,bahrain desert,lusail de
  const mask=R=>{const C=12,w=Math.ceil((R.x1-R.x0)/C),h=Math.ceil((R.y1-R.y0)/C),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h);
   for(let j=0,k=3;j<h;j++)for(let i=0;i<w;i++,k+=4)im.data[k]=255*bnSm(-F,F,edge(R.x0+(i+.5)*C,R.y0+(j+.5)*C));g.putImageData(im,0,0);return{c,w:w*C,h:h*C}};
  const paint=(g,lo,rect,k)=>{const t=document.createElement('canvas');t.width=g.canvas.width;t.height=g.canvas.height;const q=t.getContext('2d');q.setTransform(g.getTransform());q.lineJoin='round';
-  bnPaint(q,B2,{lo,rect,rn:seeded(B2.seed*5+k)});if(B2.id==='desert')bnDesertExtra(q,B2);if(B2.id==='mountain')bnStreams(q,B2);if(B2.id==='forest')bnTrailsPaint(q,B2);bnMarina(q,B2);bnAccessPaint(q,B);bnPaintUser(q,B);
+  bnPaint(q,B2,{lo,rect,rn:seeded(B2.seed*5+k)});lsLand(q,{...B2,out:B.out,vn:B.vn,ang:B.ang},{lo,rect});if(B2.id==='desert')bnDesertExtra(q,B2);if(B2.id==='mountain')bnStreams(q,B2);if(B2.id==='forest')bnTrailsPaint(q,B2);bnMarina(q,B2);bnAccessPaint(q,B);bnPaintUser(q,B);
   const m=mask(rect);q.globalCompositeOperation='destination-in';q.imageSmoothingEnabled=true;q.drawImage(m.c,rect.x0,rect.y0,m.w,m.h);
   g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(t,0,0);g.restore();t.width=t.height=m.c.width=m.c.height=0};
  const rect={x0:B.fx,y0:B.fy,x1:B.fx+B.fw,y1:B.fy+B.fh},mx=B.mid.cv.getContext('2d');paint(mx,true,rect,1);bnFade(mx,B,rect,170);

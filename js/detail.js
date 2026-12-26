@@ -18,4 +18,4 @@ function dtlTile(kind){if(DTL.t[kind])return DTL.t[kind];
 function dtlPat(x,kind){const p=x.createPattern(dtlTile(kind),'repeat');if(p.setTransform)p.setTransform(new DOMMatrix().scale(DTL.unit));return p}
 /* 지형 전체: 잔디 결 + 햇빛 방향 명암(왼쪽 위 밝게 → 오른쪽 아래 어둡게) */
 function groundDetail(x,X,Y,W,H){x.save();x.fillStyle=dtlPat(x,'grass');x.fillRect(X,Y,W,H);
- const g=x.createLinearGradient(X,Y,X+W,Y+H);g.addColorStop(0,`rgba(255,244,200,${(.11*SUN.k).toFixed(3)})`);g.addColorStop(.5,'rgba(255,244,200,0)');g.addColorStop(1,'rgba(6,16,30,.14)');x.fillStyle=g;x.fillRect(X,Y,W,H);x.restore()}
+ const g=x.createLinearGradient(X,Y,X+W,Y+H);g.addColorStop(0,`rgba(255,244,200,${(.11*SUN.k).toFixed(3)})`);g.addColorStop(.5,'rgba(255,244,200,0)');g.addColorStop(1,'rgba(6,16,30,0)');/* 바깥 층과 밝기를 맞춤 */x.fillStyle=g;x.fillRect(X,Y,W,H);x.restore()}
