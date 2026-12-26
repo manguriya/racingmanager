@@ -23,13 +23,17 @@ function debDraw(x,p){const{w,h}=p;
  x.closePath();x.fill();x.strokeStyle='#0a0b0e';x.lineWidth=.6;x.stroke();
  if(p.k==='wing'){x.fillStyle=p.col2||'#222';x.fillRect(w*.15,-h/2,w*.2,h*.9)}}
 
-/* ---------- 방호벽 변형 ---------- */
+/* ---------- 방호벽 변형 ----------
+   충돌 BR_FIX.wait 초 뒤 마샬이 한 조각씩 되돌린다(dur 초). R.t 만으로 계산해 다시보기에서도 같다. */
+const BR_FIX={wait:3,dur:12},brFix=t=>Math.max(0,Math.min(1,(R.t-t-BR_FIX.wait)/BR_FIX.dur));
+function brMan(x,px,py,i){const b=Math.sin(R.t*9+i*2)*.9,X=px+(i?5:-5),Y=py+3+b;x.fillStyle=shC(.25);x.beginPath();x.ellipse(X+1.5,py+6,3.2,1.8,0,0,7);x.fill();
+ x.strokeStyle='#e8710a';x.lineWidth=1.3;x.beginPath();x.moveTo(X,Y);x.lineTo(px,py);x.stroke();x.fillStyle='#f28a1e';x.beginPath();x.arc(X,Y,2.7,0,7);x.fill();x.fillStyle='#f4f4f0';x.beginPath();x.arc(X,Y,1.4,0,7);x.fill()}
 function brHit(c,sev,p){if(!R||BRZ.key!==TR||!(c.d>0))return;const sg=c.off<0?-1:1,hd=head(c.d),nx=-Math.sin(hd)*sg,ny=Math.cos(hd)*sg,
  hx=p[0]+nx*8,hy=p[1]+ny*8,depth=[2,4,7,11,15][sev],rad=[10,13,18,25,32][sev];
  const D=R.dent&&R.dent.key===TR?R.dent:(R.dent={key:TR,t:new Map(),b:new Map(),near:new Set(),wall:[]});
  let hit=0;const gp=pt(c.d,sg*(roF(c.d,sg)-7));/* 덮을 바닥색을 뽑는 점: 흡수재 바로 앞 맨바닥 (충돌마다 하나) */
  const push=(M,i,ax,ay,fly)=>{const d=Math.hypot(ax-hx,ay-hy);if(d>rad)return;hit++;
-  const f=Math.cos(d/rad*1.45),old=M.get(i),o={...(old||{dx:0,dy:0,rot:0,t0:R.t,gp}),t:R.t,prev:old};/* 이전 변형을 남겨 다시보기에서 그 시점 모습을 쓴다 */
+  const f=Math.cos(d/rad*1.45),old=M.get(i),fixed=old&&brFix(old.t)>=1,o={...(old&&!fixed?old:{dx:0,dy:0,rot:0,fly:false,t0:R.t,gp}),t:R.t,prev:old};/* 수리가 끝난 조각은 처음부터 *//* 이전 변형을 남겨 다시보기에서 그 시점 모습을 쓴다 */
   if(fly&&sev>=3&&d<rad*.4&&Math.random()<.6){const a=rnd(0,6.28),r=rnd(12,30);o.dx=Math.cos(a)*r-nx*14;o.dy=Math.sin(a)*r-ny*14;o.fly=true}
   else if(!o.fly){o.dx+=nx*depth*f+rnd(-1,1)*f*2;o.dy+=ny*depth*f+rnd(-1,1)*f*2;const m=Math.hypot(o.dx,o.dy);if(m>18){o.dx*=18/m;o.dy*=18/m}o.rot+=rnd(-.04,.04)*sev*f}
   M.set(i,o)};
@@ -46,28 +50,43 @@ function brGround(o,px,py){const B=R.bg;if(!B)return'#8a8578';let e=_gc.get(o);i
  const g=_gcv.getContext('2d',{willReadFrequently:true}),Z=B.cv.width/B.w;let c='#8a8578';
  try{g.drawImage(B.cv,(px-B.x)*Z-2,(py-B.y)*Z-2,4,4,0,0,1,1);const d=g.getImageData(0,0,1,1).data;c=`rgb(${d[0]},${d[1]},${d[2]})`}catch(err){}
  _gc.set(o,{B,c});return c}
-function brDentDraw(x){const D=R&&R.dent;if(!D||D.key!==TR||BRZ.key!==TR)return;
+function brDentRaw(x){const D=R&&R.dent;if(!D||D.key!==TR||BRZ.key!==TR)return;
  const ease=t0=>{const k=Math.max(0,Math.min(1,(R.t-t0)/.3));return 1-(1-k)**3+Math.sin(k*Math.PI)*.18};
  const h=3.5,up=h*S3.tilt,then=o=>{while(o&&R.t<o.t)o=o.prev;return o};x.save();
+ const ids=[...D.t.keys()].map(i=>'t'+i).concat([...D.b.keys()].map(i=>'b'+i)),men=[],back=(key,o)=>Math.max(0,Math.min(1,brFix(o.t)*ids.length-ids.indexOf(key)));/* 조각별 복구량 0~1 */
  /* 벽·가드레일 */
- for(const w of D.wall){if(R.t<w.t0)continue;const e=ease(w.t0),H=TK().st?5*S3.tilt:2,line=(k,dy,col,lw)=>{x.strokeStyle=col;x.lineWidth=lw;x.beginPath();w.P.forEach(([a,b,dx,dz],i)=>{const X=a+dx*k,Y=b+dz*k-dy;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()};
+ for(const w of D.wall){if(R.t<w.t0||brFix(w.t0)>=1)continue;const fx=brFix(w.t0),e=ease(w.t0)*(1-fx),H=TK().st?5*S3.tilt:2,line=(k,dy,col,lw)=>{x.strokeStyle=col;x.lineWidth=lw;x.beginPath();w.P.forEach(([a,b,dx,dz],i)=>{const X=a+dx*k,Y=b+dz*k-dy;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()};
   x.lineCap='butt';line(0,H/2,brGround(w,w.at[0],w.at[1]),H+3.5);
   if(TK().st){line(e,H/2,'#b9bdc3',H);line(e,H,'#eef0f3',3.2)}else line(e,H,'#e4e8ec',2.6);
   const m=w.P[w.P.length>>1],X=m[0]+m[2]*e,Y=m[1]+m[3]*e-H;x.strokeStyle='rgba(25,25,28,.8)';x.lineWidth=.8;x.beginPath();
-  for(let i=0;i<3+w.sev*2;i++){const a=i*2.4;x.moveTo(X,Y);x.lineTo(X+Math.cos(a)*(2+w.sev+i%3),Y+Math.sin(a)*(2+i%3))}x.stroke()}
+  for(let i=0;i<3+w.sev*2;i++){const a=i*2.4;x.moveTo(X,Y);x.lineTo(X+Math.cos(a)*(2+w.sev+i%3),Y+Math.sin(a)*(2+i%3))}x.stroke();if(fx>0)men.push([X,Y])}
  /* 원래 자리를 덮는다 */
  const floor=o=>brGround(o,o.gp[0],o.gp[1]),cover=(o,path)=>{x.fillStyle=floor(o);path();x.fill();x.fillStyle='rgba(55,42,28,.22)';x.fill()/* 긁힌 흙 */};
  for(const[i,o]of D.t){const t=BRZ.t[i];if(!t||R.t<o.t0)continue;cover(o,()=>{x.beginPath();const P=[[t.a,t.b],[t.a,t.b-up],[t.a+3,t.b+2]];if(t.wx!=null)P.push([t.wx,t.wy]);for(const[u,v]of P){x.moveTo(u+4.4,v);x.arc(u,v,4.4,0,7)}})}
  for(const[i,o]of D.b){const b=BRZ.b[i];if(!b||R.t<o.t0)continue;cover(o,()=>{x.beginPath();b.P.forEach(([a,c],k)=>k?x.lineTo(a,c):x.moveTo(a,c));x.closePath()})}
  /* 테크프로 */
- for(let[i,o]of D.b){const b=BRZ.b[i];if(!b)continue;o=then(o)||o;const e=R.t<o.t0?0:ease(o.t0),cx=(b.P[0][0]+b.P[2][0])/2,cy=(b.P[0][1]+b.P[2][1])/2,cs=Math.cos(o.rot*3*e),sn=Math.sin(o.rot*3*e);
+ for(let[i,o]of D.b){const b=BRZ.b[i];if(!b)continue;o=then(o)||o;const k=back('b'+i,o),e=R.t<o.t0?0:ease(o.t0)*(1-k),cx=(b.P[0][0]+b.P[2][0])/2,cy=(b.P[0][1]+b.P[2][1])/2,cs=Math.cos(o.rot*3*e),sn=Math.sin(o.rot*3*e);
+  if(k>0&&k<1)men.push([cx+o.dx*e,cy+o.dy*e]);
   s3Prism(x,b.P.map(([a,c])=>[cx+(a-cx)*cs-(c-cy)*sn+o.dx*e,cy+(a-cx)*sn+(c-cy)*cs+o.dy*e]),0,b.h,b.side,b.top)}
  /* 타이어 + 벨트 */
- const at=i=>{const t=BRZ.t[i],o=then(D.t.get(i)),e=o&&R.t>=o.t0?ease(o.t0):0;return{t,x:t.a+(o?o.dx*e:0),y:t.b+(o?o.dy*e:0),e,fly:o&&o.fly&&e>0}};
+ const at=i=>{const t=BRZ.t[i],o=then(D.t.get(i)),k=o?back('t'+i,o):0,e=o&&R.t>=o.t0?ease(o.t0)*(1-k):0;if(k>0&&k<1&&!men.some(m=>m.i===i))men.push(Object.assign([t.a+o.dx*e,t.b+o.dy*e],{i}));return{t,x:t.a+(o?o.dx*e:0),y:t.b+(o?o.dy*e:0),e,fly:o&&o.fly&&e>.25}};
  const L=[...D.near].filter(i=>BRZ.t[i]).map(at);
  L.slice().sort((a,b)=>a.y-b.y).forEach(q=>{if(!q.fly)brTyre(x,q.x,q.y,q.t.col);else{/* 튕겨 나간 타이어는 눕는다 */x.fillStyle=shC(.2);x.beginPath();x.arc(q.x+1,q.y+1,3.4,0,7);x.fill();x.fillStyle='#24262b';x.beginPath();x.arc(q.x,q.y,3.2,0,7);x.fill();x.fillStyle='#4a4236';x.beginPath();x.arc(q.x,q.y,1.4,0,7);x.fill()}});
  let prev=null;for(const i of[...D.near].sort((a,b)=>a-b)){const q=at(i),t=q.t;if(!t||t.wx==null||q.fly){prev=null;continue}
   const g=[t.wx+q.x-t.a,t.wy+q.y-t.b];
   if(prev&&prev.i===i-1&&Math.hypot(g[0]-prev.g[0],g[1]-prev.g[1])<13){const f=prev.g;s3Poly(x,[f,g,[g[0],g[1]-up],[f[0],f[1]-up]],t.col);x.strokeStyle='#2b2d31';x.lineWidth=1.1;x.beginPath();x.moveTo(f[0],f[1]-up);x.lineTo(g[0],g[1]-up);x.stroke()}
   prev={i,g}}
+ for(const[u,v]of men.slice(0,3)){brMan(x,u,v,0);brMan(x,u,v,1)}
  x.restore()}
+
+/* 구운 배경보다 또렷하면 충돌 부위만 눈에 띄므로 같은 해상도의 작은 그림에 그려 붙인다. 모두 수리되면 그리지 않는다 */
+let _brc=null;
+function brDentDraw(x){const D=R&&R.dent,B=R&&R.bg;if(!D||D.key!==TR||BRZ.key!==TR)return;
+ const P=[];for(const w of D.wall)if(brFix(w.t0)<1)for(const q of w.P)P.push(q);
+ if([...D.t.values(),...D.b.values()].some(o=>brFix(o.t)<1)){for(const i of new Set([...D.t.keys(),...D.near])){const t=BRZ.t[i];if(t)P.push([t.a,t.b])}for(const i of D.b.keys()){const b=BRZ.b[i];if(b)P.push(b.P[0])}}
+ if(!P.length)return;if(!B||!B.cv||!B.w)return brDentRaw(x);
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[u,v]of P){x0=Math.min(x0,u);y0=Math.min(y0,v);x1=Math.max(x1,u);y1=Math.max(y1,v)}
+ x0-=48;y0-=48;x1+=48;y1+=48;const Z=B.cv.width/B.w,w=Math.ceil((x1-x0)*Z),h=Math.ceil((y1-y0)*Z);
+ if(w*h>4e6)return brDentRaw(x);
+ _brc=_brc||document.createElement('canvas');_brc.width=w;_brc.height=h;const g=_brc.getContext('2d');g.scale(Z,Z);g.translate(-x0,-y0);brDentRaw(g);
+ x.drawImage(_brc,x0,y0,w/Z,h/Z)}
