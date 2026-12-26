@@ -60,18 +60,32 @@ const RUB_DUTY=20,RUB_MIN_MS=600,RUB_MAX_MS=900;/* 시점이 그대로면 0.6~0.
 const NORUB=/[?&]norub\b/.test(location.search);/* 끊김 원인 비교용: 주소 뒤 ?norub 이면 고무 자국 층을 그리지 않는다 */
 function rubDraw(V){if(NORUB)return;const M=R.mk||rubInit(),now=performance.now();rubMarks();rubMarbles();
  if(R.rain>.15&&R.t-M.wash>1){M.wash=R.t;for(const[x,c2]of[[M.x,M.cv],[M.mx,M.mcv]]){x.save();x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-out';x.fillStyle=`rgba(0,0,0,${.12*R.rain})`;x.fillRect(0,0,c2.width,c2.height);x.restore()}M.n++}
- const cv=$('#cvR'),key=cv.width+','+cv.height+','+V.z+','+V.ox+','+V.oy,moved=key!==M.key;
+ const cv=$('#cvR');
+ if(R.cam){rubCam(M,V,cv,now);return}
+ if(M.cc){M.cc.width=M.cc.height=0;M.cc=null}
+ const key=cv.width+','+cv.height+','+V.z+','+V.ox+','+V.oy,moved=key!==M.key;
  if(!moved&&(R.speed===0||now-M.t<Math.max(RUB_MIN_MS,Math.min(RUB_MAX_MS,(M.cost||0)*RUB_DUTY))))return;/* 일시정지 중에는 시점이 안 바뀌면 다시 그릴 이유가 없다 */
  /* 한 번 다시 그리는 데 드는 시간(M.cost, 이동평균)이 길수록 다음 갱신을 늦춘다: 느린 기기에서 250ms 마다 20~40ms 씩 끊기던 것을 줄인다. 빠른 기기는 그대로 250ms */
  M.t=now;const _t0=now;M.key=key;if(now-(M.ti||0)>250){M.ti=now;rubInfo()}
- const x=ctxR,B=R.bg;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='low';/* 'high' 는 원본이 바뀔 때마다 축소본을 다시 만들어 비싸다 */x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(V.z,0,0,V.z,V.ox,V.oy);
+ rubPaint(ctxR,V,cv,M);
+ if(!moved){const d=performance.now()-_t0;M.cost=M.cost==null?d:M.cost*.6+d*.4}}
+/* 여러 원본 캔버스를 V 시점으로 대상 캔버스(cv)에 합쳐 그린다 */
+function rubPaint(x,V,cv,M){const B=R.bg;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='low';/* 'high' 는 원본이 바뀔 때마다 축소본을 다시 만들어 비싸다 */x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(V.z,0,0,V.z,V.ox,V.oy);
  const bl=rubBuild(),cw=cv.width,ch=cv.height;
  if(bl>.003){x.globalAlpha=bl;rubBlit(x,M.full,B,V,cw,ch)}/* 쌓인 고무가 없으면(알파 0) 건너뛴다 */
  if(M.n>0){x.globalAlpha=.4+.4*(R.rubL||0);rubBlit(x,M.cv,B,V,cw,ch)}
  x.globalAlpha=1;if(M.mi>0||M.mHas){M.mHas=true;rubBlit(x,M.mcv,B,V,cw,ch)}
  if(M.gcv)rubBlit(x,M.gcv,B,V,cw,ch);
- gravDraw(x,V,cv);wetDraw(x,V,cw,ch);
- if(!moved){const d=performance.now()-_t0;M.cost=M.cost==null?d:M.cost*.6+d*.4}}
+ gravDraw(x,V,cv);wetDraw(x,V,cw,ch);}
+/* 추적캠: 시점이 매 프레임 바뀌므로, 화면보다 사방 m 만큼 넓은 캐시(M.cc)에 한 번 합쳐 두고 매 프레임에는 캐시만 밀어서 그린다.
+   카메라가 여백을 벗어나거나 배율·창 크기·바닥이 바뀌거나 RUB_MIN_MS 가 지나면 캐시를 다시 만든다 */
+function rubCam(M,V,cv,now){const m=Math.round(Math.min(cv.width,cv.height)*.2),W=cv.width+2*m,H=cv.height+2*m;
+ let c=M.cc;if(!c)c=M.cc=document.createElement('canvas');
+ if(c.width!==W||c.height!==H||M.cz!==V.z||M.cb!==R.bg||Math.abs(V.ox-M.cox)>m||Math.abs(V.oy-M.coy)>m||(R.speed!==0&&now-M.t>=RUB_MIN_MS)){
+  if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+  M.t=now;M.cz=V.z;M.cb=R.bg;M.cox=V.ox;M.coy=V.oy;rubPaint(c.getContext('2d'),{z:V.z,ox:V.ox+m,oy:V.oy+m},c,M)}
+ const x=ctxR;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.drawImage(c,V.ox-M.cox-m,V.oy-M.coy-m);
+ M.key=''/* 전체뷰로 돌아가면 바로 다시 그리게 */}
 function rubInfo(){/* 고무 정보 표시는 없앴다. #rubi 자리는 깃발 상태 · 레이스 메시지(#fl)가 쓴다 */}
 
 /* ================= 자갈 (2026-12-13) =================
