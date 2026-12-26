@@ -195,7 +195,7 @@ const BF={
  tropical:(x,B,L)=>{const lo=L.lo,rn=L.rn;
   bnScatter(x,B,L,lo?12:70,(px,py)=>bnDot(x,px,py,(lo?9:3)+rn()*(lo?14:8),rn()<.5?'rgba(14,70,30,.32)':'rgba(150,200,80,.26)'),lo);
   if(!lo)bnScatter(x,B,L,26,(px,py)=>bnDot(x,px,py,.9+rn()*1.1,['#f2557a','#f7c948','#fff'][rn()*3|0]))},
- city:(x,B,L)=>{const lo=L.lo,rn=L.rn,a=B.ang,SW=22,CW=132;
+ city:(x,B,L)=>{const lo=L.lo,rn=L.rn,a=B.ang,SW=48,CW=264;
   bnCityInfill(x,B,L);
   /* 블록(보도)·공원 바닥: 코스에서 먼 칸만 */
   bnGrid(L.rect,a,CW,CW,[B.ox,B.oy],(cx,cy,i,j,w,h,F)=>{const hs=w/2-SW/2,P=[F(-hs,-hs),F(hs,-hs),F(hs,hs),F(-hs,hs)];
@@ -261,8 +261,8 @@ function bnMarina(x,B){const S=B.sea;if(!S)return;const rn=seeded(B.seed+77),L=T
   for(let j=0;j<4;j++){const vv=v+38+j*24;poly([[u-34,vv-2],[u+34,vv-2],[u+34,vv+2],[u-34,vv+2]],'#a88c66');for(const side of[-1,1])if(rn()<.8)boat(u+side*30-9,vv+9,19+rn()*6,'#f4f6f8')}}
  for(let i=0;i<14;i++){const u=lo-300+rn()*(hi-lo+600),v=S.s(u)+150+rn()*330;boat(u,v,20+rn()*16,rn()<.75?'#f7f8fa':'#e0574a')}}
 /* 도심: 큰 블록이 못 들어가는 코스 주변·안쪽을 작은 칸(66)으로 채움 — 공원·주차장·광장·낮은 건물 */
-function bnCityCells(B,rect,fn){bnGrid(rect,B.ang,66,66,[B.ox,B.oy],(cx,cy,i,j,w,h,F)=>{const P=[F(-29,-29),F(29,-29),F(29,29),F(-29,29)];
- if(B.dist(cx,cy)<84||P.some(p=>B.dist(p[0],p[1])<68)||B.wd(cx,cy)<40)return;
+function bnCityCells(B,rect,fn){bnGrid(rect,B.ang,132,132,[B.ox,B.oy],(cx,cy,i,j,w,h,F0)=>{const F=(u,v)=>F0(u*2,v*2),P=[F(-29,-29),F(29,-29),F(29,29),F(-29,29)];
+ if(B.dist(cx,cy)<150||P.some(p=>B.dist(p[0],p[1])<90)||B.wd(cx,cy)<40)return;
  const g=bnHash(Math.floor(i/2),Math.floor(j/2),B.seed+21),t=g<.34?'park':g<.62?'lot':g<.76?'plaza':'low';fn(cx,cy,i,j,t,F,P)})}
 function bnCityInfill(x,B,L){bnCityCells(B,L.rect,(cx,cy,i,j,t,F,P)=>{const quad=(Q,c)=>{x.fillStyle=c;x.beginPath();Q.forEach((p,k)=>k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.fill()},box=(u,v,w,h,c)=>quad([F(u,v),F(u+w,v),F(u+w,v+h),F(u,v+h)],c);
  quad(P,{park:'#6c9a58',lot:'#6d7178',plaza:'#bdb3a2',low:'#a4a8ae'}[t]);if(L.lo)return;
@@ -271,10 +271,10 @@ function bnCityInfill(x,B,L){bnCityCells(B,L.rect,(cx,cy,i,j,t,F,P)=>{const quad
  else if(t==='plaza'){for(let u=-20;u<=20;u+=10){box(u,-29,.8,58,'rgba(255,255,255,.35)');box(-29,u,58,.8,'rgba(255,255,255,.35)')}}})}
 function bnCityProps(B,{sc,free,take,inRo}){const rn=seeded(B.seed+91),a=B.ang,c=Math.cos(a),s=Math.sin(a);
  bnCityCells(B,B.near,(cx,cy,i,j,t,F)=>{/* 큰 블록이 들어선 자리는 건너뜀 */
-  const I=Math.floor((cx*c+cy*s-B.ox)/132),J=Math.floor((-cx*s+cy*c-B.oy)/132),u=B.ox+(I+.5)*132,v=B.oy+(J+.5)*132,X=u*c-v*s,Y=u*s+v*c;
+  const I=Math.floor((cx*c+cy*s-B.ox)/264),J=Math.floor((-cx*s+cy*c-B.oy)/264),u=B.ox+(I+.5)*264,v=B.oy+(J+.5)*264,X=u*c-v*s,Y=u*s+v*c;
   if(B.dist(X,Y)>=118&&[[-55,-55],[55,-55],[55,55],[-55,55]].every(q=>B.dist(X+q[0]*c-q[1]*s,Y+q[0]*s+q[1]*c)>=104))return;
   const ok=(p,r,h)=>free(p[0],p[1],r,h)&&!inRo(p[0],p[1],r)&&!inRo(p[0],p[1]-h*S3.tilt,r);
-  if(t==='low'){const p=F(0,0);if(ok(p,30,20)){take(p[0],p[1],30);bnBldg(sc,p[0],p[1],a,40,30+rn()*14,9+rn()*12,['#d0c8bc','#b9a99a','#c9bfae','#aeb4bd'][(rn()*4)|0],['#9c8e82','#c6cbd2','#a4563f','#7a8390'][(rn()*4)|0],i*31+j)}}
+  if(t==='low'){const p=F(0,0);if(ok(p,55,40)){take(p[0],p[1],55);bnBldg(sc,p[0],p[1],a,80,60+rn()*28,22+rn()*30,['#d0c8bc','#b9a99a','#c9bfae','#aeb4bd'][(rn()*4)|0],['#9c8e82','#c6cbd2','#a4563f','#7a8390'][(rn()*4)|0],i*31+j)}}
   else if(t==='park')for(let k=0;k<5;k++){const p=F((rn()<.5?-1:1)*(9+rn()*17),(rn()<.5?-1:1)*(9+rn()*17)),r=4+rn()*4;if(ok(p,r,r*2)){take(p[0],p[1],r*.6);bnConifer(sc,p[0],p[1],r,'#4f8a45')}}})}
 function bnRoads(B){return[[0,BB.y-150],[0,BB.y+BB.h+170],[1,BB.x+BB.w*.3]].map(([dir,at],k)=>{const o=[];for(let t=-900;t<=(dir?BB.h:BB.w)+900;t+=24){const w=(bnFbm(t/420,k*3.1,B.seed+51,3)-.5)*420;o.push(dir?[at+w,BB.y+t]:[BB.x+t,at+w])}return o})}
 /* 길가 마을: 코스에서 떨어진 지점에 집 모음 */
@@ -317,7 +317,7 @@ function bnStreams(x,B){x.save();x.lineCap=x.lineJoin='round';
    배경을 칠하기 전에 울타리(js/venue.js)를 먼저 계산한다. B.out(x,y) = 울타리 밖으로 떨어진 거리(안쪽은 음수) */
 function bnVenue(B){const V=vnBuild(B);B.out=V&&V.loops.length?(x,y)=>-vnS(V,x,y):()=>1e3;
  /* 울타리 둘레의 땅색을 부지 잔디 쪽으로 서서히 섞어 경계가 칼같이 잘려 보이지 않게 */
- const g=B.fcv.getContext('2d'),im=g.getImageData(0,0,B.nx,B.ny),px=im.data,L=bnHex(vnLawn(B.id)[0]),city=B.id==='city';
+ const g=B.fcv.getContext('2d'),im=g.getImageData(0,0,B.nx,B.ny),px=im.data,L=bnHex(TK().st?'#8f9094':vnLawn(B.id)[0]),city=B.id==='city'&&!TK().st;
  for(let j=0,k=0;j<B.ny;j++)for(let i=0;i<B.nx;i++,k++){const x=B.fx+i*B.CS,y=B.fy+j*B.CS,o=B.out(x,y);if(o>190||B.wd(x,y)<60)continue;
   const t=(1-bnSm(0,190,o+(bnFbm(x/90,y/90,B.seed+411,2)-.5)*130))*(city?.45:.85),p=k*4;for(let c=0;c<3;c++)px[p+c]+=(L[c]-px[p+c])*t}
  g.putImageData(im,0,0)}
@@ -343,7 +343,7 @@ function biomeBake(x,id){
 
 /* ---------- 소품 (입체) ---------- */
 const bnShadow=(x,a,b,rx,ry)=>{x.fillStyle=shC(.14,'8,20,8');x.beginPath();x.ellipse(a+rx*.9,b+ry*.75,rx*1.2,ry*1.15,.64,0,7);x.fill();x.fillStyle=shC(.3,'8,20,8');x.beginPath();x.ellipse(a+rx*.66,b+ry*.55,rx,ry,.64,0,7);x.fill()};
-function bnBroad(sc,a,b,r,cs,trunk='#5a4028'){const h=r*1.15*S3.tilt;sc.add(b,x=>{bnShadow(x,a,b,r*1.05,r*.6);x.fillStyle=trunk;x.fillRect(a-r*.14,b-h,r*.28,h);
+function bnBroad(sc,a,b,r,cs,trunk='#5a4028'){r*=1.6;const h=r*1.15*S3.tilt;sc.add(b,x=>{bnShadow(x,a,b,r*1.05,r*.6);x.fillStyle=trunk;x.fillRect(a-r*.14,b-h,r*.28,h);
  [[0,0,1,0],[-.18,-.3,.76,1],[-.34,-.54,.42,2]].forEach(([dx,dy,k,ci])=>{x.fillStyle=cs[ci];x.beginPath();x.arc(a+dx*r,b-h+dy*r,r*k,0,7);x.fill()});
  for(let i=0;i<9;i++){const g=i*2.4+a,d=r*(.2+(i%4)*.18),lit=Math.sin(g)<0;x.fillStyle=lit?'rgba(225,250,150,.36)':'rgba(4,26,10,.3)';x.beginPath();x.arc(a+Math.cos(g)*d,b-h+Math.sin(g)*d,r*(.14+(i%3)*.04),0,7);x.fill()}/* 잎 명암 */})}
 function bnConifer(sc,a,b,r,cs,snow){const h=r*1.3*S3.tilt;sc.add(b,x=>{bnShadow(x,a,b,r*.95,r*.55);
@@ -378,7 +378,7 @@ function bnBush(sc,a,b,r,c1,c2,fl){sc.add(b,x=>{bnShadow(x,a,b,r*1.1,r*.6);bnDot
 function bnBldg(sc,cx,cy,ang,w,d,H,wall,roof,seed){const F=s3Frame(cx,cy,ang),B=s3Quad(F,-w/2,-d/2,w/2,d/2),rn=seeded(seed|1);sc.shadow(B,H);
  sc.add(cy+d/2*Math.abs(Math.sin(ang))+w/2*Math.abs(Math.cos(ang))*.0,x=>s3Prism(x,B,0,H,wall,roof,(i,at)=>{if(H<10)return;const rows=Math.min(9,Math.floor(H/5)),cols=Math.max(2,Math.floor((i%2?d:w)/7));
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const u0=(c+.2)/cols,u1=(c+.8)/cols,v0=(r+.25)/rows,v1=(r+.7)/rows,lit=rn()<.25;s3Poly(x,[at(u0,v0),at(u1,v0),at(u1,v1),at(u0,v1)],lit?'#efd98a':'#46566e')}}))}
-function bnHouse(sc,cx,cy,ang,w,d,H,wall,roof){const F=s3Frame(cx,cy,ang),B=s3Quad(F,-w/2,-d/2,w/2,d/2);sc.shadow(B,H+4);
+function bnHouse(sc,cx,cy,ang,w,d,H,wall,roof){w*=1.5;d*=1.5;H*=1.6;const F=s3Frame(cx,cy,ang),B=s3Quad(F,-w/2,-d/2,w/2,d/2);sc.shadow(B,H+4);
  sc.add(cy,x=>{s3Prism(x,B,0,H,wall,roof,(i,at)=>{if(i===0)s3Poly(x,[at(.4,0),at(.6,0),at(.6,.6),at(.4,.6)],'#5a3f2a')});const T=s3Quad(F,-w/2-1,-d/2-1,w/2+1,d/2+1);s3Poly(x,T,roof,H+1)})}
 function bnSilo(sc,a,b,r,col){sc.shadow([[a-r,b-r*.5],[a+r,b-r*.5],[a+r,b+r*.5],[a-r,b+r*.5]],20);sc.add(b,x=>{const h=20*S3.tilt;x.fillStyle=s3Shade(col,.7);x.fillRect(a-r,b-h,r*2,h);x.beginPath();x.ellipse(a,b,r,r*.55,0,0,3.1416);x.fill();x.fillStyle=col;x.beginPath();x.ellipse(a,b-h,r,r*.55,0,0,7);x.fill();x.fillStyle='rgba(255,255,255,.3)';x.beginPath();x.ellipse(a-r*.25,b-h-r*.1,r*.4,r*.2,0,0,7);x.fill()})}
 
@@ -393,7 +393,7 @@ function bnUserTrees(B,{sc,free,take,inRo}){const rn=seeded(B.seed*11+5);for(con
   if(d>0||(!F&&d<-S.R*.55))continue;const r=5+rn()*4;if(B.wd(a,b)<r||B.dist(a,b)<100||inRo(a,b,r+6)||inRo(a,b-r*1.15*S3.tilt,r+6))continue;bnConifer(sc,a,b,r,rn()<.5?'#2f5f38':'#3c7040')}}}
 function biomeProps(B,E){
  {const f0=E.free,WY=bnAccess(B).concat(B.streams||[]);E={...E,free:(a,b,r,h)=>B.wd(a,b)>r&&!bnNear(WY,a,b,r+10)&&!bnNear(WY,a,b-(h||0)*S3.tilt,r+8)&&f0(a,b,r,h)}}
- bnUserTrees(B,E);if(B.id==='city')bnCityProps(B,E);if(B.id==='rural')bnVillage(B,E);if(B.id==='desert')bnOasis(B,E);
+ if(TK().st)bnStreetFront(B,E);bnUserTrees(B,E);if(B.id==='city')bnCityProps(B,E);if(B.id==='rural')bnVillage(B,E);if(B.id==='desert')bnOasis(B,E);
  const{sc,free,take,inRo}=E,id=B.id,ways=(id==='forest'?bnTrails(B):[]).concat(bnAccess(B),B.streams||[]),rn=seeded(B.seed*11+7),T=S3.tilt,r0=B.near,W=r0.x1-r0.x0,H=r0.y1-r0.y0,
   ok=(a,b,r,h)=>!bnNear(ways,a,b,r+9)&&!bnNear(ways,a,b-r*1.2*T,r+6)&&free(a,b,r+3,h==null?r*2.4:h)&&!inRo(a,b,r+6)&&!inRo(a,b-r*1.15*T,r+6)&&B.wd(a,b)>r+24,
   rp=()=>[r0.x0+30+rn()*(W-60),r0.y0+30+rn()*(H-60)],area=W*H/1e4,
@@ -437,11 +437,11 @@ function biomeProps(B,E){
   many(3,(a,b)=>{const r=3.6+rn()*8;if(!ok(a,b,r,2))return;take(a,b,r);bnRock(sc,a,b,r,rn()<.5?'#c0865a':'#b0a090',rn()<.5?'#8a5a3a':'#7c6e5e',a*9+b)});
   many(8,(a,b)=>{const r=2.4+rn()*2.6;if(ok(a,b,r,2)){take(a,b,r*.6);bnBush(sc,a,b,r,'#8a8a4a','#a6a45c')}});
   /* 오아시스: 야자수 몇 그루 */{for(let t=0;t<40;t++){const p=rp();if(!ok(p[0],p[1],14,20))continue;for(let k=0;k<4;k++){const a=p[0]+(rn()-.5)*50,b=p[1]+(rn()-.5)*30,r=6+rn()*2;if(ok(a,b,r,r*2.4))palm(a,b,r,'#3f8a3a','#6fb04a')}break}}break;
- case'city':{KK=.9;const a=B.ang;bnGrid(r0,a,132,132,[B.ox,B.oy],(cx,cy,i,j,w,h,F)=>{const hs=w/2-11;
-   if(B.dist(cx,cy)<118||[F(-hs,-hs),F(hs,-hs),F(hs,hs),F(-hs,hs)].some(p=>B.dist(p[0],p[1])<104))return;if(cx<r0.x0+60||cx>r0.x1-60||cy<r0.y0+60||cy>r0.y1-60)return;
+ case'city':{KK=.9;const a=B.ang;bnGrid(r0,a,264,264,[B.ox,B.oy],(cx,cy,i,j,w,h,F)=>{const hs=w/2-24;
+   if(B.dist(cx,cy)<180||[F(-hs,-hs),F(hs,-hs),F(hs,hs),F(-hs,hs)].some(p=>B.dist(p[0],p[1])<104))return;if(cx<r0.x0+60||cx>r0.x1-60||cy<r0.y0+60||cy>r0.y1-60)return;
    const hh=bnHash(i,j,B.seed);if(hh<.14){for(let k=0;k<6;k++){const p=F((rn()-.5)*hs*1.6,(rn()-.5)*hs*1.6),r=5+rn()*4;if(free(p[0],p[1],r+2,r*2)){take(p[0],p[1],r*.7);tree(p[0],p[1],r,rn()<.5?broadA:birch)}}return}
    const down=bnSm(.35,.75,bnFbm(cx/500,cy/500,B.seed+2,2)),n=hh<.5?1:hh<.8?2:4,cols=['#aeb4bd','#c9bfae','#9aa5b3','#b9a99a','#8f9aa8','#d0c8bc'],roofs=['#8a9099','#a49a8c','#7a8390','#9c8e82','#c6cbd2'];
-   for(let k=0;k<n;k++){const lw=n==1?hs*1.7:hs*.9,u=n==1?0:(k%2?1:-1)*hs*.5,v=n==4?(k<2?-1:1)*hs*.5:0,p=F(u,v),Hh=(14+bnHash(i*7+k,j*3,B.seed+4)*26)*(1+down*1.5)*(n==1?1.4:1)+(down>.7&&bnHash(i,j,B.seed+6)>.7?60:0);
+   for(let k=0;k<n;k++){const lw=n==1?hs*1.7:hs*.9,u=n==1?0:(k%2?1:-1)*hs*.5,v=n==4?(k<2?-1:1)*hs*.5:0,p=F(u,v),Hh=(30+bnHash(i*7+k,j*3,B.seed+4)*52)*(1+down*1.5)*(n==1?1.4:1)+(down>.7&&bnHash(i,j,B.seed+6)>.7?60:0);
     if(!free(p[0],p[1],lw*.75,Hh)||inRo(p[0],p[1],lw*.75)||inRo(p[0],p[1]-Hh*S3.tilt,lw*.6))continue;take(p[0],p[1],lw*.6);bnBldg(sc,p[0],p[1],a,lw,lw*(n==2?1.6:1),Hh,pick(cols),pick(roofs),i*31+j*17+k)}})}break;
  case'rural':{KK=1;const a=B.ang;
   many(1,(a2,b2)=>{const r=5+rn()*5;if(ok(a2,b2,r)){tree(a2,b2,r,rn()<.5?broadA:birch)}});
@@ -461,3 +461,11 @@ function biomeOuterFill(x,B,V,cv){x.save();x.setTransform(1,0,0,1,0,0);x.fillSty
  x.restore()}
 /* ---------- 에디터용: 바이옴 고르기 ---------- */
 const biomeSwatch=b=>`linear-gradient(135deg,${b.sw[0]} 0 50%,${b.sw[1]} 50% 100%)`;
+
+/* 시가지 서킷: 방호벽 뒤를 따라 보도와 건물을 늘어세운다 */
+function bnStreetFront(B,{sc,free,free0,take,inRo}){free=free0||free;const rn=seeded(B.seed+733),walls=['#d8cfc0','#c2a68c','#aeb8c6','#e4d9c4','#b7867a','#9aa5b3'],roofs=['#8a9099','#a4563f','#7a8390','#c6cbd2','#9c8e82'];
+ for(let d=0;d<TL;d+=62)for(const side of[-1,1]){const w=50+rn()*26,dp=40+rn()*24,H=30+rn()*rn()*90,q=pt(d+6,0),q0=pt(d-6,0),a=Math.atan2(q[1]-q0[1],q[0]-q0[0]);
+  for(const off of[88,112,140,175]){const p=pt(d,side*(off+dp/2)),R0=Math.min(w,dp)*.55;
+   if(inRo(p[0],p[1],R0*.7))continue;if(!free(p[0],p[1],R0*.7,0))continue;
+   const c=Math.cos(a),n=Math.sin(a),W=w/2+9,D=dp/2+9;sc.add(-1e9,x=>{x.fillStyle='#b9b6ae';x.beginPath();[[-W,-D],[W,-D],[W,D],[-W,D]].forEach(([u,v],k)=>{const X=p[0]+u*c-v*n,Y=p[1]+u*n+v*c;k?x.lineTo(X,Y):x.moveTo(X,Y)});x.fill()});
+   take(p[0],p[1],R0);bnBldg(sc,p[0],p[1],a,w,dp,H,walls[(rn()*walls.length)|0],roofs[(rn()*roofs.length)|0],(d*7+side+9)|0);break}}}

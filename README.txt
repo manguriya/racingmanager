@@ -2640,3 +2640,5 @@
 
 [2026-12-26] 레이스 배속 조정: x1 이 빠르게 느껴져 화면 진행 속도를 60%로 낮춤 (js/race.js 의 PACE=.6, x2·x4·x8 도 같은 비율). 시뮬레이션·밸런스 변화 없음. 수정: js/race.js js/fx2.js js/tips.js index.html
 다시보기 재생도 같은 비율(PACE)로 맞춤 (js/replay.js).
+
+[2026-12-26] 배경 비율: 도심 블록·도로·건물 약 2배, 나무 1.6배, 집 1.5배. 시가지 서킷은 트랙을 따라 건물·보도 배치. 수정: js/biome.js js/scene3d.js js/venue.js js/render.js index.html

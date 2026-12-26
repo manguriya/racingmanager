@@ -153,7 +153,7 @@ function vnOver(r1,r2){const A=vnCorners(r1),Bc=vnCorners(r2);for(const r of[r1,
 /* 도심: 출입구에서 가장 가까운 시가지 격자 도로(biome.js 132 간격)로 직각으로 나가 지도 끝까지. 울타리·물에 걸리면 null */
 function vnStreet(B,V,g,cls){const c=Math.cos(B.ang),s=Math.sin(B.ang),o=g.out[1],u=o[0]*c+o[1]*s,v=-o[0]*s+o[1]*c,xy=(a,b)=>[a*c-b*s,a*s+b*c],
  nu=-g.nx*c-g.ny*s,nv=g.nx*s-g.ny*c,dirs=[[1,0],[-1,0],[0,1],[0,-1]].sort((a,b)=>b[0]*nu+b[1]*nv-a[0]*nu-a[1]*nv).slice(0,3);
- for(const[du,dv]of dirs){const line=du?Math.round((v-B.oy)/132)*132+B.oy:Math.round((u-B.ox)/132)*132+B.ox,q=du?[u,line]:[line,v],P=[o,xy(q[0],q[1])];
+ for(const[du,dv]of dirs){const line=du?Math.round((v-B.oy)/264)*264+B.oy:Math.round((u-B.ox)/264)*264+B.ox,q=du?[u,line]:[line,v],P=[o,xy(q[0],q[1])];
   for(let t=40;;t+=40){const p=xy(q[0]+du*t,q[1]+dv*t);P.push(p);if(p[0]<B.fx||p[1]<B.fy||p[0]>B.fx+(B.nx-1)*B.CS||p[1]>B.fy+(B.ny-1)*B.CS)break}
   const ok=P.slice(1).every((p,i)=>{const a=P[i];for(let t=0;t<=1;t+=.25){const x=a[0]+(p[0]-a[0])*t,y=a[1]+(p[1]-a[1])*t;if(vnS(V,x,y)>-20&&Math.hypot(x-o[0],y-o[1])>40||cls[vnCellOf(B,x,y)]===3)return false}return true});
   if(ok)return P}

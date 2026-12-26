@@ -306,7 +306,7 @@ const RZ=[];for(let s=0;s<TL;s+=4){const c=pt(s,0),q=pt(s,1);RZ.push([c[0],c[1],
 const inRo=(a,b,m)=>RZ.some(z=>{const u=a-z[0],v=b-z[1],d=(u*z[2]+v*z[3]>=0?z[4]:z[5])+m;return u*u+v*v<d*d});
 yield .62;venueProps(BG,{sc});yield .72;/* 울타리·출입구·팀 트럭·주차장·건물 (js/venue.js) */
 yield .78;const vin=venueIn(BG);/* 바이옴 소품은 울타리 바깥에만 */
-biomeProps(BG,{sc,free:(a,b,r,h)=>free(a,b,r,h)&&!vin(a,b,r+14)&&!vin(a,b-(h||0)*S3.tilt,r+14),take,inRo})}
+biomeProps(BG,{free0:free,sc,free:(a,b,r,h)=>free(a,b,r,h)&&!vin(a,b,r+14)&&!vin(a,b-(h||0)*S3.tilt,r+14),take,inRo})}
 CROWD.list.sort((a,b)=>a.y-b.y);CROWD.grid.clear();
 yield .84;{const fg=sc.flushG(x);let fr;while(!(fr=fg.next()).done)yield .84+.12*fr.value}
 /* 다리 오버레이(데크 + 그림자 + 난간). 아래 도로를 지나는 차량을 먼저 그리고, 그 위에 덮은 뒤, 다리 위 차량을 그린다 */

@@ -47,7 +47,7 @@ function s3Scene(){const D=[],Sh=[];const o={
   x.restore();D.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);for(const d of D){x.save();d[2](x);x.restore();if(++n%150==0)yield n/tot}D.length=Sh.length=0},
  flush(x){const g=o.flushG(x);while(!g.next().done);}};return o}
 /* 나무: 줄기 + 둥근 잎 덩어리(빛 받는 쪽이 밝게) */
-function s3Tree(sc,a,b,r,dark){const h=r*1.15*S3.tilt;
+function s3Tree(sc,a,b,r,dark){r*=1.6;const h=r*1.15*S3.tilt;
  sc.add(b,x=>{x.fillStyle=shC(.3,'8,20,8');x.beginPath();x.ellipse(a+r*.66,b+r*.5,r*1.05,r*.6,.64,0,7);x.fill();
   x.fillStyle='#5a4028';x.fillRect(a-r*.14,b-h,r*.28,h);
   for(const[dx,dy,k,col]of[[0,0,1,dark?'#285a31':'#336b36'],[-.18,-.3,.76,dark?'#397a3f':'#4a8a45'],[-.34,-.54,.42,dark?'#55964f':'#6aab58']]){x.fillStyle=col;x.beginPath();x.arc(a+dx*r,b-h+dy*r,r*k,0,7);x.fill()}})}
