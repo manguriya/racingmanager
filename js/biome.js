@@ -207,11 +207,14 @@ const BF={
   /* 꼭짓점을 이웃 밭과 공유하며 흔들기 → 빈틈 없이 제각각인 밭 모양 */
   V=(i,j)=>{const u=i*W+(bnHash(i,j,B.seed+41)-.5)*W*.7,v=j*H+(bnHash(i,j,B.seed+42)-.5)*H*.7,X=B.ox+u*c-v*sn,Y=B.oy+u*sn+v*c;return[X+(bnFbm(X/600,Y/600,B.seed+43,2)-.5)*260,Y+(bnFbm(X/600,Y/600,B.seed+44,2)-.5)*260]},
   mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],path=P=>{x.beginPath();P.forEach((p,k)=>k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))},
-  field=(P,h,h2)=>{path(P);x.closePath();x.fillStyle=bnCrop[(h*bnCrop.length)|0];x.fill();x.strokeStyle=lo?'rgba(58,92,46,.55)':'#58803f';x.lineWidth=lo?3:2.4;x.stroke();
+  field=(P,h,h2)=>{path(P);x.closePath();x.fillStyle=bnCrop[(h*bnCrop.length)|0];x.fill();hedge.push(P);if(lo){x.strokeStyle='rgba(58,92,46,.55)';x.lineWidth=3;x.stroke()}
    if(lo)return;x.strokeStyle=h2<.5?'rgba(0,0,0,.1)':'rgba(255,250,220,.14)';x.lineWidth=1.1;const n=8+(h2*14|0),turn=h>.5;for(let k=1;k<n;k++){const t=k/n;path(turn?[mix(P[0],P[1],t),mix(P[3],P[2],t)]:[mix(P[0],P[3],t),mix(P[1],P[2],t)]);x.stroke()}};
+  const hedge=[];
   const us=[[R.x0,R.y0],[R.x1,R.y0],[R.x0,R.y1],[R.x1,R.y1]].map(p=>[(p[0]-B.ox)*c+(p[1]-B.oy)*sn,-(p[0]-B.ox)*sn+(p[1]-B.oy)*c]),lim=(k,d,f)=>Math.floor(f(...us.map(p=>p[k]))/d);
   for(let i=lim(0,W,Math.min)-2;i<=lim(0,W,Math.max)+2;i++)for(let j=lim(1,H,Math.min)-2;j<=lim(1,H,Math.max)+2;j++){const P=[V(i,j),V(i+1,j),V(i+1,j+1),V(i,j+1)],h=bnHash(i,j,B.seed+9),h2=bnHash(i,j,B.seed+10);
    if(h2>.62){const t=.3+bnHash(i,j,B.seed+11)*.4,m=mix(P[0],P[1],t),n=mix(P[3],P[2],t);field([P[0],m,n,P[3]],h,h2);field([m,P[1],P[2],n],bnHash(i,j,B.seed+12),1-h2)}else field(P,h,h2)}
+  if(!lo){const hr=seeded(B.seed+45),pts=[];for(const P of hedge)for(let k=0;k<4;k++){const a=P[k],b=P[(k+1)%4],n=Math.floor(Math.hypot(b[0]-a[0],b[1]-a[1])/6);if(bnHash((a[0]+b[0])|0,(a[1]+b[1])|0,B.seed+46)<.35)continue;for(let i=0;i<n;i++){const t=(i+hr())/n;if(hr()<.8)pts.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,2+hr()*2.6])}}
+   pts.sort((p,q)=>p[1]-q[1]);for(const[c,dx,dy,k]of[['rgba(20,35,10,.3)',3.5,3,1.1],['#3d6a32',0,0,1],['#5d8c45',-.8,-1.4,.62]]){x.fillStyle=c;for(const[a,b,r]of pts){x.beginPath();x.arc(a+dx,b+dy,r*k,0,7);x.fill()}}}
   /* 구불구불한 시골길 (코스 근처는 끊김) */
   x.lineCap=x.lineJoin='round';for(const road of bnRoads(B).map(p=>bnAvoid(B,p,45)))for(const[w,col]of[[13,'#8d7b58'],[8,'#cbb98d']]){x.strokeStyle=col;x.lineWidth=w;for(const r of bnRuns(road,p=>B.dist(p[0],p[1])<125||B.wd(p[0],p[1])<14,300)){x.beginPath();r.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke()}}
 }};
