@@ -2650,3 +2650,5 @@
 [2026-12-26] 시가지 서킷: 칸 덧칠·끊긴 도로 조각 제거, 화면 끝까지 이어지는 격자 도로망 + 블록 건물. 수정: js/biome.js index.html
 
 [2026-12-26] 레이스 시간: x1 에서 화면 1초 = 현실 1초 (PACE=1/K). 수정: js/race.js index.html
+
+[2026-12-26] 레이스 시작 배속을 x2 로 (x1 = 실시간). 수정: js/race.js js/tips.js index.html
