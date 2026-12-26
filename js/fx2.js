@@ -22,7 +22,7 @@ function fxAdd(F,o){const k=fxKey(o.x,o.y);let a=F.cells.get(k);if(!a)F.cells.se
 function fxCar(c){const p=pt(c.d,c.off),h=p[2],fx=Math.cos(h),fy=Math.sin(h);return{x:p[0],y:p[1],fx,fy,nx:-fy,ny:fx,sp:c.v*GS}}
 /* ---------------- 갱신 ---------------- */
 function fxUpdate(V){if(!R||!R.cars||!R.bg)return;const F=R.fx||(R.fx=fxNew()),now=performance.now();F.V=V;
- let dt=Math.min(.05,(now-(F.tn||now))/1000);F.tn=now;if(R.cd>0||R.intro)return;dt=Math.min(.1,dt*(R.speed||0));if(dt<=0)return;
+ let dt=Math.min(.05,(now-(F.tn||now))/1000);F.tn=now;if(R.cd>0||R.intro)return;dt=Math.min(.1,dt*(R.speed||0)*PACE);if(dt<=0)return;
  const M=R.mk;
  if(M)fxDebris(F,M,dt);
  fxTyreMarbles(F,dt);
