@@ -74,6 +74,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;            // 외부 주소는 건드리지 않음
   if (!url.href.startsWith(SCOPE)) return;
+  if (url.searchParams.has('vc')) return;                    // 새 버전 확인 요청은 캐시를 거치지 않음
   if (url.pathname.endsWith('/sw.js')) return;                // 서비스 워커 파일 자체는 브라우저가 직접 처리
 
   // 페이지 이동: 게임 본체(루트 또는 index.html)만 가로챔. index-test.html 등은 그대로 통과.

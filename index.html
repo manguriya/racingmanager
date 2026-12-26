@@ -12,7 +12,7 @@
 <script>
 /* ▼ 파일을 GitHub에 올릴 때마다 이 값만 바꿔 주세요 (예: 20261214b → 20261215a).
    값이 바뀌면 브라우저가 옛 캐시 대신 새 파일을 받아 옵니다. */
-var APP_VER='20261226c';
+var APP_VER='20261226d';
 </script>
 <script>
 (function(){
@@ -72,6 +72,29 @@ window.addEventListener('load',function(){
     var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
     if(standalone&&navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(function(){})}
   });
+})();
+</script>
+<script>
+/* 새 버전 확인: 켜 둔 상태에서도 1분마다·화면으로 돌아올 때 서버의 APP_VER 를 비교해 안내 (닫아도 다음 확인 때 다시 표시) */
+(function(){
+  if(!/^https?:$/.test(location.protocol))return;
+  function show(){
+    if(document.getElementById('pwa-upd'))return;
+    var d=document.createElement('div');d.id='pwa-upd';
+    d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:100000;background:#ff8a2a;color:#111;padding:10px 14px;border-radius:10px;font:bold 13px/1.5 sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.5);white-space:nowrap';
+    d.innerHTML='새 버전이 있어요 <button style="margin-left:8px">업데이트</button>';
+    d.querySelector('button').onclick=function(){location.reload()};
+    document.body.appendChild(d);
+  }
+  function check(){
+    fetch('index.html?vc='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
+      var m=t.match(/var APP_VER='([^']+)'/);if(m&&m[1]!==APP_VER)show();
+    }).catch(function(){});
+  }
+  window.addEventListener('load',check);
+  setInterval(check,60000);
+  window.addEventListener('focus',check);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
 })();
 </script>
 </body></html>
