@@ -29,8 +29,10 @@ function brWall(sc,c,wid,skip0,fit,rows){
    brMark(c.sd,s,s1,7+(dp-1)*gap+2.4);/* 테크프로 */
    for(let r=0;r<dp;r++){const f=r*gap,P=[at(s,o-f+2.4),at(s1,o1-f+2.4),at(s1,o1-f-2.4),at(s,o-f-2.4)],front=r===dp-1&&(!st||dp>1),
      red=!front&&mod%2===0,banner=front&&TK().st&&Math.floor(mod/6)%3===0;
-    BRZ.b.push({P,h:front?3.2:5,side:banner?'#d9a81c':front?'#73777e':red?'#8f231c':'#b9bcc2',top:banner?'#f2c230':front?'#a8acb3':red?'#d8392f':'#f1f2f4'});
-    sc.add(P[0][1],x=>s3Prism(x,P,0,front?3.2:5,banner?'#d9a81c':front?'#73777e':red?'#8f231c':'#b9bcc2',banner?'#f2c230':front?'#a8acb3':red?'#d8392f':'#f1f2f4'))}
+    const mute=cityLook(),side=mute?(front?'#5f646d':red?'#6d7480':'#a9adb4'):banner?'#d9a81c':front?'#73777e':red?'#8f231c':'#b9bcc2',
+     top=mute?(front?'#8b9099':red?'#8f97a3':'#d4d7dc'):banner?'#f2c230':front?'#a8acb3':red?'#d8392f':'#f1f2f4';
+    BRZ.b.push({P,h:front?3.2:5,side,top});
+    sc.add(P[0][1],x=>s3Prism(x,P,0,front?3.2:5,side,top))}
    continue}}}
 /* 타이어 방호벽: 줄마다 실제 길이를 따라 같은 간격으로 놓는다 (곡선에서 벌어지거나 눌리지 않게).
    이웃 코너가 같은 자리를 또 지나가면 이미 놓인 타이어 위에는 놓지 않는다 */

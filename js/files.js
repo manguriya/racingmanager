@@ -104,5 +104,6 @@ window.APP_FILES=[
   'js/newsroom.js',
   'js/famebadge.js',
   'js/rdhub.js',
+  'js/citylook.js',
   'js/main.js'
   ];
