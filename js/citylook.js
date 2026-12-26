@@ -79,7 +79,7 @@ function cityMarks(sc,TH,claim){const T=S3.tilt,oval=(x,a,b,rx,ry,c)=>{x.fillSty
 /* 건물 · 가로수: 방호벽 바로 뒤부터 두 줄로 잇고, 남은 빈터는 작은 건물로 채운다.
    render.js 의 free() 는 방호벽 뒤 28 까지를 비워 두므로 쓰지 않고, 관중석·피트·시설·도로만 직접 피한다 */
 function cityFront(B,{sc,take,inRo}){const rn=seeded(B.seed+1409),V=B.vn,T=S3.tilt,PL=pitG(),placed=[],
-  TH=cityTheme(),walls=TH.w,roofs=TH.r,K=TH.k,HH=()=>TH.H[0]+rn()*rn()*TH.H[1];
+  TH=cityTheme(),walls=TH.w,roofs=TH.r,K=TH.k*1.5,HH=()=>(TH.H[0]+rn()*rn()*TH.H[1])*2;
  /* 비워 둘 곳: 관중석 · 피트 · 안쪽 도로 */
  const no=new Set(),key=(a,b)=>Math.floor(a/20)+','+Math.floor(b/20),mark=p=>no.add(key(p[0],p[1]));
  for(const q of standList()){const c=STDM[q.kind==='g'?'g':'s'],far=c.r0+standRows(q)*c.dr+14;for(let s=q.at-q.len/2-12;s<=q.at+q.len/2+12;s+=8)for(let o=c.r0-10;o<=far;o+=10)mark(pt(s,q.side*o))}
@@ -101,9 +101,9 @@ function cityFront(B,{sc,take,inRo}){const rn=seeded(B.seed+1409),V=B.vn,T=S3.ti
  for(const s of(V&&V.sites)||[]){if(s.kind!=='lot')continue;const c=Math.cos(s.a),n=Math.sin(s.a);
   for(const u of[-24,24])for(const v of[-16,16]){const r={x:s.x+u*c-v*n,y:s.y+u*n+v*c,a:s.a,w:42,h:27},H=HH();if(fits(r,H))build(r,H)}}
  /* 트랙을 따라 */
- for(const gap of[22,76])for(const sd of[-1,1])for(let s=0;s<TL;s+=14*K){
+ for(const gap of[22,130])for(const sd of[-1,1])for(let s=0;s<TL;s+=14*K){
   const w=(28+rn()*24)*K,h=(22+rn()*12)*K,H=HH(),p=pt(s,0),q=pt(s+8,0),a=Math.atan2(q[1]-p[1],q[0]-p[0]),
-   c=pt(s,sd*(roB(s,sd)+gap+h/2)),r={x:c[0],y:c[1],a,w,h};if(fits(r,H))build(r,H)}
+   c=pt(s,sd*(roB(s,sd)+gap+h/2)),r={x:c[0],y:c[1],a,w,h};if(fits(r,H))build(r,H);else{const c2=pt(s,sd*(roB(s,sd)+gap+h*.3)),q2={x:c2[0],y:c2[1],a,w:w*.6,h:h*.6};if(fits(q2,H*.6))build(q2,H*.6)}}
  /* 남은 빈터: 방향을 맞춘 작은 건물 */
  const ca=Math.cos(B.ang),sa=Math.sin(B.ang),cx=BB.x+BB.w/2,cy=BB.y+BB.h/2,R=Math.hypot(BB.w,BB.h)/2+260;
  for(let u=-R;u<R;u+=40*K)for(let v=-R;v<R;v+=36*K){const x=cx+u*ca-v*sa,y=cy+u*sa+v*ca;if(B.dist(x,y)>330||rn()<.4)continue;

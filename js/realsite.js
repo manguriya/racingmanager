@@ -14,7 +14,7 @@ function rsTaken(B){const no=new Set(),V=B.vn,PL=pitG(),key=(a,b)=>Math.floor(a/
  return(a,b)=>no.has(key(a,b))}
 /* 사각형 안을 촘촘히 훑는다 (모서리만 보면 큰 시설이 겹친다) */
 function rsClear(r,bad){const c=Math.cos(r.a),n=Math.sin(r.a),nu=Math.ceil(r.w/14),nv=Math.ceil(r.h/14);for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=(i/nu-.5)*r.w,v=(j/nv-.5)*r.h;if(bad(r.x+u*c-v*n,r.y+u*n+v*c))return false}return true}
-function rsSpot(f,inside,w,h,bad,used){for(const S of[1,.8,.62,.48])for(const gap of[26,50,85,130,190])for(const ds of[0,.012,-.012,.025,-.025,.045,-.045])for(const sd of[-1,1]){
+function rsSpot(f,inside,w,h,bad,used){for(const S of[1.45,1.2,.95,.75,.55])for(const gap of[26,50,85,130,190])for(const ds of[0,.012,-.012,.025,-.025,.045,-.045])for(const sd of[-1,1]){
   const s=((f+ds)%1)*TL,p=pt(s,0),q=pt((s+8)%TL,0),a=Math.atan2(q[1]-p[1],q[0]-p[0]),W=w*S,H=h*S,c=pt(s,sd*(roB(s,sd)+gap+H/2));
   if(rsInside(c[0],c[1])!==!!inside)continue;const r={x:c[0],y:c[1],a,w:W,h:H};
   if(used.some(o=>vnOver({...r,m:14},o))||!rsClear({...r,w:W+16,h:H+16},bad))continue;used.push(r);return r}}
