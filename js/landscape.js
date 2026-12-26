@@ -78,7 +78,8 @@ function lsVerge(x,B){if(!lsOn(B.id))return;const L=vnLawn(B.id),desert=B.id==='
 
 /* 펜스 밖 순환 관리도로 + 수림대 */
 function lsBelt(x,B,{sc,free,take,inRo,skip}){if(!lsOn(B.id))return;const C=lsCfg(B.id),V=B.vn,
- busy=(a,b,m)=>V&&V.loops.length&&((V.onSite&&V.onSite(a,b,m))||(V.netNear&&V.netNear(a,b,m)));
+ net=(V&&V.net||[]).flatMap(P=>rnResample(P,8)),
+ busy=(a,b,m)=>V&&V.loops.length&&((V.onSite&&V.onSite(a,b,m))||vnS(V,a,b)<m+8/* 울타리에 걸치지 않게 */||net.some(p=>Math.abs(p[0]-a)<m+9&&Math.abs(p[1]-b)<m+9)||(V.portals||[]).some(q=>Math.hypot(q[0]-a,q[1]-b)<m+30));
  x.save();x.lineJoin=x.lineCap='round';
  for(const sd of[-1,1]){const runs=[];let run=[];const end=()=>{if(run.length>8)runs.push(run);run=[]};
   for(let s=0;s<TL;s+=8/GS){const o=roB(s,sd)+17,p=pt(s,sd*o);if(skip(s,sd)||inRo(p[0],p[1],7)||busy(p[0],p[1],8)||B.wd(p[0],p[1])<14)end();else run.push(p)}end();

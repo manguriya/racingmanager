@@ -2675,3 +2675,6 @@
 
 [2026-12-26 · APP_VER 20261227b
 ([^] 배경 조경 층 추가 (그림만 · 세이브 영향 없음): js/landscape.js 새 파일. 경기장 밖을 밭·목초지·숲 구획 + 생울타리·농로로, 트랙 둘레는 깎은 잔디 띠·인필드 얼룩·펜스 밖 관리도로·수림대로 구성. 시가지 외 트랙의 노면 턱 그림자 제거(떠 보임), 가까운/바깥 층 밝기 맞춤. 사막·시가지는 구획 제외. 확인: node --check, 41개 트랙 index-test 오류 0, 헤드리스 로딩 1.4~2.3초 증가(몬자·영암·실버스톤, 1회 측정). 실기 화면 미확인. 수정: js/landscape.js js/files.js js/biome.js js/biomemix.js js/venue.js js/render.js js/detail.js index.html
+
+[2026-12-27 · APP_VER 20261227c
+([^] 배경 겹침 수정 (그림만 · 세이브 영향 없음): 지하차도 입구를 도로와 한 줄로 정렬(폭 맞춤, 맞은편 입구 방향)·울타리에 잘리지 않게 맨 마지막에 그림. 도로는 시설 바닥 가장자리에서 끝냄. 상징 시설(활주로 등)이 도로를 피함. 관리도로·수림대가 울타리·도로·입구를 피함. 순찰로를 울타리 바깥으로 띄움. 확인: node --check, 41개 트랙 index-test 오류 0, 실버스톤 화면 비교. 수정: js/roads.js js/venue.js js/realsite.js js/landscape.js index.html

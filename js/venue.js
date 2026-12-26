@@ -209,7 +209,7 @@ function vnNetwork(B,V,ctx){const{inRo,used,cell}=ctx,{nx,ny,CS}=B,N=nx*ny,cls=n
   if(V.draw.some(R=>R!==P&&R.some(q=>Math.hypot(q[0]-e[0]-ux*14,q[1]-e[1]-uy*14)<9))||V.portals.some(q=>Math.hypot(q[0]-e[0],q[1]-e[1])<30))continue;V.portals.push([e[0],e[1],ux,uy])}
 }
 /* 터널 입구(위에서 본 모습): 점점 어두워지는 진입로, 양옆 옹벽, 도로를 덮는 콘크리트 상판. (dx,dy) = 땅속으로 들어가는 방향 */
-function vnPortal(x,[px,py,dx,dy]){const R=VN_TUN.ramp;x.save();x.translate(px,py);x.rotate(Math.atan2(dy,dx));x.lineCap='butt';
+function vnPortal(x,[px,py,dx,dy,w=13]){const R=VN_TUN.ramp*.8;x.save();x.translate(px,py);x.rotate(Math.atan2(dy,dx));x.scale(1,(w+2.4)/15.4);x.lineCap='butt';
  const g=x.createLinearGradient(-R,0,0,0);g.addColorStop(0,'rgba(10,12,16,0)');g.addColorStop(1,'rgba(10,12,16,.62)');x.fillStyle=g;x.fillRect(-R,-7.7,R,15.4);
  for(const u of[-1,1]){x.fillStyle=shC(.28);x.beginPath();x.moveTo(-R,u*7.7);x.lineTo(0,u*7.7);x.lineTo(0,u*13.5);x.closePath();x.fill();
   x.fillStyle='#c6cad0';x.beginPath();x.moveTo(-R,u*7.7);x.lineTo(0,u*8.6);x.lineTo(0,u*11.6);x.lineTo(-R,u*8.6);x.closePath();x.fill()}
@@ -307,7 +307,8 @@ function venueGround(x,B){
  const L=vnLawn(B.id),P=V.loops,path=g=>{g.beginPath();for(const lp of P){lp.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath()}};
  x.save();x.lineJoin='round';x.lineCap='butt';
  /* 울타리 밖 순찰로(자갈) */
- path(x);x.lineWidth=30;x.strokeStyle='rgba(70,76,58,.16)';x.stroke();x.lineWidth=15;x.strokeStyle='#a39e8a';x.stroke();
+ {x.beginPath();for(const lp of vnContour(V.S,V.nx,V.ny,V.CS,V.fx,V.fy,-20)){lp.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath()}
+  x.lineWidth=12;x.strokeStyle='rgba(70,76,58,.16)';x.stroke();x.lineWidth=8;x.strokeStyle='#a39e8a';x.stroke()}
  /* 안쪽 잔디: 바탕 + 깎은 줄무늬 */
  path(x);x.strokeStyle=L[0];for(const[w,a]of[[64,.14],[44,.2],[26,.3],[12,.45]]){x.globalAlpha=a;x.lineWidth=w;x.stroke()}x.globalAlpha=1;
  x.fillStyle=L[0];path(x);x.fill('evenodd');
@@ -329,8 +330,7 @@ function venueGround(x,B){
    x.beginPath();q.forEach((p,k)=>k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle='#9a9c98';x.fill()}}
  /* 도로망 (vnNetwork 4단계에서 지상 구간만 남긴 선) */
  {const D=V.draw||[],pl=(P,w,c)=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.lineWidth=w;x.strokeStyle=c;x.stroke()};
-  x.lineCap='round';for(const P of D)pl(P,15.4,'#575a60');for(const P of D)pl(P,13,'#6f7378');x.lineCap='butt';for(const P of D)if(P.length>5)dash(P);
-  for(const q of(V.portals||[]).concat(rp.filter(a=>!(V.portals||[]).some(q=>Math.hypot(q[0]-a[0],q[1]-a[1])<30))))vnPortal(x,q)}
+  x.lineCap='round';for(const P of D)pl(P,15.4,'#575a60');for(const P of D)pl(P,13,'#6f7378');x.lineCap='butt';for(const P of D)if(P.length>5)dash(P);}
  /* 패독 포장: 피트 차고 뒤 트럭·모터홈 자리 */
  {const pd=V.pad,A=[],Bq=[];for(let s=pd.s0;s<=pd.s1+.01;s+=6){A.push(pt(s,pd.sd*pd.o0));Bq.push(pt(s,pd.sd*pd.o1))}
   x.beginPath();A.concat(Bq.reverse()).forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle='#8f918c';x.fill();x.lineWidth=1.6;x.strokeStyle='#b9bbb6';x.stroke();
@@ -347,7 +347,9 @@ function venueGround(x,B){
   x.restore()}
  x.restore();
  /* 출입구 도로: 울타리 밖으로 뻗는다 */
- x.restore()}
+ x.restore();
+ /* 지하차도 입구: 울타리에 잘리거나 시설 바닥에 덮이지 않게 맨 마지막에 */
+ for(const q of V.portals||[])vnPortal(x,q)}
 
 /* ---------- 입체 소품 ---------- */
 function vnTruck(sc,p,ang,col,flip){/* 트레일러 + 캡 */

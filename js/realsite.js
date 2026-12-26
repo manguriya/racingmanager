@@ -9,7 +9,7 @@ function rsInside(x,y){let c=false,a=pt(0,0);for(let s=40;s<=TL+39;s+=40){const 
 function rsTaken(B){const no=new Set(),V=B.vn,PL=pitG(),key=(a,b)=>Math.floor(a/20)+','+Math.floor(b/20),mark=(a,b)=>no.add(key(a,b));
  for(const q of standList()){const c=STDM[q.kind==='g'?'g':'s'],far=c.r0+standRows(q)*c.dr+20;for(let s=q.at-q.len/2-16;s<=q.at+q.len/2+16;s+=8)for(let o=c.r0-10;o<=far;o+=10)mark(...pt(s,q.side*o))}
  for(let s=PL.a-30;s<=PL.z+30;s+=8)for(let o=40;o<=236;o+=12)mark(...pt(s,PL.side*o));
- for(const P of(V&&V.draw)||[])for(const p of P)mark(p[0],p[1]);
+ for(const P of(V&&(V.net||V.draw))||[])for(const p of rnResample(P,8))for(const u of[-14,0,14])for(const v of[-14,0,14])mark(p[0]+u,p[1]+v);
  for(const s of(V&&V.sites)||[]){if(s.kind==='lot'&&cityLook())continue;const c=Math.cos(s.a||0),n=Math.sin(s.a||0),W=(s.w||46)/2+8,H=(s.h||46)/2+8;for(let u=-W;u<=W;u+=10)for(let v=-H;v<=H;v+=10)mark(s.x+u*c-v*n,s.y+u*n+v*c)}
  return(a,b)=>no.has(key(a,b))}
 /* 사각형 안을 촘촘히 훑는다 (모서리만 보면 큰 시설이 겹친다) */

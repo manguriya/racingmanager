@@ -62,6 +62,17 @@ function rnPaint(x,R,J){if(!R||!R.length)return;x.save();x.lineCap='round';x.lin
 /* 지하 구간을 잘라 지상 도로만 남긴다 */
 function rnVisible(list,hidden){const o=[];for(const P of list){if(P.length<2)continue;const{Q,f}=vnTunnelize(P,hidden);let run=[];
   for(let i=0;i<=Q.length;i++){if(i<Q.length&&!f[i]){run.push(Q[i]);continue}if(run.length>2){run.w=P.w;o.push(run)}run=[]}}return o}
+/* 시설 바닥(주차장·광장·건물·헬리패드)을 가로지르는 도로는 시설 가장자리에서 끝낸다 */
+function rnCutSites(R,sites){const S=(sites||[]).filter(s=>s.w&&s.h),inS=p=>S.some(s=>{const dx=p[0]-s.x,dy=p[1]-s.y,c=Math.cos(s.a),n=Math.sin(s.a);return Math.abs(dx*c+dy*n)<s.w/2-3&&Math.abs(dy*c-dx*n)<s.h/2-3}),o=[];
+ for(const P of R){let run=[];const flush=()=>{if(run.length>1&&rnLen(run)>16){run.w=P.w;o.push(run)}run=[]};for(const p of rnResample(P,4)){if(inS(p))flush();else run.push(p)}flush()}
+ return o}
+/* 지하차도: 입구 앞 48 구간을 입구 방향과 한 줄로 펴고, 맞은편 입구가 있으면 서로 마주 보게 한다 */
+function rnAlignPortals(portals){for(const q of portals){const{P,head}=q,Q=head?P.slice():P.slice().reverse(),e=Q[0];let i=0,l=0;while(i+1<Q.length&&l<48){l+=rnD(Q[i],Q[i+1]);i++}
+  const a=Q[i],d=rnD(a,e)||1;let ux=(e[0]-a[0])/d,uy=(e[1]-a[1])/d,best=260;
+  for(const o of portals){if(o===q)continue;const dx=o[0]-e[0],dy=o[1]-e[1],m=Math.hypot(dx,dy);if(m<best&&m>30&&(dx*ux+dy*uy)/m>.75&&ux*o[2]+uy*o[3]<-.4){best=m;q.to=o}}
+  if(q.to){const dx=q.to[0]-e[0],dy=q.to[1]-e[1],m=Math.hypot(dx,dy);ux=dx/m;uy=dy/m}
+  const c=[e[0]-ux*d*.55,e[1]-uy*d*.55],tail=[];for(let k=0;k<=8;k++){const t=k/8,v=1-t;tail.push([v*v*e[0]+2*v*t*c[0]+t*t*a[0],v*v*e[1]+2*v*t*c[1]+t*t*a[1]])}
+  const N=tail.concat(Q.slice(i+1));if(!head)N.reverse();P.length=0;P.push(...N);q[2]=ux;q[3]=uy}}
 function rnBuild(B,V){const sc=TNF||1,custom=(TK().venue||{}).roads;
  const hidden=V.inT||(()=>false),w=(P,v)=>{P.w=v;return P};let R;
  if(custom){R=rnVisible(custom.map(P=>{const Q=vnChaikin(P.map(p=>[p[0]*sc,p[1]*sc]),2);return w(Q,13)}),hidden)}
@@ -72,14 +83,17 @@ function rnBuild(B,V){const sc=TNF||1,custom=(TK().venue||{}).roads;
   const inner=rnVisible(V.roads.concat(V.links,V.routes.map(r=>r.P),V.spurs),hidden);
   R=rnStitch(rnMerge(outer.concat(inner,ring),hidden),hidden);
   for(const P of R)P.w=V.ext.some(E=>rnD(E[E.length>>1],P[P.length>>1])<60)?16:13}
- const J=rnJunctions(R);
+ if(!custom)R=rnCutSites(R,V.sites);
  /* 지하차도 입구: 지상 길의 끝에서 더 가면 지하이고, 다른 길에 이어지지 않는 곳 */
  const portals=[];for(const P of R)for(const[e,o]of[[P[0],P[Math.min(4,P.length-1)]],[P[P.length-1],P[Math.max(0,P.length-5)]]]){const l=rnD(e,o)||1,ux=(e[0]-o[0])/l,uy=(e[1]-o[1])/l;
   if(![10,18,28].some(t=>hidden(e[0]+ux*t,e[1]+uy*t)))continue;
-  if(R.some(Q=>Q!==P&&Q.some(q=>rnD(q,e)<10))||portals.some(q=>rnD(q,e)<30))continue;portals.push([e[0],e[1],ux,uy])}
+  if(R.some(Q=>Q!==P&&Q.some(q=>rnD(q,e)<10))||portals.some(q=>rnD(q,e)<30))continue;portals.push(Object.assign([e[0],e[1],ux,uy,P.w],{P,head:e===P[0]}))}
+ rnAlignPortals(portals,R,hidden);
+ const J=rnJunctions(R);
  V.net=R;V.junctions=J;V.ext=R;V.draw=[];V.ring=[];V.portals=portals;
  const on=(x,y,m)=>R.some(P=>P.some(p=>Math.abs(p[0]-x)<m&&Math.abs(p[1]-y)<m));
- V.trees=V.trees.filter(t=>!on(t[0],t[1],t[2]+8));V.lamps=V.lamps.filter(p=>!on(p[0],p[1],6))}
+ V.trees=V.trees.filter(t=>!on(t[0],t[1],t[2]+8));V.lamps=V.lamps.filter(p=>!on(p[0],p[1],6));
+ const atP=(x,y,m)=>portals.some(q=>Math.hypot(q[0]-x,q[1]-y)<m);V.trees=V.trees.filter(t=>!atP(t[0],t[1],t[2]+24));V.lamps=V.lamps.filter(p=>!atP(p[0],p[1],22))}
 {const build=vnBuild;vnBuild=function(B){const V=build(B);if(V&&V.loops.length&&!V.net)rnBuild(B,V);return V}}
 
 /* ---------- 피트 입구·출구 합류부 (실제 서킷처럼) ----------
