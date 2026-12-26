@@ -107,5 +107,6 @@ window.APP_FILES=[
   'js/citylook.js',
   'js/realsite.js',
   'js/citystyle.js',
+  'js/terrain.js',
   'js/main.js'
   ];
