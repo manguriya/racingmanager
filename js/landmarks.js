@@ -1,0 +1,43 @@
+/* 상설 서킷의 상징 지형·시설 (landmarks.js) · 그림 전용. realsite.js 뒤에 로드. [종류, 랩 위치, 안(1)/밖(0), 너비, 깊이] 근사값 */
+const L2=s=>s.split(';').map(q=>{const[k,f,i,w,h]=q.split(' ');return[k,+f,+i,+w,+h]});
+for(const[id,s]of Object.entries({
+ monza:'bank .55 1 340 220;woods .2 0 220 150;woods .45 0 220 150;woods .8 1 200 130',
+ silverstone:'runway .3 1 420 90;runway .65 1 360 90;hangar .9 0 170 100',
+ suzuka:'ferris .97 0 150 150;park .9 0 190 120;woods .4 0 220 140',
+ 'spa-francorchamps':'woods .15 0 240 160;woods .35 1 240 160;woods .55 0 260 170;village .75 0 200 130',
+ 'red-bull-ring':'bull .2 1 130 110;hill .4 0 260 180;hill .6 0 260 180;village .9 0 180 120',
+ 'yas-marina':'yashotel .72 0 220 110;dock .65 0 200 140;themepark .25 0 260 200',
+ bahrain:'tower .05 1 70 70;oasis .4 1 170 110;dune .6 0 280 170;dune .25 0 240 150',
+ shanghai:'lake .3 1 220 140;wing .97 0 280 80;lake .7 0 240 150',
+ interlagos:'lake .45 1 210 140;lake .2 1 170 110;village .65 0 240 170',
+ 'mexico-city':'stadium .82 1 260 200;park .3 1 220 150',
+ montreal:'rowing .85 0 440 80;biosphere .1 0 130 130;woods .5 1 220 80',
+ zandvoort:'dune .2 0 240 150;dune .45 1 220 140;dune .7 0 260 160',
+ hungaroring:'hill .3 0 260 180;hill .65 1 220 150;lake .8 0 150 100',
+ imola:'river .15 0 380 70;woods .5 1 200 140;village .85 0 220 150',
+ 'barcelona-catalunya':'hill .45 0 240 160;village .8 0 200 130'}))RS[id]=L2(s);
+function lmDraw(x,kind,r){const W=r.w/2,H=r.h/2,rn=seeded((r.x*7+r.y)|1),box=(a,b,c,d,col)=>{x.fillStyle=col;x.fillRect(a,b,c,d)},oval=(a,b,rx,ry,col)=>{x.fillStyle=col;x.beginPath();x.ellipse(a,b,rx,ry,0,0,7);x.fill()},
+  line=(pts,w,col)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke()},
+  scatter=(n,fn)=>{for(let i=0;i<n;i++){const a=rn()*7,d=Math.sqrt(rn());fn(Math.cos(a)*d*W,Math.sin(a)*d*H)}};
+ x.save();x.translate(r.x,r.y);x.rotate(r.a);x.lineCap='round';
+ if(kind==='bank'){for(const[w,c]of[[46,'#8b8880'],[36,'#a9a59b'],[2,'#d8d4c8']]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.ellipse(0,0,W-24,H-24,0,.5,5.4);x.stroke()}}
+ else if(kind==='woods')scatter(90,(a,b)=>{oval(a+3,b+4,11,9,'rgba(0,0,0,.25)');oval(a,b,11,10,['#2e5c33','#386e3a','#47814a'][rn()*3|0])});
+ else if(kind==='runway'){box(-W,-H*.45,r.w,H*.9,'#8d9093');for(let u=-W+14;u<W-20;u+=34)box(u,-2,18,4,'#eceee9');for(let v=-H*.35;v<H*.3;v+=9){box(-W+4,v,16,4,'#eceee9');box(W-20,v,16,4,'#eceee9')}}
+ else if(kind==='hangar'||kind==='wing'){box(-W+8,-H+10,r.w,r.h,'rgba(0,0,0,.25)');const n=kind==='wing'?8:3;for(let i=0;i<n;i++){const u=-W+i*r.w/n;box(u,-H,r.w/n-5,r.h,kind==='wing'?'#e8ecef':'#aeb6bd');box(u,-4,r.w/n-5,8,kind==='wing'?'#c0453c':'#79828b')}}
+ else if(kind==='ferris'){x.strokeStyle='#f2f4f7';x.lineWidth=5;x.beginPath();x.arc(0,0,W*.85,0,7);x.stroke();for(let k=0;k<12;k++){const a=k*.5236,u=Math.cos(a)*W*.85,v=Math.sin(a)*H*.85;line([[0,0],[u,v]],1.5,'#f2f4f7');oval(u,v,7,7,['#e0533f','#3f7fd0','#e8b64a'][k%3])}}
+ else if(kind==='park'||kind==='themepark'){box(-W,-H,r.w,r.h,'#cfc6ae');scatter(14,(a,b)=>oval(a*.85,b*.85,9+rn()*12,8+rn()*9,['#d9433a','#3f7fd0','#e8b64a','#4a9a4e'][rn()*4|0]));x.strokeStyle='#b03a48';x.lineWidth=4;x.beginPath();x.ellipse(0,0,W*.7,H*.5,.3,0,7);x.stroke();if(kind==='themepark')oval(-W*.2,0,W*.45,H*.5,'#b8352f')}
+ else if(kind==='village')scatter(26,(a,b)=>{box(a-10+4,b-8+5,22,16,'rgba(0,0,0,.25)');box(a-10,b-8,22,8,'#b4573f');box(a-10,b,22,8,'#94432f')});
+ else if(kind==='bull'){oval(0,0,W,H,'#d8d2c2');x.strokeStyle='#c43b30';x.lineWidth=9;x.beginPath();x.arc(0,8,W*.6,3.3,6.1);x.stroke();oval(0,4,W*.34,H*.24,'#8a5a32');line([[-W*.3,0],[-W*.62,-H*.45]],5,'#e8c65a');line([[W*.3,0],[W*.62,-H*.45]],5,'#e8c65a')}
+ else if(kind==='hill')for(let k=0;k<5;k++){const s=1-k*.18;oval(5-k*4,6-k*5,W*s,H*s,'rgba(40,50,25,.14)');oval(-k*4,-k*5,W*s*.94,H*s*.92,'rgba(190,200,120,'+(.14+k*.04)+')')}
+ else if(kind==='dune')for(let i=0;i<9;i++){const a=(rn()-.5)*r.w*.7,b=(rn()-.5)*r.h*.7;oval(a+5,b+7,W*.34,H*.2,'rgba(110,85,45,.28)');oval(a,b,W*.34,H*.2,'#dcc48c');oval(a-6,b-4,W*.2,H*.09,'#ecd9a8')}
+ else if(kind==='tower'){oval(14,18,W,H*.7,'rgba(0,0,0,.28)');for(let k=0;k<6;k++)oval(0,-k*7,W*(.8-k*.02),H*(.7-k*.02),k%2?'#e9e2d2':'#b9ac92');oval(0,-44,W*.45,H*.38,'#7fa8c0')}
+ else if(kind==='oasis'||kind==='lake'||kind==='dock'){const ph=rn()*7,blob=(k,col)=>{x.fillStyle=col;x.beginPath();for(let t=0;t<6.3;t+=.2){const m=k*(1+.13*Math.sin(t*3+ph)+.08*Math.sin(t*5+ph*2))*.86;t?x.lineTo(Math.cos(t)*W*m,Math.sin(t)*H*m):x.moveTo(Math.cos(t)*W*m,Math.sin(t)*H*m)}x.fill()};blob(1,kind==='lake'?'#8b9a6a':'#cbbf9f');blob(.9,'#2c7fa0');oval(-W*.25,-H*.2,W*.4,H*.22,'rgba(160,225,235,.35)');
+   if(kind==='dock')for(let u=-W*.6;u<W*.6;u+=24)oval(u,H*.2,6,18,'#f4f6f8');if(kind==='oasis')scatter(18,(a,b)=>oval(a*1.05,b*1.05,7,7,'#3f7d3a'))}
+ else if(kind==='yashotel'){for(const u of[-W*.5,W*.5]){oval(u+8,12,W*.48,H*.75,'rgba(0,0,0,.25)');oval(u,0,W*.48,H*.75,'#dfe6ee');for(let k=-3;k<=3;k++)line([[u+k*13-18,-H*.65],[u+k*13+18,H*.65]],1.5,'#8f7fd0')}box(-W*.2,-10,W*.4,20,'#c9d2da')}
+ else if(kind==='stadium'){oval(0,0,W,H,'#8d949d');oval(0,-8,W*.94,H*.92,'#dfe3e8');oval(0,-8,W*.72,H*.68,'#b9553d');oval(0,-8,W*.5,H*.46,'#3f8a4a')}
+ else if(kind==='rowing'||kind==='river'){if(kind==='river'){const P=[];for(let u=-W;u<=W;u+=12)P.push([u,Math.sin(u/55)*H*.35]);line(P,H*1.3,'#8b9a6a');line(P,H*.95,'#2c7fa0')}else{box(-W,-H,r.w,r.h,'#cbbf9f');box(-W,-H*.75,r.w,H*1.5,'#2c7fa0')}if(kind==='rowing')for(let k=-2;k<=2;k++)for(let u=-W+10;u<W;u+=18)box(u,k*H*.26,4,3,'#f4d35e')}
+ else if(kind==='biosphere'){oval(10,14,W,H*.8,'rgba(0,0,0,.25)');oval(0,0,W*.9,H*.9,'rgba(215,230,240,.85)');x.strokeStyle='#6f8798';x.lineWidth=1.2;for(let k=1;k<5;k++){x.beginPath();x.ellipse(0,0,W*.9*k/5,H*.9,0,0,7);x.stroke();x.beginPath();x.ellipse(0,0,W*.9,H*.9*k/5,0,0,7);x.stroke()}}
+ else{x.restore();return false}
+ x.restore();return true}
+{const old=rsDraw;rsDraw=function(x,kind,r){const mine=!RS_OLD.has(rsKey())&&lmDraw(x,kind,r);if(!mine)old(x,kind,r)}}
+var RS_OLD=new Set(['monaco','albert-park']);
