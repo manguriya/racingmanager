@@ -2685,3 +2685,11 @@
 - 측정(헤드리스 소프트웨어 렌더링, rubDraw ms): 평균 49→32, 중앙값 43→29. 실기기 효과는 미확인. 바닥층(drawTrack) 비용은 그대로
 - 참고: tools/fps-bench.py 의 준비 절차(prep → qAuto)는 지금 G.wk 오류로 실행되지 않음 (이번에는 수정하지 않음)
 - 수정 파일: js/rubber.js, index.html, README.txt
+
+## 시험 옵션 ?bgmap (APP_VER 20261227e)
+- js/render.js: 추적캠에서 구운 바닥 전체를 올려 두고 CSS transform 으로 이동. 기본은 꺼짐(주소 뒤 ?bgmap), 출발선·코너 번호는 trackMarks() 로 분리
+- 헤드리스(CPU) 1280x720 몬차 15초: 기존 9.5fps·p95 167ms / ?bgmap 7.4fps·p95 183ms. GPU 없는 환경이라 실기기 판단 불가, 실기기 비교 필요
+
+## 앨버트 파크 가로수 겹침 수정 (APP_VER 20261227f)
+- js/realsite.js: 트랙 양옆 가로수 두 줄이 rsTaken(피트·관중석·도로·시설 영역)을 피하도록 수정
+- 확인: index-test.html?track=albert-park 피트 구역 수정 전후 그림 비교, __errors 없음

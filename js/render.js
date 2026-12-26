@@ -366,17 +366,34 @@ function releaseRace(){if(!R)return;if(R.tc){cvFree(R.tc.cv);if(R.tc.B.mid)cvFre
  const M=R.mk;if(M){[M.cv,M.mcv,M.gcv,M.full].forEach(cvFree);R.mk=null}
  if(R.wetArt){[R.wetArt.a,R.wetArt.b,R.wetArt.p].forEach(cvFree);R.wetArt=null}
  if(typeof CROWD_ATLAS!=='undefined'&&CROWD_ATLAS){cvFree(CROWD_ATLAS);CROWD_ATLAS=null}}
+/* 시험 옵션 ?bgmap (추적캠 전용): 구운 바닥 전체를 화면에 한 번 올려 두고 매 프레임에는 CSS transform 으로 위치만 옮긴다.
+   바닥 그림 밖이 보일 때만 #cvT 에 바깥 지형을 그린다 */
+function trackMarks(x){const bar=(s,col)=>{const p=pos(s),q=pos(s+4),a=Math.atan2(q[1]-p[1],q[0]-p[0]);x.save();x.translate(p[0],p[1]);x.rotate(a);x.fillStyle=col;x.fillRect(-2,-35,4,70);x.restore()};
+bar(0,'#fff');bar(TL/3,'#f5d142');bar(TL*2/3,'#f5d142');
+if(!R.lab){R.lab=[];CORN.forEach(c=>{let m=TR[0];for(const p of TR)if(Math.hypot(p[0]-c.x,p[1]-c.y)<Math.hypot(m[0]-c.x,m[1]-c.y))m=p;const d=Math.hypot(c.x-m[0],c.y-m[1])||1,X=m[0]+(c.x-m[0])/d*56,Y=m[1]+(c.y-m[1])/d*56;if(R.lab.some(q=>Math.hypot(q[0]-X,q[1]-Y)<60))return;R.lab.push([X,Y])})}
+x.fillStyle='#fff';x.font='bold 13px sans-serif';x.textAlign='center';R.lab.forEach((q,i)=>x.fillText('T'+(i+1),q[0],q[1]+4))}
+const BGMAP=/[?&]bgmap\b/.test(location.search);let _mapW=null;
+function bgMapOff(){if(!_mapW)return;_mapW.remove();_mapW=null;R.tk=null}
+function bgMapDraw(V){if(!R.bg){R.bg=bake();if(R.bgv)R.bgv[SUN.k>=.5?1:0]=R.bg}const B=R.bg,c=B.cv,Z=c.width/B.w,cv=$('#cvT');
+ if(!_mapW||!_mapW.isConnected||_mapW.firstChild!==c){if(_mapW)_mapW.remove();_mapW=document.createElement('div');_mapW.style.cssText='position:fixed;overflow:hidden;pointer-events:none;border-radius:8px;z-index:0';
+  c.style.cssText='position:absolute;left:0;top:0;border-radius:0;background:none;max-width:none;transform-origin:0 0;will-change:transform';_mapW.appendChild(c);cv.after(_mapW);R.tk=null}
+ if(!B.marked){B.marked=1;const g=c.getContext('2d');g.save();g.setTransform(Z,0,0,Z,-B.x*Z,-B.y*Z);trackMarks(g);g.restore()}
+ const box=cv.style.left+cv.style.top+cv.style.width+cv.style.height;if(_mapW.box!==box){_mapW.box=box;for(const n of['left','top','width','height'])_mapW.style[n]=cv.style[n]}
+ if(c.style.width!==c.width+'px'){c.style.width=c.width+'px';c.style.height=c.height+'px'}
+ if(c.style.filter!==cv.style.filter)c.style.filter=cv.style.filter;
+ const d=cv.width/(parseFloat(cv.style.width)||cv.clientWidth);
+ c.style.transform=`translate3d(${(V.ox+B.x*V.z)/d}px,${(V.oy+B.y*V.z)/d}px,0) scale(${V.z/Z/d})`;
+ const x=ctxT,vx=-V.ox/V.z,vy=-V.oy/V.z,w=cv.width/V.z,h=cv.height/V.z;
+ if(vx<B.x||vy<B.y||vx+w>B.x+B.w||vy+h>B.y+B.h){x.setTransform(V.z,0,0,V.z,V.ox,V.oy);biomeOuterFill(x,B,V,cv);const M=B.mid;if(M)x.drawImage(M.cv,M.x,M.y,M.w,M.h)}}
 function drawTrack(V){if(sunUpdate()){const v=R.bgv&&R.bgv[SUN.k>=.5?1:0];if(v){R.bg=v;R.tk=null}else{if(!R.bgv)bgFree(R.bg);R.bg=null;R.tk=null}}/* 날씨가 바뀌면 미리 구운 그림으로 바꾸고, 없으면 다시 굽는다 */
+if(BGMAP&&R.cam){bgMapDraw(V);return}bgMapOff();
 const cv=$('#cvT'),k=cv.width+','+cv.height+','+V.z+','+V.ox+','+V.oy;if(R.tk===k)return;R.tk=k;
 const x=ctxT;if(!R.bg){R.bg=bake();if(R.bgv)R.bgv[SUN.k>=.5?1:0]=R.bg}x.setTransform(V.z,0,0,V.z,V.ox,V.oy);x.imageSmoothingQuality=R.cam?'low':'high';x.lineJoin='round';
 /* 구운 이미지는 화면에 보이는 부분만 복사한다 (확대·추적캠에서 큰 이득) */
 {const B=R.bg,Z=B.cv.width/B.w,vx=-V.ox/V.z,vy=-V.oy/V.z,ax=Math.max(vx,B.x),ay=Math.max(vy,B.y),bx=Math.min(vx+cv.width/V.z,B.x+B.w),by=Math.min(vy+cv.height/V.z,B.y+B.h);
 if(ax>vx||ay>vy||bx<vx+cv.width/V.z||by<vy+cv.height/V.z){biomeOuterFill(x,R.bg,V,cv);const M2=R.bg.mid;if(M2){const Z2=M2.cv.width/M2.w,mx=Math.max(vx,M2.x),my=Math.max(vy,M2.y),nx=Math.min(vx+cv.width/V.z,M2.x+M2.w),ny=Math.min(vy+cv.height/V.z,M2.y+M2.h);if(nx>mx&&ny>my)x.drawImage(M2.cv,(mx-M2.x)*Z2,(my-M2.y)*Z2,(nx-mx)*Z2,(ny-my)*Z2,mx,my,nx-mx,ny-my)}}
 if(bx>ax&&by>ay)x.drawImage(B.cv,(ax-B.x)*Z,(ay-B.y)*Z,(bx-ax)*Z,(by-ay)*Z,ax,ay,bx-ax,by-ay)}
-const bar=(s,col)=>{const p=pos(s),q=pos(s+4),a=Math.atan2(q[1]-p[1],q[0]-p[0]);x.save();x.translate(p[0],p[1]);x.rotate(a);x.fillStyle=col;x.fillRect(-2,-35,4,70);x.restore()};
-bar(0,'#fff');bar(TL/3,'#f5d142');bar(TL*2/3,'#f5d142');
-if(!R.lab){R.lab=[];CORN.forEach(c=>{let m=TR[0];for(const p of TR)if(Math.hypot(p[0]-c.x,p[1]-c.y)<Math.hypot(m[0]-c.x,m[1]-c.y))m=p;const d=Math.hypot(c.x-m[0],c.y-m[1])||1,X=m[0]+(c.x-m[0])/d*56,Y=m[1]+(c.y-m[1])/d*56;if(R.lab.some(q=>Math.hypot(q[0]-X,q[1]-Y)<60))return;R.lab.push([X,Y])})}
-x.fillStyle='#fff';x.font='bold 13px sans-serif';x.textAlign='center';R.lab.forEach((q,i)=>x.fillText('T'+(i+1),q[0],q[1]+4))}
+trackMarks(x)}
 function drawUI(V){const cv=$('#cvU'),x=ctxU,lights=(R.cd>0&&!R.intro)||(R.cd<=0&&R.t<1.6),rain=R.rain>.03,flag=R.flag;
 /* 구름 그림자·비는 땅(월드)에 붙어 있어야 하므로, 카메라가 움직이는 동안은 스로틀 없이 매 프레임 다시 그린다 (경량 모드는 33ms 간격) */
 const now=performance.now(),vk=V?V.z+','+V.ox+','+V.oy:'',mv=vk!==R.uiVk&&typeof fxAnchored=='function'&&fxAnchored();if(!lights&&!flag&&now-(R.uiT||0)<(mv?(R.lite?33:0):(rain?33:66)))return;R.uiT=now;R.uiVk=vk;R.uiOn=true;
