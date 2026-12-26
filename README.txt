@@ -2702,3 +2702,8 @@
 - js/biome.js: 건물이 실제로 세워진 자리에만 바닥판을 칠함
 - js/biomemix.js: 시가지 도로와 겹치던 외곽 도로를 그리지 않음 (앨버트 파크만)
 - 확인: node --check, index-test.html?screen=race&track=albert-park 수정 전후 화면 비교, __errors·__lf 없음. 실기 화면 미확인
+
+## 전략 화면: 주행 모드 분리·경기 목표 강조 (APP_VER 20261227i)
+- js/stplan.js: 시작·피트 구간의 주행 모드를 타이어 버튼과 다른 줄로 분리 (삭제 ✕ 는 윗줄 오른쪽)
+- css/ui.css: 구간별 상자, 주행 모드 선택색 파랑, 경기 목표 금색 상자·큰 글씨·선택 ✔ 표시
+- 확인: node --check, index-test.html?screen=st (폭 1410·390px) 화면 확인, 주행 모드 클릭 동작, __errors·__lf 없음

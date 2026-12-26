@@ -74,6 +74,8 @@ function stPredict(B){const g=G.grid||[],n=TK().l,rain=wx0(),ref=qRef();
   [...cars].sort((a,b)=>a.avg-b.avg).forEach((x,k)=>x.pos=k+1);return cars}
 /* 순위 변화 표시 (출발 대비) */
 const stMove=d=>d>0?`<span style="color:#4cc38a">▲${d}</span>`:d<0?`<span style="color:#ff6b5e">▼${-d}</span>`:'<span class="mut">–</span>';
+/* 주행 모드: 타이어 버튼과 헷갈리지 않게 별도 줄·별도 색으로 */
+const stMd=(cur,fn)=>`<div class="stmd"><span>🏎 주행 모드</span><div>${Object.keys(MODE).map(m=>`<button class="${cur==m?'on':''}" onclick="${fn(m)}">${MODE[m].n}</button>`).join('')}</div></div>`;
 /* 드라이버 카드 */
 function stCard(i,gp,b,x){const w=G.wk,d=ME().drivers[i],sp=w.sp[i],p={p:G.pick[i],m:smOf(i),s:sp},r=simPlan(i,p.p,sp,p.m),dl=stDelta(i,p,b),id=w.pa[i];
   const warn=(sp.length<RULES.pit.min?` <span style="color:#ff9a4d">⚠ 의무 피트 ${RULES.pit.min}회 필요</span>`:'')+(cmpValid([p.p,...sp.map(s=>s.t)])?'':' <span style="color:#ff9a4d">⚠ 컴파운드 2종 필요</span>')+tsWarn(i,p.p,sp);
@@ -82,6 +84,6 @@ function stCard(i,gp,b,x){const w=G.wk,d=ME().drivers[i],sp=w.sp[i],p={p:G.pick[
 <div class="bdg" data-di="${i}"></div>
 <div class="stgr">${stGraph(i,p)}<div class="mut stlg"><i style="background:#20d6c9"></i>피트 윈도우 · 세로선 = 피트 · 붉은 구간 = 마모 한계</div></div>
 <div class="stpl">${stPlans(i,b)}</div>
-<div class="stedit"><div class="cp"><span class="mut">플랜 ${id} 시작 타이어</span>${Object.keys(TIRE).map(k=>`<button class="${G.pick[i]==k?'on':''}" onclick="G.pick[${i}]='${k}';spDone()">${TIRE[k].n} <span class="mut">${tsLeft(i,k)}</span></button>`).join('')} 주행 ${Object.keys(MODE).map(m=>`<button class="${smOf(i)==m?'on':''}" onclick="smOf(${i});G.wk.sm[${i}]='${m}';spDone()">${MODE[m].n}</button>`).join('')}</div>
-${sp.map((s,k)=>`<div class="cp"><span class="mut">피트 ${k+1}</span> 랩 <button onclick="spEdit(${i},${k},'lap',-1)">−</button><b>${s.l}</b><button onclick="spEdit(${i},${k},'lap',1)">＋</button> 종료 시 → ${Object.keys(TIRE).map(t=>`<button class="${s.t==t?'on':''}" onclick="spEdit(${i},${k},'tire','${t}')">${t}</button>`).join('')} 주행 ${Object.keys(MODE).map(m=>`<button class="${(s.m||'norm')==m?'on':''}" onclick="spEdit(${i},${k},'mode','${m}')">${MODE[m].n}</button>`).join('')}<button onclick="spEdit(${i},${k},'del')">✕</button></div>`).join('')||`<p style="margin:4px 0;color:#e5604d">피트스톱 없음 — 의무 피트 미이행 시 +${RULES.pit.s}초</p>`}
+<div class="stedit"><div class="cp"><span class="mut">플랜 ${id} 시작 타이어</span>${Object.keys(TIRE).map(k=>`<button class="${G.pick[i]==k?'on':''}" onclick="G.pick[${i}]='${k}';spDone()">${TIRE[k].n} <span class="mut">${tsLeft(i,k)}</span></button>`).join('')}${stMd(smOf(i),m=>`smOf(${i});G.wk.sm[${i}]='${m}';spDone()`)}</div>
+${sp.map((s,k)=>`<div class="cp"><span class="mut">피트 ${k+1}</span> 랩 <button onclick="spEdit(${i},${k},'lap',-1)">−</button><b>${s.l}</b><button onclick="spEdit(${i},${k},'lap',1)">＋</button> 종료 시 → ${Object.keys(TIRE).map(t=>`<button class="${s.t==t?'on':''}" onclick="spEdit(${i},${k},'tire','${t}')">${t}</button>`).join('')}<button class="stdel" title="이 피트 삭제" onclick="spEdit(${i},${k},'del')">✕</button>${stMd(s.m||'norm',m=>`spEdit(${i},${k},'mode','${m}')`)}</div>`).join('')||`<p style="margin:4px 0;color:#e5604d">피트스톱 없음 — 의무 피트 미이행 시 +${RULES.pit.s}초</p>`}
 <div class="cp"><button ${sp.length>=3?'disabled':''} onclick="spAdd(${i})">＋ 피트 추가</button><span class="mut">프리셋</span><button onclick="spPreset(${i},null)">자동 추천</button><button onclick="spPreset(${i},0)">노스톱</button><button onclick="spPreset(${i},1)">1스톱</button><button onclick="spPreset(${i},2)">2스톱</button></div></div></div>`}
