@@ -9,7 +9,7 @@ function teFtMirror(F){const m=p=>p.map((v,i)=>i===1?-v:v),M=a=>a&&a.map(m);F.no
  if(F.escape){F.escape.drive=M(F.escape.drive);F.escape.blocks=F.escape.blocks.map(([a,x,y])=>[a,-y,-x])}
  const w=F.walls||{};F.walls={...(w.right?{left:M(w.right)}:{}),...(w.left?{right:M(w.left)}:{})};
  (F.tyres||[]).forEach(t=>t.side*=-1);(F.ground||[]).forEach(g=>{if(g.p)g.p=M(g.p);else g.side*=-1});return F}
-function teFtPreset(g){const P=TFTP[g.preset],q=teFtNear(g.p);if(q.d>80)return'코스에서 벗어났어요';
+function teFtPreset(g){const P=g.raw?{F:g.raw,len:g.len}:TFTP[g.preset],q=teFtNear(g.p);if(q.d>80)return'코스에서 벗어났어요';
  const from=teFtGo(q.u,-P.len/2),to=teFtGo(q.u,P.len/2);
  if(!(from>.02&&to<.98&&to>from))return'점 0번(출발점) 근처에는 만들 수 없어요';
  if((to-from)*8*TE.pts.length<=32)return'점이 너무 적어요. 점을 100개 이상으로 다시 배치해 주세요';
@@ -23,7 +23,8 @@ function teFtGo(u,px){const A=TE.pts,n=A.length;let d=px/teScale(),x=u*n,s=Math.
 const teFtHead=u=>{const a=teFtPt(teFtGo(u,-25)),b=teFtPt(teFtGo(u,25));return Math.atan2(b[1]-a[1],b[0]-a[0])};
 const teFtTurn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 /* 값 → 구간 데이터. 만들 수 없으면 이유(문자열) */
-function teFtMake(type,g){if(g.preset)return teFtPreset(g);const q=teFtNear(g.p);if(q.d>80)return'코스에서 벗어났어요';
+function teFtMake(type,g){const F=teFtBase(type,g);return typeof F==='object'&&g.nodes?teFtApplyNodes(F,g.nodes):F}
+function teFtBase(type,g){if(g.preset||g.raw)return teFtPreset(g);const q=teFtNear(g.p);if(q.d>80)return'코스에서 벗어났어요';
  const L=type==='chicane'?TFT.lead*2+TFT.dx*2+TFT.gap:g.span*2,from=teFtGo(q.u,-L/2),to=teFtGo(q.u,L/2);
  if(!(from>.02&&to<.98&&to>from))return'점 0번(출발점) 근처에는 만들 수 없어요';
  if((to-from)*8*TE.pts.length<=32)return'점이 너무 적어요. 모양 변형에서 점을 100개 이상으로 다시 배치해 주세요';
@@ -47,16 +48,17 @@ function teFtBuild(){const same=JSON.stringify(TE.pts)===TE.featPts,o=[];
  return o.length?o:null}
 const teFtHits=(F,skip)=>(TE.features||[]).some((f,i)=>i!==skip&&F.from<f.to&&F.to>f.from);
 function teFtSay(t){const o=$('#teFtMsg');if(o)o.textContent=t}
-function teFtSet(i,key,val){const f=TE.features[i],g={...f.gen,[key]:val},F=teFtMake(f.type,g);
+function teFtSet(i,key,val){const f=TE.features[i],g={...f.gen,[key]:val};if(g.nodes){if(key==='flip')g.nodes=g.nodes.map(([a,r,c])=>[a,-r,c]);else if(key==='off'||key==='r')delete g.nodes}const F=teFtMake(f.type,g);
  if(typeof F!=='object'||teFtHits(F,i)){teFtSay(typeof F==='string'?F:'다른 구간과 겹쳐요');return false}
  tePush();TE.features[i]=F;teAfter(false);teFtPanel();return true}
 function teFtDel(i){tePush();TE.features.splice(i,1);TE.fsel=-1;teAfter(false);teFtPanel()}
 /* 손잡이 위치 (점 좌표) */
 function teFtKnob(F){const g=F.gen,q=teFtNear(g.p),k=teScale();
- if(g.preset)return teFtPt(q.u);
+ if(g.preset||g.raw)return teFtPt(q.u);
  if(F.type==='hairpin'){const h=teFtHead(q.u),a=teFtPt(q.u),m=(30+g.push)/k*-F.turn;return[a[0]-Math.sin(h)*m,a[1]+Math.cos(h)*m]}
  const a=teFtPt(F.from),h=teFtHead(F.from),al=(TFT.lead+TFT.dx+TFT.gap/2)/k,r=(g.flip?-g.off:g.off)/k;return[a[0]+Math.cos(h)*al-Math.sin(h)*r,a[1]+Math.sin(h)*al+Math.cos(h)*r]}
-function teFtDown(e,w){const i=e.target.getAttribute('data-fh');
+function teFtDown(e,w){const j=e.target.getAttribute('data-fn');if(j!=null){TE.fn=+j;TE.drag={type:'ft',i:TE.fsel,node:+j,w};teFtPanel();return}
+ const i=e.target.getAttribute('data-fh');
  if(i!=null){TE.fsel=+i;TE.drag={type:'ft',i:+i,w};teFtPanel();return}
  const q=teFtNear(w),n=(TE.features||[]).findIndex(f=>q.u>=f.from&&q.u<=f.to);
  if(n>=0){TE.fsel=n;teFtPanel();teDraw();return}
@@ -66,7 +68,8 @@ function teFtDown(e,w){const i=e.target.getAttribute('data-fh');
  if(teFtHits(F,-1)||(TE.features||[]).length>=8){teFtSay('다른 구간과 겹치거나 8개가 넘어요');return}
  tePush();if(!TE.features)TE.features=[];TE.features.push(F);TE.fsel=TE.features.length-1;teAfter(false);teFtPanel()}
 /* 끌어서 놓으면 적용 */
-function teFtUp(d,w){const f=TE.features[d.i];if(!f||!f.gen||f.gen.preset)return;const k=teScale(),q=teFtNear(f.gen.p);
+function teFtUp(d,w){const f=TE.features[d.i];if(d.node!=null){teFtNodeSet(d.node,'xy',teFtNodeFrame(f).from(w));return}
+ if(!f||!f.gen||f.gen.preset||f.gen.raw)return;const k=teScale(),q=teFtNear(f.gen.p);
  if(f.type==='hairpin'){const h=teFtHead(q.u),a=teFtPt(q.u),m=((-(w[0]-a[0])*Math.sin(h)+(w[1]-a[1])*Math.cos(h))*k)*-f.turn-30;teFtSet(d.i,'push',Math.round(Math.max(-40,Math.min(120,m))));return}
  const a=teFtPt(f.from),h=teFtHead(f.from),r=(-(w[0]-a[0])*Math.sin(h)+(w[1]-a[1])*Math.cos(h))*k,g={...f.gen,off:Math.round(Math.max(90,Math.min(200,Math.abs(r)))),flip:r<0},F=teFtMake('chicane',g);
  if(typeof F==='object'){tePush();TE.features[d.i]=F;teAfter(false);teFtPanel()}}
@@ -78,5 +81,32 @@ function teFtPanel(){const o=$('#teFt');if(!o)return;const L=TE.features||[],i=T
  <p><button onclick="teTool('feat')">➕ 코스에 추가하기</button></p>
  <p class="mut">위 버튼(또는 왼쪽 '배치'의 〰 버튼)을 누른 뒤 코스 선을 클릭하면 추가돼요. 주황 손잡이를 끌면 모양이 바뀌어요.</p>
  <div>${L.map((x,n)=>`<button class="${n===i?'on':''}" onclick="TE.fsel=${n};teFtPanel();teDraw()">${nm[x.type]} ${n+1}</button>`).join(' ')}</div>
- ${f?`<div class="tef">${!f.gen?'<span></span><div class="mut">직접 다듬은 구간 (삭제만 가능)</div>':f.gen.preset?`<span></span><div class="mut">원본: ${TFTP[f.gen.preset].name}</div>`+ck('flip','좌우 뒤집기'):f.type==='chicane'?sl('off','꺾는 폭',90,200)+sl('r','모서리 반경',48,90)+ck('flip','방향 반대')+ck('esc','탈출로')+sl('rows','타이어 줄',0,3):sl('r','회전 반경',48,120)+sl('span','구간 길이',180,400)+sl('push','바깥으로',-40,120)}</div><button onclick="teFtDel(${i})">이 구간 삭제</button>`:''}
+ ${f?`<div class="tef">${!f.gen?'<span></span><div class="mut">기본 트랙의 구간</div>':(f.gen.preset||f.gen.raw)?`<span></span><div class="mut">${f.gen.preset?'원본: '+TFTP[f.gen.preset].name:'직접 다듬은 구간'}</div>`+ck('flip','좌우 뒤집기'):f.type==='chicane'?sl('off','꺾는 폭',90,200)+sl('r','모서리 반경',48,90)+ck('flip','방향 반대')+ck('esc','탈출로')+sl('rows','타이어 줄',0,3):sl('r','회전 반경',48,120)+sl('span','구간 길이',180,400)+sl('push','바깥으로',-40,120)}</div>${teFtNodePanel(f)} <button onclick="teFtDel(${i})">이 구간 삭제</button>`:''}
  <p id="teFtMsg" class="mut"></p>`}
+/* ----- 꺾는 점 직접 편집 · 코스 점이 구간 모양을 따라가기 ----- */
+const teFtCopy=v=>JSON.parse(JSON.stringify(v));
+/* 꺾는 점을 고치면 방호벽도 그 바깥으로 다시 놓는다 */
+function teFtApplyNodes(F,N){F.nodes=teFtCopy(N);const w=(s,m)=>N.map(q=>[q[0],Math.round(s>0?Math.max(0,q[1])+m:Math.min(0,q[1])-m)]);F.walls={left:w(-1,95),right:w(1,95)};return F}
+/* 꺾는 점(구간 좌표) ↔ 점 좌표 */
+function teFtNodeFrame(F){const a=teFtPt(F.from),h=teFtHead(F.from),k=teScale(),c=Math.cos(h),s=Math.sin(h);
+ return{to:q=>[a[0]+(c*q[0]-s*q[1])/k,a[1]+(s*q[0]+c*q[1])/k],from:w=>[((w[0]-a[0])*c+(w[1]-a[1])*s)*k,(-(w[0]-a[0])*s+(w[1]-a[1])*c)*k]}}
+/* 파일에서 직접 다듬은 구간도 편집할 수 있게 바꾼다 */
+function teFtOwn(f){if(f.gen)return f;const raw=teFtCopy(f);delete raw.from;delete raw.to;const n=TE.pts.length;let len=0;
+ for(let i=0;i<60;i++){const a=teFtPt(f.from+(f.to-f.from)*i/60),b=teFtPt(f.from+(f.to-f.from)*(i+1)/60);len+=Math.hypot(b[0]-a[0],b[1]-a[1])}
+ return{...f,gen:{raw,len:len*teScale(),p:teFtPt((f.from+f.to)/2).map(teR),flip:false}}}
+function teFtNodes(i,edit){const f=teFtOwn(TE.features[i]),N=teFtCopy(f.nodes);if(edit(N)===false)return;
+ const F=teFtMake('chicane',{...f.gen,nodes:N});if(typeof F!=='object'){teFtSay(F);return}tePush();TE.features[i]=F;teAfter(false);teFtPanel()}
+function teFtNodeSet(j,key,v){teFtNodes(TE.fsel,N=>{const q=N[j];if(key==='r')q[2]=v;else{const lo=j?N[j-1][0]+25:40,hi=j<N.length-1?N[j+1][0]-25:q[0]+200;
+   q[0]=Math.round(Math.max(lo,Math.min(Math.max(lo,hi),v[0])));q[1]=Math.round(Math.max(-260,Math.min(260,v[1])))}})}
+function teFtNodeAdd(){const j=Math.min(TE.fn||0,TE.features[TE.fsel].nodes.length-2);teFtNodes(TE.fsel,N=>{if(N.length>=10)return false;const a=N[j],b=N[j+1];N.splice(j+1,0,[Math.round((a[0]+b[0])/2),Math.round((a[1]+b[1])/2),55])});TE.fn=j+1;teDraw();teFtPanel()}
+function teFtNodeDel(){const j=TE.fn;teFtNodes(TE.fsel,N=>{if(N.length<=3||j==null||j>=N.length-1)return false;N.splice(j,1)});TE.fn=null;teDraw();teFtPanel()}
+function teFtNodeSvg(k){if(TE.tool!=='feat')return'';const f=(TE.features||[])[TE.fsel];if(!f||f.type!=='chicane')return'';const T=teFtNodeFrame(f);
+ return f.nodes.map((q,j)=>{const p=T.to(q);return`<rect data-fn="${j}" x="${p[0]-6*k}" y="${p[1]-6*k}" width="${12*k}" height="${12*k}" fill="${j===TE.fn?'#ffd23f':'#4aa3ff'}" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" style="cursor:grab"/>`}).join('')}
+function teFtNodePanel(f){if(!f||f.type!=='chicane')return'';const q=TE.fn!=null&&f.nodes[TE.fn];
+ return`<p class="mut">파란 네모(꺾는 점)를 끌어 모양을 바꿔요. 누르면 모서리 둥글기를 조절할 수 있어요.</p>${q&&TE.fn<f.nodes.length-1?`<div>모서리 둥글기 <input type="range" min="48" max="160" value="${q[2]||60}" onchange="teFtNodeSet(TE.fn,'r',+this.value)"> ${q[2]||60}</div>`:''}<button onclick="teFtNodeAdd()">꺾는 점 추가</button> <button onclick="teFtNodeDel()">선택한 점 삭제</button>`}
+/* 구간 안의 코스 점·선은 실제 만들어진 코스 위에 보여 준다 */
+{const draw=teDraw;teDraw=function(){draw();const sv=$('#teSv'),L=TE&&TE.features;if(!sv||!L||!L.length||!(TE.build&&TE.build.ok))return;
+ const A=TE.pts,n=A.length,inF=i=>L.some(f=>i/n>f.from&&i/n<f.to),D=A.map((p,i)=>inF(i)&&teAtF(i/n)||p),old='M'+A.map(p=>p[0]+' '+p[1]).join('L');
+ sv.querySelectorAll('path').forEach(e=>{const d=e.getAttribute('d');if(d&&d.startsWith(old))e.setAttribute('d','M'+D.map(p=>p[0]+' '+p[1]).join('L')+d.slice(old.length))});
+ sv.querySelectorAll('circle[data-i]').forEach(e=>{const i=+e.getAttribute('data-i');if(inF(i)){e.parentNode.querySelectorAll('circle').forEach(c=>{c.setAttribute('cx',D[i][0]);c.setAttribute('cy',D[i][1])});e.style.pointerEvents='none'}});
+ sv.insertAdjacentHTML('beforeend',teFtNodeSvg(TE.vb.k))}}

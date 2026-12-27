@@ -48,11 +48,13 @@ function ftShape(d,list){const M=d.length,out=[];
 /* cornerAt 중 구간 안의 것은 새 꼭짓점으로 바꾼다 */
 const ftCorners=(ca,L)=>Array.isArray(ca)?L.reduce((c,q)=>c.filter(f=>f<q.F.from||f>q.F.to).concat(q.apex),ca):ca;
 /* 시작선(S0)이 정해진 뒤: 게임 거리 구간 za~zz */
-function ftDone(L,cum,s0){const tl=cum[cum.length-1];for(const q of L){q.za=((cum[q.i1]-s0)%tl+tl)%tl;q.zz=q.za+cum[q.i2]-cum[q.i1]}return L}
+function ftDone(L,cum,s0){const tl=cum[cum.length-1];for(const q of L){q.za=((cum[q.i1]-s0)%tl+tl)%tl;q.zz=q.za+cum[q.i2]-cum[q.i1];const M=cum.length-1;q.ap=q.apex.map(u=>((cum[Math.round(u*M)%M]-s0)%tl+tl)%tl)}return L}
 /* ---------- 게임 중 조회 ---------- */
 const ftList=()=>TW.feat||[];
 const ftAt=s=>{if(!TW.feat||!TW.feat.length)return null;const x=((s%TL)+TL)%TL;return TW.feat.find(q=>x>=q.za&&x<=q.zz)||null};
 const ftIn=s=>!!ftAt(s);
+function ftKerb(s,sd){const q=ftAt(s);if(!q)return false;const x=((s%TL)+TL)%TL;
+ return q.ap.some((a,i)=>{const sg=Math.sign(ks(a))||1,d=x-a;return sd===sg?Math.abs(d)<24/GS:i===q.ap.length-1&&d>14/GS&&d<80/GS})}
 /* 점이 다각형 안인가 */
 function ftInside(P,x,y){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
 /* 중심선 법선(s, sd 쪽)이 선과 처음 만나는 거리 (40 이상). 없으면 0 */

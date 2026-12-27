@@ -185,7 +185,7 @@ function kerbs(x,runs,skip,clear){const K=cityLook()?{...KB,...CITY_KB}:{...KB,k
  /* 연석 자리: 안쪽(정점)은 코너 전체, 바깥쪽은 진입과 탈출에만 (탈출 쪽을 더 길게) */
  const segs=cornerSegs(K.k),within=(s,a,b)=>((s-a)%TL+TL)%TL<=b-a,
   outer=(s,sd)=>segs.some(g=>{if(g.sg===sd)return false;const L=g.b-g.a;return within(s,g.a-30/GS,g.a+L*.1)||within(s,g.b-L*.18,g.b+55/GS)});
- for(const sd of[-1,1])runs(s=>(ks(s)*sd>K.k||outer(s,sd))&&!skip(s,sd),(a,b)=>{/* 블록 수·경계는 실제 가장자리 길이 기준 (라운딩 구간에서 블록이 눌리지 않게) */
+ for(const sd of[-1,1])runs(s=>(ftIn(s)?ftKerb(s,sd):ks(s)*sd>K.k||outer(s,sd))&&!skip(s,sd),(a,b)=>{/* 블록 수·경계는 실제 가장자리 길이 기준 (라운딩 구간에서 블록이 눌리지 않게) */
   const NS=Math.max(2,Math.ceil(b-a)),ss=[a],cl=[0];let q=ptE(a,sd*K.mid);for(let k=1;k<=NS;k++){const s=a+(b-a)*k/NS,p=ptE(s,sd*K.mid);cl.push(cl[k-1]+Math.hypot(p[0]-q[0],p[1]-q[1]));ss.push(s);q=p}
   const n=Math.max(1,Math.round(cl[NS]/K.len)),sAt=d=>{let k=1;while(k<NS&&cl[k]<d)k++;return ss[k-1]+(ss[k]-ss[k-1])*Math.max(0,Math.min(1,(d-cl[k-1])/(cl[k]-cl[k-1]||1)))};
   for(let i=0;i<n;i++){const s0=sAt(i*cl[NS]/n),s1=sAt((i+1)*cl[NS]/n),L=s1-s0;if(skip(s0,sd)||skip(s1,sd)||!clear(ptE(s0,sd*K.out),K.out-3.5))continue;
@@ -211,7 +211,7 @@ function kerbs(x,runs,skip,clear){const K=cityLook()?{...KB,...CITY_KB}:{...KB,k
  /* 소시지 연석: 급코너 안쪽(지름길 방지) */
  if(TK().st)return;
  for(const sd of[-1,1])for(let s=0,i=0;s<TL;s+=6/GS,i++){const c=ks(s),o=sd*(KB.out+3);
-  if(c*sd<KB.sausage||Math.abs(ks(s-9/GS))<.45||Math.abs(ks(s+9/GS))<.45||skip(s,sd)||roB(s,sd)<58||!clear(ptE(s,o),45))continue;
+  if(c*sd<KB.sausage||Math.abs(ks(s-9/GS))<.45||Math.abs(ks(s+9/GS))<.45||skip(s,sd)||ftIn(s)||roB(s,sd)<58||!clear(ptE(s,o),45))continue;
   const P=[ptE(s,o),ptE(s+2.5/GS,o),ptE(s+5/GS,o)];x.lineCap='round';
   stroke(P.map(p=>[p[0]+1.8,p[1]+1.3]),4,shC(.4));stroke(P,4,i%2?'#1d1e21':'#b98a10');stroke(P.map(p=>up(p,3.5)),3.4,i%2?'#34363b':'#f2bd1d');
   stroke(P.map(p=>up(p,5)),1,'rgba(255,255,255,.35)');x.lineCap='butt'}}
