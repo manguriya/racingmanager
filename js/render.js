@@ -175,11 +175,17 @@ function efPatch(x,half,col){for(const f of efList()){const n=Math.max(8,Math.ce
    폭 in~out 은 흰색 트랙 리밋선(35.5~38) 바깥. 급코너 안쪽에는 노랑·검정 소시지 연석. 값은 KB 만 고치면 된다 */
 const KB={in:37,mid:42,out:46.5,len:10,h:4.6,sh:2.4,tooth:.5,taper:6,sausage:.6,
  col:{def:['#d8382b','#f1efea'],monza:['#d8382b','#f1efea','#2f9a58'],lusail:['#8e2248','#e9e7e2']}};
+/* 코너 구간 목록: 같은 방향으로 K 이상 휘는 연속 구간 {a,b,sg(+ 면 sd=+1 쪽이 안쪽),pk(최대 곡률)} */
+function cornerSegs(k){const o=[],st=4/GS;let g=null;for(let s=0;s<TL;s+=st){const c=ks(s),sg=Math.abs(c)>k?Math.sign(c):0;
+  if(g&&sg!==g.sg){o.push(g);g=null}if(sg){g||(g={a:s,b:s,sg,pk:0});g.b=s;g.pk=Math.max(g.pk,Math.abs(c))}}if(g)o.push(g);return o}
 function kerbs(x,runs,skip,clear){const K=cityLook()?{...KB,...CITY_KB}:{...KB,k:.22},C=K.col[rsKey()]||K.col.def,T=S3.tilt;
  const poly=(P,col)=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle=col;x.fill()},
   stroke=(P,w,col)=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.lineWidth=w;x.strokeStyle=col;x.stroke()},
   up=(p,h)=>[p[0],p[1]-h*T];
- for(const sd of[-1,1])runs(s=>Math.abs(ks(s))>K.k&&!skip(s,sd),(a,b)=>{/* 블록 수·경계는 실제 가장자리 길이 기준 (라운딩 구간에서 블록이 눌리지 않게) */
+ /* 연석 자리: 안쪽(정점)은 코너 전체, 바깥쪽은 진입과 탈출에만 (탈출 쪽을 더 길게) */
+ const segs=cornerSegs(K.k),within=(s,a,b)=>((s-a)%TL+TL)%TL<=b-a,
+  outer=(s,sd)=>segs.some(g=>{if(g.sg===sd)return false;const L=g.b-g.a;return within(s,g.a-30/GS,g.a+L*.1)||within(s,g.b-L*.18,g.b+55/GS)});
+ for(const sd of[-1,1])runs(s=>(ks(s)*sd>K.k||outer(s,sd))&&!skip(s,sd),(a,b)=>{/* 블록 수·경계는 실제 가장자리 길이 기준 (라운딩 구간에서 블록이 눌리지 않게) */
   const NS=Math.max(2,Math.ceil(b-a)),ss=[a],cl=[0];let q=ptE(a,sd*K.mid);for(let k=1;k<=NS;k++){const s=a+(b-a)*k/NS,p=ptE(s,sd*K.mid);cl.push(cl[k-1]+Math.hypot(p[0]-q[0],p[1]-q[1]));ss.push(s);q=p}
   const n=Math.max(1,Math.round(cl[NS]/K.len)),sAt=d=>{let k=1;while(k<NS&&cl[k]<d)k++;return ss[k-1]+(ss[k]-ss[k-1])*Math.max(0,Math.min(1,(d-cl[k-1])/(cl[k]-cl[k-1]||1)))};
   for(let i=0;i<n;i++){const s0=sAt(i*cl[NS]/n),s1=sAt((i+1)*cl[NS]/n),L=s1-s0;if(skip(s0,sd)||skip(s1,sd)||!clear(ptE(s0,sd*K.out),K.out-3.5))continue;
