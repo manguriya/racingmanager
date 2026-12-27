@@ -104,9 +104,10 @@ function ftDraw(x){roB(0,1);for(const q of ftList()){
  line(E.L,2.2,'#eceee8');line(E.R,2.2,'#eceee8');
  for(const[a,r0,r1]of E.blocks){const n=Math.max(2,Math.round((r1-r0)/6)+1);for(let j=0;j<n;j++){const p=q.loc(a,r0+(r1-r0)*j/(n-1));x.fillStyle=shC(.4);x.fillRect(p[0]-1,p[1]-1,6,4.5);x.fillStyle=j%2?'#f6f6f2':'#f07a22';x.fillRect(p[0]-2.5,p[1]-5,5,6.5)}}}}
 /* 타이어 방호벽: 방호벽 선에서 트랙 쪽으로 rows 줄. 충돌 판정(BRZ)에도 알린다 */
-function ftTyres(sc){roB(0,1);const cols=BR_TYRE[TK().id]||BR_TYRE.default;
+function ftTyres(sc,FL){/* FL = 실제로 그려지는 펜스 선(다듬은 뒤). 타이어는 그 선 안쪽에 놓는다 */roB(0,1);const cols=BR_TYRE[TK().id]||BR_TYRE.default;
  for(const q of ftList())for(const t of q.F.tyres||[]){const side=t.side<0?0:1,sd=t.side<0?-1:1,
-   V=q.wall[side].filter(p=>{const a=(p[0]-q.A[0])*Math.cos(q.hA)+(p[1]-q.A[1])*Math.sin(q.hA);return a>=t.from&&a<=t.to});if(V.length<2)continue;
+   W=q.wall[side],run=FL[side].map(r=>r.filter(p=>{const a=(p[0]-q.A[0])*Math.cos(q.hA)+(p[1]-q.A[1])*Math.sin(q.hA);return a>=t.from&&a<=t.to&&W.some(w=>Math.hypot(w[0]-p[0],w[1]-p[1])<30)})).sort((a,b)=>b.length-a.length)[0]||[],
+   V=run.map((p,i)=>{const a=run[Math.max(0,i-1)],b=run[Math.min(run.length-1,i+1)];return[p[0],p[1],Math.atan2(b[1]-a[1],b[0]-a[0])]});if(V.length<2)continue;
   for(let r=0;r<t.rows;r++){const inset=V.map(p=>{let nx=-Math.sin(p[2]),ny=Math.cos(p[2]);const s=ftProject([[p[0],p[1]]],q.za,q.zz)[0].s,c=pt(s,0);if((c[0]-p[0])*nx+(c[1]-p[1])*ny<0){nx=-nx;ny=-ny}return[p[0]+nx*(6+r*6.8),p[1]+ny*(6+r*6.8),s]});
    const E=ftEven(inset,Math.max(2,Math.round(ftLen(inset)/6.6)));E.forEach((p,i)=>{if(roHit(p[0],p[1],48))return;const col=cols[Math.floor(i/8)%2];BRZ.t.push({a:p[0],b:p[1],col});sc.add(p[1],x=>brTyre(x,p[0],p[1],col))})}
   const P=ftProject(V.map(p=>[p[0],p[1]]),q.za,q.zz);for(const p of P)brMark(sd,p.s,p.s+4,6+(t.rows-1)*6.8+4)}}
