@@ -81,8 +81,10 @@ function lsBelt(x,B,{sc,free,take,inRo,skip}){if(!lsOn(B.id))return;const C=lsCf
  net=(V&&V.net||[]).flatMap(P=>rnResample(P,8)),
  busy=(a,b,m)=>V&&V.loops.length&&((V.onSite&&V.onSite(a,b,m))||vnS(V,a,b)<m+8/* 울타리에 걸치지 않게 */||net.some(p=>Math.abs(p[0]-a)<m+9&&Math.abs(p[1]-b)<m+9)||(V.portals||[]).some(q=>Math.hypot(q[0]-a,q[1]-b)<m+30));
  x.save();x.lineJoin=x.lineCap='round';
- for(const sd of[-1,1]){const runs=[];let run=[];const end=()=>{if(run.length>8)runs.push(run);run=[]};
-  for(let s=0;s<TL;s+=8/GS){const o=roB(s,sd)+17,p=pt(s,sd*o);if(skip(s,sd)||inRo(p[0],p[1],7)||busy(p[0],p[1],8)||B.wd(p[0],p[1])<14)end();else run.push(p)}end();
+ const laid=[];/* 이미 놓인 관리도로 [x,y,s]: 다른 구간의 길과 나란히 겹쳐 그리지 않는다 */
+ for(const sd of[-1,1]){const runs=[];let run=[];const end=()=>{if(run.length>14){runs.push(run);for(const p of run)laid.push(p)}run=[]};
+  for(let s=0;s<TL;s+=8/GS){const o=roB(s,sd)+17,p=pt(s,sd*o),twin=laid.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<24&&Math.min(Math.abs(q[3]-s),TL-Math.abs(q[3]-s))>80);
+   if(twin||skip(s,sd)||inRo(p[0],p[1],13)||busy(p[0],p[1],13)||B.wd(p[0],p[1])<14)end();else run.push([p[0],p[1],p[2],s])}end();
   for(const R of runs){x.beginPath();R.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.lineWidth=10.5;x.strokeStyle='rgba(70,66,48,.35)';x.stroke();x.lineWidth=8;x.strokeStyle='#b3ab94';x.stroke()}}
  x.restore();
  if(!C.belt)return;
