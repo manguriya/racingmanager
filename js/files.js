@@ -26,6 +26,7 @@ window.APP_FILES=[
   'js/detail.js','js/landscape.js',
   'js/barrier.js',
   'js/runoff.js',
+  'js/trackfeat.js',
   'js/venue.js',
   'js/render.js',
   'js/night.js',

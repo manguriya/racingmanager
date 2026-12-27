@@ -26,7 +26,7 @@ las-vegas|r w|0,0,0,.18||d9308f|
 miami|t w|30,35,45,.08|17b8b0 f26b8a|17b8b0|255,160,150,.07
 madrid|r y|60,45,35,.11|d8382b f2c230|d8382b|255,210,140,.07
 detroit|r w|55,45,40,.16||1b4f9c|150,160,175,.09`.split('\n')){const[id,k,a,p,f,l]=q.split('|'),C={r:R_,w:W_,g:'#2f9a58',b:'#1f4fa8',y:'#f2c230',o:'#f57c1f',m:'#8e2248',t:'#17b8b0'};
- MOOD[id]={w:id==='monza'?[13,6]:[7,7],/* 탈출 도색 띠 폭 (몬자는 초록을 넓게) */a,p:p?p.split(' ').map(c=>'#'+c):null,f:'#'+f,l};KB.col[id]=k.split(' ').map(c=>C[c])}
+ MOOD[id]={a,p:p?p.split(' ').map(c=>'#'+c):null,f:'#'+f,l};KB.col[id]=k.split(' ').map(c=>C[c])}
 const moodNow=()=>MOOD[rsKey()];
 /* 펜스: 윗줄에 서킷 색, 몇 칸마다 광고판 */
 {const fence=s3Fence;s3Fence=function(sc,p,q,H){fence(sc,p,q,H);const M=moodNow();if(!M)return;const h=H*S3.tilt,n=Math.abs(Math.floor((p[0]+p[1])/37));
@@ -37,9 +37,9 @@ const moodNow=()=>MOOD[rsKey()];
  /* 코너 탈출 도색: 짧게 끊긴 조각 대신 이어진 띠로, 양 끝은 서서히 좁힌다 (runoff.js roCover) */
  if(M.p){const N=Math.ceil(TL/6),u=TL/N,PL=pitG(),onPit=s=>{const r=((s+TL/2)%TL+TL)%TL-TL/2;return r>PL.a-30/GS&&r<PL.z+30/GS};
   for(const sd of[-1,1]){const spans=[];let a=-1;
-   for(let i=0;i<=N;i++){const s=i*u,on=i<N&&Math.abs(ks(s))>.22&&roB(s,sd)>66&&!(sd===PL.side&&onPit(s))&&!roEscAt(s,sd);if(on&&a<0)a=s;if(!on&&a>=0){if((s-a)*GS>=40)spans.push([a,s-u]);a=-1}}
+   for(let i=0;i<=N;i++){const s=i*u,on=i<N&&Math.abs(ks(s))>.22&&roB(s,sd)>66&&!(sd===PL.side&&onPit(s))&&!ftIn(s);if(on&&a<0)a=s;if(!on&&a>=0){if((s-a)*GS>=40)spans.push([a,s-u]);a=-1}}
    const cv=roCover(spans,N,u);if(!cv)continue;const z=Math.max(0,cv.on.indexOf(0));
    M.p.forEach((c,j)=>{let A=[],B=[];const flush=()=>{if(A.length>1){const Q=A.concat(B.reverse());sc.add(-8e8,x=>s3Poly(x,Q,c))}A=[];B=[]};
-    for(let n=0;n<=N;n++){const i=(z+n)%N,s=(z+n)*u;if(!cv.on[i]||roB(s,sd)<=60||roEscAt(s,sd)||(sd===PL.side&&onPit(s))){flush();continue}const k=cv.k[i];const o=49+(j?M.w[0]:0)*k;A.push(pt(s,sd*o));B.push(pt(s,sd*(o+M.w[j]*k)))}
+    for(let n=0;n<=N;n++){const i=(z+n)%N,s=(z+n)*u;if(!cv.on[i]||ftIn(s)||roB(s,sd)<=60||(sd===PL.side&&onPit(s))){flush();continue}const k=cv.k[i];A.push(pt(s,sd*(49+j*7*k)));B.push(pt(s,sd*(49+(j+1)*7*k)))}
     flush()})}}
  if(M.l)sc.add(9e8,x=>{x.fillStyle='rgba('+M.l+')';x.fillRect(BB.x-900,BB.y-800,BB.w+1800,BB.h+1600)})}}

@@ -1,0 +1,143 @@
+/* ---------- 전용 구간: 시케인 · 헤어핀 (trackfeat.js · 2026-12-27) ----------
+   트랙 데이터 features[] 의 구간은 '점 찍고 평균내기' 대신 여기서 모양을 직접 만든다. 도로·방호벽·노면·탈출로를 한 데이터가 정하고
+   자동 런오프·충격 흡수재·색 띠는 그 구간에 관여하지 않는다.
+   좌표: 구간 시작점 기준 [along, right] — along = 진입 방향 앞, right = 진행 방향 오른쪽. 단위 = 화면 px (도로 폭 71).
+   { type:'chicane', from, to (점 순서 비율 0~1),
+     nodes:[[along,right,반경],…,[along,right]]   꺾는 점과 둥글림 반경. 마지막 점에서 원래 코스(to)로 곡선 연결
+     또는 type:'hairpin', center:[along,right], radius, turn:1(우)|-1(좌)   원을 감아 도는 모양
+     escape:{from,straight,join,half, drive:[[along,right],…], blocks:[[along,right0,right1],…]},
+     walls:{left:[[along,right],…], right:[…]},  tyres:[{side,from,to,rows}],
+     ground:[{k:'a'(포장)|'g'(자갈)|'p'(초록 도색), p:[[along,right],…]} | {k, side, off:[안,밖], along:[a,b]}] } */
+const FT_RMIN=48;
+const ftLen=P=>P.reduce((m,p,i)=>i?m+Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]):0,0);
+function ftEven(P,n){const C=[0];for(let i=1;i<P.length;i++)C.push(C[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+ const L=C[C.length-1],o=[];let j=0;for(let k=0;k<n;k++){const s=L*k/(n-1);while(j<P.length-2&&C[j+1]<s)j++;const f=(s-C[j])/(C[j+1]-C[j]||1);o.push([P[j][0]+(P[j+1][0]-P[j][0])*f,P[j][1]+(P[j+1][1]-P[j][1])*f])}return o}
+/* 두 점과 그 방향을 잇는 곡선 */
+function ftHermite(a,ha,b,hb,n=60){const m=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[Math.cos(ha)*m,Math.sin(ha)*m],v=[Math.cos(hb)*m,Math.sin(hb)*m];
+ return[...Array(n+1)].map((_,i)=>{const t=i/n,t2=t*t,t3=t2*t;return[0,1].map(j=>(2*t3-3*t2+1)*a[j]+(t3-2*t2+t)*u[j]+(3*t2-2*t3)*b[j]+(t3-t2)*v[j])})}
+/* 꺾은 선의 모서리를 지정한 반경의 원호로. apex = 원호 가운데가 몇 번째 점인지 */
+function ftFillet(P){const out=[P[0].slice(0,2)],apex=[];
+ for(let i=1;i<P.length-1;i++){const a=P[i-1],b=P[i],c=P[i+1],h1=Math.atan2(b[1]-a[1],b[0]-a[0]),h2=Math.atan2(c[1]-b[1],c[0]-b[0]),th=Math.atan2(Math.sin(h2-h1),Math.cos(h2-h1)),
+   half=Math.min(Math.hypot(b[0]-a[0],b[1]-a[1]),Math.hypot(c[0]-b[0],c[1]-b[1]))*(i>1&&i<P.length-2?.5:.95),R=Math.max(FT_RMIN,b[2]||60),T=Math.tan(Math.abs(th)/2),t=Math.min(R*T,half),r=t/(T||1),sg=Math.sign(th)||1,
+   s=[b[0]-Math.cos(h1)*t,b[1]-Math.sin(h1)*t],o=[s[0]-Math.sin(h1)*r*sg,s[1]+Math.cos(h1)*r*sg],a0=Math.atan2(s[1]-o[1],s[0]-o[0]);
+  for(let k=0;k<=24;k++){const q=a0+th*k/24;out.push([o[0]+Math.cos(q)*r,o[1]+Math.sin(q)*r]);if(k===12)apex.push(out.length-1)}}
+ out.push(P[P.length-1].slice(0,2));return{P:out,apex}}
+/* 구간 중심선 (화면 px). A,hA = 시작점·방향, B,hB = 끝점·방향 */
+function ftPath(F,A,hA,B,hB,loc,orig){
+ if(F.type==='hairpin'){const C=loc(F.center[0],F.center[1]),r=Math.max(FT_RMIN,F.radius),sg=F.turn<0?-1:1,
+   tan=(P,k)=>{const D=Math.hypot(C[0]-P[0],C[1]-P[1]),h=Math.atan2(C[1]-P[1],C[0]-P[0])-k*sg*Math.asin(Math.min(1,r/D)),L=Math.sqrt(Math.max(0,D*D-r*r));return{p:[P[0]+Math.cos(h)*L,P[1]+Math.sin(h)*L],h}},
+   i=tan(A,1),o=tan(B,-1),a0=Math.atan2(i.p[1]-C[1],i.p[0]-C[0]);let sw=(Math.atan2(o.p[1]-C[1],o.p[0]-C[0])-a0)*sg;sw=((sw%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+  const arc=[...Array(61)].map((_,k)=>{const q=a0+sg*sw*k/60;return[C[0]+Math.cos(q)*r,C[1]+Math.sin(q)*r]}),p1=ftHermite(A,hA,i.p,i.h),p2=ftHermite(o.p,o.h+Math.PI,B,hB);
+  return{P:p1.concat(arc.slice(1),p2.slice(1)),apex:[p1.length+29]}}
+ const N=F.nodes.map(q=>[...loc(q[0],q[1]),q[2]]),f=ftFillet([A,...N]),e=N[N.length-1],p=N.length>1?N[N.length-2]:A,he=Math.atan2(e[1]-p[1],e[0]-p[0]);
+ if(!F.merge)return{P:f.P.concat(ftHermite(e,he,B,hB).slice(1)),apex:f.apex};
+ /* merge: 마지막 점 뒤로는 원래 코스를 옆으로 민 선을 따라가며 서서히 겹친다 (뒤의 큰 코너 모양이 그대로 남는다) */
+ const last=F.nodes[F.nodes.length-1],ca=Math.cos(hA),sa=Math.sin(hA),al=p=>(p[0]-A[0])*ca+(p[1]-A[1])*sa,rt=p=>-(p[0]-A[0])*sa+(p[1]-A[1])*ca,
+  i0=Math.max(1,orig.findIndex(p=>al(p)>=last[0])),R=orig.slice(i0),C=[0];for(let i=1;i<R.length;i++)C.push(C[i-1]+Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]));
+ const off=last[1]-rt(R[0]),tail=R.map((p,i)=>{const a=orig[i0+i-1],b=orig[Math.min(orig.length-1,i0+i+1)],h=Math.atan2(b[1]-a[1],b[0]-a[0]),k=off*(1-sm01(C[i]/C[C.length-1]));return[p[0]-Math.sin(h)*k,p[1]+Math.cos(h)*k]});
+ return{P:f.P.concat(tail.slice(1)),apex:f.apex}}
+/* buildTrack: d(배율 전 중심선 점)에서 구간을 바꿔 넣는다. 점 개수는 그대로라 start·cornerAt·bridges 의 '점 순서 비율'이 유지된다 */
+function ftShape(d,list){const M=d.length,out=[];
+ for(const F of list||[]){const i1=Math.round(F.from*M),i2=Math.round(F.to*M);if(!(i1>8&&i2<M-8&&i2-i1>30))continue;
+  const W=p=>[p[0]*GS,p[1]*GS],A=W(d[i1]),B=W(d[i2]),a0=W(d[i1-4]),b1=W(d[i2+4]),hA=Math.atan2(A[1]-a0[1],A[0]-a0[0]),hB=Math.atan2(b1[1]-B[1],b1[0]-B[0]),
+   loc=(a,r)=>[A[0]+Math.cos(hA)*a-Math.sin(hA)*r,A[1]+Math.sin(hA)*a+Math.cos(hA)*r],
+   path=ftPath(F,A,hA,B,hB,loc,d.slice(i1,i2+1).map(W)),n=i2-i1+1,even=ftEven(path.P,n),total=ftLen(path.P);
+  for(let k=1;k<n-1;k++)d[i1+k]=[even[k][0]/GS,even[k][1]/GS];
+  out.push({F,i1,i2,A,hA,loc,apex:path.apex.map(i=>(i1+ftLen(path.P.slice(0,i+1))/total*(n-1))/M),M})}
+ return out}
+/* cornerAt 중 구간 안의 것은 새 꼭짓점으로 바꾼다 */
+const ftCorners=(ca,L)=>Array.isArray(ca)?L.reduce((c,q)=>c.filter(f=>f<q.F.from||f>q.F.to).concat(q.apex),ca):ca;
+/* 시작선(S0)이 정해진 뒤: 게임 거리 구간 za~zz */
+function ftDone(L,cum,s0){const tl=cum[cum.length-1];for(const q of L){q.za=((cum[q.i1]-s0)%tl+tl)%tl;q.zz=q.za+cum[q.i2]-cum[q.i1]}return L}
+/* ---------- 게임 중 조회 ---------- */
+const ftList=()=>TW.feat||[];
+const ftAt=s=>{if(!TW.feat||!TW.feat.length)return null;const x=((s%TL)+TL)%TL;return TW.feat.find(q=>x>=q.za&&x<=q.zz)||null};
+const ftIn=s=>!!ftAt(s);
+/* 점이 다각형 안인가 */
+function ftInside(P,x,y){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+/* 중심선 법선(s, sd 쪽)이 선과 처음 만나는 거리 (40 이상). 없으면 0 */
+function ftRay(s,sd,V){const c=pt(s,0),q=pt(s,sd),ax=q[0]-c[0],ay=q[1]-c[1];let hit=0;
+ for(let j=1;j<V.length;j++){const x=V[j-1][0],y=V[j-1][1],ex=V[j][0]-x,ey=V[j][1]-y,den=ax*ey-ay*ex;if(Math.abs(den)<1e-6)continue;
+  const t=((x-c[0])*ey-(y-c[1])*ex)/den,m=((x-c[0])*ay-(y-c[1])*ax)/den;if(t>40&&m>=0&&m<=1&&(!hit||t<hit))hit=t}
+ return hit}
+function ftSmooth(P){const o=[];for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],e=P[Math.min(P.length-1,i+2)],n=Math.max(2,Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])/10));
+  for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t;o.push([0,1].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-e[j])*t2+(3*b[j]-a[j]-3*c[j]+e[j])*t3)))}}
+ o.push(P[P.length-1].slice(0,2));/* 방향 */
+ return o.map((p,i)=>{const q=o[Math.min(o.length-1,i+1)],r=o[Math.max(0,i-1)];return[p[0],p[1],Math.atan2(q[1]-r[1],q[0]-r[0])]})}
+/* 런오프(runoff.js roBuild): 구간의 방호벽 선을 만들고 펜스 거리 b 를 그 선에 맞춘다. 구간 앞뒤 자동 값은 부드럽게 잇는다 */
+function ftRunoff(b,u,n){const w=i=>((i%n)+n)%n;
+ for(const q of ftList()){const F=q.F,ka=Math.ceil(q.za/u),kz=Math.floor(q.zz/u);q.wall=[];
+  for(const side of[0,1]){const sd=side?1:-1,mid=(F.walls?.[side?'right':'left']||[]).map(p=>q.loc(p[0],p[1])),A0=Math.min(130,b[side][w(ka)]),B0=Math.min(130,b[side][w(kz)]);
+   const V=ftSmooth([pt(q.za,sd*A0),...mid,pt(q.zz,sd*B0)]);q.wall[side]=V;
+   const hit=[];for(let k=ka;k<=kz;k++)hit.push(ftRay(k*u,sd,V));hit[0]=A0;hit[hit.length-1]=B0;
+   for(let i=0;i<hit.length;i++)if(!hit[i]){let j=i;while(!hit[j])j++;hit[i]=hit[i-1]+(hit[j]-hit[i-1])/(j-i+1)}
+   for(let k=ka;k<=kz;k++)b[side][w(k)]=hit[k-ka];
+   /* 구간 밖 150px 는 끝 값에서 자동 값으로 서서히 */
+   const R=Math.round(150/GS/u);for(let k=1;k<R;k++){const t=sm01(k/R);let i=w(ka-k);b[side][i]=A0+(b[side][i]-A0)*t;i=w(kz+k);b[side][i]=B0+(b[side][i]-B0)*t}}
+  q.esc=ftEscape(q);q.ground=(F.ground||[]).map(g=>({k:g.k,P:ftPoly(q,g)}));
+  if(q.esc)q.ground.push({k:'a',P:q.esc.outline})}}
+function ftPoly(q,g){if(g.p)return g.p.map(p=>q.loc(p[0],p[1]));
+ const L=q.zz-q.za,a=q.za+L*g.along[0],z=q.za+L*g.along[1],o=[],i=[];for(let s=a;s<=z;s+=3){i.push(pt(s,g.side*g.off[0]));o.push(pt(s,g.side*g.off[1]))}return i.concat(o.reverse()).map(p=>[p[0],p[1]])}
+/* 선을 따라가며 (s, off) 로 옮긴다. s 는 뒤로 가지 않는다 */
+function ftProject(P,s0,s1){let s=s0;return P.map(([x,y])=>{let best=1e9,bs=s;for(let t=s;t<=Math.min(s1,s+260);t+=2){const c=pt(t,0),h=(c[0]-x)**2+(c[1]-y)**2;if(h<best){best=h;bs=t}}
+  s=bs;const c=pt(s,0),r=pt(s,1),off=(x-c[0])*(r[0]-c[0])+(y-c[1])*(r[1]-c[1]);return{x,y,s,off}})}
+/* 탈출로: 진입 방향 직진 → join 지점에서 코스에 합류. road = 길 중심, drive = 차가 달리는 선(블록을 S 자로 피함) */
+function ftEscape(q){const E=q.F.escape;if(!E)return null;
+ /* join(along)에 가장 가까운 코스 점 */
+ let js=q.za,best=1e9;for(let s=q.za+120;s<=q.zz;s+=2){const c=pt(s,0),a=(c[0]-q.A[0])*Math.cos(q.hA)+(c[1]-q.A[1])*Math.sin(q.hA);if(Math.abs(a-E.join)<best){best=Math.abs(a-E.join);js=s}}
+ const J=pt(js,0),hj=head(js),tail=ftHermite(q.loc(E.straight,0),q.hA,[J[0],J[1]],hj,40),
+  line=N=>ftEven(N.slice(0,-1).concat(ftHermite(N[N.length-1],q.hA,[J[0],J[1]],hj,40)),Math.ceil((ftLen(N)+ftLen(tail))/7)),
+  road=ftEven([q.loc(E.from,0),q.loc(E.straight,0)].concat(tail.slice(1)),90),
+  drive=line(ftSmooth([q.loc(E.from-60,0),...E.drive.map(p=>q.loc(p[0],p[1])),q.loc(E.straight,0)])),
+  side=k=>road.map((p,i)=>{const a=road[Math.max(0,i-1)],b=road[Math.min(road.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[p[0]-(b[1]-a[1])/l*k,p[1]+(b[0]-a[0])/l*k]}),
+  L=side(-E.half),R=side(E.half),s0=q.za,D=ftProject(drive,s0,q.zz);
+ let len=0;for(let i=0;i<D.length;i++){if(i)len+=Math.hypot(D[i].x-D[i-1].x,D[i].y-D[i-1].y);D[i].u=len}
+ const along=p=>(p.x-q.A[0])*Math.cos(q.hA)+(p.y-q.A[1])*Math.sin(q.hA),B=E.blocks||[],u=a=>(D.find(p=>along(p)>=a)||D[D.length-1]).u;
+ return{half:E.half,road:ftProject(road,s0,q.zz),drive:D,len,L,R,outline:L.concat(R.slice().reverse()),sIn:D[0].s,blocks:B,u0:B.length?u(B[0][0]-45):len/2,u1:B.length?u(B[B.length-1][0]+30):len/2}}
+/* 그림 (render.js, 도로보다 먼저) */
+function ftDraw(x){roB(0,1);for(const q of ftList()){
+ const path=P=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))},fill=(P,col)=>{path(P);x.closePath();x.fillStyle=col;x.fill()},line=(P,w,col)=>{path(P);x.lineWidth=w;x.strokeStyle=col;x.stroke()},
+  COL={a:'#62666d',g:'#d8c493',p:'#2f9a58',r:'#c8433a'};
+ for(const g of q.ground){if(g.P.length<3)continue;fill(g.P,COL[g.k]);
+  if(g.k==='g'){const xs=g.P.map(p=>p[0]),ys=g.P.map(p=>p[1]);for(let a=Math.min(...xs);a<Math.max(...xs);a+=6)for(let b=Math.min(...ys);b<Math.max(...ys);b+=6){const h=Math.abs(Math.sin(a*12.9+b*78.2)*43758)%1,px=a+h*5,py=b+(h*7%1)*5;if(!ftInside(g.P,px,py))continue;x.fillStyle=h<.5?'#bda671':'#eadcb4';x.fillRect(px,py,1.6,1.6)}}}
+ const E=q.esc;if(!E)continue;
+ line(E.L,2.2,'#eceee8');line(E.R,2.2,'#eceee8');
+ for(const[a,r0,r1]of E.blocks){const n=Math.max(2,Math.round((r1-r0)/6)+1);for(let j=0;j<n;j++){const p=q.loc(a,r0+(r1-r0)*j/(n-1));x.fillStyle=shC(.4);x.fillRect(p[0]-1,p[1]-1,6,4.5);x.fillStyle=j%2?'#f6f6f2':'#f07a22';x.fillRect(p[0]-2.5,p[1]-5,5,6.5)}}}}
+/* 타이어 방호벽: 방호벽 선에서 트랙 쪽으로 rows 줄. 충돌 판정(BRZ)에도 알린다 */
+function ftTyres(sc){roB(0,1);const cols=BR_TYRE[TK().id]||BR_TYRE.default;
+ for(const q of ftList())for(const t of q.F.tyres||[]){const side=t.side<0?0:1,sd=t.side<0?-1:1,
+   V=q.wall[side].filter(p=>{const a=(p[0]-q.A[0])*Math.cos(q.hA)+(p[1]-q.A[1])*Math.sin(q.hA);return a>=t.from&&a<=t.to});if(V.length<2)continue;
+  for(let r=0;r<t.rows;r++){const inset=V.map(p=>{let nx=-Math.sin(p[2]),ny=Math.cos(p[2]);const s=ftProject([[p[0],p[1]]],q.za,q.zz)[0].s,c=pt(s,0);if((c[0]-p[0])*nx+(c[1]-p[1])*ny<0){nx=-nx;ny=-ny}return[p[0]+nx*(6+r*6.8),p[1]+ny*(6+r*6.8),s]});
+   const E=ftEven(inset,Math.max(2,Math.round(ftLen(inset)/6.6)));E.forEach((p,i)=>{if(roHit(p[0],p[1],48))return;const col=cols[Math.floor(i/8)%2];BRZ.t.push({a:p[0],b:p[1],col});sc.add(p[1],x=>brTyre(x,p[0],p[1],col))})}
+  const P=ftProject(V.map(p=>[p[0],p[1]]),q.za,q.zz);for(const p of P)brMark(sd,p.s,p.s+4,6+(t.rows-1)*6.8+4)}}
+/* 노면 판정 (incident.js): 구간 안이면 그 지점의 실제 영역, 아니면 null */
+function ftSurf(s,off){const q=ftAt(s);if(!q||!q.ground)return null;const p=pt(s,off);let k=null;for(const g of q.ground)if(ftInside(g.P,p[0],p[1]))k=g.k;
+ return k==='g'?'grav':k?'pave':'grass'}
+/* ---------- 탈출로 주행 ----------
+   제동을 놓친 차는 탈출로로 직진해 블록을 S 자로 피하고 코스에 합류한다. 위치는 c.wp(실제 좌표), 순위·간격은 c.d 로 */
+const FTE={p:.012,vBlock:34,vMax:105,brk:260,acc:75};
+const ftNext=c=>{for(const q of ftList()){if(!q.esc)continue;const g=(((q.esc.sIn-c.d)%TL)+TL)%TL;if(g<110)return{q,g}}return null};
+/* 사고 판정 직전: 탈출로가 앞에 있으면 사고 대신 그리로 */
+function ftTake(c,why){if(c.escR||c.escW)return true;const n=ftNext(c);if(!n)return false;c.escW={q:n.q,why};return true}
+function ftStep(c,dt,neu){
+ if(c.escR){const R_=c.escR,E=R_.q.esc,D=E.drive;
+  const want=R_.u<E.u0?Math.max(FTE.vBlock,Math.sqrt(FTE.vBlock**2+2*FTE.brk*(E.u0-R_.u)/GS)):R_.u<E.u1?FTE.vBlock:FTE.vMax;
+  /* 합류 직전: 코스 위의 차가 바로 옆·뒤에 있으면 속도를 낮춰 보내고 들어간다 (최대 3초) */
+  const busy=R_.u>E.len-170&&(R_.wait||0)<3&&R.cars.some(a=>a!==c&&!a.dnf&&!a.ps&&!a.escR&&!a.fin&&Math.abs(sWrap(c.d-a.d,TL))<24);
+  if(busy){R_.wait=(R_.wait||0)+dt}
+  const goal=busy?Math.min(want,FTE.vBlock*.6):want;
+  c.v=c.v>goal?Math.max(goal,c.v-FTE.brk*dt):Math.min(goal,c.v+FTE.acc*dt);R_.u+=c.v*GS*dt;
+  while(R_.i<D.length-2&&D[R_.i+1].u<R_.u)R_.i++;
+  const a=D[R_.i],b=D[R_.i+1],f=Math.max(0,Math.min(1,(R_.u-a.u)/(b.u-a.u||1))),h=Math.atan2(b.y-a.y,b.x-a.x),keep=Math.max(0,1-R_.u/140),
+   x=a.x+(b.x-a.x)*f-Math.sin(h)*R_.off0*keep,y=a.y+(b.y-a.y)*f+Math.cos(h)*R_.off0*keep,d=R_.k*TL+a.s+(b.s-a.s)*f;
+  c.d=Math.max(c.d,d);c.off=a.off+(b.off-a.off)*f+R_.off0*keep;c.wp=[x,y];c.spin=incAng(h-head(c.d));c.yaw=0;c.ov=0;c.thr=want>c.v?80:0;c.brk=c.v>want?90:0;
+  if(R_.u>=E.len){c.escR=null;c.wp=null;c.spin=0;c.off=0;c.lkT=c.lkR=0}
+  return true}
+ if(c.d<=0||c.fin||c.ix||c.pit||neu||c.stopT>0){c.escW=null;return false}
+ for(const q of ftList()){const E=q.esc;if(!E)continue;const k=Math.floor((c.d-E.sIn+TL/2)/TL),g=c.d-(k*TL+E.sIn);
+  if(g<0||g>40)continue;const key=k+':'+q.za;
+  if(c.escK!==key){c.escK=key;const br=c.drv.brk??c.drv.pace??60;
+   if(!c.escW&&((c.lkT||0)>0||(c.lkR||0)>0?Math.random()<.5:Math.random()<FTE.p*(1.6-br/100)*(1+R.rain*2.5)*(c.wear>70?1.8:1)*(c.mode=='push'?1.5:1)*(c.dive>0?3:1)))c.escW={q,why:'제동 실수'}}
+  if(c.escW&&c.escW.q===q){const w=c.escW;c.escW=null;c.escR={q,k,i:0,u:0,off0:c.off-E.drive[0].off};c.passT=0;c.lkT=c.lkR=0;c.ot=c.xm=false;c.escN=(c.escN||0)+1;
+   rEv('race:msg',c,{kind:'off'},'#'+c.num+' '+c.code+' '+w.why+' — 탈출로 이용',4);return ftStep(c,dt,neu)}}
+ return false}

@@ -48,6 +48,7 @@ const roF=(s,sd)=>roB(s,sd)-incPro(s,sd);
 const incExt=rel=>carHalfL()*Math.abs(Math.sin(rel||0))+carHalfW()*Math.abs(Math.cos(rel||0));
 function incSurf(s,off,rel){const a=Math.abs(off);if(a<=34)return'trk';
  const sd=off<0?-1:1,f=roB(s,sd);if(a+incExt(rel)>=roF(s,sd))return'wall';if(a<=39)return'curb';
+ const fs=ftSurf(s,off);if(fs)return fs;
  const st=TK().roStyle||RO_AUTO[TK().id]||'classic',F=RO_STYLE[st]?RO_STYLE[st].f:.5,sp=39+(f-39)*F;
  return roGravAt(s,sd)?(a<sp?'pave':'grav'):(a<sp+(f-sp)*.5?'pave':'grass')}
 /* ① 미끄러짐 경로 (스핀 · 브레이킹 실수) */
@@ -143,7 +144,7 @@ function incOutcome(c,kind,S){
  return{gdm,sev,wall,beach,mech,dnf,fire,onTrk:Math.abs(S.rest.off)<39,kmh:m?Math.round(m.vn):0}}
 /* ④ 시작 */
 function incStart(c,kind,why){
- if(!R||c.ix||c.dnf||c.fin||c.ps||!(c.d>0))return false;
+ if(!R||c.ix||c.escR||c.dnf||c.fin||c.ps||!(c.d>0))return false;
  const S=(kind==='mech'||kind==='engine')?incCoast(c):incSlide(c,kind),O=incOutcome(c,kind,S),X=incW(),T='#'+c.num+' '+c.code;
  c.ix={kind,why,S,O,t0:R.t,t:0,st:'slide',hot:true,age:0,hit:0,called:false,callAt:null,timer:0,crew:null,hs:new Set()};
  c.stopT=99;c.ov=0;c.lkT=c.lkR=0;/* 휠락 중에 사고로 넘어가면 타이머가 남아, 코스에 복귀한 뒤 휠락이 되살아나 옆으로 크게 튀었다 */c.dirty=c.slip=0;c.xm=c.ot=false;X.n++;
@@ -298,7 +299,8 @@ function incFinish(c){const x=c.ix;if(!x)return;
  c.ix=null;c.stopT=0;c.spin=0;c.v=0;c.ov=0;c.sl=0}
 /* 차가 치워져도 트랙 위 파편은 남는다(마셜이 수거). 코스 밖으로 튄 조각만 함께 정리 */
 function incDebOff(c){for(const p of incW().deb)if(p.src===c&&Math.abs(p.off)>=INCSW.edge)p.live=false}
-function incClearAll(){if(!R)return;for(const c of R.cars)if(c.ix){c.wp=null;if(c.dnf){c.ix.st='gone';c.ix.hot=false}else{c.ix=null;c.stopT=0;c.spin=0}}
+function incClearAll(){if(!R)return;for(const c of R.cars)if(c.escR||c.escW){if(c.escR){c.wp=null;c.spin=0;c.off=0}c.escR=c.escW=null}
+ for(const c of R.cars)if(c.ix){c.wp=null;if(c.dnf){c.ix.st='gone';c.ix.hot=false}else{c.ix=null;c.stopT=0;c.spin=0}}
  const W=incW();W.deb=[];W.oil=[];W.cl=null;W.oilT=0;W.fx=[];W.haz=[];W.sw=[];W.neuT=0;W.debT=0;W.swMsg=W.swDone=false}
 function incRepair(c){c.dmgK=1;c.leak=0;c.dm=0}
 /* ⑦ SC · VSC: 사고 한 건의 정도로 결정 (적기는 아래 rcRedCheck 가 코스 전체 상황을 보고 결정) */

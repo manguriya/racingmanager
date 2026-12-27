@@ -76,6 +76,7 @@ for(let it=0;it<IT;it++)d=d.map((p,i)=>{const l=d[(i+M-W)%M],r=d[(i+W)%M];return
 /* 최소 회전 반경: 중심선이 도로 반폭보다 급하게 꺾이면 안쪽 가장자리가 접혀서, 그려지는 코너·주행선·고무 자국이 서로 어긋난다.
    그런 곳만 조금씩 둥글려 반경을 RMIN(월드) 이상으로 만든다 (나머지 구간은 그대로) */
 roundTight(d,RMIN/GS);
+const FT=typeof ftShape=='function'?ftShape(d,CIRC[ti].features):[];/* 시케인·헤어핀 전용 구간 (js/trackfeat.js) */
 const cum=[0];for(let i=1;i<=d.length;i++){const a=d[i-1],b=d[i%d.length];cum.push(cum[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1]))}
 TL=cum[d.length];const N=800;TR=[];const FM=[];let j=0;for(let i=0;i<N;i++){const s=i*TL/N;while(cum[j+1]<s)j++;const a=d[j],b=d[(j+1)%d.length],f=(s-cum[j])/(cum[j+1]-cum[j]);FM.push((j+f)/d.length);TR.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])}
 TR=TR.map(p=>[p[0]*GS,p[1]*GS]);/* 코스 배율 — 곡률(KN)·코너 판정은 각도 기준이라 영향 없음 */
@@ -97,7 +98,7 @@ if(!XZONE.length){let b=0,bs=1e9;for(let k=0;k<N;k+=4){let q=0;for(let t=0;t<60;
             ③ 꼭대기 곡률이 PK 이상인 것만 코너로 인정.
    트랙 데이터에 ca(코너 위치 목록, 점 순서 비율 0~1)가 있으면 자동 감지 대신 그 위치를 그대로 코너로 쓴다 (에디터 '코너 표시' 도구).
    (기본 트랙도 같은 방식을 쓴다 — 점 모양을 더 충실히 살리면 예전 봉우리 방식은 한 코너를 여러 개로 세었다. 타이어 마모는 트랙 abrasion 으로 맞춰 둠.) */
-const CA=CIRC[ti].ca,cs=[];
+const CA=FT.length?ftCorners(CIRC[ti].ca,FT):CIRC[ti].ca,cs=[];
 if(Array.isArray(CA)){const seen=new Set();for(const f of CA){if(typeof f!='number'||!isFinite(f))continue;const q=(((f%1)+1)%1)*M,jj=Math.floor(q),i=Math.round((cum[jj]+(cum[jj+1]-cum[jj])*(q-jj))/TL*N)%N;if(!seen.has(i)){seen.add(i);cs.push(i)}}}
 else{const KS=raw.map((_,i)=>{let s=0;for(let k=-3;k<=3;k++)s+=raw[(i+k+N)%N];return s/7}),TON=.28,PK=.45,V=(b,q)=>Math.abs(KS[(b+q)%N]);let b0=-1;for(let i=0;i<N;i++)if(Math.abs(KS[i])<TON){b0=i;break}
  if(b0>=0)for(let k=0;k<N;){const i=(b0+k)%N;if(Math.abs(KS[i])<TON){k++;continue}
@@ -111,7 +112,7 @@ BR=[];for(const b of BRG){const oa=cum[Math.round(b.over[0]*M)],ob=cum[Math.min(
 for(let k=0;k<N;k++){const s=k*TL/N;if(s<oa||s>ob)continue;let m0=1e9;for(let m=0;m<N;m++){const u=m*TL/N;if(u<ua||u>ub)continue;const e=(TR[k][0]-TR[m][0])**2+(TR[k][1]-TR[m][1])**2;if(e<m0)m0=e}dm[k]=Math.sqrt(m0)}
 let kc=0;for(let k=1;k<N;k++)if(dm[k]<dm[kc])kc=k;
 if(dm[kc]<62){let lo=kc,hi=kc;while(lo>0&&dm[lo-1]<62)lo--;while(hi<N-1&&dm[hi+1]<62)hi++;BR.push({a:lo*TL/N-52/GS-S0,b:hi*TL/N+52/GS-S0})}}
-TW=twCalc(CIRC[ti].ab);TW.pit=CIRC[ti].pit||null;TW.stands=CIRC[ti].stands||null;TW.ro=CIRC[ti].runoff||null;/* TW 에 실어 두면 미리보기의 상태 보관·복원을 그대로 탄다 */TW.f=FM/* 코스 점(800개) → 점 순서 비율. 에디터가 쓴다 */}
+TW=twCalc(CIRC[ti].ab);TW.feat=FT.length?ftDone(FT,cum,S0):null;TW.pit=CIRC[ti].pit||null;TW.stands=CIRC[ti].stands||null;TW.ro=CIRC[ti].runoff||null;/* TW 에 실어 두면 미리보기의 상태 보관·복원을 그대로 탄다 */TW.f=FM/* 코스 점(800개) → 점 순서 비율. 에디터가 쓴다 */}
 /* ---------- 피트 레인 위치 ----------
    값은 시작선 기준 게임 거리(s). a=입구(레인 시작, 음수) · z=출구(레인 끝, 양수) · c=차고 줄 중심. 트랙 데이터 pit:{in,out,box} 가 없으면 기존 위치 */
 const PITM=50;/* 차고 줄 끝과 입구·출구 사이 최소 여유 */

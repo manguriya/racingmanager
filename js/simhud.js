@@ -32,7 +32,7 @@ function scGreen(){if(R.flag!=2||R.scPh!=='lead')return;if(debBusy())return;/* �
 function redFlag(why){if(R.red||R.done||R.cd>0||R.fin.length)return;const o=order().filter(c=>!c.dnf&&!c.fin);if(!o.length)return;
  const lead=o[0].d,lap=Math.max(0,Math.floor(lead/TL));R.redUsed=true;R.redN=(R.redN|0)+1;R.flag=0;R.scPh=null;R.scT=0;
  R.red={ph:'in',why:why||'',o,lap,down:o.map(c=>Math.floor((lead-c.d)/TL)),t:0};
- for(const c of o){c.stopT=0;c.spin=0;c.ps=0;c.serve=null;c.parked=false;c.ix=null;c.wp=c.wpB=null;/* 사고 지점 좌표를 지워야 피트로 가는 모습이 그려진다 */c.steer=0;c.ft=null}
+ for(const c of o){c.stopT=0;c.spin=0;c.ps=0;c.serve=null;c.parked=false;c.ix=null;c.wp=c.wpB=c.escR=c.escW=null;/* 사고 지점 좌표를 지워야 피트로 가는 모습이 그려진다 */c.steer=0;c.ft=null}
  rEv('race:msg',null,{kind:'red'},'레드 플래그'+(why?' · '+why:''),8);
  if(typeof pwLog=='function')pwLog('레이스 컨트롤','레드 플래그'+(why?' · '+why:''))}
 function redRun(dt){const x=R.red,P=pitG();if(x.ph==='in'){let all=true;

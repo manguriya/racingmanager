@@ -238,11 +238,13 @@ const runs=(test,fn)=>{const n=Math.ceil(TL/4),u=TL/n,m=[...Array(n)].map((_,i)=
 for(let i=0,a=-1;i<=n;i++){const on=i<n&&w[(z+i)%n];if(on&&a<0)a=i;if(!on&&a>=0){fn((z+a)*u,(z+i)*u);a=-1}}};
 const noRo=(s,sd)=>sd===PSD&&pit(s);
 const roW=roTaper(PL);
-yield .55;roGround(x,noRo,roW);roEscape(x);
+/* 펜스 선을 먼저 정하고, 바닥·타이어벽이 그 선을 따른다 */
+const FL=[-1,1].map(sd=>roFence(sd,roW,noRo)),FW=roFenceWid(FL,roW);
+yield .55;roGround(x,noRo,TK().st?roW:FW);ftDraw(x);
 const used=new Set(),cell=(a,b)=>Math.floor(a/24)+','+Math.floor(b/24);
 for(const sd of[-1,1])for(let s=0;s<TL;s+=10){if(noRo(s,sd))continue;for(let o=50;o<=roB(s,sd)+28;o+=12){const p=pt(s,sd*o);used.add(cell(p[0],p[1]))}}
 /* 방호벽: 가드레일 + 캐치 펜스(런오프 끝). 위험 코너는 펜스 앞에 타이어 방호벽 */
-for(const sd of[-1,1])for(const run of roFence(sd,roW,noRo))for(let i=1;i<run.length;i++){const p=run[i-1],q=run[i];
+for(const sd of[-1,1])for(const run of FL[sd<0?0:1])for(let i=1;i<run.length;i++){const p=run[i-1],q=run[i];
  if(cityLook()){cityRail(sc,p,q,i);sc.shadow([p,q],9);continue}
  sc.add((p[1]+q[1])/2-.5,x=>{if(TK().st){const h=5*S3.tilt;s3Poly(x,[p,q,[q[0],q[1]-h],[p[0],p[1]-h]],'#b9bdc3');x.strokeStyle='#eef0f3';x.lineWidth=3.2}else{x.strokeStyle='#e4e8ec';x.lineWidth=2.6}
   const h=TK().st?5*S3.tilt:2;x.beginPath();x.moveTo(p[0],p[1]-h);x.lineTo(q[0],q[1]-h);x.stroke()});s3Fence(sc,p,q,11);sc.shadow([p,q],9)}
@@ -252,7 +254,8 @@ for(const c of RO.c){const rows=c.sev>.75?3:c.sev>.6?2:c.sev>.45||c.type==='st'?
  /* 줄마다 시작·끝이 다르다: 런오프가 깊은 곳·코너 가운데로 갈수록 1 → 2 → 3줄 */
  let pk=0;for(let s=c.a;s<=c.z;s+=6)pk=Math.max(pk,roB(s,c.sd));
  const base=TK().st?RO.stBase:RO.base,len=c.z-c.a,fit=(s,r)=>(roB(s,c.sd)-base)/Math.max(1,pk-base)>=[.08,.38,.66][r]&&Math.min(s-c.a,c.z-s)/len>=[0,.14,.27][r];
- if(rows||c.kmh>=250)brWall(sc,c,roW,noRo,fit,Math.max(1,rows))}
+ if(rows||c.kmh>=250)brWall(sc,c,TK().st?roW:FW,(s,d)=>noRo(s,d)||ftIn(s),fit,Math.max(1,rows))}
+ftTyres(sc);
 /* 피트월 트랙 쪽 캐치 펜스: 벽 구간만 (피트 진입·출구 합류부는 열어 둔다) */
 const[wallA,wallZ]=pitWallEnds(PL);
 for(let s=wallA,e=wallZ;s<e;s+=12/GS)s3Fence(sc,pt(s,42*PSD),pt(Math.min(e,s+12/GS),42*PSD),9);
