@@ -302,12 +302,14 @@ function vnBuild(B){
  VN_C.key=TR;VN_C.id=B.id;VN_C.n=n;VN_C.pk=pk;VN_C.pit=PH;VN_C.vn=V;return B.vn=V}
 
 /* ---------- 바닥 ---------- */
+/* 울타리 밖 순찰로의 중심선. 그리기와 나무 배치(길 비우기)가 같은 선을 쓴다 */
+function vnPatrol(V){return V.patrol||(V.patrol=vnContour(V.S,V.nx,V.ny,V.CS,V.fx,V.fy,-20).filter(P=>P.length>1).map(P=>rnResample(P.concat([P[0]]),6)))}
 function venueGround(x,B){
  const V=vnBuild(B);if(!V||!V.loops.length)return;
  const L=vnLawn(B.id),P=V.loops,path=g=>{g.beginPath();for(const lp of P){lp.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath()}};
  x.save();x.lineJoin='round';x.lineCap='butt';
  /* 울타리 밖 순찰로(자갈) */
- {x.beginPath();for(const lp of vnContour(V.S,V.nx,V.ny,V.CS,V.fx,V.fy,-20)){lp.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath()}
+ {x.beginPath();for(const lp of vnPatrol(V)){lp.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath()}
   x.lineWidth=12;x.strokeStyle='rgba(70,76,58,.16)';x.stroke();x.lineWidth=8;x.strokeStyle='#a39e8a';x.stroke()}
  /* 안쪽 잔디: 바탕 + 깎은 줄무늬 */
  path(x);x.strokeStyle=L[0];for(const[w,a]of[[64,.14],[44,.2],[26,.3],[12,.45]]){x.globalAlpha=a;x.lineWidth=w;x.stroke()}x.globalAlpha=1;

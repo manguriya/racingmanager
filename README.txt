@@ -2707,3 +2707,8 @@
 - js/stplan.js: 시작·피트 구간의 주행 모드를 타이어 버튼과 다른 줄로 분리 (삭제 ✕ 는 윗줄 오른쪽)
 - css/ui.css: 구간별 상자, 주행 모드 선택색 파랑, 경기 목표 금색 상자·큰 글씨·선택 ✔ 표시
 - 확인: node --check, index-test.html?screen=st (폭 1410·390px) 화면 확인, 주행 모드 클릭 동작, __errors·__lf 없음
+
+## 외곽 순찰로가 숲 위에 덧그려지던 것 수정 (APP_VER 20261227j · 그림만)
+- 원인: 울타리 밖 순찰로(js/venue.js)를 조경 나무 위에 칠하는데, 나무 배치가 그 길을 피하지 않았음
+- js/venue.js: vnPatrol() 로 중심선을 공유 · js/landscape.js, js/render.js: 나무가 그 선을 비우고 심김
+- 확인: node --check, index-test.html?screen=race&track=silverstone 수정 전후 확대 비교, __errors·__lf 없음. 다른 트랙 화면·실기 미확인

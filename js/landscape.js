@@ -29,7 +29,7 @@ function lsCrown(dark,mid,lit){const k=mid;let c=LS_CR.get(k);if(c)return c;c=do
 const lsTrees=id=>id==='tropical'?[['#1c5a2c','#2f7c3a','#52a04a'],['#246432','#3d8a40','#66ae50']]:id==='mountain'?[['#1c3a28','#2b5236','#416c46'],['#24432c','#37603c','#507a4a']]:
  [['#24482a','#386636','#568646'],['#2d5030','#477439','#6c964c'],['#1f4030','#2f573c','#45724a'],['#3b5a2c','#5a7e38','#82a04c']];
 
-function lsLand(x,B,L){if(!lsOn(B.id)||B.id==='desert')return;/* 사막은 원래의 모래·바위 지형이 실제에 가깝다 */const C=lsCfg(B.id),V=B.vn||vnBuild(B),R=L.lo?L.rect:B.near,ways=bnAccess(B),
+function lsLand(x,B,L){if(!lsOn(B.id)||B.id==='desert')return;/* 사막은 원래의 모래·바위 지형이 실제에 가깝다 */const C=lsCfg(B.id),V=B.vn||vnBuild(B),R=L.lo?L.rect:B.near,ways=bnAccess(B).concat(V&&V.loops.length?vnPatrol(V):[]),/* 순찰로 위에는 나무를 심지 않는다 */
  c=Math.cos(B.ang),s=Math.sin(B.ang),uv=[[R.x0,R.y0],[R.x1,R.y0],[R.x0,R.y1],[R.x1,R.y1]].map(p=>[p[0]*c+p[1]*s,-p[0]*s+p[1]*c]),
  i0=Math.floor(Math.min(...uv.map(p=>p[0]))/LS.w)-2,i1=Math.ceil(Math.max(...uv.map(p=>p[0]))/LS.w)+1,j0=Math.floor(Math.min(...uv.map(p=>p[1]))/LS.h)-1,j1=Math.ceil(Math.max(...uv.map(p=>p[1]))/LS.h)+1;
  const painted=(a,b)=>B.user.some(S=>bnStrokeDist(S,a,b)<S.R+12),wet=(a,b)=>B.wd(a,b)<34;
