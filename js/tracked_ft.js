@@ -12,6 +12,7 @@ const teFtTurn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 function teFtMake(type,g){const q=teFtNear(g.p);if(q.d>80)return'코스에서 벗어났어요';
  const L=type==='chicane'?TFT.lead*2+TFT.dx*2+TFT.gap:g.span*2,from=teFtGo(q.u,-L/2),to=teFtGo(q.u,L/2);
  if(!(from>.02&&to<.98&&to>from))return'점 0번(출발점) 근처에는 만들 수 없어요';
+ if((to-from)*8*TE.pts.length<=32)return'점이 너무 적어요. 모양 변형에서 점을 100개 이상으로 다시 배치해 주세요';
  const a=teFtPt(from),h=teFtHead(from),k=teScale(),loc=w=>[((w[0]-a[0])*Math.cos(h)+(w[1]-a[1])*Math.sin(h))*k,(-(w[0]-a[0])*Math.sin(h)+(w[1]-a[1])*Math.cos(h))*k].map(Math.round),
   F={type,from:+from.toFixed(5),to:+to.toFixed(5),gen:g};
  if(type==='hairpin'){const turn=teFtTurn(h,teFtHead(q.u))+teFtTurn(teFtHead(q.u),teFtHead(to));
@@ -54,12 +55,13 @@ function teFtUp(d,w){const f=TE.features[d.i];if(!f||!f.gen)return;const k=teSca
  if(f.type==='hairpin'){const h=teFtHead(q.u),a=teFtPt(q.u),m=((-(w[0]-a[0])*Math.sin(h)+(w[1]-a[1])*Math.cos(h))*k)*-f.turn-30;teFtSet(d.i,'push',Math.round(Math.max(-40,Math.min(120,m))));return}
  const a=teFtPt(f.from),h=teFtHead(f.from),r=(-(w[0]-a[0])*Math.sin(h)+(w[1]-a[1])*Math.cos(h))*k,g={...f.gen,off:Math.round(Math.max(90,Math.min(200,Math.abs(r)))),flip:r<0},F=teFtMake('chicane',g);
  if(typeof F==='object'){tePush();TE.features[d.i]=F;teAfter(false);teFtPanel()}}
-function teFtSvg(k){if(TE.tool!=='feat')return'';return(TE.features||[]).map((f,i)=>{const p=teFtKnob(f.gen?f:{type:'x',gen:{p:teFtPt((f.from+f.to)/2)}}),c=f.gen?teFtKnob(f):teFtPt((f.from+f.to)/2);return`<circle data-fh="${i}" cx="${c[0]}" cy="${c[1]}" r="${8*k}" fill="${i===TE.fsel?'#ffd23f':'#ff7a59'}" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" style="cursor:grab"/>`}).join('')}
+function teFtSvg(k){if(TE.tool!=='feat')return'';return(TE.features||[]).map((f,i)=>{const c=f.gen?teFtKnob(f):teFtPt((f.from+f.to)/2);return`<circle data-fh="${i}" cx="${c[0]}" cy="${c[1]}" r="${8*k}" fill="${i===TE.fsel?'#ffd23f':'#ff7a59'}" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke" style="cursor:grab"/>`}).join('')}
 function teFtPanel(){const o=$('#teFt');if(!o)return;const L=TE.features||[],i=TE.fsel,f=L[i],nm={chicane:'시케인',hairpin:'헤어핀'};
  const sl=(k,t,a,b)=>`<label class="mut">${t}</label><div><input type="range" min="${a}" max="${b}" value="${f.gen[k]}" onchange="teFtSet(${i},'${k}',+this.value)"> ${f.gen[k]}</div>`,
   ck=(k,t)=>`<label class="mut">${t}</label><div><input type="checkbox" ${f.gen[k]?'checked':''} onchange="teFtSet(${i},'${k}',this.checked)"></div>`;
  o.innerHTML=`<div>새로 만들 종류 <select onchange="TFTK=this.value">${Object.keys(nm).map(k=>`<option value="${k}" ${k===TFTK?'selected':''}>${nm[k]}</option>`).join('')}</select></div>
- <p class="mut">'구간' 도구로 코스를 누르면 추가, 손잡이를 끌면 모양이 바뀌어요.</p>
+ <p><button onclick="teTool('feat')">➕ 코스에 추가하기</button></p>
+ <p class="mut">위 버튼(또는 왼쪽 '배치'의 〰 버튼)을 누른 뒤 코스 선을 클릭하면 추가돼요. 주황 손잡이를 끌면 모양이 바뀌어요.</p>
  <div>${L.map((x,n)=>`<button class="${n===i?'on':''}" onclick="TE.fsel=${n};teFtPanel();teDraw()">${nm[x.type]} ${n+1}</button>`).join(' ')}</div>
  ${f?`<div class="tef">${!f.gen?'<span></span><div class="mut">직접 다듬은 구간 (삭제만 가능)</div>':f.type==='chicane'?sl('off','꺾는 폭',90,200)+sl('r','모서리 반경',48,90)+ck('flip','방향 반대')+ck('esc','탈출로')+sl('rows','타이어 줄',0,3):sl('r','회전 반경',48,120)+sl('span','구간 길이',180,400)+sl('push','바깥으로',-40,120)}</div><button onclick="teFtDel(${i})">이 구간 삭제</button>`:''}
  <p id="teFtMsg" class="mut"></p>`}

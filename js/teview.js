@@ -37,7 +37,7 @@ function tevLayout(){const sv=$('#teSv');if(!sv||$('#tevRail'))return;const card
  const t=k=>q('#teT_'+k),on=f=>q(`button[onclick^="${f}("]`);
  grp(rail,'선 그리기',['move','add','draw','select','bg'].map(t));
  grp(rail,'경기 설정',['start','corner'].map(t));
- grp(rail,'배치',['ro','stand','venue'].map(t));
+ grp(rail,'배치',['feat','ro','stand','venue'].map(t));
  const checks=[...card.querySelectorAll('.tetb label.tecb')];
  top.append(...[q('#teUndo'),q('#teRedo'),...card.querySelectorAll('.tetb button[onclick^="teZoom("]'),q('button[onclick^="teFit()"]'),...checks].filter(Boolean));
  for(const[k,n]of[['ro','안전지대'],['stand','관중석'],['hit','겹침 검사']])top.insertAdjacentHTML('beforeend',`<label class="mut"><input type="checkbox" ${TEV[k]?'checked':''} onchange="tevSet('${k}',this.checked)"> ${n}</label>`);
