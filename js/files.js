@@ -57,6 +57,7 @@ window.APP_FILES=[
   'js/trackdir.js',
   'js/atlas.js',
   'js/tracked.js',
+  'js/tracked_ft.js',
   'js/tevenue.js',
   'js/tepit.js',
   'js/teui.js',

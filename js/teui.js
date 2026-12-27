@@ -1,13 +1,13 @@
 /* ---------- 트랙 에디터: 옵션 메뉴를 탭으로 정리 (teui.js) ----------
    화면을 새로 만들지 않고, 만들어진 항목(id·이벤트 그대로)을 탭 안으로 옮기기만 한다. 이 파일을 index.html 에서 빼면 예전 배치로 돌아간다. */
-const TEUI={tab:'info',tabs:[['info','📋','정보'],['drive','🌦','주행·날씨'],['course','🏁','코스·피트'],['land','🌳','조경·시설']],tool:{venue:'land',paint:'land',start:'course',stand:'course',corner:'course'}};
+const TEUI={tab:'info',tabs:[['info','📋','정보'],['drive','🌦','주행·날씨'],['course','🏁','코스·피트'],['land','🌳','조경·시설']],tool:{feat:'course',venue:'land',paint:'land',start:'course',stand:'course',corner:'course'}};
 function teuiTab(k){TEUI.tab=k;const s=document.querySelector('.ted-side');if(!s)return;
  s.querySelectorAll('.teui-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
  s.querySelectorAll('.teui-pane').forEach(p=>p.hidden=p.dataset.k!==k);
  const body=s.querySelector('.teui-body');if(body)body.scrollTop=0}
 function teuiBuild(){const side=document.querySelector('.ted-side');if(!side||side.querySelector('.teui-tabs'))return;
  const card=id=>{const e=document.getElementById(id);return e&&e.closest('.card')};
- const info=card('teName'),br=card('teBr'),sp=card('teSp'),venue=card('tvP'),chk=card('teMsg');if(!info||!chk)return;
+ const info=card('teName'),br=card('teBr'),sp=card('teSp'),venue=card('tvP'),ft=card('teFt'),chk=card('teMsg');if(!info||!chk)return;
  const bar=document.createElement('div');bar.className='teui-tabs';
  bar.innerHTML=TEUI.tabs.map(([k,ic,n])=>`<button type="button" data-k="${k}" onclick="teuiTab('${k}')"><i>${ic}</i>${n}</button>`).join('');
  const body=document.createElement('div');body.className='teui-body';
@@ -20,7 +20,7 @@ function teuiBuild(){const side=document.querySelector('.ted-side');if(!side||si
  move(drive,q('#teAb'));move(drive,q('#teSh'));move(drive,q('#teAir'));
  move(land,q('.teBio'));move(land,q('[oninput*="teBrushSize"]'));
  pane.info.append(info);
- if(sp)pane.course.append(sp);if(br)pane.course.append(br);if(venue)pane.land.append(venue);
+ if(ft)pane.course.append(ft);if(sp)pane.course.append(sp);if(br)pane.course.append(br);if(venue)pane.land.append(venue);
  chk.classList.add('teui-save');
  side.replaceChildren(bar,body,chk);
  /* 모양 변형 도구는 접어 둔다 */
