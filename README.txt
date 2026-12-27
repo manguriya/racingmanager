@@ -2712,3 +2712,9 @@
 - 원인: 울타리 밖 순찰로(js/venue.js)를 조경 나무 위에 칠하는데, 나무 배치가 그 길을 피하지 않았음
 - js/venue.js: vnPatrol() 로 중심선을 공유 · js/landscape.js, js/render.js: 나무가 그 선을 비우고 심김
 - 확인: node --check, index-test.html?screen=race&track=silverstone 수정 전후 확대 비교, __errors·__lf 없음. 다른 트랙 화면·실기 미확인
+
+## 전 트랙 배경 겹침 정리 (APP_VER 20261227k · 그림만)
+- js/biome.js: bnClaim — 배경 건물이 앞 건물의 벽·지붕과 많이 겹치면 짓지 않음, 나무는 건물 자리에 그리지 않음, 빈 바닥판 생략을 전 트랙으로
+- js/render.js, js/landscape.js, js/citystyle.js: 콘·수림대·옥상 장식도 같은 규칙
+- 확인: 41개 트랙 __errors·__lf 없음, 디트로이트 전후 비교
+- 남은 것: 길이 울타리를 가로지르는 곳(실버스톤 T7·도닝턴), 지붕만 평평한 회색 건물(실버스톤 T18), 일부 빈 바닥판

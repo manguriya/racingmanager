@@ -346,10 +346,18 @@ function biomeBake(x,id){
 
 /* ---------- 소품 (입체) ---------- */
 const bnShadow=(x,a,b,rx,ry)=>{x.fillStyle=shC(.14,'8,20,8');x.beginPath();x.ellipse(a+rx*.9,b+ry*.75,rx*1.2,ry*1.15,.64,0,7);x.fill();x.fillStyle=shC(.3,'8,20,8');x.beginPath();x.ellipse(a+rx*.66,b+ry*.55,rx,ry,.64,0,7);x.fill()};
-function bnBroad(sc,a,b,r,cs,trunk='#5a4028'){r*=1.6;const h=r*1.15*S3.tilt;sc.add(b,x=>{bnShadow(x,a,b,r*1.05,r*.6);x.fillStyle=trunk;x.fillRect(a-r*.14,b-h,r*.28,h);
+/* ---------- 겹침 방지 ----------
+   건물은 sc.foot 에 바닥 자리를 남긴다. sc.guard(배경 소품 단계)부터는 앞 건물과 겹치면 짓지 않는다.
+   나무는 그릴 때 검사하므로 건물보다 먼저 예약돼도 걸러진다. */
+function bnClaim(sc,x,y,a,w,d,H){const L=sc.foot||(sc.foot=[]),q={x,y,a,w:w*.94,h:d*.94},c=Math.abs(Math.cos(a)),n=Math.abs(Math.sin(a)),ex=(w*c+d*n)*.45,ey=(w*n+d*c)*.45,
+ /* 화면에 보이는 상자: 바닥 + 위로 솟은 벽 */v=[x-ex,y-ey-H*S3.tilt,x+ex,y+ey],area=r=>(r[2]-r[0])*(r[3]-r[1]);
+ if(sc.guard&&L.some(o=>{if(vnOver(o,q))return true;const i=Math.max(0,Math.min(v[2],o.v[2])-Math.max(v[0],o.v[0]))*Math.max(0,Math.min(v[3],o.v[3])-Math.max(v[1],o.v[1]));return i>.25*Math.min(area(v),area(o.v))}))return false;
+ q.v=v;L.push(q);return true}
+function bnOnBldg(sc,a,b,m){return!!sc.foot&&sc.foot.some(q=>{const c=Math.cos(q.a),s=Math.sin(q.a),u=(a-q.x)*c+(b-q.y)*s,v=(b-q.y)*c-(a-q.x)*s;return Math.abs(u)<q.w/2+m&&Math.abs(v)<q.h/2+m})}
+function bnBroad(sc,a,b,r,cs,trunk='#5a4028'){r*=1.6;const h=r*1.15*S3.tilt;sc.add(b,x=>{if(bnOnBldg(sc,a,b,r*.6))return;bnShadow(x,a,b,r*1.05,r*.6);x.fillStyle=trunk;x.fillRect(a-r*.14,b-h,r*.28,h);
  [[0,0,1,0],[-.18,-.3,.76,1],[-.34,-.54,.42,2]].forEach(([dx,dy,k,ci])=>{x.fillStyle=cs[ci];x.beginPath();x.arc(a+dx*r,b-h+dy*r,r*k,0,7);x.fill()});
  for(let i=0;i<9;i++){const g=i*2.4+a,d=r*(.2+(i%4)*.18),lit=Math.sin(g)<0;x.fillStyle=lit?'rgba(225,250,150,.36)':'rgba(4,26,10,.3)';x.beginPath();x.arc(a+Math.cos(g)*d,b-h+Math.sin(g)*d,r*(.14+(i%3)*.04),0,7);x.fill()}/* 잎 명암 */})}
-function bnConifer(sc,a,b,r,cs,snow){const h=r*1.3*S3.tilt;sc.add(b,x=>{bnShadow(x,a,b,r*.95,r*.55);
+function bnConifer(sc,a,b,r,cs,snow){const h=r*1.3*S3.tilt;sc.add(b,x=>{if(bnOnBldg(sc,a,b,r*.6))return;bnShadow(x,a,b,r*.95,r*.55);
  const star=(rad,col,rot)=>{x.fillStyle=col;x.beginPath();for(let i=0;i<16;i++){const t=i/16*6.2832+rot,q=i%2?rad*.62:rad;x.lineTo(a+Math.cos(t)*q,b-h+Math.sin(t)*q*.92)}x.closePath();x.fill()};
  star(r,cs[0],0);star(r*.74,cs[1],.2);star(r*.46,cs[2],.4);if(snow){x.fillStyle='rgba(255,255,255,.82)';x.beginPath();x.arc(a-r*.12,b-h-r*.1,r*.3,0,7);x.fill();star(r*.28,'rgba(255,255,255,.9)',.1)}})}
 /* 활엽수: 잎덩이 6~8개를 겹쳐 울퉁불퉁한 수관 → 어두운 몸체 · 중간색 · 왼쪽 위 밝은 면 · 잎 알갱이 */
@@ -367,7 +375,7 @@ function bnSpruce(sc,a,b,r,cs,sd){const rn=seeded(Math.abs(sd|0)%2147483000+11),
   star(r*1.02,cs[0],.8,1.2);star(r*.8,cs[1],-r*.05,-r*.08);star(r*.5,cs[2],-r*.1,-r*.16);bnDot(x,a-r*.12,b-h-r*.18,r*.12,'rgba(235,250,215,.35)')})}
 function bnLog(sc,a,b,len,ang){sc.add(b,x=>{x.save();x.translate(a,b);x.rotate(ang);x.fillStyle=shC(.28,'8,20,8');x.beginPath();x.ellipse(1.5,2.4,len/2,3.4,0,0,7);x.fill();
  x.fillStyle='#5b4228';x.fillRect(-len/2,-2.7,len,5.4);x.fillStyle='#7a5a38';x.fillRect(-len/2,-2.7,len,2);x.fillStyle='#c9a46a';x.beginPath();x.ellipse(len/2,0,1.7,2.7,0,0,7);x.fill();x.strokeStyle='#8a6a3c';x.lineWidth=.6;x.beginPath();x.ellipse(len/2,0,.8,1.4,0,0,7);x.stroke();x.restore()})}
-function bnPalm(sc,a,b,r,leaf='#2f8a3c',leaf2='#58b04a'){const h=r*2.3*S3.tilt;sc.add(b,x=>{bnShadow(x,a,b,r*.9,r*.5);x.strokeStyle='#8a6a44';x.lineWidth=Math.max(1.4,r*.2);x.lineCap='round';x.beginPath();x.moveTo(a,b);x.quadraticCurveTo(a+r*.2,b-h*.5,a+r*.1,b-h);x.stroke();
+function bnPalm(sc,a,b,r,leaf='#2f8a3c',leaf2='#58b04a'){const h=r*2.3*S3.tilt;sc.add(b,x=>{if(bnOnBldg(sc,a,b,r*.6))return;bnShadow(x,a,b,r*.9,r*.5);x.strokeStyle='#8a6a44';x.lineWidth=Math.max(1.4,r*.2);x.lineCap='round';x.beginPath();x.moveTo(a,b);x.quadraticCurveTo(a+r*.2,b-h*.5,a+r*.1,b-h);x.stroke();
  const tx=a+r*.1,ty=b-h;for(let i=0;i<8;i++){const t=i/8*6.2832+.3,L=r*1.5;x.fillStyle=i%2?leaf:leaf2;x.beginPath();x.moveTo(tx,ty);x.quadraticCurveTo(tx+Math.cos(t-.28)*L*.6,ty+Math.sin(t-.28)*L*.6*.8-2,tx+Math.cos(t)*L,ty+Math.sin(t)*L*.8+1.5);x.quadraticCurveTo(tx+Math.cos(t+.28)*L*.6,ty+Math.sin(t+.28)*L*.6*.8,tx,ty);x.fill()}
  bnDot(x,tx,ty,r*.16,'#6b4a2a')})}
 function bnCactus(sc,a,b,r){const h=r*2.4*S3.tilt+r*.4;sc.add(b,x=>{bnShadow(x,a,b,r*.5,r*.3);x.strokeStyle='#3f7a45';x.lineCap='round';x.lineWidth=r*.55;x.beginPath();x.moveTo(a,b);x.lineTo(a,b-h);x.stroke();
@@ -378,10 +386,10 @@ function bnRock(sc,a,b,r,c1,c2,seed){const rn=seeded(seed|1),P=[];for(let i=0;i<
   x.fillStyle=c1;x.beginPath();P.forEach((p,i)=>i?x.lineTo(a+p[0]*.84-1,b+p[1]*.84-h):x.moveTo(a+p[0]*.84-1,b+p[1]*.84-h));x.closePath();x.fill();
   x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.ellipse(a-r*.25,b-h-r*.15,r*.32,r*.17,-.4,0,7);x.fill()})}
 function bnBush(sc,a,b,r,c1,c2,fl){sc.add(b,x=>{bnShadow(x,a,b,r*1.1,r*.6);bnDot(x,a,b-r*.4,r,c1);bnDot(x,a-r*.25,b-r*.7,r*.62,c2);if(fl){for(let i=0;i<4;i++)bnDot(x,a+Math.cos(i*1.9)*r*.5,b-r*.5+Math.sin(i*2.3)*r*.35,r*.16,fl)}})}
-function bnBldg(sc,cx,cy,ang,w,d,H,wall,roof,seed){(sc.built||(sc.built=new Set())).add(cx+','+cy);const F=s3Frame(cx,cy,ang),B=s3Quad(F,-w/2,-d/2,w/2,d/2),rn=seeded(seed|1);sc.shadow(B,H);
+function bnBldg(sc,cx,cy,ang,w,d,H,wall,roof,seed){if(!bnClaim(sc,cx,cy,ang,w,d,H))return;(sc.built||(sc.built=new Set())).add(cx+','+cy);const F=s3Frame(cx,cy,ang),B=s3Quad(F,-w/2,-d/2,w/2,d/2),rn=seeded(seed|1);sc.shadow(B,H);
  sc.add(cy+d/2*Math.abs(Math.sin(ang))+w/2*Math.abs(Math.cos(ang))*.0,x=>s3Prism(x,B,0,H,wall,roof,(i,at)=>{if(H<10)return;const rows=Math.min(9,Math.floor(H/5)),cols=Math.max(2,Math.floor((i%2?d:w)/7));
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const u0=(c+.2)/cols,u1=(c+.8)/cols,v0=(r+.25)/rows,v1=(r+.7)/rows,lit=rn()<.25;s3Poly(x,[at(u0,v0),at(u1,v0),at(u1,v1),at(u0,v1)],lit?'#efd98a':'#46566e')}}))}
-function bnHouse(sc,cx,cy,ang,w,d,H,wall,roof){w*=1.5;d*=1.5;H*=1.6;const F=s3Frame(cx,cy,ang),B=s3Quad(F,-w/2,-d/2,w/2,d/2);sc.shadow(B,H+4);
+function bnHouse(sc,cx,cy,ang,w,d,H,wall,roof){w*=1.5;d*=1.5;H*=1.6;if(!bnClaim(sc,cx,cy,ang,w,d,H))return;const F=s3Frame(cx,cy,ang),B=s3Quad(F,-w/2,-d/2,w/2,d/2);sc.shadow(B,H+4);
  sc.add(cy,x=>{s3Prism(x,B,0,H,wall,roof,(i,at)=>{if(i===0)s3Poly(x,[at(.4,0),at(.6,0),at(.6,.6),at(.4,.6)],'#5a3f2a')});const T=s3Quad(F,-w/2-1,-d/2-1,w/2+1,d/2+1);s3Poly(x,T,roof,H+1)})}
 function bnSilo(sc,a,b,r,col){sc.shadow([[a-r,b-r*.5],[a+r,b-r*.5],[a+r,b+r*.5],[a-r,b+r*.5]],20);sc.add(b,x=>{const h=20*S3.tilt;x.fillStyle=s3Shade(col,.7);x.fillRect(a-r,b-h,r*2,h);x.beginPath();x.ellipse(a,b,r,r*.55,0,0,3.1416);x.fill();x.fillStyle=col;x.beginPath();x.ellipse(a,b-h,r,r*.55,0,0,7);x.fill();x.fillStyle='rgba(255,255,255,.3)';x.beginPath();x.ellipse(a-r*.25,b-h-r*.1,r*.4,r*.2,0,0,7);x.fill()})}
 
@@ -475,7 +483,7 @@ function bnStreetFront(B,{sc,free,free0,take,inRo}){free=free0||free;const rn=se
   const PL=pitG(),pd=B.vn&&B.vn.pad;if(pd&&side===pd.sd&&Math.abs(((d-PL.c)%TL+TL*1.5)%TL-TL/2)<(pd.s1-pd.s0)/2+140)continue;
    for(const off of[88,112]){const p=pt(d,side*(off+dp/2)),R0=Math.min(w,dp)*.55;
    if(inRo(p[0],p[1],R0*.7)||bnWet(B,p,a,w+18,dp+18,H)||zone.hit(p,a,w+22,dp+22)||zone.hit([p[0],p[1]-H*S3.tilt],a,w,dp))continue;if(!free(p[0],p[1],R0*.7,0))continue;
-   const c=Math.cos(a),n=Math.sin(a),W=w/2+9,D=dp/2+9;sc.add(-1e9,x=>{if(rsKey()==='albert-park'&&!(sc.built&&sc.built.has(p[0]+','+p[1])))return;/* 건물이 빠진 자리에는 바닥판도 칠하지 않는다 */x.fillStyle='#b9b6ae';x.beginPath();[[-W,-D],[W,-D],[W,D],[-W,D]].forEach(([u,v],k)=>{const X=p[0]+u*c-v*n,Y=p[1]+u*n+v*c;k?x.lineTo(X,Y):x.moveTo(X,Y)});x.fill()});
+   const c=Math.cos(a),n=Math.sin(a),W=w/2+9,D=dp/2+9;sc.add(-1e9,x=>{if(!(sc.built&&sc.built.has(p[0]+','+p[1])))return;/* 건물이 빠진 자리에는 바닥판도 칠하지 않는다 */x.fillStyle='#b9b6ae';x.beginPath();[[-W,-D],[W,-D],[W,D],[-W,D]].forEach(([u,v],k)=>{const X=p[0]+u*c-v*n,Y=p[1]+u*n+v*c;k?x.lineTo(X,Y):x.moveTo(X,Y)});x.fill()});
    take(p[0],p[1],R0);bnBldg(sc,p[0],p[1],a,w,dp,H,walls[(rn()*walls.length)|0],roofs[(rn()*roofs.length)|0],(d*7+side+9)|0);break}}}
 
 /* 시가지 서킷: 화면 끝까지 이어지는 격자 도로망. 서킷이 지나는 곳에서만 끊기고, 블록은 건물과 작은 공원으로 채운다 */

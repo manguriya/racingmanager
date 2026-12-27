@@ -91,4 +91,4 @@ function lsBelt(x,B,{sc,free,take,inRo,skip}){if(!lsOn(B.id))return;const C=lsCf
   for(let k=0;k<4;k++){const h=bnHash(s*GS|0,sd*7+k,B.seed+551),o=roB(s,sd)+34+k*13+h*8,p=pt(s+(h*5%1-.5)*9,sd*o),a=p[0],b=p[1],r=5+(h*11%1)*4.2;
    /* 덩어리로 심고 사이는 비운다 (관중 시야 · 실제 조경) */
    if(bnFbm(a/190,b/190,B.seed+552,2)<.68-C.belt*.34||inRo(a,b,r+9)||busy(a,b,r+4)||B.wd(a,b)<r+20||!free(a,b,r,r*1.4))continue;got.push([a,b,r,h*31|0])}}
- for(const[a,b,r,t]of got){take(a,b,r*.4);const im=T[t%T.length],lift=r*.7;sc.add(b,g=>g.drawImage(im,a-r*1.45,b-r*1.45-lift,r*3.2,r*3.2));sc.shadow([[a-r*.6,b],[a,b-r*.4],[a+r*.6,b],[a,b+r*.4]],8)}}
+ for(const[a,b,r,t]of got){take(a,b,r*.4);const im=T[t%T.length],lift=r*.7;sc.add(b,g=>bnOnBldg(sc,a,b,r*.6)||g.drawImage(im,a-r*1.45,b-r*1.45-lift,r*3.2,r*3.2));sc.shadow([[a-r*.6,b],[a,b-r*.4],[a+r*.6,b],[a,b+r*.4]],8)}}

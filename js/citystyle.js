@@ -8,6 +8,7 @@ function csBldg(sc,cx,cy,a,w,h,H,wall,roof,seed){const st=CSTY[rsKey()]||'med',v
   Q=(k,j=k)=>s3Quad(F,-w/2*k,-h/2*j,w/2*k,h/2*j),up=(p,z)=>[p[0],p[1]-z*T];
  if(st==='glass'||st==='resort')H*=v===0?1.5:1;
  bnBldg(sc,cx,cy,a,w,h,H,wall,roof,seed);
+ if(!(sc.built&&sc.built.has(cx+','+cy)))return;/* 건물을 짓지 않은 자리에는 옥상 장식도 없다 */
  sc.add(cy+.01,x=>{const P=Q(1),poly=(pts,c)=>{x.fillStyle=c;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill()},
    flat=(k,z,c,j)=>poly(Q(k,j).map(p=>up(p,z)),c),box=(k,z0,z1,wc,rc,j)=>s3Prism(x,Q(k,j),z0,z1,wc,rc),
    dome=(r,z,c)=>{const p=up([cx,cy],z);x.fillStyle=c;x.beginPath();x.ellipse(p[0],p[1],r,r*.85,0,Math.PI,0);x.ellipse(p[0],p[1],r,r*.45,0,0,Math.PI);x.fill()},
