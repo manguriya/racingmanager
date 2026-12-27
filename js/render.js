@@ -238,7 +238,7 @@ const runs=(test,fn)=>{const n=Math.ceil(TL/4),u=TL/n,m=[...Array(n)].map((_,i)=
 for(let i=0,a=-1;i<=n;i++){const on=i<n&&w[(z+i)%n];if(on&&a<0)a=i;if(!on&&a>=0){fn((z+a)*u,(z+i)*u);a=-1}}};
 const noRo=(s,sd)=>sd===PSD&&pit(s);
 const roW=roTaper(PL);
-yield .55;roGround(x,noRo,roW);
+yield .55;roGround(x,noRo,roW);roEscape(x);
 const used=new Set(),cell=(a,b)=>Math.floor(a/24)+','+Math.floor(b/24);
 for(const sd of[-1,1])for(let s=0;s<TL;s+=10){if(noRo(s,sd))continue;for(let o=50;o<=roB(s,sd)+28;o+=12){const p=pt(s,sd*o);used.add(cell(p[0],p[1]))}}
 /* 방호벽: 가드레일 + 캐치 펜스(런오프 끝). 위험 코너는 펜스 앞에 타이어 방호벽 */

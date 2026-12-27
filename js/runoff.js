@@ -30,6 +30,7 @@ function roBuild(){
  /* 자연스럽게: 좁게 파인 틈을 메우고(닫힘 연산) 둥글게 다듬되, 다른 도로·관중석 한계는 넘지 않는다 */
  roSmooth(b,near,stands,u,n);
  roWedge(b,corners,near,stands,u,n);
+ RO.e=roChicane(b,corners,near,stands,u,n);
  /* 편집기에서 직접 그린 안전지대: 그 구간은 자동값 대신 노드가 정한 폭 (다른 도로를 넘지는 않는다) */
  for(const z of TW.ro||[]){const P=z.pts,a=P[0][0],len=P[P.length-1][0]-a,side=z.side<0?0:1;
   for(let i=0;i<n;i++){const r=(((i*u-a)%TL)+TL)%TL;if(r>len)continue;let j=1;while(j<P.length-1&&P[j][0]-a<r)j++;
@@ -59,6 +60,58 @@ function roWedge(b,corners,near,stands,u,n){const w=i=>((i%n)+n)%n;
   for(let i=n*2;i>0;i--)if(want[(i-1)%n])want[(i-1)%n]=Math.min(want[(i-1)%n],(want[i%n]||b[side][i%n])+u*1.3);
   for(let i=0;i<n;i++)if(want[i])b[side][i]=Math.max(b[side][i],want[i]);
   c.a=Math.min(c.a,c.s0-pad);c.z=Math.max(c.z,c.s1+pad)}}
+/* ---------- 시케인 직진 탈출로 (우선 몬자 첫 시케인) ----------
+   긴 직선 뒤 처음 나오는 '반대로 꺾는 급코너 쌍'에, 진입 접선을 따라 뻗어 시케인 뒤에서 합류하는 포장 길을 낸다.
+   트랙 좌표는 그대로라 꺾임이 얕으므로 길을 바깥으로 bow 만큼 휘어 사이에 섬이 생기게 한다. 방호벽은 그 길 밖 gap 까지 물린다.
+   서킷별로 켜고 끄기·모양은 RO_ESC 만 고치면 된다 (길이 len · 휨 bow · 폭 절반 half · 길 바깥 여유 gap, 화면 px) */
+const RO_ESC={monza:{len:272,bow:44,half:15,gap:40,paint:'#2f9a58'}};
+function roChicane(b,corners,near,stands,u,n){const E=RO_ESC[TK().id];if(!E)return null;
+ const L=corners.slice().sort((p,q)=>p.s0-q.s0),
+  i=L.findIndex((A,i)=>{const Z=L[i+1],P=L[(i+L.length-1)%L.length];return!!Z&&A.sd!==Z.sd&&A.pk>=.45&&Z.pk>=.45&&(Z.s0-A.s1)*GS<110&&((A.s0-P.s1+TL)%TL)*GS>300});
+ if(i<0)return null;
+ const A=L[i],sd=A.sd,side=sd<0?0:1,p=pt(A.s0,0),q=pt(A.s0,sd),dx=Math.cos(p[2]),dy=Math.sin(p[2]),nx=q[0]-p[0],ny=q[1]-p[1],
+  at=(d,o)=>{const k=E.bow*Math.sin(Math.PI*Math.max(0,Math.min(1,d/E.len)))**1.3+o;return[p[0]+dx*d+nx*k,p[1]+dy*d+ny*k]},
+  path=[],wall=[];
+ for(let d=0;d<=E.len;d+=8)path.push(at(d,0));
+ for(let d=-24;d<=E.len+40;d+=8)wall.push(at(d,E.half+E.gap));
+ /* 각 지점의 법선이 새 방호벽 선과 만나는 거리까지 펜스를 물린다 (다른 도로는 넘지 않는다) */
+ const end=A.s0+(E.len+40)/GS;
+ for(let k=Math.floor(A.s0/u);k<=Math.ceil(end/u);k++){const s=k*u,c=pt(s,0),r=pt(s,sd),ax=r[0]-c[0],ay=r[1]-c[1];let hit=0;
+  for(let j=1;j<wall.length;j++){const[x1,y1]=wall[j-1],ex=wall[j][0]-x1,ey=wall[j][1]-y1,den=ax*ey-ay*ex;if(Math.abs(den)<1e-6)continue;
+   const t=((x1-c[0])*ey-(y1-c[1])*ex)/den,m=((x1-c[0])*ay-(y1-c[1])*ax)/den;if(t>0&&t<RO.gmax&&m>=0&&m<=1&&(!hit||t<hit))hit=t}
+  const m=((k%n)+n)%n;let d=40;while(d<hit){const v=Math.min(hit,d+5),o=pt(s,sd*v);if(near(o[0],o[1],v-3))break;d=v}
+  if(d>b[side][m])b[side][m]=d}
+ A.z=Math.max(A.z,end);
+ return{...E,sd,s0:A.s0,path,wall,at}}
+/* 탈출로가 지나가는 구간인가 (mood.js 가 그 위에 서킷 색 띠를 덧칠하지 않게) */
+function roEscAt(s,sd){const E=RO.e;return!!E&&E.sd===sd&&((s-E.s0+10)%TL+TL)%TL<=E.len/GS+20}
+/* 탈출로 바깥 방호벽: 코너 안쪽은 접힘 방지(efClamp) 때문에 폭만 늘려서는 물러나지 않으므로,
+   기본 펜스가 탈출로 방호벽 선보다 안쪽인 구간(fa~fz)은 그 선의 점을 그대로 쓴다 */
+function roEscWall(sd,wid){const E=RO.e;if(!E||E.sd!==sd)return null;const W=E.wall,
+ near=p=>W.reduce((m,q,i)=>{const h=Math.hypot(q[0]-p[0],q[1]-p[1]);return h<m[1]?[i,h]:m},[0,1e9])[0];
+ let fa=null,fz=null;
+ for(let s=E.s0;s<=E.s0+E.len/GS;s+=4){const p=ptE(s,sd*efClamp(s,sd,wid(s,sd))),q=W[near(p)],c=pt(s,0);
+  if(Math.hypot(p[0]-c[0],p[1]-c[1])<Math.hypot(q[0]-c[0],q[1]-c[1])){if(fa===null)fa=s;fz=s}}
+ if(fa===null)return null;
+ const i=near(ptE(fa,sd*efClamp(fa,sd,wid(fa,sd)))),j=near(ptE(fz,sd*efClamp(fz,sd,wid(fz,sd))));
+ return{fa,fz,pts:W.slice(i,j+1).map((p,k,a)=>{const q=a[Math.min(a.length-1,k+1)],o=a[Math.max(0,k-1)];return[p[0],p[1],Math.atan2(q[1]-o[1],q[0]-o[0])]})}}
+/* 탈출로 그림: 섬 도색 → 아스팔트 + 흰 테두리 → 번갈아 막는 블록 (도로·연석보다 먼저 그려 합류부는 도로가 덮는다) */
+function roEscape(x){const E=RO.e;if(!E)return;const{path,at,half,len,sd,s0}=E,
+  poly=(P,col)=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle=col;x.fill()},
+  line=(P,w,col)=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.lineWidth=w;x.strokeStyle=col;x.stroke()};
+ const road=[];for(let s=s0;s<=s0+(len-10)/GS;s+=4)road.push(pt(s,sd*40));
+ poly(path.concat(road.reverse()),E.paint);
+ const ds=[...Array(35)].map((_,i)=>len*i/34),
+  band=(a,b,col,from,to)=>{const D=ds.filter(d=>d>=len*from&&d<=len*to);poly(D.map(d=>at(d,a)).concat(D.map(d=>at(d,b)).reverse()),col)};
+ /* 길 바깥: 포장 여유 → 방호벽 앞 자갈 (탈출로 끝 쪽일수록 넓게) */
+ band(half,half+E.gap-3,'#60646b',.12,.9);
+ {const D=ds.filter(d=>d>=len*.3&&d<=len*.9),w=d=>(E.gap-11)*sm01((d-len*.3)/(len*.25))*sm01((len*.9-d)/(len*.12)),out=half+E.gap-4;
+  poly(D.map(d=>at(d,out-w(d))).concat(D.map(d=>at(d,out)).reverse()),'#d8c493');
+  for(const d0 of D)for(let k=0;k<5;k++){const d=d0+k*1.7,o=out-w(d)*((k*7+d0*3)%17)/17,q=at(d,o);x.fillStyle=k%2?'#bda671':'#eadcb4';x.fillRect(q[0],q[1],1.6,1.6)}}
+ poly(ds.map(d=>at(d,-half)).concat(ds.map(d=>at(d,half)).reverse()),'#565a61');
+ for(const o of[-half,half]){line(ds.map(d=>at(d,o*(1+5/half))),7,E.paint);line(ds.map(d=>at(d,o)),2,'#eceee8')}
+ /* 스티로폼 블록: 첫 줄은 한쪽, 둘째 줄은 반대쪽에서 막아 S 자로 빠져나가게 */
+ for(const[f,side]of[[.42,-1],[.62,1]])for(let j=0;j<4;j++){const q=at(len*f,side*(half-3-j*5.5));x.fillStyle=shC(.4);x.fillRect(q[0]-1,q[1]-1,6,4.5);x.fillStyle=j%2?'#f6f6f2':'#f07a22';x.fillRect(q[0]-2.5,q[1]-5,5,6.5)}}
 function roSmooth(b,near,stands,u,n){const W=Math.max(2,Math.round(120/u)),R=Math.max(2,Math.round(30/u)),at=(a,i)=>a[((i%n)+n)%n];
  b.forEach((a,side)=>{const sd=side?1:-1,lim=a.map((v,i)=>{const s=i*u;let m=RO.max;for(const q of stands)if(q.side===sd&&Math.abs(sWrap(s-q.at,TL))<q.len/2+20)m=Math.min(m,q.kind==='g'?104:57);
     let d=40;while(d<m){const nx=Math.min(m,d+5),p=pt(s,sd*nx);if(near(p[0],p[1],nx-3))break;d=nx}return Math.max(d,v)});
@@ -141,5 +194,6 @@ function roSoft(V,iters,minD){const P=V.map(p=>p.slice()),/* 도로 가까운 �
 function roFence(sd,wid,skip){const step=12/GS,win=Math.round(Math.min(1200,TL*.3)/step),runs=[];let run=[];
  const flush=()=>{if(run.length>1){let part=[];const end=()=>{if(part.length>1)runs.push(part);part=[]};
    for(const p of roLoopCut(run,win))TR.some(q=>(q[0]-p[0])**2+(q[1]-p[1])**2<42*42)?end():part.push(p);end()}run=[]};
- for(let s=0;s<=TL;s+=step){const d=efClamp(s,sd,wid(s,sd));if(skip(s,sd)||d<48){flush();continue}const p=ptE(s,sd*d);run.push([p[0],p[1],p[2]])}
+ const EW=roEscWall(sd,wid);let put=false;
+ for(let s=0;s<=TL;s+=step){if(EW&&s>=EW.fa&&s<=EW.fz){if(!put){run.push(...EW.pts);put=true}continue}const d=efClamp(s,sd,wid(s,sd));if(skip(s,sd)||d<48){flush();continue}const p=ptE(s,sd*d);run.push([p[0],p[1],p[2]])}
  flush();return runs.map(r=>roEven(roSoft(roEven(r,8),160,56),11))}
