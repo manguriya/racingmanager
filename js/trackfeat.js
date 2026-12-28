@@ -219,7 +219,17 @@ function escAuto(G){const g=G[0],z=G[G.length-1],sd=-g.sg,half=30,za=Math.max(1,
   drive=ftProject(fit(D.map(p=>{const c=pt(p.s,p.off);return[c[0],c[1]]})),za-40,zz+40);
  let u=0;drive.forEach((p,i)=>{if(i)u+=Math.hypot(p.x-drive[i-1].x,p.y-drive[i-1].y);p.u=u});
  const edge=k=>fit(drive.map(p=>{const c=pt(p.s,p.off+k*half);return[c[0],c[1]]}));
- return{za,zz,esc:{half,sd,drive,len:u,sIn:drive[0].s,u0:u*.3,u1:u*.72,outer:edge(sd),inner:edge(-sd)}}}
+ /* 투영으로 생긴 잔떨림을 지워 포장 가장자리를 매끈하게 (양 끝은 고정) */
+ for(let n=0;n<40;n++){let a=drive[0];for(let i=1;i<drive.length-1;i++){const p=drive[i],c={x:p.x,y:p.y},b=drive[i+1];p.x=(a.x+2*c.x+b.x)/4;p.y=(a.y+2*c.y+b.y)/4;a=c}}
+ const outer=edge(sd),inner=edge(-sd),mid=drive.map(p=>[p.x,p.y]),blocks=[],
+  free=drive.filter(p=>p.off*sd-half>44&&p.u<u*.8),ua=free.length?free[0].u:0,span=free.length?free[free.length-1].u-ua:0,
+  at_=v=>{let i=0;while(i<drive.length-2&&drive[i+1].u<v)i++;const a=drive[i],b=drive[i+1],l=Math.hypot(b.x-a.x,b.y-a.y)||1;return{u:v,x:a.x,y:a.y,nx:-(b.y-a.y)/l,ny:(b.x-a.x)/l}};
+ /* 직선이 길면 3열, 짧으면 2열 블록, 아주 짧으면 유연 볼라드 */
+ for(const[j,f]of(span>=130?[.15,.5,.85]:span>=70?[.2,.8]:[]).entries())blocks.push({...at_(ua+span*f),k:j%2?-1:1});
+ const post=!blocks.length&&free.length?at_(ua+span/2):null;
+ /* 차는 블록 반대쪽으로 비켜 S자로 통과 */
+ for(const p of drive){const n=at_(p.u);let w=0;for(const B of blocks)w-=B.k*10*Math.exp(-(((p.u-B.u)/18)**2));p.x+=n.nx*w;p.y+=n.ny*w}
+ return{za,zz,esc:{half,sd,drive,mid,blocks,post,len:u,sIn:drive[0].s,u0:u*.3,u1:u*.72,outer,inner}}}
 /* 방호벽은 따로 물리지 않는다. zones() 를 먼저 만들어 RO.b 확장이 펜스에 반영되게 한다 */
 function escWid(wid){zones();return wid}
 const escList=()=>ftList().filter(q=>q.esc).concat(zones().filter(F=>F.q).map(F=>F.q));
@@ -227,16 +237,26 @@ const escList=()=>ftList().filter(q=>q.esc).concat(zones().filter(F=>F.q).map(F=
 function escPaint(x,q){const E=q.esc,path=P=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))};
  x.lineCap='butt';for(const P of[E.L,E.R]){path(P);x.lineWidth=2.2;x.strokeStyle='#eceee8';x.stroke()}
  for(const[a,r0,r1]of E.blocks){const n=Math.max(2,Math.round((r1-r0)/6)+1);for(let j=0;j<n;j++){const p=q.loc(a,r0+(r1-r0)*j/(n-1));x.fillStyle=shC(.4);x.fillRect(p[0]-1,p[1]-1,6,4.5);x.fillStyle=j%2?'#f6f6f2':'#f07a22';x.fillRect(p[0]-2.5,p[1]-5,5,6.5)}}}
-/* 자동 탈출로 그림: 포장 → 도로 사이 초록 섬 → 흰 경계선·노란 유도선 → 블록 → 에이펙스 소시지 연석 */
-function autoPaint(x,F){const E=F.q.esc,D=E.drive,path=P=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))},
-  poly=(P,c)=>{path(P);x.closePath();x.fillStyle=c;x.fill()},line=(P,w,c)=>{path(P);x.lineWidth=w;x.strokeStyle=c;x.stroke()};
- x.lineCap='butt';
- let run=[];for(const p of D.concat({off:0,s:0})){const o=p.off*E.sd-E.half;if(o>52){run.push([p.s,o]);continue}
-  if(run.length>3){const V=run.map(r=>pt(r[0],E.sd*40)).concat(run.map(r=>pt(r[0],E.sd*(r[1]-3))).reverse());poly(V,'#2f8f55');line(V.concat([V[0]]),2,'#e8e8e4')}run=[]}
- line(E.inner,1.8,'#e9c52f');
- for(const[f,k]of[[.45,1],[.64,-1]]){const p=D[Math.round(f*(D.length-1))],r=pt(p.s,1),c=pt(p.s,0),nx=r[0]-c[0],ny=r[1]-c[1];
-  for(let j=0;j<3;j++){const o=k*E.sd*(E.half-3-j*6),X=p.x+nx*o,Y=p.y+ny*o;x.fillStyle=j%2?'#f6f6f2':'#f07a22';x.fillRect(X-2.5,Y-4,5,6)}}
- for(const u of F.ap){const s=u*TL,P=[];for(let d=-12;d<=12;d+=4)P.push(pt(s+d/GS,(Math.sign(RL(s,1))||1)*43));x.setLineDash([5,3]);line(P,3.5,'#e9c52f');x.setLineDash([])}}
+/* 자동 탈출로 그림: 초록 섬 → 흰 경계선을 두른 일정한 폭의 포장 → 제동 자국 → 노란 유도선 → 합류 대기선 → 블록·볼라드 → 에이펙스 소시지 연석.
+   본선 노면이 이 위에 그려지므로 갈라지고 합쳐지는 곳은 자연스러운 예각이 된다 */
+function autoPaint(x,F){const E=F.q.esc,D=E.drive,M=E.mid,path=P=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))},
+  line=(P,w,c)=>{path(P);x.lineWidth=w;x.strokeStyle=c;x.stroke()},C=[];
+ x.save();x.lineCap='butt';x.lineJoin='round';
+ for(let s=D[0].s;s<D[D.length-1].s;s+=6)C.push(pt(s,0));
+ path(C.concat(M.slice().reverse()));x.closePath();x.fillStyle='#3b8a55';x.fill();
+ line(M,E.half*2+5,'#eceee8');line(M,E.half*2,'#54575d');line(M,E.half*2,dtlPat(x,'asphalt'));
+ const head_=M.slice(0,Math.max(2,Math.round(M.length*.4)));
+ for(const o of[-9,9])line(head_.map((p,i)=>{const q=head_[Math.min(i+1,head_.length-1)],r=head_[Math.max(0,i-1)],l=Math.hypot(q[0]-r[0],q[1]-r[1])||1;return[p[0]-(q[1]-r[1])/l*o,p[1]+(q[0]-r[0])/l*o]}),3,'rgba(15,15,18,.22)');
+ x.setLineDash([9,7]);line(D.map(p=>[p.x,p.y]),2,'#e9c52f');
+ const J=D.filter(p=>p.u>E.len*.6&&p.off*E.sd-E.half<44).map(p=>pt(p.s,E.sd*45));
+ if(J.length>2){x.setLineDash([5,5]);line(J,2.5,'#eceee8')}x.setLineDash([]);
+ /* 스티로폼 블록: 한쪽 가장자리에서 가운데까지, 빨강·흰색 */
+ for(const B of E.blocks)for(let j=0;j<3;j++){const o=B.k*(5+j*9);x.save();x.translate(B.x+B.nx*o,B.y+B.ny*o);x.rotate(Math.atan2(B.ny,B.nx));
+  x.fillStyle='rgba(0,0,0,.35)';x.fillRect(-3,-1,8.5,7);x.fillStyle=j===1?'#f6f6f2':'#d3342b';x.fillRect(-4.25,-3.5,8.5,7);x.restore()}
+ if(E.post)for(const o of[-7,7]){const X=E.post.x+E.post.nx*o,Y=E.post.y+E.post.ny*o;
+  for(const[dx,dy,r,c]of[[2,2,4,'rgba(0,0,0,.35)'],[0,0,4,'#f07a22'],[0,0,2,'#f6f6f2']]){x.fillStyle=c;x.beginPath();x.arc(X+dx,Y+dy,r,0,7);x.fill()}}
+ for(const u of F.ap){const s=u*TL,P=[];for(let d=-12;d<=12;d+=4)P.push(pt(s+d/GS,(Math.sign(RL(s,1))||1)*43));x.setLineDash([5,3]);line(P,3.5,'#e9c52f');x.setLineDash([])}
+ x.restore()}
 const zoneAt=s=>{const x=(((s%TL)+TL)%TL)/TL;return zones().find(F=>x>=F.a&&x<=F.z)};
 const ftZone=s=>{const q=ftAt(s);if(q)return q;const F=zoneAt(s);return F?{ap:F.ap.map(u=>u*TL)}:null};
 const famousIn=s=>!!zoneAt(s);
@@ -259,10 +279,6 @@ function chicDraw(x,F,W){const za=F.a*TL,zz=F.z*TL,N=80,path=P=>{x.beginPath();P
   const G=I.concat(O.reverse());poly(G,'#d8c493');
   for(let j=0;j<G.length*5;j++){const a=G[j%G.length],b=G[(j*7+13)%G.length],t=(j*.618)%1,X=a[0]+(b[0]-a[0])*t,Y=a[1]+(b[1]-a[1])*t;if(ftInside(G,X,Y)){x.fillStyle=j%3?'#bda671':'#eadcb4';x.fillRect(X,Y,1.6,1.6)}}}
  const E=F.q&&F.q.esc;
- if(E){const sd=E.sd,a=F.q.za,z=F.q.zz,P=[],C=[];
-  for(let s=a;s<=z;s+=5){const p=pt(s,sd*58);P.push([p[0],p[1]])}for(const p of E.outer)P.push(p);
-  const A=pt(a,sd*40),B=pt(z,sd*40),H=czHull(A,B,sd,P);for(let n=0;n<=N;n++)C.push(pt(a+(z-a)*n/N,0));
-  poly(C.concat(H.slice().reverse()),'#62666d');line(H,2,'#e8e8e4')}
  for(const sd of[-1,1]){const I=[],O=[];for(let n=0;n<=N;n++){const s=za+(zz-za)*n/N,k=Math.min(1,Math.min(n,N-n)/6);I.push(pt(s,sd*40));O.push(pt(s,sd*(40+17*k)))}poly(I.concat(O.slice().reverse()),'#2f8f55');line(O,1.6,'#e8e8e4')}
  if(E)autoPaint(x,F)}
 function famousTyres(sc,FL){for(const F of zones()){const cols=BR_TYRE[TK().id]||BR_TYRE.default;
