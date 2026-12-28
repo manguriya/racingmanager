@@ -38,6 +38,8 @@ function roBuild(){
    b[side][i]+=(d-b[side][i])*sm01(Math.min(r,len-r)/80)}
   corners.push({a,z:a+len,sd:z.side,sev:0,pk:0,esc:false,type:z.kind==='a'?'asphalt':'gravel'})}
  RO.key=TR;RO.b=b;RO.c=corners;
+ /* 시케인 탈출로가 넓힌 폭은 다시 만들어도 유지한다 (js/trackfeat.js zones) */
+ if(typeof _cz!=='undefined'&&_cz.tr===TR)for(const[i,n,v]of _cz.W||[])b[i][n]=Math.max(b[i][n],v);
  ftRunoff(b,u,n)/* 전용 구간은 지정한 방호벽 선으로 (js/trackfeat.js) */}
 /* 실제 서킷의 트랩 모양: 코너를 못 돌고 직진하는 차를 받는 쐐기꼴. 펜스를 도로와 평행하게 두지 않고
    진입 접선 · 탈출 접선 · 정점 바깥의 마감선(직선 3개)까지 넓힌다. 다른 도로·관중석 한계는 넘지 않는다. */

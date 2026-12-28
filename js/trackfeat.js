@@ -150,7 +150,7 @@ const FAMOUS={imola:{a:.082,z:.192,ap:[.112,.132,.155],/* 탐부렐로: 좌–�
 /* 시케인 자동 찾기: 짧은 급코너가 좌·우로 바로 이어지는 곳. 시가지·전용 구간(시케인 탈출로)·직접 지정한 구간은 제외 */
 let _cz={tr:null,key:null,L:[]};
 function zones(){const key=rsKey();if(_cz.tr===TR&&_cz.key===key)return _cz.L;
- const F=FAMOUS[key],L=F?[F]:[];_cz={tr:TR,key,L};if(TK().st||key==='suzuka')return L;/* 스즈카 S자는 시케인이 아니다 */roBuild();
+ const F=FAMOUS[key],L=F?[F]:[];_cz={tr:TR,key,L,W:[]};if(TK().st||key==='suzuka')return L;/* 스즈카 S자는 시케인이 아니다 */roBuild();
  const S=cornerSegs(.3).filter(g=>g.pk>.45&&(g.b-g.a)*GS<230),groups=[];let G=[];
  for(const g of S){const p=G[G.length-1];if(p&&g.sg!==p.sg&&(g.a-p.b)*GS<80&&G.length<3)G.push(g);else{if(G.length>1)groups.push(G);G=[g]}}if(G.length>1)groups.push(G);
  for(const G of groups){const a=G[0].a-110/GS,z=G[G.length-1].b+130/GS;if(a<0||z>TL||(z-a)*GS>800||[0,.25,.5,.75,1].some(u=>ftAt(a+(z-a)*u))||(F&&a/TL<F.z&&z/TL>F.a))continue;
@@ -162,44 +162,50 @@ function zones(){const key=rsKey();if(_cz.tr===TR&&_cz.key===key)return _cz.L;
   if(Z.q){Z.a=Math.min(Z.a,Z.q.za/TL);Z.z=Math.max(Z.z,Z.q.zz/TL)}
   L.push(Z)}
  return L}
-/* 자동 시케인 탈출로: 편집기 탈출로와 같은 데이터(from·straight·join·drive·blocks)를 만들어 ftEscape 로 넘긴다.
-   각도 = 턴인 직전 주행라인의 진행 방향, 길이·폭 = 진입 속도 (90km/h → 0, 300km/h → 1) */
-function escAuto(G){const g=G[0],z=G[G.length-1],m=(g.a+g.b)/2,near=RO.c.filter(c=>c.sd===-g.sg&&m>=c.a-60/GS&&m<=c.z+60/GS),
-  kmh=near.length?Math.max(...near.map(c=>c.kmh)):320-240*Math.min(1,g.pk),k=Math.max(0,Math.min(1,(kmh-90)/210)),
-  car=d=>pt(d,RL(d,1)),p0=car(g.a-90/GS),p1=car(g.a-30/GS),hA=Math.atan2(p1[1]-p0[1],p1[0]-p0[0]),
-  dx=Math.cos(hA),dy=Math.sin(hA),A=[p1[0]-dx*120,p1[1]-dy*120],za=ftProject([A],g.a-260/GS,g.a)[0].s,
-  zz=Math.min(TL-1,z.b+(380+220*k)/GS),loc=(a,r)=>[A[0]+dx*a-dy*r,A[1]+dy*a+dx*r];
- if(za<=0||zz<=za)return null;
- const along=s=>{const c=pt(s,0);return(c[0]-A[0])*dx+(c[1]-A[1])*dy},gap=a=>{const p=loc(a,0),c=pt(ftProject([p],za,zz)[0].s,0);return Math.hypot(p[0]-c[0],p[1]-c[1])},
-  far=[];for(let u=0;u<TL;u+=8)if(u<za-200/GS||u>zz+200/GS)far.push(pt(u,0));
- let l=130;while(l<420&&gap(l)<66)l+=8;if(l>=420)return null;/* 길이 도로에서 벗어나는 지점 */
- let join=0;for(let s=(g.a+z.b)/2;s<=zz;s+=4)join=Math.max(join,along(s));join-=10;
- const half=Math.round(28+6*k),s0=g.sg<0?1:-1;
- /* 자리가 좁으면(cp<1) 블록 간격을 줄인 짧은 형태 */
- for(const[cp,lo,back]of[[1,70,0],[.6,40,35]])for(let ext=(150+150*k)*cp;ext>=lo;ext-=15){const straight=l-back+ext,off=gap(straight),end=straight+Math.max(170,2.1*off);/* 벌어진 폭이 클수록 합류 곡선을 길게 */
-  if(off>220||end>join)continue;
-  const b0=l-back+25*cp,F={escape:{from:20,straight,join:end,half,drive:[[b0-35*cp,0],[b0,-s0*13],[b0+55*cp,s0*13],[b0+90*cp,0]],blocks:[[b0,0,s0*(half-4)],[b0+55*cp,-s0*(half-4),0]]}},
-   q={F,A,hA,loc,za,zz};q.esc=ftEscape(q);
-  if(!q.esc.road.some(p=>far.some(f=>Math.hypot(f[0]-p.x,f[1]-p.y)<110)))return q}
- return null}
-/* 탈출로가 닿는 곳만 방호벽을 뒤로 물린다 */
-function escWid(wid){const N=[];for(const F of zones())if(F.q)for(const p of F.q.esc.road)if(Math.abs(p.off)>40)N.push([p.s,Math.sign(p.off),Math.abs(p.off)+F.q.esc.half+40]);
- return(s,sd)=>{let w=wid(s,sd);for(const[u,v,o]of N)if(v===sd){const k=Math.abs(sWrap(s-u,TL))*GS;if(k<100)w=Math.max(w,o-Math.max(0,k-45)*1.6)}return w}}
+/* 자동 시케인 탈출로 (실제 서킷 구조: 직진 포장 → 노란 유도선·블록 → 시케인 바로 뒤 합류).
+   진입 = 턴인 직전 주행라인의 방향, 모든 점은 방호벽 안쪽(roB)에 가둔다 → 펜스·시설·외부 도로와 겹치지 않는다 */
+function escAuto(G){const g=G[0],z=G[G.length-1],sd=-g.sg,half=30,za=Math.max(1,g.a-120/GS);
+ if(g.a<=za||z.b>=TL-20)return null;
+ /* 진입 직선의 각도 그대로 직진 (브레이크 실패 = 핸들이 아니라 속도를 못 줄여 곧장 나간다) */
+ const p0=pt(g.a-170/GS,0),A=pt(za,0),p1=pt(g.a-60/GS,0),hA=Math.atan2(p1[1]-p0[1],p1[0]-p0[0]),dx=Math.cos(hA),dy=Math.sin(hA);
+ /* 직진 끝: 도로에서 충분히 벌어진 곳. 다른 도로에 가까워지면 그 전에 멈춘다 */
+ let P=[A[0],A[1]],l=0,at=za;
+ while(l<520){const x=A[0]+dx*(l+8),y=A[1]+dy*(l+8),q=ftProject([[x,y]],at,z.b+200/GS)[0];
+  let far=false;for(let t=0;t<TL&&!far;t+=8)if(Math.abs(sWrap(t-q.s,TL))*GS>420){const c=pt(t,0);far=Math.hypot(c[0]-x,c[1]-y)<170}
+  if(far)break;l+=8;at=q.s;P=[x,y];if(q.off*sd>=78)break}
+ /* 합류: 직진 끝에서 같은 방향으로 출발해 시케인 뒤에서 코스 방향에 맞춘다 */
+ const zz=Math.min(TL-1,Math.max(z.b+110/GS,at+170/GS)),B=pt(zz,0),
+  line=[0,.25,.5,.75].map(u=>[A[0]+(P[0]-A[0])*u,A[1]+(P[1]-A[1])*u]).concat(ftHermite(P,hA,[B[0],B[1]],B[2],40)),
+  D=ftProject(ftEven(line,60),za,zz);
+ /* 다른 도로가 멀 때만 런오프 원본(RO.b)을 넓혀 펜스·시설이 함께 따라오게 한다 */
+ const b=RO.b[sd<0?0:1],du=TL/b.length;
+ D.forEach((p,i)=>{
+  const need=Math.min(140,p.off*sd+half+12),q=pt(p.s,sd*(need+50));
+  for(let t=0;t<TL;t+=8)if(Math.abs(sWrap(t-p.s,TL))*GS>420){const c=pt(t,0);if(Math.hypot(c[0]-q[0],c[1]-q[1])<150)return}
+  const k=Math.round(p.s/du);for(let j=-3;j<=3;j++){const n=((k+j)%b.length+b.length)%b.length;const v=need-Math.max(0,Math.abs(j)-1)*8;b[n]=Math.max(b[n],v);_cz.W.push([sd<0?0:1,n,v])}});
+ /* 방호벽 안쪽에 가두기: 선 전체를 순서대로 투영해야 s 가 맞는다. 옮긴 뒤 s 가 달라질 수 있어 반복 */
+ const fit=P=>{for(let n=0;n<5;n++)P=ftProject(P,za-40,zz+40).map(q=>{const v=q.off<0?-1:1,m=Math.max(0,Math.min(130,roB(q.s,v)-10));if(Math.abs(q.off)<=m)return[q.x,q.y];const c=pt(q.s,v*m);return[c[0],c[1]]});return P},
+  drive=ftProject(fit(D.map(p=>{const c=pt(p.s,p.off);return[c[0],c[1]]})),za-40,zz+40);
+ let u=0;drive.forEach((p,i)=>{if(i)u+=Math.hypot(p.x-drive[i-1].x,p.y-drive[i-1].y);p.u=u});
+ const edge=k=>fit(drive.map(p=>{const c=pt(p.s,p.off+k*half);return[c[0],c[1]]}));
+ return{za,zz,esc:{half,sd,drive,len:u,sIn:drive[0].s,u0:u*.3,u1:u*.72,outer:edge(sd),inner:edge(-sd)}}}
+/* 방호벽은 따로 물리지 않는다. zones() 를 먼저 만들어 RO.b 확장이 펜스에 반영되게 한다 */
+function escWid(wid){zones();return wid}
 const escList=()=>ftList().filter(q=>q.esc).concat(zones().filter(F=>F.q).map(F=>F.q));
 /* 편집기 탈출로와 같은 그림: 흰 경계선 + 주황·흰 블록 */
 function escPaint(x,q){const E=q.esc,path=P=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))};
  x.lineCap='butt';for(const P of[E.L,E.R]){path(P);x.lineWidth=2.2;x.strokeStyle='#eceee8';x.stroke()}
  for(const[a,r0,r1]of E.blocks){const n=Math.max(2,Math.round((r1-r0)/6)+1);for(let j=0;j<n;j++){const p=q.loc(a,r0+(r1-r0)*j/(n-1));x.fillStyle=shC(.4);x.fillRect(p[0]-1,p[1]-1,6,4.5);x.fillStyle=j%2?'#f6f6f2':'#f07a22';x.fillRect(p[0]-2.5,p[1]-5,5,6.5)}}}
-/* 시케인: 진입과 탈출을 곧게 잇는 탈출 포장 + 도로 사이의 도색 섬(연석 테두리) */
-function chicCut(x,F){const P=[...Array(81)].map((_,n)=>pt((F.a+(F.z-F.a)*(.08+.84*n/80))*TL,0)),A=P[0],B=P[80],ux=B[0]-A[0],uy=B[1]-A[1],U=ux*ux+uy*uy||1;
- const Q=P.map(p=>{const k=((p[0]-A[0])*ux+(p[1]-A[1])*uy)/U,q=[A[0]+ux*k,A[1]+uy*k];return{p,q,d:Math.hypot(p[0]-q[0],p[1]-q[1])}});
- const poly=V=>{x.beginPath();V.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath()},mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
- poly(P);x.fillStyle='#62656c';x.fill();
- x.lineCap='butt';x.beginPath();x.moveTo(A[0],A[1]);x.lineTo(B[0],B[1]);for(const[w,c]of[[58,'#e8e8e4'],[54,'#55585e']]){x.lineWidth=w;x.strokeStyle=c;x.stroke()}
- let run=[];for(const o of Q.concat({d:0})){if(o.d>62){run.push(o);continue}
-  if(run.length>4){const V=run.map(o=>mix(o.p,o.q,40/o.d)).concat(run.map(o=>mix(o.q,o.p,18/o.d)).reverse());poly(V);x.fillStyle='#27875a';x.fill();
-   x.lineWidth=5;x.strokeStyle='#eeeae4';x.stroke();x.setLineDash([8,8]);x.strokeStyle='#d0342c';x.stroke();x.setLineDash([])}run=[]}}
-
+/* 자동 탈출로 그림: 포장 → 도로 사이 초록 섬 → 흰 경계선·노란 유도선 → 블록 → 에이펙스 소시지 연석 */
+function autoPaint(x,F){const E=F.q.esc,D=E.drive,path=P=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))},
+  poly=(P,c)=>{path(P);x.closePath();x.fillStyle=c;x.fill()},line=(P,w,c)=>{path(P);x.lineWidth=w;x.strokeStyle=c;x.stroke()};
+ x.lineCap='butt';poly(D.map(p=>pt(p.s,0)).concat(E.outer.slice().reverse()),'#62666d');
+ let run=[];for(const p of D.concat({off:0,s:0})){const o=p.off*E.sd-E.half;if(o>52){run.push([p.s,o]);continue}
+  if(run.length>3){const V=run.map(r=>pt(r[0],E.sd*40)).concat(run.map(r=>pt(r[0],E.sd*(r[1]-3))).reverse());poly(V,'#2f8f55');line(V.concat([V[0]]),2,'#e8e8e4')}run=[]}
+ line(E.outer,2.2,'#eceee8');line(E.inner,1.8,'#e9c52f');
+ for(const[f,k]of[[.45,1],[.64,-1]]){const p=D[Math.round(f*(D.length-1))],r=pt(p.s,1),c=pt(p.s,0),nx=r[0]-c[0],ny=r[1]-c[1];
+  for(let j=0;j<3;j++){const o=k*E.sd*(E.half-3-j*6),X=p.x+nx*o,Y=p.y+ny*o;x.fillStyle=j%2?'#f6f6f2':'#f07a22';x.fillRect(X-2.5,Y-4,5,6)}}
+ for(const u of F.ap){const s=u*TL,P=[];for(let d=-12;d<=12;d+=4)P.push(pt(s+d/GS,(Math.sign(RL(s,1))||1)*43));x.setLineDash([5,3]);line(P,3.5,'#e9c52f');x.setLineDash([])}}
 const zoneAt=s=>{const x=(((s%TL)+TL)%TL)/TL;return zones().find(F=>x>=F.a&&x<=F.z)};
 const ftZone=s=>{const q=ftAt(s);if(q)return q;const F=zoneAt(s);return F?{ap:F.ap.map(u=>u*TL)}:null};
 const famousIn=s=>!!zoneAt(s);
@@ -212,8 +218,7 @@ function famousDraw(x){const W=escWid(roB);for(const F of zones()){
  for(const[u0,u1,sd,col='#cdb784',grav=true]of F.gravel){fill(u0,u1,sd,52,grav?190:150,col,true);
   if(grav)for(let o=74;o<186;o+=9){x.setLineDash([22,5]);line(edge(u0,u1,sd,o,true).slice(7,-7),'rgba(120,98,60,.28)',1.3)}x.setLineDash([])}
  for(const sd of[-1,1]){fill(F.a,F.z,sd,36,66,'#6d7076');fill(F.a,F.z,sd,41,57,'#2f8f55');line(edge(F.a,F.z,sd,57),'#e8e8e4',1.6)}
- if(F.chic&&!F.q)chicCut(x,F);
- if(F.q){const P=F.q.esc.outline;path(P);x.closePath();x.fillStyle='#62666d';x.fill();escPaint(x,F.q)}
+ if(F.q)autoPaint(x,F)
  }}
 function famousTyres(sc,FL){for(const F of zones()){const cols=BR_TYRE[TK().id]||BR_TYRE.default;
  for(const[u0,u1,sd]of F.tyres){const za=u0*TL,zz=u1*TL,sOf=p=>ftProject([[p[0],p[1]]],za-60,zz+60)[0].s;
