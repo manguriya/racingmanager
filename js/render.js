@@ -239,10 +239,10 @@ for(let i=0,a=-1;i<=n;i++){const on=i<n&&w[(z+i)%n];if(on&&a<0)a=i;if(!on&&a>=0)
 const noRo=(s,sd)=>sd===PSD&&pit(s);
 const roW=roTaper(PL);
 /* 펜스 선을 먼저 정하고, 바닥·타이어벽이 그 선을 따른다 */
-const FL=[-1,1].map(sd=>roFence(sd,roW,noRo)),FW=roFenceWid(FL,roW);
+const FL=[-1,1].map(sd=>roFence(sd,escWid(roW),noRo)),FW=roFenceWid(FL,roW);
 yield .55;roGround(x,noRo,TK().st?roW:FW);ftDraw(x);
 const used=new Set(),cell=(a,b)=>Math.floor(a/24)+','+Math.floor(b/24);
-for(const sd of[-1,1])for(let s=0;s<TL;s+=10){if(noRo(s,sd))continue;for(let o=50;o<=roB(s,sd)+28;o+=12){const p=pt(s,sd*o);used.add(cell(p[0],p[1]))}}
+for(const sd of[-1,1])for(let s=0;s<TL;s+=10){if(noRo(s,sd))continue;for(let o=50;o<=escWid(roB)(s,sd)+28;o+=12){const p=pt(s,sd*o);used.add(cell(p[0],p[1]))}}
 /* 방호벽: 가드레일 + 캐치 펜스(런오프 끝). 위험 코너는 펜스 앞에 타이어 방호벽 */
 for(const sd of[-1,1])for(const run of FL[sd<0?0:1])for(let i=1;i<run.length;i++){const p=run[i-1],q=run[i];
  if(cityLook()){cityRail(sc,p,q,i);sc.shadow([p,q],9);continue}
