@@ -61,7 +61,7 @@ function trkNorm(r){
    if(!ok)er.push('stands: [{at, len, side, kind?, rows?}] 형식이어야 해요 (최대 12개, len 40 이상, side 1 또는 -1, kind 는 g(노면 관람) 또는 생략, rows 1~14)');else t.stands=r.stands.map(q=>({at:Math.round(q.at),len:Math.round(q.len),side:q.side,...(q.kind==='g'?{kind:'g'}:{}),...(q.rows!=null?{rows:Math.round(q.rows)}:{})}))}
   /* 전용 구간 (시케인·헤어핀, js/trackfeat.js) */
   if(r.features!=null){const N=v=>Number.isFinite(v)&&Math.abs(v)<=1e5,P=a=>Array.isArray(a)&&a.length&&a.length<=200&&a.every(p=>Array.isArray(p)&&N(p[0])&&N(p[1])),
-   ok=Array.isArray(r.features)&&r.features.length<=8&&r.features.every(f=>f&&f.from>=0&&f.to<=1&&f.to>f.from&&(f.type==='hairpin'?P([f.center])&&N(f.radius):f.type==='chicane'&&P(f.nodes))&&
+   ok=Array.isArray(r.features)&&r.features.length<=20&&r.features.every(f=>f&&f.from>=0&&f.to<=1&&f.to>f.from&&(f.type==='hairpin'?P([f.center])&&N(f.radius):f.type==='chicane'&&P(f.nodes))&&
     (f.escape==null||(P(f.escape.drive)&&['from','straight','join','half'].every(k=>N(f.escape[k]))))&&(f.ground||[]).every(g=>g&&(g.p?P(g.p):P([g.off,g.along])&&(g.side===1||g.side===-1)))&&
     Object.values(f.walls||{}).every(P)&&(f.tyres||[]).every(t=>t&&N(t.side)&&N(t.from)&&N(t.to)&&t.rows>0&&t.rows<=6));
    if(!ok)er.push('features: 전용 구간(시케인·헤어핀) 형식이 올바르지 않아요');else t.features=JSON.parse(JSON.stringify(r.features))}

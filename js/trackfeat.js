@@ -38,10 +38,13 @@ function ftPath(F,A,hA,B,hB,loc,orig){
  return{P:f.P.concat(tail.slice(1)),apex:f.apex}}
 /* buildTrack: d(배율 전 중심선 점)에서 구간을 바꿔 넣는다. 점 개수는 그대로라 start·cornerAt·bridges 의 '점 순서 비율'이 유지된다 */
 function ftShape(d,list){const M=d.length,out=[];
- for(const F of list||[]){const i1=Math.round(F.from*M),i2=Math.round(F.to*M);if(!(i1>8&&i2<M-8&&i2-i1>30))continue;
+ for(const F of list||[]){const i1=Math.round(F.from*M),i2=Math.round(F.to*M);if(!(i1>8&&i2<M-8&&i2-i1>(F.keep?8:30)))continue;
   const W=p=>[p[0]*GS,p[1]*GS],A=W(d[i1]),B=W(d[i2]),a0=W(d[i1-4]),b1=W(d[i2+4]),hA=Math.atan2(A[1]-a0[1],A[0]-a0[0]),hB=Math.atan2(b1[1]-B[1],b1[0]-B[0]),
-   loc=(a,r)=>[A[0]+Math.cos(hA)*a-Math.sin(hA)*r,A[1]+Math.sin(hA)*a+Math.cos(hA)*r],
-   path=ftPath(F,A,hA,B,hB,loc,d.slice(i1,i2+1).map(W)),n=i2-i1+1,even=ftEven(path.P,n),total=ftLen(path.P);
+   loc=(a,r)=>[A[0]+Math.cos(hA)*a-Math.sin(hA)*r,A[1]+Math.sin(hA)*a+Math.cos(hA)*r];
+  if(F.keep){/* 도로는 그대로. 방호벽은 실제 코스에서 일정 거리 */
+   const step=Math.max(1,Math.round((i2-i1)/24)),wall=sd=>{const o=[];for(let i=i1;i<=i2;i+=step){const p=W(d[i]),a=W(d[i-3]),b=W(d[i+3]),h=Math.atan2(b[1]-a[1],b[0]-a[0]),m=sd===F.turn?88:152,x=p[0]-Math.sin(h)*sd*m-A[0],y=p[1]+Math.cos(h)*sd*m-A[1];o.push([x*Math.cos(hA)+y*Math.sin(hA),-x*Math.sin(hA)+y*Math.cos(hA)])}return o};
+   out.push({F:{...F,walls:{left:wall(-1),right:wall(1)}},i1,i2,A,hA,loc,apex:(F.apex||[.5]).map(u=>(i1+u*(i2-i1))/M),M});continue}
+  const path=ftPath(F,A,hA,B,hB,loc,d.slice(i1,i2+1).map(W)),n=i2-i1+1,even=ftEven(path.P,n),total=ftLen(path.P);
   for(let k=1;k<n-1;k++)d[i1+k]=[even[k][0]/GS,even[k][1]/GS];
   out.push({F,i1,i2,A,hA,loc,apex:path.apex.map(i=>(i1+ftLen(path.P.slice(0,i+1))/total*(n-1))/M),M})}
  return out}
