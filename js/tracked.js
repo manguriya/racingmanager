@@ -23,7 +23,7 @@ function teInit(t,mode){/* t: 파일 형식 트랙(없으면 빈 캔버스) */
   :{id:'',name:'',km:4.5,laps:10,corners:10,street:false,night:false,biome:'',roStyle:'',paint:[],ab:1,sh:TEC.sharp,air:22,sun:.5,rain:.2,author:'me'};
  if(mode==='new'){m.name=teUniqName(t?t.name+' (편집)':'내 서킷');m.id=teUniqId(t?t.id+'-edit':'')}
  TE={open:true,mode,id:mode==='edit'?t.id:'',orig:t&&mode==='edit'?JSON.parse(JSON.stringify(t)):null,pts,m,ver:0,
-  features:t&&t.features?JSON.parse(JSON.stringify(t.features)):null,featPts:JSON.stringify(pts),/* 시케인·헤어핀 전용 구간: 점을 안 바꿨을 때만 유지 */
+  features:t&&t.features?JSON.parse(JSON.stringify(t.features.filter(f=>!f.keep))):null,featPts:JSON.stringify(pts),/* 시케인·헤어핀 전용 구간: 점을 안 바꿨을 때만 유지 */
   pit:t&&t.pit?{...t.pit}:null,stands:t&&t.stands?teClone2(t.stands):null,runoff:t&&t.runoff?teClone2(t.runoff):null,stSel:0,venue:t&&t.venue?JSON.parse(JSON.stringify(t.venue)):null,vsel:-1,vlay:null,
    br:((t&&t.bridges)||[]).map(b=>({o:b.over.map(v=>Math.round(v*n)),u:b.under.map(v=>Math.round(v*n))})),
   cr:t&&Array.isArray(t.cornerAt)?t.cornerAt.map(v=>v*n):null,st:t&&typeof t.start==='number'?t.start*n:null,/* cr: 직접 표시한 코너(점 번호 단위, null=자동 감지) · st: 시작선(null=자동) */

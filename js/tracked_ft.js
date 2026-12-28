@@ -24,7 +24,7 @@ const teFtHead=u=>{const a=teFtPt(teFtGo(u,-25)),b=teFtPt(teFtGo(u,25));return M
 const teFtTurn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 /* 값 → 구간 데이터. 만들 수 없으면 이유(문자열) */
 function teFtMake(type,g){const F=teFtBase(type,g);if(typeof F!=='object')return F;if(g.nodes)teFtApplyNodes(F,g.nodes);if(g.ground)F.ground=JSON.parse(JSON.stringify(g.ground));return F}
-function teFtBase(type,g){if(g.keep)return teFtKeep(type,g);if(g.preset||g.raw)return teFtPreset(g);const q=teFtNear(g.p);if(q.d>80)return'코스에서 벗어났어요';
+function teFtBase(type,g){if(g.keep)return'';if(g.preset||g.raw)return teFtPreset(g);const q=teFtNear(g.p);if(q.d>80)return'코스에서 벗어났어요';
  const L=type==='chicane'?TFT.lead*2+TFT.dx*2+TFT.gap:g.span*2,from=teFtGo(q.u,-L/2),to=teFtGo(q.u,L/2);
  if(!(from>.02&&to<.98&&to>from))return'점 0번(출발점) 근처에는 만들 수 없어요';
  if((to-from)*8*TE.pts.length<=32)return'점이 너무 적어요. 모양 변형에서 점을 100개 이상으로 다시 배치해 주세요';
@@ -78,7 +78,7 @@ function teFtSvg(k){if(TE.tool!=='feat')return'';return(TE.features||[]).map((f,
 function teFtPanel(){const o=$('#teFt');if(!o)return;const L=TE.features||[],i=TE.fsel,f=L[i],nm={chicane:'시케인',hairpin:'헤어핀'};
  const sl=(k,t,a,b)=>`<label class="mut">${t}</label><div><input type="range" min="${a}" max="${b}" value="${f.gen[k]}" onchange="teFtSet(${i},'${k}',+this.value)"> ${f.gen[k]}</div>`,
   ck=(k,t)=>`<label class="mut">${t}</label><div><input type="checkbox" ${f.gen[k]?'checked':''} onchange="teFtSet(${i},'${k}',this.checked)"></div>`;
- o.innerHTML=`${teFtAutoPanel()}<div>새로 만들 종류 <select onchange="TFTK=this.value">${Object.entries({...nm,...Object.fromEntries(Object.entries(TFTP).map(([k,v])=>[k,'원본: '+v.name]))}).map(([k,v])=>`<option value="${k}" ${k===TFTK?'selected':''}>${v}</option>`).join('')}</select></div>
+ o.innerHTML=`<div>새로 만들 종류 <select onchange="TFTK=this.value">${Object.entries({...nm,...Object.fromEntries(Object.entries(TFTP).map(([k,v])=>[k,'원본: '+v.name]))}).map(([k,v])=>`<option value="${k}" ${k===TFTK?'selected':''}>${v}</option>`).join('')}</select></div>
  <p><button onclick="teTool('feat')">➕ 코스에 추가하기</button></p>
  <p class="mut">위 버튼(또는 왼쪽 '배치'의 〰 버튼)을 누른 뒤 코스 선을 클릭하면 추가돼요. 주황 손잡이를 끌면 모양이 바뀌어요.</p>
  <div>${L.map((x,n)=>`<button class="${n===i?'on':''}" onclick="TE.fsel=${n};TE.gz=TE.gv=TE.fn=null;teFtPanel();teDraw()">${nm[x.type]} ${n+1}</button>`).join(' ')}</div>
@@ -137,33 +137,3 @@ function teFtZoneDown(e,w){const t=k=>e.target.getAttribute(k);let v=t('data-gv'
  if(v!=null){TE.gv=+v;TE.drag={type:'ft',i:TE.fsel,vert:+v,w};teDraw();teFtPanel();return true}
  if(z!=null){TE.gz=+z;TE.gv=null;teDraw();teFtPanel();return true}
  return false}
-/* ----- 자동 적용: 코너 각도로 헤어핀·시케인을 찾아 도로 모양은 두고 주변만 디자인 (keep) ----- */
-const TFTA={hp:120,chi:25,max:20};
-function teFtCorners(){const A=TE.pts,k=teScale(),T=A.reduce((m,p,i)=>m+Math.hypot(p[0]-A[(i+1)%A.length][0],p[1]-A[(i+1)%A.length][1]),0)*k,st=20,n=Math.floor(T/st),
- at=i=>teFtPt(teFtGo(0,i*st)),hd=i=>{const a=at(i-1),b=at(i+1);return Math.atan2(b[1]-a[1],b[0]-a[0])},out=[];let cur=null;
- for(let i=0;i<n;i++){const d=teFtTurn(hd(i),hd(i+1)),s=Math.abs(d)>st/350?Math.sign(d):0;
-  if(cur&&s!==cur.s){out.push(cur);cur=null}if(s){cur=cur||{s,a:0,i0:i,m:0,mx:0};cur.a+=Math.abs(d);if(Math.abs(d)>cur.mx){cur.mx=Math.abs(d);cur.m=i}cur.i1=i}}
- if(cur)out.push(cur);
- return out.map(c=>({s:c.s,deg:c.a*180/Math.PI,at:(c.a>2?(c.i0+c.i1)/2:c.m)*st}))}
-/* 값 → 구간. g.keep = {L, ap:[구간 시작에서 px], sg:[도는 방향]} */
-function teFtKeep(type,g){const q=teFtNear(g.p),K=g.keep;if(q.d>80)return'코스에서 벗어났어요';
- const from=teFtGo(q.u,-K.L/2),to=teFtGo(q.u,K.L/2);
- if(!(from>.02&&to<.98&&to>from)||(to-from)*8*TE.pts.length<=32)return'이 위치에는 만들 수 없어요';
- const L=K.L,ground=[],tyres=[],cl=v=>Math.round(Math.max(10,Math.min(L-10,v)));
- const band=(k,side,a,b,a0,a1)=>ground.push({k,side,off:[a,b],along:[cl(a0),cl(a1)]});
- K.ap.forEach((m,i)=>{const s=K.sg[i],hp=type==='hairpin';
-  band('a',-s,36,hp?108:92,m-170,m+170);if(hp)band('g',-s,108,142,m-120,m+140);
-  band('p',s,36,56,m-70,m+70);if(i===K.ap.length-1)band('p',-s,36,58,m+40,m+170);
-  tyres.push({side:-s,from:cl(m-90),to:cl(m+100),rows:hp?3:2})});
- return{type,keep:true,apex:K.ap.map(m=>+(m/L).toFixed(4)),turn:K.sg[0],radius:70,center:[0,0],nodes:[[0,0]],walls:{},ground,tyres,from:+from.toFixed(5),to:+to.toFixed(5),gen:g}}
-function teFtAutoApply(){const C=teFtCorners(),k=teScale(),A=TE.pts,L=(TE.features||[]).filter(f=>!(f.gen&&f.gen.keep)),found={chicane:0,hairpin:0};
- const add=(type,cs)=>{if(L.length>=TFTA.max)return false;const a=cs[0].at-200,b=cs[cs.length-1].at+220,mid=(a+b)/2;
-  const F=teFtKeep(type,{p:teFtPt(teFtGo(0,mid)).map(teR),keep:{L:Math.round(b-a),ap:cs.map(c=>Math.round(c.at-a)),sg:cs.map(c=>c.s)}});
-  if(typeof F!=='object'||L.some(f=>F.from<f.to&&F.to>f.from))return false;L.push(F);found[type]++;return true};
- for(let i=0;i<C.length;i++){const a=C[i],b=C[i+1];
-  if(a.deg>=TFTA.hp){add('hairpin',[a]);continue}
-  if(b&&a.s!==b.s&&a.deg>=TFTA.chi&&b.deg>=TFTA.chi&&a.deg<TFTA.hp&&b.deg<TFTA.hp&&b.at-a.at<320&&Math.abs(a.deg-b.deg)<60&&add('chicane',[a,b]))i++}
- const msg=`자동 적용: 시케인 ${found.chicane}곳 · 헤어핀 ${found.hairpin}곳`;
- if(found.chicane+found.hairpin){tePush();TE.features=L;TE.fsel=-1;TE.gz=TE.fn=null;teAfter(false);teFtPanel()}
- teFtSay(found.chicane+found.hairpin?msg+' (Ctrl+Z 로 되돌리기)':'조건에 맞는 코너를 찾지 못했어요. 각도 기준을 낮춰 보세요')}
-const teFtAutoPanel=()=>`<div><button onclick="teFtAutoApply()">✨ 이 트랙에 자동 적용</button></div><p class="mut">헤어핀 기준 <input type="number" min="90" max="170" value="${TFTA.hp}" style="width:4em" onchange="TFTA.hp=+this.value">° 이상 · 시케인 기준 <input type="number" min="15" max="80" value="${TFTA.chi}" style="width:4em" onchange="TFTA.chi=+this.value">° 이상의 좌우 연속 코너</p>`;

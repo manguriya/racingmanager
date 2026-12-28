@@ -38,12 +38,9 @@ function ftPath(F,A,hA,B,hB,loc,orig){
  return{P:f.P.concat(tail.slice(1)),apex:f.apex}}
 /* buildTrack: d(배율 전 중심선 점)에서 구간을 바꿔 넣는다. 점 개수는 그대로라 start·cornerAt·bridges 의 '점 순서 비율'이 유지된다 */
 function ftShape(d,list){const M=d.length,out=[];
- for(const F of list||[]){const i1=Math.round(F.from*M),i2=Math.round(F.to*M);if(!(i1>8&&i2<M-8&&i2-i1>(F.keep?8:30)))continue;
+ for(const F of list||[]){if(F.keep)continue;/* 예전 '자동 적용'으로 저장된 구간은 무시 */const i1=Math.round(F.from*M),i2=Math.round(F.to*M);if(!(i1>8&&i2<M-8&&i2-i1>30))continue;
   const W=p=>[p[0]*GS,p[1]*GS],A=W(d[i1]),B=W(d[i2]),a0=W(d[i1-4]),b1=W(d[i2+4]),hA=Math.atan2(A[1]-a0[1],A[0]-a0[0]),hB=Math.atan2(b1[1]-B[1],b1[0]-B[0]),
    loc=(a,r)=>[A[0]+Math.cos(hA)*a-Math.sin(hA)*r,A[1]+Math.sin(hA)*a+Math.cos(hA)*r];
-  if(F.keep){/* 도로는 그대로. 방호벽은 실제 코스에서 일정 거리 */
-   const step=Math.max(1,Math.round((i2-i1)/24)),wall=sd=>{const o=[];for(let i=i1;i<=i2;i+=step){const p=W(d[i]),a=W(d[i-3]),b=W(d[i+3]),h=Math.atan2(b[1]-a[1],b[0]-a[0]),m=sd===F.turn?88:152,x=p[0]-Math.sin(h)*sd*m-A[0],y=p[1]+Math.cos(h)*sd*m-A[1];o.push([x*Math.cos(hA)+y*Math.sin(hA),-x*Math.sin(hA)+y*Math.cos(hA)])}return o};
-   out.push({F:{...F,walls:{left:wall(-1),right:wall(1)}},i1,i2,A,hA,loc,apex:(F.apex||[.5]).map(u=>(i1+u*(i2-i1))/M),M});continue}
   const path=ftPath(F,A,hA,B,hB,loc,d.slice(i1,i2+1).map(W)),n=i2-i1+1,even=ftEven(path.P,n),total=ftLen(path.P);
   for(let k=1;k<n-1;k++)d[i1+k]=[even[k][0]/GS,even[k][1]/GS];
   out.push({F,i1,i2,A,hA,loc,apex:path.apex.map(i=>(i1+ftLen(path.P.slice(0,i+1))/total*(n-1))/M),M})}
@@ -100,8 +97,6 @@ function ftEscape(q){const E=q.F.escape;if(!E)return null;
  const along=p=>(p.x-q.A[0])*Math.cos(q.hA)+(p.y-q.A[1])*Math.sin(q.hA),B=E.blocks||[],u=a=>(D.find(p=>along(p)>=a)||D[D.length-1]).u;
  return{half:E.half,road:ftProject(road,s0,q.zz),drive:D,len,L,R,outline:L.concat(R.slice().reverse()),sIn:D[0].s,blocks:B,u0:B.length?u(B[0][0]-45):len/2,u1:B.length?u(B[B.length-1][0]+30):len/2}}
 /* 그림 (render.js, 도로보다 먼저) */
-/* 자동 꾸밈 바닥: 기존 런오프 색 띠보다 나중, 도로보다 먼저 (render.js) */
-function ftAutoDraw(x){for(const q of ftAutoList())for(const g of q.ground){x.beginPath();g.P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle=g.k==='p'?'#2f9a58':'#62666d';x.fill()}}
 function ftDraw(x){roB(0,1);for(const q of ftList()){
  const path=P=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))},fill=(P,col)=>{path(P);x.closePath();x.fillStyle=col;x.fill()},line=(P,w,col)=>{path(P);x.lineWidth=w;x.strokeStyle=col;x.stroke()},
   COL={a:'#62666d',g:'#d8c493',p:'#2f9a58',r:'#c8433a'};
@@ -149,25 +144,4 @@ function ftStep(c,dt,neu){
   if(c.escW&&c.escW.q===q){const w=c.escW;c.escW=null;c.escR={q,k,i:0,u:0,off0:c.off-E.drive[0].off};c.passT=0;c.lkT=c.lkR=0;c.ot=c.xm=false;c.escN=(c.escN||0)+1;
    rEv('race:msg',c,{kind:'off'},'#'+c.num+' '+c.code+' '+w.why+' — 탈출로 이용',4);return ftStep(c,dt,neu)}}
  return false}
-/* ---------- 자동 시케인 꾸밈: 도로 모양은 그대로, 연석·도색·탈출 포장만 (전용 구간이 없는 곳) ----------
-   조건: 급한 코너 두 개가 반대 방향으로 가까이 붙어 있고, 진입이 직선이며, 빠져나온 방향이 들어온 방향과 비슷하다 */
-const FTA={peak:.45,near:300,str:.22,turn:.9,max:6};
-const ftHd=s=>{const a=pt(s-8,0),b=pt(s+8,0);return Math.atan2(b[1]-a[1],b[0]-a[0])},ftDa=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-function ftAuto(){const P=[],step=5;let cur=null;
- for(let s=0;s<TL;s+=step){const k=ks(s),sg=Math.abs(k)>FTA.peak?Math.sign(k):0;
-  if(cur&&sg!==cur.sg){P.push(cur);cur=null}if(sg){if(!cur)cur={sg,s,k:0};if(Math.abs(k)>cur.k){cur.k=Math.abs(k);cur.s=s}}}
- if(cur)P.push(cur);
- const out=[];for(let i=0;i<P.length-1&&out.length<FTA.max;i++){const a=P[i],b=P[i+1],g=b.s-a.s,za=a.s-170,zz=b.s+170;
-  if(a.sg===b.sg||g>FTA.near||za<0||zz>TL||ftAt(a.s)||ftAt(b.s))continue;
-  if([a,b].some(c=>Math.abs(ftDa(ftHd(c.s-90),ftHd(c.s+90)))>1.9))continue;/* 헤어핀 제외 */
-  if(Math.abs(ftDa(ftHd(a.s-230),ftHd(a.s-120)))>FTA.str||Math.abs(ftDa(ftHd(za),ftHd(zz)))>FTA.turn)continue;
-  out.push({za,zz,ap:[a.s,b.s],ground:TK()?.st?[]:ftAutoGround(a,b)});i++}
- return out}
-/* 다른 도로 구간과 겹치지 않는 최대 폭 */
-function ftClear(s,sd,w){for(;w>40;w-=8){const p=pt(s,sd*w);let ok=true;for(let t=0;t<TL&&ok;t+=16){if(Math.abs(sWrap(t-s,TL))<260)continue;const c=pt(t,0);if((c[0]-p[0])**2+(c[1]-p[1])**2<3600)ok=false}if(ok)return w}return 40}
-function ftAutoGround(a,b){/* 가운데가 가장 넓고 양 끝이 좁은 띠 */
- const band=(s0,s1,sd,wmax,k)=>{const i=[],o=[];for(let n=0;n<=14;n++){const s=s0+(s1-s0)*n/14,w=36+(wmax-36)*Math.sin(Math.PI*n/14);const x=pt(s,sd*36),y=pt(s,sd*Math.max(36,Math.min(ftClear(s,sd,w),roB(s,sd)-8)));i.push([x[0],x[1]]);o.push([y[0],y[1]])}return{k,P:i.concat(o.reverse())}};
- /* 안쪽(꼭짓점) 초록 도색 · 첫 코너를 직진하면 닿는 바깥 포장 · 탈출 바깥 초록 띠 */
- return[band(a.s-90,a.s+55,-a.sg,115,'a'),band(a.s-60,a.s+60,a.sg,110,'p'),band(b.s-60,b.s+60,b.sg,110,'p'),band(b.s+15,b.s+110,-b.sg,90,'p')]}
-const ftAutoList=()=>TW.auto||(TW.auto=ftAuto());
-const ftZone=s=>{const x=((s%TL)+TL)%TL;return ftAt(x)||ftAutoList().find(q=>x>=q.za&&x<=q.zz)||null};
+const ftZone=ftAt;
