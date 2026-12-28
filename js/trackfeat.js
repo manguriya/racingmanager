@@ -150,18 +150,49 @@ const FAMOUS={imola:{a:.082,z:.192,ap:[.112,.132,.155],/* 탐부렐로: 좌–�
 /* 시케인 자동 찾기: 짧은 급코너가 좌·우로 바로 이어지는 곳. 시가지·전용 구간(시케인 탈출로)·직접 지정한 구간은 제외 */
 let _cz={tr:null,key:null,L:[]};
 function zones(){const key=rsKey();if(_cz.tr===TR&&_cz.key===key)return _cz.L;
- const F=FAMOUS[key],L=F?[F]:[];_cz={tr:TR,key,L,W:[]};if(TK().st||key==='suzuka')return L;/* 스즈카 S자는 시케인이 아니다 */roBuild();
+ const F=FAMOUS[key],L=F?[F]:[];_cz={tr:TR,key,L,W:[],S:[]};if(TK().st||key==='suzuka')return L;/* 스즈카 S자는 시케인이 아니다 */roBuild();
  const S=cornerSegs(.3).filter(g=>g.pk>.45&&(g.b-g.a)*GS<230),groups=[];let G=[];
  for(const g of S){const p=G[G.length-1];if(p&&g.sg!==p.sg&&(g.a-p.b)*GS<80&&G.length<3)G.push(g);else{if(G.length>1)groups.push(G);G=[g]}}if(G.length>1)groups.push(G);
  for(const G of groups){const a=G[0].a-110/GS,z=G[G.length-1].b+130/GS;if(a<0||z>TL||(z-a)*GS>800||[0,.25,.5,.75,1].some(u=>ftAt(a+(z-a)*u))||(F&&a/TL<F.z&&z/TL>F.a))continue;
   const Z={a:a/TL,z:z/TL,ap:[],gravel:[],tyres:[],chic:true};
   for(const g of G){let m=g.a;for(let s=g.a;s<=g.b;s+=2)if(Math.abs(ks(s))>Math.abs(ks(m)))m=s;
    const at=d=>Math.max(0,Math.min(1,(m+d/GS)/TL)),grav=RO.c.some(c=>c.type==='gravel'&&c.sd===-g.sg&&m>=c.a&&m<=c.z);
-   Z.ap.push(m/TL);Z.gravel.push([at(-90),at(110),-g.sg,grav?'#cdb784':'#7b7e84',grav]);Z.tyres.push([at(-45),at(65),-g.sg])}
+   Z.ap.push(m/TL);Z.gravel.push([at(-90),at(110),-g.sg,grav?'#cdb784':'#7b7e84',grav]);Z.tyres.push([at(-70),at(90),-g.sg])}
   Z.q=escAuto(G);/* 첫 코너를 못 돌면 쓰는 탈출로 */
   if(Z.q){Z.a=Math.min(Z.a,Z.q.za/TL);Z.z=Math.max(Z.z,Z.q.zz/TL)}
-  L.push(Z)}
+  L.push(Z);czWall(Z)}
  return L}
+/* ---------- 시케인 방호벽: 굴곡을 따라가지 않고, 시케인 전체를 바깥에서 감싸는 곧은 선 (실제 서킷 구조) ----------
+   구간 시작·끝을 잇는 축에서 '가장 바깥 점들'만 이은 볼록 껍질. 다른 도로·관중석·피트를 침범하면 그 쪽은 자동 펜스를 그대로 쓴다 */
+function czHull(A,B,sd,pts){const L=Math.hypot(B[0]-A[0],B[1]-A[1]),cx=(B[0]-A[0])/L,cy=(B[1]-A[1])/L,
+  uv=p=>[(p[0]-A[0])*cx+(p[1]-A[1])*cy,((p[1]-A[1])*cx-(p[0]-A[0])*cy)*sd,p],H=[];
+ for(const q of[uv(A),...pts.map(uv).filter(q=>q[0]>1&&q[0]<L-1).sort((a,b)=>a[0]-b[0]),uv(B)]){
+  while(H.length>1){const a=H[H.length-2],b=H[H.length-1];if((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0])<0)break;H.pop()}H.push(q)}
+ return H.map(q=>[q[2][0],q[2][1]])}
+function czWall(Z){const za=Z.a*TL,zz=Z.z*TL,n=RO.n,u=TL/n,w=i=>((i%n)+n)%n,ka=Math.ceil(za/u),kz=Math.floor(zz/u),PL=pitG();
+ Z.wall=[];if(kz-ka<4)return;
+ const E=Z.q&&Z.q.esc,C0=pt(za,0),C1=pt(zz,0),ch=Math.atan2(C1[1]-C0[1],C1[0]-C0[0]);
+ /* 구간이 축에 대해 되돌아가면(헤어핀이 섞인 곳) 곧은 벽을 만들 수 없다 */
+ let last=-1e9;for(let s=za;s<=zz;s+=12){const c=pt(s,0),a=(c[0]-C0[0])*Math.cos(ch)+(c[1]-C0[1])*Math.sin(ch);if(a<last-4)return;last=Math.max(last,a)}
+ for(const side of[0,1]){const sd=side?1:-1;
+  let pit=false;for(let s=za;s<=zz;s+=10){const r=((s+TL/2)%TL+TL)%TL-TL/2;if(sd===PL.side&&r>PL.a-60/GS&&r<PL.z+60/GS)pit=true}if(pit)continue;
+  const lim=s=>{let m=300;for(const q of standList())if(q.side===sd&&Math.abs(sWrap(s-q.at,TL))<q.len/2+20)m=Math.min(m,q.kind==='g'?104:57);return m};
+  const A=pt(za,sd*Math.min(roB(za,sd),lim(za))),B=pt(zz,sd*Math.min(roB(zz,sd),lim(zz)));
+  /* 깊은 자갈 트랩 → 안 되면 얕게 */
+  for(const depth of[135,100,0]){const P=[];
+   for(let s=za;s<=zz;s+=5){const p=pt(s,sd*Math.min(72,lim(s)));P.push([p[0],p[1]])}
+   if(E&&E.sd===sd)for(const p of E.outer){const s=ftProject([p],za,zz)[0].s,c=pt(s,0),d=Math.hypot(p[0]-c[0],p[1]-c[1])||1,o=Math.min(d+14,lim(s));P.push([c[0]+(p[0]-c[0])/d*o,c[1]+(p[1]-c[1])/d*o])}
+   if(depth)for(const[u0,u1,gs,,grav]of Z.gravel)if(grav&&gs===sd)for(let s=u0*TL+20/GS;s<=u1*TL-20/GS;s+=8){const o=Math.min(depth,lim(s)),p=pt(s,sd*o);if(!roHit(p[0],p[1],o-4))P.push([p[0],p[1]])}
+   const H=czHull(A,B,sd,P),V=ftEven(H,Math.max(2,Math.ceil(ftLen(H)/9)));
+   const bad=V.some(p=>{if(roHit(p[0],p[1],52))return true;const q=ftProject([p],za,zz)[0],c=pt(q.s,0),d=Math.hypot(p[0]-c[0],p[1]-c[1]);return d>290||d>lim(q.s)+16});
+   if(bad)continue;
+   const hit=[];for(let k=ka;k<=kz;k++)hit.push(ftRay(k*u,sd,V));
+   const b=RO.b[side],A0=b[w(ka)],B0=b[w(kz)],set=(i,v)=>{b[i]=v;_cz.S.push([side,i,v])};
+   hit[0]=hit[0]||A0;hit[hit.length-1]=hit[hit.length-1]||B0;
+   for(let i=1;i<hit.length;i++)if(!hit[i])hit[i]=hit[i-1];
+   for(let k=ka;k<=kz;k++)set(w(k),hit[k-ka]);
+   const R=Math.round(120/GS/u);for(let k=1;k<R;k++){const t=sm01(k/R);let i=w(ka-k);set(i,hit[0]+(b[i]-hit[0])*t);i=w(kz+k);set(i,hit[hit.length-1]+(b[i]-hit[hit.length-1])*t)}
+   Z.wall[side]={V:ftSmooth(V.filter((_,i)=>i%3===0||i===V.length-1)),a:za,z:zz};break}}}
 /* 자동 시케인 탈출로 (실제 서킷 구조: 직진 포장 → 노란 유도선·블록 → 시케인 바로 뒤 합류).
    진입 = 턴인 직전 주행라인의 방향, 모든 점은 방호벽 안쪽(roB)에 가둔다 → 펜스·시설·외부 도로와 겹치지 않는다 */
 function escAuto(G){const g=G[0],z=G[G.length-1],sd=-g.sg,half=30,za=Math.max(1,g.a-120/GS);
@@ -199,10 +230,10 @@ function escPaint(x,q){const E=q.esc,path=P=>{x.beginPath();P.forEach((p,i)=>i?x
 /* 자동 탈출로 그림: 포장 → 도로 사이 초록 섬 → 흰 경계선·노란 유도선 → 블록 → 에이펙스 소시지 연석 */
 function autoPaint(x,F){const E=F.q.esc,D=E.drive,path=P=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))},
   poly=(P,c)=>{path(P);x.closePath();x.fillStyle=c;x.fill()},line=(P,w,c)=>{path(P);x.lineWidth=w;x.strokeStyle=c;x.stroke()};
- x.lineCap='butt';poly(D.map(p=>pt(p.s,0)).concat(E.outer.slice().reverse()),'#62666d');
+ x.lineCap='butt';
  let run=[];for(const p of D.concat({off:0,s:0})){const o=p.off*E.sd-E.half;if(o>52){run.push([p.s,o]);continue}
   if(run.length>3){const V=run.map(r=>pt(r[0],E.sd*40)).concat(run.map(r=>pt(r[0],E.sd*(r[1]-3))).reverse());poly(V,'#2f8f55');line(V.concat([V[0]]),2,'#e8e8e4')}run=[]}
- line(E.outer,2.2,'#eceee8');line(E.inner,1.8,'#e9c52f');
+ line(E.inner,1.8,'#e9c52f');
  for(const[f,k]of[[.45,1],[.64,-1]]){const p=D[Math.round(f*(D.length-1))],r=pt(p.s,1),c=pt(p.s,0),nx=r[0]-c[0],ny=r[1]-c[1];
   for(let j=0;j<3;j++){const o=k*E.sd*(E.half-3-j*6),X=p.x+nx*o,Y=p.y+ny*o;x.fillStyle=j%2?'#f6f6f2':'#f07a22';x.fillRect(X-2.5,Y-4,5,6)}}
  for(const u of F.ap){const s=u*TL,P=[];for(let d=-12;d<=12;d+=4)P.push(pt(s+d/GS,(Math.sign(RL(s,1))||1)*43));x.setLineDash([5,3]);line(P,3.5,'#e9c52f');x.setLineDash([])}}
@@ -215,14 +246,28 @@ function famousDraw(x){const W=escWid(roB);for(const F of zones()){
  const path=P=>{x.beginPath();P.forEach((p,k)=>k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))};
  const fill=(u0,u1,sd,i,o,col,taper)=>{path(edge(u0,u1,sd,i,taper).concat(edge(u0,u1,sd,o,taper).reverse()));x.closePath();x.fillStyle=col;x.fill()};
  const line=(P,col,w)=>{path(P);x.strokeStyle=col;x.lineWidth=w;x.stroke()};
+ if(F.chic){chicDraw(x,F,W);continue}
  for(const[u0,u1,sd,col='#cdb784',grav=true]of F.gravel){fill(u0,u1,sd,52,grav?190:150,col,true);
   if(grav)for(let o=74;o<186;o+=9){x.setLineDash([22,5]);line(edge(u0,u1,sd,o,true).slice(7,-7),'rgba(120,98,60,.28)',1.3)}x.setLineDash([])}
  for(const sd of[-1,1]){fill(F.a,F.z,sd,36,66,'#6d7076');fill(F.a,F.z,sd,41,57,'#2f8f55');line(edge(F.a,F.z,sd,57),'#e8e8e4',1.6)}
- if(F.q)autoPaint(x,F)
  }}
+/* 시케인 바닥: 자갈 트랩(방호벽까지) → 직선 변의 포장 런오프 한 덩어리 → 초록 도색 띠 → 탈출로 표시 */
+function chicDraw(x,F,W){const za=F.a*TL,zz=F.z*TL,N=80,path=P=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))},
+  poly=(P,c)=>{path(P);x.closePath();x.fillStyle=c;x.fill()},line=(P,w,c)=>{path(P);x.lineWidth=w;x.strokeStyle=c;x.stroke()};
+ for(const[u0,u1,sd,,grav]of F.gravel){if(!grav)continue;const I=[],O=[];
+  for(let n=0;n<=40;n++){const s=(u0+(u1-u0)*n/40)*TL,k=Math.min(1,Math.min(n,40-n)/8),o=62+Math.max(0,W(s,sd)-10-62)*k;I.push(pt(s,sd*56));O.push(pt(s,sd*o))}
+  const G=I.concat(O.reverse());poly(G,'#d8c493');
+  for(let j=0;j<G.length*5;j++){const a=G[j%G.length],b=G[(j*7+13)%G.length],t=(j*.618)%1,X=a[0]+(b[0]-a[0])*t,Y=a[1]+(b[1]-a[1])*t;if(ftInside(G,X,Y)){x.fillStyle=j%3?'#bda671':'#eadcb4';x.fillRect(X,Y,1.6,1.6)}}}
+ const E=F.q&&F.q.esc;
+ if(E){const sd=E.sd,a=F.q.za,z=F.q.zz,P=[],C=[];
+  for(let s=a;s<=z;s+=5){const p=pt(s,sd*58);P.push([p[0],p[1]])}for(const p of E.outer)P.push(p);
+  const A=pt(a,sd*40),B=pt(z,sd*40),H=czHull(A,B,sd,P);for(let n=0;n<=N;n++)C.push(pt(a+(z-a)*n/N,0));
+  poly(C.concat(H.slice().reverse()),'#62666d');line(H,2,'#e8e8e4')}
+ for(const sd of[-1,1]){const I=[],O=[];for(let n=0;n<=N;n++){const s=za+(zz-za)*n/N,k=Math.min(1,Math.min(n,N-n)/6);I.push(pt(s,sd*40));O.push(pt(s,sd*(40+17*k)))}poly(I.concat(O.slice().reverse()),'#2f8f55');line(O,1.6,'#e8e8e4')}
+ if(E)autoPaint(x,F)}
 function famousTyres(sc,FL){for(const F of zones()){const cols=BR_TYRE[TK().id]||BR_TYRE.default;
  for(const[u0,u1,sd]of F.tyres){const za=u0*TL,zz=u1*TL,sOf=p=>ftProject([[p[0],p[1]]],za-60,zz+60)[0].s;
   const run=FL[sd<0?0:1].map(r=>r.filter(p=>{const s=sOf(p),c=pt(s,0);return s>=za&&s<=zz&&Math.hypot(p[0]-c[0],p[1]-c[1])<330})).sort((a,b)=>b.length-a.length)[0]||[];if(run.length<2)continue;
-  for(let r=0;r<3;r++){const V=run.map(p=>{const c=pt(sOf(p),0),d=Math.hypot(c[0]-p[0],c[1]-p[1])||1;return[p[0]+(c[0]-p[0])/d*(6+r*6.8),p[1]+(c[1]-p[1])/d*(6+r*6.8)]});
+  for(let r=0;r<3;r++){const V=run.map(p=>{const i=run.indexOf(p),a=run[Math.max(0,i-2)],b=run[Math.min(run.length-1,i+2)],c=pt(sOf(p),0),l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;let nx=-(b[1]-a[1])/l,ny=(b[0]-a[0])/l;if((c[0]-p[0])*nx+(c[1]-p[1])*ny<0){nx=-nx;ny=-ny}return[p[0]+nx*(6+r*6.8),p[1]+ny*(6+r*6.8)]});
    const E=ftEven(V,Math.max(2,Math.round(ftLen(V)/6.6)));E.forEach((p,i)=>{if(roHit(p[0],p[1],48))return;const col=cols[Math.floor(i/8)%2];BRZ.t.push({a:p[0],b:p[1],col});sc.add(p[1],c=>brTyre(c,p[0],p[1],col))})}
   for(const p of run){const s=sOf(p);brMark(sd,s,s+4,24)}}}}

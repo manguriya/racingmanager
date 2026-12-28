@@ -222,6 +222,7 @@ let BG;{const tk=BI+'|'+Z+'|'+TR.length,C=!still&&!PERF.hm&&R&&R.tc&&R.tc.k===tk
 if(C){x.save();x.setTransform(1,0,0,1,0,0);x.drawImage(C.cv,0,0);x.restore();BG=C.B}
 else{BG=biomeBake(x,BI);/* 경기장 밖 땅·물·식생 (js/biome.js) */
  if(!still&&!PERF.hm&&R){if(R.tc)cvFree(R.tc.cv);const c2=document.createElement('canvas');c2.width=cv.width;c2.height=cv.height;c2.getContext('2d').drawImage(cv,0,0);BG.keep=1;R.tc={k:tk,cv:c2,B:BG}}}}
+zones();/* 시케인 방호벽(RO.b)을 부지·나무 배치보다 먼저 확정 */
 yield .5;venueGround(x,BG);/* 울타리 안쪽 부지: 잔디·서비스 도로·주차장·광장·패독 포장 (js/venue.js) */
 groundDetail(x,BB.x-M,BB.y-M,BB.w+M*2,BB.h+M*2);
 function dot(a,b,r,c){x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()}

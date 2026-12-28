@@ -40,6 +40,7 @@ function roBuild(){
  RO.key=TR;RO.b=b;RO.c=corners;
  /* 시케인 탈출로가 넓힌 폭은 다시 만들어도 유지한다 (js/trackfeat.js zones) */
  if(typeof _cz!=='undefined'&&_cz.tr===TR)for(const[i,n,v]of _cz.W||[])b[i][n]=Math.max(b[i][n],v);
+ if(typeof _cz!=='undefined'&&_cz.tr===TR)for(const[i,n,v]of _cz.S||[])b[i][n]=v;/* 시케인의 곧은 방호벽 */
  ftRunoff(b,u,n)/* 전용 구간은 지정한 방호벽 선으로 (js/trackfeat.js) */}
 /* 실제 서킷의 트랩 모양: 코너를 못 돌고 직진하는 차를 받는 쐐기꼴. 펜스를 도로와 평행하게 두지 않고
    진입 접선 · 탈출 접선 · 정점 바깥의 마감선(직선 3개)까지 넓힌다. 다른 도로·관중석 한계는 넘지 않는다. */
@@ -145,8 +146,8 @@ function roSoft(V,iters,minD){const P=V.map(p=>p.slice()),/* 도로 가까운 �
 function roFence(sd,wid,skip){const step=12/GS,win=Math.round(Math.min(1200,TL*.3)/step),runs=[];let run=[];
  const flush=()=>{if(run.length>1){let part=[];const end=()=>{if(part.length>1)runs.push(part);part=[]};
    for(const p of roLoopCut(run,win))TR.some(q=>(q[0]-p[0])**2+(q[1]-p[1])**2<42*42)?end():part.push(p);end()}run=[]};
- const put=new Set();
- for(let s=0;s<=TL;s+=step){const F=ftAt(s);if(F&&F.wall&&!skip(s,sd)){if(!put.has(F)){put.add(F);run.push(...F.wall[sd<0?0:1])}continue}const d=efClamp(s,sd,wid(s,sd));if(skip(s,sd)||d<48){flush();continue}const p=ptE(s,sd*d);run.push([p[0],p[1],p[2]])}
+ const put=new Set(),CZ=typeof zones=='function'?zones().filter(z=>z.wall&&z.wall[sd<0?0:1]).map(z=>z.wall[sd<0?0:1]):[];
+ for(let s=0;s<=TL;s+=step){const F=ftAt(s);if(F&&F.wall&&!skip(s,sd)){if(!put.has(F)){put.add(F);run.push(...F.wall[sd<0?0:1])}continue}const C=CZ.find(c=>s>=c.a&&s<=c.z);if(C&&!skip(s,sd)){if(!put.has(C)){put.add(C);run.push(...C.V)}continue}const d=efClamp(s,sd,wid(s,sd));if(skip(s,sd)||d<48){flush();continue}const p=ptE(s,sd*d);run.push([p[0],p[1],p[2]])}
  flush();return runs.map(r=>roEven(roFair(roEven(roSoft(roEven(r,8),160,56),10)),11))}
 /* 꺾인 모서리를 둥글게: 이웃 평균 쪽으로 옮기되 원래 선에서 18px 넘게 벗어나거나 도로에 더 붙지 않는다 */
 function roFair(V){const P=V.map(p=>p.slice()),need=V.map(p=>{let d=30;while(d<58&&!roHit(p[0],p[1],d+2))d+=2;return d}),far=V.map(p=>!roHit(p[0],p[1],72));/* 도로에 붙은 안쪽 펜스는 손대지 않는다 (접히는 곳이 뾰족해진다) */
@@ -159,5 +160,5 @@ function roFenceWid(sides,wid){const grid=sides.map(runs=>{const m=new Map();for
  return(s,sd)=>{const key=sd+':'+s.toFixed(1);let v=memo.get(key);if(v!==undefined)return v;const w=wid(s,sd),c=pt(s,0),q=pt(s,sd),ax=q[0]-c[0],ay=q[1]-c[1],m=grid[sd<0?0:1];let hit=0;
   for(let t=40;t<=w+40&&!hit;t+=40){const px=c[0]+ax*t,py=c[1]+ay*t,i=Math.floor(px/64),j=Math.floor(py/64);
    for(let u=-1;u<=1;u++)for(let n=-1;n<=1;n++){const g=m.get((i+u)+','+(j+n));if(!g)continue;for(const[a,b]of g.s){const ex=b[0]-a[0],ey=b[1]-a[1],den=ax*ey-ay*ex;if(Math.abs(den)<1e-6)continue;
-      const h=((a[0]-c[0])*ey-(a[1]-c[1])*ex)/den,k=((a[0]-c[0])*ay-(a[1]-c[1])*ax)/den;if(h>40&&h<w+30&&k>=0&&k<=1&&(!hit||h<hit))hit=h}}}
+      const h=((a[0]-c[0])*ey-(a[1]-c[1])*ex)/den,k=((a[0]-c[0])*ay-(a[1]-c[1])*ax)/den;if(h>40&&h>w*.72/* 옆 도로의 펜스를 잘못 잡으면 타이어 벽이 비스듬히 튀어나온다 */&&h<w+30&&k>=0&&k<=1&&(!hit||h<hit))hit=h}}}
   v=hit||w;memo.set(key,v);return v}}
