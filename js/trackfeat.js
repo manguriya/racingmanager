@@ -104,9 +104,7 @@ function ftDraw(x){roB(0,1);for(const q of ftList()){
   COL={a:'#62666d',g:'#d8c493',p:'#2f9a58',r:'#c8433a'};
  for(const g of q.ground){if(g.P.length<3)continue;fill(g.P,COL[g.k]);
   if(g.k==='g'){const xs=g.P.map(p=>p[0]),ys=g.P.map(p=>p[1]);for(let a=Math.min(...xs);a<Math.max(...xs);a+=6)for(let b=Math.min(...ys);b<Math.max(...ys);b+=6){const h=Math.abs(Math.sin(a*12.9+b*78.2)*43758)%1,px=a+h*5,py=b+(h*7%1)*5;if(!ftInside(g.P,px,py))continue;x.fillStyle=h<.5?'#bda671':'#eadcb4';x.fillRect(px,py,1.6,1.6)}}}
- const E=q.esc;if(!E)continue;
- line(E.L,2.2,'#eceee8');line(E.R,2.2,'#eceee8');
- for(const[a,r0,r1]of E.blocks){const n=Math.max(2,Math.round((r1-r0)/6)+1);for(let j=0;j<n;j++){const p=q.loc(a,r0+(r1-r0)*j/(n-1));x.fillStyle=shC(.4);x.fillRect(p[0]-1,p[1]-1,6,4.5);x.fillStyle=j%2?'#f6f6f2':'#f07a22';x.fillRect(p[0]-2.5,p[1]-5,5,6.5)}}}}
+ if(q.esc)escPaint(x,q)}}
 /* 타이어 방호벽: 방호벽 선에서 트랙 쪽으로 rows 줄. 충돌 판정(BRZ)에도 알린다 */
 function ftTyres(sc,FL){/* FL = 실제로 그려지는 펜스 선(다듬은 뒤). 타이어는 그 선 안쪽에 놓는다 */roB(0,1);const cols=BR_TYRE[TK().id]||BR_TYRE.default;
  for(const q of ftList())for(const t of q.F.tyres||[]){const side=t.side<0?0:1,sd=t.side<0?-1:1,
@@ -121,7 +119,7 @@ function ftSurf(s,off){const q=ftAt(s);if(!q||!q.ground)return null;const p=pt(s
 /* ---------- 탈출로 주행 ----------
    제동을 놓친 차는 탈출로로 직진해 블록을 S 자로 피하고 코스에 합류한다. 위치는 c.wp(실제 좌표), 순위·간격은 c.d 로 */
 const FTE={p:.012,vBlock:34,vMax:105,brk:260,acc:75};
-const ftNext=c=>{for(const q of ftList()){if(!q.esc)continue;const g=(((q.esc.sIn-c.d)%TL)+TL)%TL;if(g<110)return{q,g}}return null};
+const ftNext=c=>{for(const q of escList()){const g=(((q.esc.sIn-c.d)%TL)+TL)%TL;if(g<110)return{q,g}}return null};
 /* 사고 판정 직전: 탈출로가 앞에 있으면 사고 대신 그리로 */
 function ftTake(c,why){if(c.escR||c.escW)return true;const n=ftNext(c);if(!n)return false;c.escW={q:n.q,why};return true}
 function ftStep(c,dt,neu){
@@ -139,7 +137,7 @@ function ftStep(c,dt,neu){
   if(R_.u>=E.len){c.escR=null;c.wp=null;c.spin=0;c.off=0;c.lkT=c.lkR=0}
   return true}
  if(c.d<=0||c.fin||c.ix||c.pit||neu||c.stopT>0){c.escW=null;return false}
- for(const q of ftList()){const E=q.esc;if(!E)continue;const k=Math.floor((c.d-E.sIn+TL/2)/TL),g=c.d-(k*TL+E.sIn);
+ for(const q of escList()){const E=q.esc,k=Math.floor((c.d-E.sIn+TL/2)/TL),g=c.d-(k*TL+E.sIn);
   if(g<0||g>40)continue;const key=k+':'+q.za;
   if(c.escK!==key){c.escK=key;const br=c.drv.brk??c.drv.pace??60;
    if(!c.escW&&((c.lkT||0)>0||(c.lkR||0)>0?Math.random()<.5:Math.random()<FTE.p*(1.6-br/100)*(1+R.rain*2.5)*(c.wear>70?1.8:1)*(c.mode=='push'?1.5:1)*(c.dive>0?3:1)))c.escW={q,why:'제동 실수'}}
@@ -160,19 +158,38 @@ function zones(){const key=rsKey();if(_cz.tr===TR&&_cz.key===key)return _cz.L;
   for(const g of G){let m=g.a;for(let s=g.a;s<=g.b;s+=2)if(Math.abs(ks(s))>Math.abs(ks(m)))m=s;
    const at=d=>Math.max(0,Math.min(1,(m+d/GS)/TL)),grav=RO.c.some(c=>c.type==='gravel'&&c.sd===-g.sg&&m>=c.a&&m<=c.z);
    Z.ap.push(m/TL);Z.gravel.push([at(-90),at(110),-g.sg,grav?'#cdb784':'#7b7e84',grav]);Z.tyres.push([at(-45),at(65),-g.sg])}
-  Z.esc=escRay(G[0],-G[0].sg);/* 첫 코너를 못 돌면 그대로 직진하는 탈출로 */
+  Z.q=escAuto(G);/* 첫 코너를 못 돌면 쓰는 탈출로 */
+  if(Z.q){Z.a=Math.min(Z.a,Z.q.za/TL);Z.z=Math.max(Z.z,Z.q.zz/TL)}
   L.push(Z)}
  return L}
-/* 코너 진입 방향 그대로 곧게 뻗는 선. 방호벽 앞이나 다른 도로 앞에서 끝난다 */
-function escRay(g,sd){const far=[];for(let u=0;u<TL;u+=10)if(Math.abs(sWrap(u-g.a,TL))*GS>420)far.push(pt(u,0));/* 다른 구간·피트 직선(패독) 가까이는 가지 않는다 */
- const s0=g.a-10/GS,P=pt(s0,0),dx=Math.cos(P[2]),dy=Math.sin(P[2]);let end=0,out=false;
- for(let t=10;t<=620;t+=10){const x=P[0]+dx*t,y=P[1]+dy*t,s=ftProject([[x,y]],g.a-100/GS,g.b+200/GS)[0].s,c=pt(s,0),d=Math.hypot(x-c[0],y-c[1]);
-  if(d>50){out=true;if(d>165||(d>72&&far.some(q=>Math.hypot(q[0]-x,q[1]-y)<240)))break;end=t}else if(out)break}
- return end>90?[[P[0],P[1]],[P[0]+dx*end,P[1]+dy*end]]:null}
-/* 탈출로 끝까지 방호벽을 뒤로 물린다: wid(s,sd) 를 탈출로가 닿는 곳만 넓힌 함수 */
-function escWid(wid){const N=[];for(const F of zones())if(F.esc){const[p,q]=F.esc,L=Math.hypot(q[0]-p[0],q[1]-p[1]),sd=F.gravel[0][2];
-  for(let t=0;t<=L;t+=12){const x=p[0]+(q[0]-p[0])*t/L,y=p[1]+(q[1]-p[1])*t/L,s=ftProject([[x,y]],F.a*TL-60,F.z*TL+200)[0].s,c=pt(s,0),d=Math.hypot(x-c[0],y-c[1]);if(d>50)N.push([s,sd,d+56])}}
+/* 자동 시케인 탈출로: 편집기 탈출로와 같은 데이터(from·straight·join·drive·blocks)를 만들어 ftEscape 로 넘긴다.
+   각도 = 턴인 직전 주행라인의 진행 방향, 길이·폭 = 진입 속도 (90km/h → 0, 300km/h → 1) */
+function escAuto(G){const g=G[0],z=G[G.length-1],m=(g.a+g.b)/2,near=RO.c.filter(c=>c.sd===-g.sg&&m>=c.a-60/GS&&m<=c.z+60/GS),
+  kmh=near.length?Math.max(...near.map(c=>c.kmh)):320-240*Math.min(1,g.pk),k=Math.max(0,Math.min(1,(kmh-90)/210)),
+  car=d=>pt(d,RL(d,1)),p0=car(g.a-90/GS),p1=car(g.a-30/GS),hA=Math.atan2(p1[1]-p0[1],p1[0]-p0[0]),
+  dx=Math.cos(hA),dy=Math.sin(hA),A=[p1[0]-dx*120,p1[1]-dy*120],za=ftProject([A],g.a-260/GS,g.a)[0].s,
+  zz=Math.min(TL-1,z.b+(380+220*k)/GS),loc=(a,r)=>[A[0]+dx*a-dy*r,A[1]+dy*a+dx*r];
+ if(za<=0||zz<=za)return null;
+ const along=s=>{const c=pt(s,0);return(c[0]-A[0])*dx+(c[1]-A[1])*dy},gap=a=>{const p=loc(a,0),c=pt(ftProject([p],za,zz)[0].s,0);return Math.hypot(p[0]-c[0],p[1]-c[1])},
+  far=[];for(let u=0;u<TL;u+=8)if(u<za-200/GS||u>zz+200/GS)far.push(pt(u,0));
+ let l=130;while(l<420&&gap(l)<66)l+=8;if(l>=420)return null;/* 길이 도로에서 벗어나는 지점 */
+ let join=0;for(let s=(g.a+z.b)/2;s<=zz;s+=4)join=Math.max(join,along(s));join-=10;
+ const half=Math.round(28+6*k),s0=g.sg<0?1:-1;
+ /* 자리가 좁으면(cp<1) 블록 간격을 줄인 짧은 형태 */
+ for(const[cp,lo,back]of[[1,70,0],[.6,40,35]])for(let ext=(150+150*k)*cp;ext>=lo;ext-=15){const straight=l-back+ext,off=gap(straight),end=straight+Math.max(170,2.1*off);/* 벌어진 폭이 클수록 합류 곡선을 길게 */
+  if(off>220||end>join)continue;
+  const b0=l-back+25*cp,F={escape:{from:20,straight,join:end,half,drive:[[b0-35*cp,0],[b0,-s0*13],[b0+55*cp,s0*13],[b0+90*cp,0]],blocks:[[b0,0,s0*(half-4)],[b0+55*cp,-s0*(half-4),0]]}},
+   q={F,A,hA,loc,za,zz};q.esc=ftEscape(q);
+  if(!q.esc.road.some(p=>far.some(f=>Math.hypot(f[0]-p.x,f[1]-p.y)<110)))return q}
+ return null}
+/* 탈출로가 닿는 곳만 방호벽을 뒤로 물린다 */
+function escWid(wid){const N=[];for(const F of zones())if(F.q)for(const p of F.q.esc.road)if(Math.abs(p.off)>40)N.push([p.s,Math.sign(p.off),Math.abs(p.off)+F.q.esc.half+40]);
  return(s,sd)=>{let w=wid(s,sd);for(const[u,v,o]of N)if(v===sd){const k=Math.abs(sWrap(s-u,TL))*GS;if(k<100)w=Math.max(w,o-Math.max(0,k-45)*1.6)}return w}}
+const escList=()=>ftList().filter(q=>q.esc).concat(zones().filter(F=>F.q).map(F=>F.q));
+/* 편집기 탈출로와 같은 그림: 흰 경계선 + 주황·흰 블록 */
+function escPaint(x,q){const E=q.esc,path=P=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))};
+ x.lineCap='butt';for(const P of[E.L,E.R]){path(P);x.lineWidth=2.2;x.strokeStyle='#eceee8';x.stroke()}
+ for(const[a,r0,r1]of E.blocks){const n=Math.max(2,Math.round((r1-r0)/6)+1);for(let j=0;j<n;j++){const p=q.loc(a,r0+(r1-r0)*j/(n-1));x.fillStyle=shC(.4);x.fillRect(p[0]-1,p[1]-1,6,4.5);x.fillStyle=j%2?'#f6f6f2':'#f07a22';x.fillRect(p[0]-2.5,p[1]-5,5,6.5)}}}
 /* 시케인: 진입과 탈출을 곧게 잇는 탈출 포장 + 도로 사이의 도색 섬(연석 테두리) */
 function chicCut(x,F){const P=[...Array(81)].map((_,n)=>pt((F.a+(F.z-F.a)*(.08+.84*n/80))*TL,0)),A=P[0],B=P[80],ux=B[0]-A[0],uy=B[1]-A[1],U=ux*ux+uy*uy||1;
  const Q=P.map(p=>{const k=((p[0]-A[0])*ux+(p[1]-A[1])*uy)/U,q=[A[0]+ux*k,A[1]+uy*k];return{p,q,d:Math.hypot(p[0]-q[0],p[1]-q[1])}});
@@ -195,8 +212,8 @@ function famousDraw(x){const W=escWid(roB);for(const F of zones()){
  for(const[u0,u1,sd,col='#cdb784',grav=true]of F.gravel){fill(u0,u1,sd,52,grav?190:150,col,true);
   if(grav)for(let o=74;o<186;o+=9){x.setLineDash([22,5]);line(edge(u0,u1,sd,o,true).slice(7,-7),'rgba(120,98,60,.28)',1.3)}x.setLineDash([])}
  for(const sd of[-1,1]){fill(F.a,F.z,sd,36,66,'#6d7076');fill(F.a,F.z,sd,41,57,'#2f8f55');line(edge(F.a,F.z,sd,57),'#e8e8e4',1.6)}
- if(F.chic)chicCut(x,F);
- if(F.esc){const[p,q]=F.esc;x.lineCap='butt';x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);for(const[w,c]of[[86,'#2f8f55'],[70,'#e8e8e4'],[64,'#55585e']]){x.lineWidth=w;x.strokeStyle=c;x.stroke()}}
+ if(F.chic&&!F.q)chicCut(x,F);
+ if(F.q){const P=F.q.esc.outline;path(P);x.closePath();x.fillStyle='#62666d';x.fill();escPaint(x,F.q)}
  }}
 function famousTyres(sc,FL){for(const F of zones()){const cols=BR_TYRE[TK().id]||BR_TYRE.default;
  for(const[u0,u1,sd]of F.tyres){const za=u0*TL,zz=u1*TL,sOf=p=>ftProject([[p[0],p[1]]],za-60,zz+60)[0].s;
