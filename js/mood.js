@@ -37,9 +37,9 @@ const moodNow=()=>MOOD[rsKey()];
  /* 코너 탈출 도색: 짧게 끊긴 조각 대신 이어진 띠로, 양 끝은 서서히 좁힌다 (runoff.js roCover) */
  if(M.p){const N=Math.ceil(TL/6),u=TL/N,PL=pitG(),onPit=s=>{const r=((s+TL/2)%TL+TL)%TL-TL/2;return r>PL.a-30/GS&&r<PL.z+30/GS};
   for(const sd of[-1,1]){const spans=[];let a=-1;
-   for(let i=0;i<=N;i++){const s=i*u,on=i<N&&Math.abs(ks(s))>.22&&roB(s,sd)>66&&!(sd===PL.side&&onPit(s))&&!ftIn(s);if(on&&a<0)a=s;if(!on&&a>=0){if((s-a)*GS>=40)spans.push([a,s-u]);a=-1}}
+   for(let i=0;i<=N;i++){const s=i*u,on=i<N&&Math.abs(ks(s))>.22&&roB(s,sd)>66&&!(sd===PL.side&&onPit(s))&&!ftIn(s)&&!famousIn(s);if(on&&a<0)a=s;if(!on&&a>=0){if((s-a)*GS>=40)spans.push([a,s-u]);a=-1}}
    const cv=roCover(spans,N,u);if(!cv)continue;const z=Math.max(0,cv.on.indexOf(0));
    M.p.forEach((c,j)=>{let A=[],B=[];const flush=()=>{if(A.length>1){const Q=A.concat(B.reverse());sc.add(-8e8,x=>s3Poly(x,Q,c))}A=[];B=[]};
-    for(let n=0;n<=N;n++){const i=(z+n)%N,s=(z+n)*u;if(!cv.on[i]||ftIn(s)||roB(s,sd)<=60||(sd===PL.side&&onPit(s))){flush();continue}const k=cv.k[i];A.push(pt(s,sd*(49+j*7*k)));B.push(pt(s,sd*(49+(j+1)*7*k)))}
+    for(let n=0;n<=N;n++){const i=(z+n)%N,s=(z+n)*u;if(!cv.on[i]||ftIn(s)||famousIn(s)||roB(s,sd)<=60||(sd===PL.side&&onPit(s))){flush();continue}const k=cv.k[i];A.push(pt(s,sd*(49+j*7*k)));B.push(pt(s,sd*(49+(j+1)*7*k)))}
     flush()})}}
  if(M.l)sc.add(9e8,x=>{x.fillStyle='rgba('+M.l+')';x.fillRect(BB.x-900,BB.y-800,BB.w+1800,BB.h+1600)})}}

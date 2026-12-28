@@ -87,7 +87,7 @@ function roCover(spans,N,u){const on=new Uint8Array(N),g=Math.round(RO_JOIN/GS/u
  return{on,k:Array.from(d,v=>sm01(Math.min(1,v*GS/RO_END)))}}
 function roGround(x,skip0,wid=roB){
  roBuild();
- const skip=(s,sd)=>skip0(s,sd)||ftIn(s);/* 전용 구간 바닥은 ftDraw */
+ const skip=(s,sd)=>skip0(s,sd)||ftIn(s)||famousIn(s);/* 전용 구간 바닥은 ftDraw */
  const N=Math.ceil(TL/6),u=TL/N;
  /* 시가지 */
  for(const c of RO.c){if(c.type!=='st')continue;

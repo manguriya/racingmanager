@@ -147,13 +147,23 @@ function ftStep(c,dt,neu){
    rEv('race:msg',c,{kind:'off'},'#'+c.num+' '+c.code+' '+w.why+' — 탈출로 이용',4);return ftStep(c,dt,neu)}}
  return false}
 /* ---------- 유명 코너 꾸밈: 도로·방호벽은 그대로, 연석·도색·자갈만 (트랙 id · 랩 비율로 지정) ---------- */
-const FAMOUS={imola:{a:.085,z:.19,ap:[.112,.132,.155],/* 탐부렐로: 좌–우–좌 */
- green:[[.092,.182,-1],[.092,.182,1]],gravel:[[.096,.135,1],[.120,.150,-1],[.145,.180,1]]}};
+const FAMOUS={imola:{a:.082,z:.192,ap:[.112,.132,.155],/* 탐부렐로: 좌–우–좌 */
+ /* [시작, 끝, 옆(1=오른쪽)] */gravel:[[.090,.139,1],[.118,.156,-1],[.140,.188,1]],tyres:[[.096,.136,1],[.122,.150,-1],[.145,.180,1]]}};
 const famous=()=>{const t=TK();return t&&FAMOUS[String(t.id).replace(/-edit$/,'')]||null};
 const ftZone=s=>{const q=ftAt(s);if(q)return q;const F=famous();if(!F)return null;const x=(((s%TL)+TL)%TL)/TL;return x>=F.a&&x<=F.z?{ap:F.ap.map(u=>u*TL)}:null};
-/* 띠: 가운데가 넓고 양 끝이 좁다. 방호벽 밖으로는 나가지 않는다 */
+const famousIn=s=>{const F=famous();if(!F)return false;const x=(((s%TL)+TL)%TL)/TL;return x>=F.a&&x<=F.z};
+/* 구간 바닥: 자동 런오프 대신. 좁은 포장 → 초록 도색(흰 경계선) → 바깥쪽 자갈밭(써레 자국). 펜스 밖으로 나가지 않는다 */
 function famousDraw(x){const F=famous();if(!F)return;
- const band=(u0,u1,sd,i,o,col,taper)=>{const A=[],B=[];for(let n=0;n<=30;n++){const s=(u0+(u1-u0)*n/30)*TL,w=taper?i+(o-i)*Math.sin(Math.PI*n/30):o,p=pt(s,sd*i),q=pt(s,sd*Math.max(i,Math.min(w,roB(s,sd)-6)));A.push(p);B.push(q)}
-  x.beginPath();A.concat(B.reverse()).forEach((p,k)=>k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle=col;x.fill()};
- for(const[u0,u1,sd]of F.green){band(u0,u1,sd,36,100,'#6b6e73');band(u0,u1,sd,36,56,'#2f9a58')}
- for(const[u0,u1,sd]of F.gravel)band(u0,u1,sd,60,130,'#d9c38d',true)}
+ const edge=(u0,u1,sd,off,taper)=>[...Array(61)].map((_,n)=>{const s=(u0+(u1-u0)*n/60)*TL,lim=Math.max(40,roB(s,sd)-7),k=taper?Math.min(1,Math.sin(Math.PI*n/60)*1.7):1;return pt(s,sd*Math.min(lim,taper?40+(off-40)*k:off))});
+ const path=P=>{x.beginPath();P.forEach((p,k)=>k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))};
+ const fill=(u0,u1,sd,i,o,col,taper)=>{path(edge(u0,u1,sd,i,taper).concat(edge(u0,u1,sd,o,taper).reverse()));x.closePath();x.fillStyle=col;x.fill()};
+ const line=(P,col,w)=>{path(P);x.strokeStyle=col;x.lineWidth=w;x.stroke()};
+ for(const[u0,u1,sd]of F.gravel){fill(u0,u1,sd,52,190,'#cdb784',true);
+  for(let o=74;o<186;o+=9){x.setLineDash([22,5]);line(edge(u0,u1,sd,o,true).slice(7,-7),'rgba(120,98,60,.28)',1.3)}x.setLineDash([])}
+ for(const sd of[-1,1]){fill(F.a,F.z,sd,36,66,'#6d7076');fill(F.a,F.z,sd,41,57,'#2f8f55');line(edge(F.a,F.z,sd,57),'#e8e8e4',1.6)}}
+function famousTyres(sc,FL){const F=famous();if(!F)return;const cols=BR_TYRE[TK().id]||BR_TYRE.default;
+ for(const[u0,u1,sd]of F.tyres){const za=u0*TL,zz=u1*TL,sOf=p=>ftProject([[p[0],p[1]]],za-60,zz+60)[0].s;
+  const run=FL[sd<0?0:1].map(r=>r.filter(p=>{const s=sOf(p),c=pt(s,0);return s>=za&&s<=zz&&Math.hypot(p[0]-c[0],p[1]-c[1])<330})).sort((a,b)=>b.length-a.length)[0]||[];if(run.length<2)continue;
+  for(let r=0;r<3;r++){const V=run.map(p=>{const c=pt(sOf(p),0),d=Math.hypot(c[0]-p[0],c[1]-p[1])||1;return[p[0]+(c[0]-p[0])/d*(6+r*6.8),p[1]+(c[1]-p[1])/d*(6+r*6.8)]});
+   const E=ftEven(V,Math.max(2,Math.round(ftLen(V)/6.6)));E.forEach((p,i)=>{if(roHit(p[0],p[1],48))return;const col=cols[Math.floor(i/8)%2];BRZ.t.push({a:p[0],b:p[1],col});sc.add(p[1],c=>brTyre(c,p[0],p[1],col))})}
+  for(const p of run){const s=sOf(p);brMark(sd,s,s+4,24)}}}

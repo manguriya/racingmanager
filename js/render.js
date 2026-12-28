@@ -254,8 +254,8 @@ for(const c of RO.c){const rows=c.sev>.75?3:c.sev>.6?2:c.sev>.45||c.type==='st'?
  /* 줄마다 시작·끝이 다르다: 런오프가 깊은 곳·코너 가운데로 갈수록 1 → 2 → 3줄 */
  let pk=0;for(let s=c.a;s<=c.z;s+=6)pk=Math.max(pk,roB(s,c.sd));
  const base=TK().st?RO.stBase:RO.base,len=c.z-c.a,fit=(s,r)=>(roB(s,c.sd)-base)/Math.max(1,pk-base)>=[.08,.38,.66][r]&&Math.min(s-c.a,c.z-s)/len>=[0,.14,.27][r];
- if(rows||c.kmh>=250)brWall(sc,c,TK().st?roW:FW,(s,d)=>noRo(s,d)||ftIn(s),fit,Math.max(1,rows))}
-ftTyres(sc,FL);
+ if(rows||c.kmh>=250)brWall(sc,c,TK().st?roW:FW,(s,d)=>noRo(s,d)||ftIn(s)||famousIn(s),fit,Math.max(1,rows))}
+ftTyres(sc,FL);famousTyres(sc,FL);
 /* 피트월 트랙 쪽 캐치 펜스: 벽 구간만 (피트 진입·출구 합류부는 열어 둔다) */
 const[wallA,wallZ]=pitWallEnds(PL);
 for(let s=wallA,e=wallZ;s<e;s+=12/GS)s3Fence(sc,pt(s,42*PSD),pt(Math.min(e,s+12/GS),42*PSD),9);
