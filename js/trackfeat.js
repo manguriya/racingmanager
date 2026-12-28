@@ -35,6 +35,8 @@ function ftPath(F,A,hA,B,hB,loc,orig){
  const last=F.nodes[F.nodes.length-1],ca=Math.cos(hA),sa=Math.sin(hA),al=p=>(p[0]-A[0])*ca+(p[1]-A[1])*sa,rt=p=>-(p[0]-A[0])*sa+(p[1]-A[1])*ca,
   i0=Math.max(1,orig.findIndex(p=>al(p)>=last[0])),R=orig.slice(i0),C=[0];for(let i=1;i<R.length;i++)C.push(C[i-1]+Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]));
  const off=last[1]-rt(R[0]),tail=R.map((p,i)=>{const a=orig[i0+i-1],b=orig[Math.min(orig.length-1,i0+i+1)],h=Math.atan2(b[1]-a[1],b[0]-a[0]),k=off*(1-sm01(C[i]/C[C.length-1]));return[p[0]-Math.sin(h)*k,p[1]+Math.cos(h)*k]});
+ /* 꺾는 점을 고친 구간: 마지막 점과 원래 코스의 이음새를 곡선으로 (방향이 갑자기 바뀌지 않게) */
+ let j=1;if(F.edited){while(j<tail.length-2&&C[j]<110)j++;const a=tail[j-1],b=tail[j+1];return{P:f.P.concat(ftHermite(e,he,tail[j],Math.atan2(b[1]-a[1],b[0]-a[0])).slice(1),tail.slice(j+1)),apex:f.apex}}
  return{P:f.P.concat(tail.slice(1)),apex:f.apex}}
 /* buildTrack: d(배율 전 중심선 점)에서 구간을 바꿔 넣는다. 점 개수는 그대로라 start·cornerAt·bridges 의 '점 순서 비율'이 유지된다 */
 function ftShape(d,list){const M=d.length,out=[];
