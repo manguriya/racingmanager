@@ -146,4 +146,14 @@ function ftStep(c,dt,neu){
   if(c.escW&&c.escW.q===q){const w=c.escW;c.escW=null;c.escR={q,k,i:0,u:0,off0:c.off-E.drive[0].off};c.passT=0;c.lkT=c.lkR=0;c.ot=c.xm=false;c.escN=(c.escN||0)+1;
    rEv('race:msg',c,{kind:'off'},'#'+c.num+' '+c.code+' '+w.why+' — 탈출로 이용',4);return ftStep(c,dt,neu)}}
  return false}
-const ftZone=ftAt;
+/* ---------- 유명 코너 꾸밈: 도로·방호벽은 그대로, 연석·도색·자갈만 (트랙 id · 랩 비율로 지정) ---------- */
+const FAMOUS={imola:{a:.085,z:.19,ap:[.112,.132,.155],/* 탐부렐로: 좌–우–좌 */
+ green:[[.092,.182,-1],[.092,.182,1]],gravel:[[.096,.135,1],[.120,.150,-1],[.145,.180,1]]}};
+const famous=()=>{const t=TK();return t&&FAMOUS[String(t.id).replace(/-edit$/,'')]||null};
+const ftZone=s=>{const q=ftAt(s);if(q)return q;const F=famous();if(!F)return null;const x=(((s%TL)+TL)%TL)/TL;return x>=F.a&&x<=F.z?{ap:F.ap.map(u=>u*TL)}:null};
+/* 띠: 가운데가 넓고 양 끝이 좁다. 방호벽 밖으로는 나가지 않는다 */
+function famousDraw(x){const F=famous();if(!F)return;
+ const band=(u0,u1,sd,i,o,col,taper)=>{const A=[],B=[];for(let n=0;n<=30;n++){const s=(u0+(u1-u0)*n/30)*TL,w=taper?i+(o-i)*Math.sin(Math.PI*n/30):o,p=pt(s,sd*i),q=pt(s,sd*Math.max(i,Math.min(w,roB(s,sd)-6)));A.push(p);B.push(q)}
+  x.beginPath();A.concat(B.reverse()).forEach((p,k)=>k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle=col;x.fill()};
+ for(const[u0,u1,sd]of F.green){band(u0,u1,sd,36,100,'#6b6e73');band(u0,u1,sd,36,56,'#2f9a58')}
+ for(const[u0,u1,sd]of F.gravel)band(u0,u1,sd,60,130,'#d9c38d',true)}

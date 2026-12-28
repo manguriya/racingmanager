@@ -260,7 +260,7 @@ ftTyres(sc,FL);
 const[wallA,wallZ]=pitWallEnds(PL);
 for(let s=wallA,e=wallZ;s<e;s+=12/GS)s3Fence(sc,pt(s,42*PSD),pt(Math.min(e,s+12/GS),42*PSD),9);
 const lane=s=>pitLn(s,PL);lane.xy=s=>pitPt(s,pitLn(s,PL));/* 피트 길은 곡선 좌표로 그린다 */
-pitMerge(x,PL,0);
+famousDraw(x);pitMerge(x,PL,0);
 line(PL.a,PL.z,lane,27,'#e8e8e4');
 line(0,TL,0,76,'#e8e8e4');efPatch(x,38,'#e8e8e4');line(0,TL,0,71,'#44474c');efPatch(x,35.5,'#44474c');line(PL.a,PL.z,lane,23,'#44474c');
 {const ap=dtlPat(x,'asphalt');line(0,TL,0,71,ap);efPatch(x,35.5,ap);line(PL.a,PL.z,lane,23,ap);for(const sd of[-1,1]){line(0,TL,sd*32,6,'rgba(0,0,0,.13)');line(0,TL,sd*27,7,'rgba(0,0,0,.06)')}}/* 노면 입자 · 가장자리 음영 */
