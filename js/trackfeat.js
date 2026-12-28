@@ -149,7 +149,7 @@ function ftStep(c,dt,neu){
 /* ---------- 유명 코너 꾸밈: 도로·방호벽은 그대로, 연석·도색·자갈만 (트랙 id · 랩 비율로 지정) ---------- */
 const FAMOUS={imola:{a:.082,z:.192,ap:[.112,.132,.155],/* 탐부렐로: 좌–우–좌 */
  /* [시작, 끝, 옆(1=오른쪽)] */gravel:[[.090,.139,1],[.118,.156,-1],[.140,.188,1]],tyres:[[.096,.136,1],[.122,.150,-1],[.145,.180,1]]}};
-const famous=()=>{const t=TK();return t&&FAMOUS[String(t.id).replace(/-edit$/,'')]||null};
+const famous=()=>FAMOUS[rsKey()]||null;/* 편집기 미리보기(te-preview)·사본·편집본도 원래 트랙 id 로 */
 const ftZone=s=>{const q=ftAt(s);if(q)return q;const F=famous();if(!F)return null;const x=(((s%TL)+TL)%TL)/TL;return x>=F.a&&x<=F.z?{ap:F.ap.map(u=>u*TL)}:null};
 const famousIn=s=>{const F=famous();if(!F)return false;const x=(((s%TL)+TL)%TL)/TL;return x>=F.a&&x<=F.z};
 /* 구간 바닥: 자동 런오프 대신. 좁은 포장 → 초록 도색(흰 경계선) → 바깥쪽 자갈밭(써레 자국). 펜스 밖으로 나가지 않는다 */
