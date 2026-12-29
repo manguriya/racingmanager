@@ -171,8 +171,33 @@ function escBad(q,FL){const E=q.esc,M=E.mid,need=E.half+6,
  return false}
 /* 점이 탈출로 위(여유 r)인가: 타이어·나무를 놓지 않는다 */
 const escHit=(x,y,r)=>escList().some(q=>{const E=q.esc;return(E.mid||E.road.map(p=>[p.x,p.y])).some(p=>Math.hypot(p[0]-x,p[1]-y)<E.half+r)});
+/* ---------- 시가지 시케인: 직진해서 빠지는 짧은 탈출로(고마찰 노면 + 끝에 테크프로). 벽(RO.b)도 그만큼 바깥으로 낸다. 그림 전용 ---------- */
+function stEscapes(){roBuild();const G=[];let g=[];
+ for(const c of cornerSegs(.3).filter(c=>c.pk>.45&&(c.b-c.a)*GS<320)){const p=g[g.length-1];if(p&&c.sg!==p.sg&&(c.a-p.b)*GS<110&&g.length<3)g.push(c);else{if(g.length>1)G.push(g);g=[c]}}if(g.length>1)G.push(g);
+ const PL=pitG(),far=(x,y,s,d)=>{for(let t=0;t<TL;t+=8)if(Math.abs(sWrap(t-s,TL))*GS>420){const c=pt(t,0);if(Math.hypot(c[0]-x,c[1]-y)<d)return false}return true};
+ for(const C of G){const a=C[0].a,sd=-C[0].sg;if(a*GS<200||a>TL-200)continue;
+  const s0=a-50/GS,A=pt(s0,0),p=pt(a-90/GS,0),h=Math.atan2(A[1]-p[1],A[0]-p[0]),dx=Math.cos(h),dy=Math.sin(h),r=((s0+TL/2)%TL+TL)%TL-TL/2;
+  if(sd===PL.side&&r>PL.a-80/GS&&r<PL.z+80/GS)continue;
+  if(standList().some(q=>q.side===sd&&Math.abs(sWrap(s0-q.at,TL))<q.len/2+60))continue;
+  const path=[];let l=0,out=0;
+  for(;l<=240;l+=8){const x=A[0]+dx*l,y=A[1]+dy*l,q=ftProject([[x,y]],s0,C[C.length-1].b+150/GS)[0];if(!far(x,y,q.s,105)||q.off*sd<-10)break;path.push(q);out=Math.max(out,q.off*sd);if(out>=106)break}
+  if(out<82)continue;
+  _cz.ST.push({x:A[0],y:A[1],h,len:Math.min(l,(path.length-1)*8)});
+  const b=RO.b[sd<0?0:1],du=TL/b.length;
+  for(const q of path){const need=Math.min(146,q.off*sd+40),k=Math.round(q.s/du);if(need<50)continue;
+   for(let j=-3;j<=3;j++){const n=((k+j)%b.length+b.length)%b.length,v=need-Math.max(0,Math.abs(j)-1)*8;b[n]=Math.max(b[n],v);_cz.W.push([sd<0?0:1,n,v])}}}}
+/* 선분이 시가지 탈출로 안을 지나는가: 그 펜스는 그리지 않는다 */
+const inStPocket=(p,q)=>[0,.25,.5,.75,1].some(t=>{const X=p[0]+(q[0]-p[0])*t,Y=p[1]+(q[1]-p[1])*t;return(_cz.ST||[]).some(E=>{const u=(X-E.x)*Math.cos(E.h)+(Y-E.y)*Math.sin(E.h),v=(Y-E.y)*Math.cos(E.h)-(X-E.x)*Math.sin(E.h);return u>0&&u<E.len+8&&Math.abs(v)<32})});
+function stPaint(x){for(const E of _cz.ST){const L=E.len,w=28;x.save();x.translate(E.x,E.y);x.rotate(E.h);
+ x.fillStyle='#eceee8';x.fillRect(0,-w-3,L+4,w*2+6);x.fillStyle='#55585e';x.fillRect(0,-w,L+4,w*2);x.fillStyle=dtlPat(x,'asphalt');x.fillRect(0,-w,L+4,w*2);
+ /* 고마찰 노면: 끝쪽 빨강 바탕에 파랑 갈매기 무늬 */
+ const h0=L-62;x.fillStyle='#a93f38';x.fillRect(h0,-w,50,w*2);x.strokeStyle='#2f4f86';x.lineWidth=7;for(let u=h0+8;u<h0+46;u+=16){x.beginPath();x.moveTo(u-7,-w);x.lineTo(u+7,0);x.lineTo(u-7,w);x.stroke()}
+ x.fillStyle='rgba(12,12,14,.28)';for(const o of[-9,7])x.fillRect(10,o,L-40,3);
+ /* 테크프로: 두 줄, 빨강·흰 번갈아 */
+ for(let r=0;r<2;r++)for(let i=0;i<7;i++){const X=L-10+r*8,Y=-w+i*w*2/7;x.fillStyle='rgba(0,0,0,.35)';x.fillRect(X+2,Y+2,7,7);x.fillStyle=(i+r)%2?'#f4f4f0':'#cf3a30';x.fillRect(X,Y+.5,7,7)}
+ x.restore()}}
 function zones(){const key=rsKey();if(_cz.tr===TR&&_cz.key===key)return _cz.L;
- const F=FAMOUS[key],L=F?[F]:[];_cz={tr:TR,key,L,W:[],S:[]};if(TK().st||key==='suzuka')return L;/* 스즈카 S자는 시케인이 아니다 */roBuild();
+ const F=FAMOUS[key],L=F?[F]:[];_cz={tr:TR,key,L,W:[],S:[],ST:[]};if(TK().st&&!F)stEscapes();if(TK().st||key==='suzuka')return L;/* 스즈카 S자는 시케인이 아니다 */roBuild();
  const S=cornerSegs(.3).filter(g=>g.pk>.45&&(g.b-g.a)*GS<230),groups=[];let G=[];
  for(const g of S){const p=G[G.length-1];if(p&&g.sg!==p.sg&&(g.a-p.b)*GS<80&&G.length<3)G.push(g);else{if(G.length>1)groups.push(G);G=[g]}}if(G.length>1)groups.push(G);
  for(const G of groups){const a=G[0].a-110/GS,z=G[G.length-1].b+130/GS;if(a<0||z>TL||(z-a)*GS>800||[0,.25,.5,.75,1].some(u=>ftAt(a+(z-a)*u))||(F&&a/TL<F.z&&z/TL>F.a))continue;
@@ -296,7 +321,7 @@ const zoneAt=s=>{const x=(((s%TL)+TL)%TL)/TL;return zones().find(F=>x>=F.a&&x<=F
 const ftZone=s=>{const q=ftAt(s);if(q)return q;const F=zoneAt(s);return F?{ap:F.ap.map(u=>u*TL)}:null};
 const famousIn=s=>!!zoneAt(s);
 /* 구간 바닥: 자동 런오프 대신. 좁은 포장 → 초록 도색(흰 경계선) → 바깥쪽 자갈밭(써레 자국). 펜스 밖으로 나가지 않는다 */
-function famousDraw(x){const W=escWid(roB);for(const F of zones()){
+function famousDraw(x){const W=escWid(roB);zones();stPaint(x);for(const F of zones()){
  const edge=(u0,u1,sd,off,taper)=>[...Array(61)].map((_,n)=>{const s=(u0+(u1-u0)*n/60)*TL,lim=Math.max(40,W(s,sd)-7),k=taper?Math.min(1,Math.sin(Math.PI*n/60)*1.7):1;return pt(s,sd*Math.min(lim,taper?40+(off-40)*k:off))});
  const path=P=>{x.beginPath();P.forEach((p,k)=>k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))};
  const fill=(u0,u1,sd,i,o,col,taper)=>{path(edge(u0,u1,sd,i,taper).concat(edge(u0,u1,sd,o,taper).reverse()));x.closePath();x.fillStyle=col;x.fill()};

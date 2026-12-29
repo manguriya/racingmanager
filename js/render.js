@@ -246,6 +246,7 @@ const used=new Set(),cell=(a,b)=>Math.floor(a/24)+','+Math.floor(b/24);
 for(const sd of[-1,1])for(let s=0;s<TL;s+=10){if(noRo(s,sd))continue;for(let o=50;o<=escWid(roB)(s,sd)+28;o+=12){const p=pt(s,sd*o);used.add(cell(p[0],p[1]))}}
 /* 방호벽: 가드레일 + 캐치 펜스(런오프 끝). 위험 코너는 펜스 앞에 타이어 방호벽 */
 for(const sd of[-1,1])for(const run of FL[sd<0?0:1])for(let i=1;i<run.length;i++){const p=run[i-1],q=run[i];
+ if(TK().st&&inStPocket(p,q))continue;
  if(cityLook()){cityRail(sc,p,q,i);sc.shadow([p,q],9);continue}
  sc.add((p[1]+q[1])/2-.5,x=>{if(TK().st){const h=5*S3.tilt;s3Poly(x,[p,q,[q[0],q[1]-h],[p[0],p[1]-h]],'#b9bdc3');x.strokeStyle='#eef0f3';x.lineWidth=3.2}else{x.strokeStyle='#e4e8ec';x.lineWidth=2.6}
   const h=TK().st?5*S3.tilt:2;x.beginPath();x.moveTo(p[0],p[1]-h);x.lineTo(q[0],q[1]-h);x.stroke()});s3Fence(sc,p,q,11);sc.shadow([p,q],9)}
