@@ -14,7 +14,7 @@ function brMark(sd,a,z,prot){const A=BRZ.p[sd<0?0:1];for(let k=Math.floor(a/2);k
 const BR_TYRE={default:['#d0342c','#ece9e2'],suzuka:['#ece9e2','#ece9e2'],zandvoort:['#2f7d55','#2f7d55']};
 function brWall(sc,c,wid,skip0,fit,rows){
  /* 다른 코너의 안쪽(라운딩 구간)에는 방호벽을 겹쳐 놓지 않는다 */
- const skip=(s,sd)=>skip0(s,sd)||efList().some(f=>f.sd===sd&&efGap(f,s)*GS<50)||ks(s)*sd>.3;/* 코너 안쪽에는 방호벽을 두지 않는다 (실제 서킷처럼 바깥쪽만) */
+ const skip=(s,sd)=>skip0(s,sd)||efList().some(f=>f.sd===sd&&efGap(f,s)*GS<50)||ks(s)*sd>.3||(q=>escHit(q[0],q[1],8))(pt(s,sd*(wid(s,sd)-14)));/* 코너 안쪽과 탈출로 위에는 방호벽을 두지 않는다 */
  const tec=TK().st||c.kmh>=322;
  if(!tec)return brTyres(sc,c,wid,skip,fit,Math.max(2,Math.min(rows+1,3)));
  const pitch=tec?10.5:6.2,gap=tec?6.6:5.8,depth=tec?Math.max(2,Math.min(rows,2)):rows+1,

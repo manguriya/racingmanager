@@ -296,7 +296,7 @@ const mark=(s,o)=>{const p=pt(s,o);used.add(cell(p[0],p[1]))};
 for(const q of standList()){const c=STDM[q.kind==='g'?'g':'s'],far=c.r0+standRows(q)*c.dr+22;for(let s=q.at-q.len/2-20;s<=q.at+q.len/2+20;s+=10)for(let o=c.r0-10;o<=far;o+=14)mark(s,q.side*o)}
 for(let s=PL.a;s<=PL.z;s+=10)for(let o=50;o<=190;o+=14)mark(s,PSD*o);
 /* 빈 자리인지: 반지름 r, 화면 위로 솟는 높이 h 까지 도로·런오프·관중석·피트·다른 소품과 겹치지 않는가 */
-const free=(a,b,r,h=0)=>{for(let z=0;;z+=12){const y=b-Math.min(z,h);if(!clear([a,y],52+r)||[-r,0,r].some(u=>[-r,0,r].some(v=>used.has(cell(a+u,y+v)))))return false;if(z>=h)return true}},
+const free=(a,b,r,h=0)=>{for(let z=0;;z+=12){const y=b-Math.min(z,h);if(!clear([a,y],52+r)||escHit(a,y,r+8)||[-r,0,r].some(u=>[-r,0,r].some(v=>used.has(cell(a+u,y+v)))))return false;if(z>=h)return true}},
  take=(a,b,r)=>{for(const u of[-r,0,r])for(const v of[-r,0,r])used.add(cell(a+u,b+v))};
 {let seed=20261213;const rn=()=>(seed=seed*16807%2147483647)/2147483647,/* 다시 구워도 나무 위치가 같게 */ground=(s,o,fn)=>{const p=pt(s,o);x.save();x.translate(p[0],p[1]);x.rotate(p[2]);fn();x.restore()},T=(s,o,t,c,fs)=>ground(s,o,()=>{if(Math.cos(pt(s,o)[2])<0)x.rotate(Math.PI);x.fillStyle=c;x.font='bold '+fs+'px sans-serif';x.textAlign='center';x.fillText(t,0,fs*.35)});
 for(let i=0;i<14;i++)for(let k=0;k<2;k++)box(k*5-2.5,-35+i*5+2.5,5,5,(i+k)%2?'#15171b':'#f6f6f6');
