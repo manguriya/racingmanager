@@ -102,8 +102,13 @@ function ftEscape(q){const E=q.F.escape;if(!E)return null;
 function ftDraw(x){roB(0,1);for(const q of ftList()){
  const path=P=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))},fill=(P,col)=>{path(P);x.closePath();x.fillStyle=col;x.fill()},line=(P,w,col)=>{path(P);x.lineWidth=w;x.strokeStyle=col;x.stroke()},
   COL={a:'#62666d',g:'#d8c493',p:'#2f9a58',r:'#c8433a'};
- for(const g of q.ground){if(g.P.length<3)continue;fill(g.P,COL[g.k]);
+ /* 전용 시케인: 조각난 포장 다각형 대신 탈출로 길 하나만 깔끔하게 그린다 */
+ const clean=q.esc;
+ for(const g of q.ground){if(g.P.length<3||clean&&g.k==='a')continue;fill(g.P,COL[g.k]);
   if(g.k==='g'){const xs=g.P.map(p=>p[0]),ys=g.P.map(p=>p[1]);for(let a=Math.min(...xs);a<Math.max(...xs);a+=6)for(let b=Math.min(...ys);b<Math.max(...ys);b+=6){const h=Math.abs(Math.sin(a*12.9+b*78.2)*43758)%1,px=a+h*5,py=b+(h*7%1)*5;if(!ftInside(g.P,px,py))continue;x.fillStyle=h<.5?'#bda671':'#eadcb4';x.fillRect(px,py,1.6,1.6)}}}
+ if(clean){const M=q.esc.road.map(p=>[p.x,p.y]),C=[],a=q.esc.road[0].s,z=q.esc.road[q.esc.road.length-1].s,w=q.esc.half*2;
+  for(let s=a;s<z;s+=6)C.push(pt(s,0));
+  x.save();x.lineJoin='round';x.lineCap='butt';fill(C.concat(M.slice().reverse()),'#4c8f4a');line(M,w+5,'#eceee8');line(M,w,'#54575d');line(M,w,dtlPat(x,'asphalt'));x.restore()}
  if(q.esc)escPaint(x,q)}}
 /* 타이어 방호벽: 방호벽 선에서 트랙 쪽으로 rows 줄. 충돌 판정(BRZ)에도 알린다 */
 function ftTyres(sc,FL){/* FL = 실제로 그려지는 펜스 선(다듬은 뒤). 타이어는 그 선 안쪽에 놓는다 */roB(0,1);const cols=BR_TYRE[TK().id]||BR_TYRE.default;
