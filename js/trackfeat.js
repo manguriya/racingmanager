@@ -262,10 +262,17 @@ function autoPaint(x,F){const E=F.q.esc,D=E.drive,M=E.mid,path=P=>{x.beginPath()
   line=(P,w,c)=>{path(P);x.lineWidth=w;x.strokeStyle=c;x.stroke()},C=[];
  x.save();x.lineCap='butt';x.lineJoin='round';
  for(let s=D[0].s;s<D[D.length-1].s;s+=6)C.push(pt(s,0));
- path(C.concat(M.slice().reverse()));x.closePath();x.fillStyle='#3b8a55';x.fill();
+ /* 초록 섬: 잔디 줄무늬 + 가장자리의 밝은 인조잔디 도색 */
+ path(C.concat(M.slice().reverse()));x.closePath();x.fillStyle='#4c8f4a';x.fill();
+ x.save();x.clip();for(let i=0;i<M.length;i+=2)line([M[i],C[Math.min(C.length-1,Math.round(i/M.length*C.length))]],7,'rgba(255,255,255,.06)');
+ line(M,E.half*2+28,'#2fa66f');line(C,100,'#2fa66f');x.restore();
  line(M,E.half*2+5,'#eceee8');line(M,E.half*2,'#54575d');line(M,E.half*2,dtlPat(x,'asphalt'));
  const head_=M.slice(0,Math.max(2,Math.round(M.length*.4)));
  for(const o of[-9,9])line(head_.map((p,i)=>{const q=head_[Math.min(i+1,head_.length-1)],r=head_[Math.max(0,i-1)],l=Math.hypot(q[0]-r[0],q[1]-r[1])||1;return[p[0]-(q[1]-r[1])/l*o,p[1]+(q[0]-r[0])/l*o]}),3,'rgba(15,15,18,.22)');
+ /* 갈라지는 입구: 섬 쪽 가장자리의 빨강·흰 연석과 노란 턱 */
+ const side_=(k,a,z)=>M.slice(Math.round(M.length*a),Math.round(M.length*z)).map((p,j)=>{const i=Math.round(M.length*a)+j,q=M[Math.min(M.length-1,i+1)],r=M[Math.max(0,i-1)],l=Math.hypot(q[0]-r[0],q[1]-r[1])||1,d=D[i],
+   nx=-(q[1]-r[1])/l,ny=(q[0]-r[0])/l,c=pt(d.s,0),g=(c[0]-p[0])*nx+(c[1]-p[1])*ny>0?1:-1;return[p[0]+nx*g*k,p[1]+ny*g*k]});
+ const K=side_(E.half+4,.2,.55);if(K.length>2){line(K,7,'#f4f4f0');x.setLineDash([8,8]);line(K,7,'#cf3a30');x.setLineDash([]);line(side_(E.half+10,.24,.5),3,'#e9c52f')}
  x.setLineDash([9,7]);line(D.map(p=>[p.x,p.y]),2,'#e9c52f');
  const J=D.filter(p=>p.u>E.len*.6&&p.off*E.sd-E.half<44).map(p=>pt(p.s,E.sd*45));
  if(J.length>2){x.setLineDash([5,5]);line(J,2.5,'#eceee8')}x.setLineDash([]);

@@ -92,6 +92,9 @@ function roGround(x,skip0,wid=roB){
  roBuild();
  const skip=(s,sd)=>skip0(s,sd)||ftIn(s)||famousIn(s);/* 전용 구간 바닥은 ftDraw */
  const N=Math.ceil(TL/6),u=TL/N;
+ /* 시케인·전용 구간은 바닥을 따로 그린다 → 그 앞뒤 160px 는 띠를 서서히 좁혀 단면이 잘려 보이지 않게 */
+ const near_=new Float64Array(N).fill(1e9);for(let i=0;i<N;i++)if(ftIn(i*u)||famousIn(i*u))near_[i]=0;
+ for(let k=1;k<N*2;k++)near_[k%N]=Math.min(near_[k%N],near_[(k-1)%N]+u);for(let k=N*2;k>0;k--)near_[(k-1)%N]=Math.min(near_[(k-1)%N],near_[k%N]+u);
  /* 시가지 */
  for(const c of RO.c){if(c.type!=='st')continue;
   let A=[],B=[];const flush=()=>{if(A.length>1){x.beginPath();A.concat(B.reverse()).forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle='#6a6e74';x.fill()}A=[];B=[]};
@@ -111,7 +114,7 @@ function roGround(x,skip0,wid=roB){
     const z=Math.max(0,cv.on.indexOf(0));
     for(let n=0;n<=N;n++){const i=(z+n)%N,s=(z+n)*u;if(!cv.on[i]||skip(s,sd)){flush();continue}
      let f=typeof from=='function'?from(s,sd):from,o=Math.min(typeof to=='function'?to(s,sd):to,wid(s,sd)-7);
-     if(o<=f){o=f}const k=cv.k[i];if(outer)f=o-(o-f)*k;else o=f+(o-f)*k;
+     if(o<=f){o=f}const k=cv.k[i]*sm01(Math.min(1,near_[i]*GS/160));if(outer)f=o-(o-f)*k;else o=f+(o-f)*k;
      A.push(pt(s,sd*f));B.push(pt(s,sd*o))}
     flush()}};
  ribbon(all,38,300,'#60646b');
@@ -121,7 +124,7 @@ function roGround(x,skip0,wid=roB){
  ribbon(edge,52,61,style==='turf'?'#4f9a46':style==='ricard'?'#e9ecef':'#cdb37c');
  /* 자갈 알갱이 · 써레 자국 */
  for(const{sd,cv}of traps)for(let s=0;s<TL;s+=5){const i=Math.floor(s/u)%N;if(!cv.on[i]||skip(s,sd))continue;const w=wid(s,sd);
-  for(let o=w-7-(w-7-gs(s,sd))*cv.k[i]+3;o<w-10;o+=7){const p=pt(s+(o*7%11)-5,sd*(o+(s*3%5)));x.fillStyle=(o+s|0)%3?'#bda671':'#eadcb4';x.fillRect(p[0],p[1],1.6,1.6)}}
+  for(let o=w-7-(w-7-gs(s,sd))*cv.k[i]*sm01(Math.min(1,near_[i]*GS/160))+3;o<w-10;o+=7){const p=pt(s+(o*7%11)-5,sd*(o+(s*3%5)));x.fillStyle=(o+s|0)%3?'#bda671':'#eadcb4';x.fillRect(p[0],p[1],1.6,1.6)}}
  function isTrapAt(s,sd){const L=traps.find(l=>l.sd===sd);return!!L&&!!L.cv.on[((Math.floor(s/u)%N)+N)%N]}}
 
 /* 헤어핀 안쪽처럼 도로를 옆으로 민 선이 서로 엇갈려 생기는 고리를 잘라낸다 (win = 앞으로 몇 점까지 교차를 찾을지) */
