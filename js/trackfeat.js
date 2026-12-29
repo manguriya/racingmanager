@@ -150,10 +150,13 @@ const FAMOUS={imola:{a:.082,z:.192,ap:[.112,.132,.155],/* 탐부렐로: 좌–�
 /* 시케인 자동 찾기: 짧은 급코너가 좌·우로 바로 이어지는 곳. 시가지·전용 구간(시케인 탈출로)·직접 지정한 구간은 제외 */
 let _cz={tr:null,key:null,L:[]};
 /* 탈출로 크기 단계 [반폭, 직진해서 벌어지는 거리]. 펜스 안에 안 들어가면 다음 단계, 끝까지 안 되면 탈출로 없음 */
+const ESC_LEN=580;/* 탈출로 주행선 최대 길이 (px) */
 const ESC_SIZE=[[30,78],[26,66],[22,56]];let _ez={tr:null,lv:{}};
 /* 완성된 펜스 선과 도로에 대해 검사: 길 가장자리가 펜스에 닿거나 넘음 · 도로를 가로질러 반대편으로 · 떨어진 다른 구간에 겹침 */
 function escBad(q,FL){const E=q.esc,M=E.mid,need=E.half+6,
   seg=(p,a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));return Math.hypot(p[0]-a[0]-x*t,p[1]-a[1]-y*t)};
+ /* 너무 긴 탈출로: 더 작은 크기로 다시 만들고, 그래도 길면 두지 않는다 */
+ if(E.len>ESC_LEN)return true;
  for(let i=0;i<M.length;i++){const p=M[i],u=i/(M.length-1),d=E.drive[i];
   if(u>.2&&u<.8&&d.off*E.sd<-8)return true;
   for(let t=0;t<TL;t+=8){if(Math.abs(sWrap(t-d.s,TL))*GS<=420)continue;const c=pt(t,0);if(Math.hypot(c[0]-p[0],c[1]-p[1])<E.half+44)return true}
@@ -220,12 +223,13 @@ function escAuto(G,half,reach){const g=G[0],z=G[G.length-1],sd=-g.sg,za=Math.max
  const p0=pt(g.a-170/GS,0),A=pt(za,0),p1=pt(g.a-60/GS,0),hA=Math.atan2(p1[1]-p0[1],p1[0]-p0[0]),dx=Math.cos(hA),dy=Math.sin(hA);
  /* 직진 끝: 도로에서 충분히 벌어진 곳. 다른 도로에 가까워지면 그 전에 멈춘다 */
  let P=[A[0],A[1]],l=0,at=za;
- while(l<520){const x=A[0]+dx*(l+8),y=A[1]+dy*(l+8),q=ftProject([[x,y]],at,z.b+200/GS)[0];
+ while(l<320){const x=A[0]+dx*(l+8),y=A[1]+dy*(l+8),q=ftProject([[x,y]],at,z.b+200/GS)[0];
   let far=false;for(let t=0;t<TL&&!far;t+=8)if(Math.abs(sWrap(t-q.s,TL))*GS>420){const c=pt(t,0);far=Math.hypot(c[0]-x,c[1]-y)<170}
   if(far)break;l+=8;at=q.s;P=[x,y];if(q.off*sd>=reach)break}
  /* 합류: 직진 끝에서 같은 방향으로 출발해 시케인 뒤에서 코스 방향에 맞춘다 */
- const zz=Math.min(TL-1,Math.max(z.b+110/GS,at+170/GS)),B=pt(zz,0),
-  line=[0,.25,.5,.75].map(u=>[A[0]+(P[0]-A[0])*u,A[1]+(P[1]-A[1])*u]).concat(ftHermite(P,hA,[B[0],B[1]],B[2],40)),
+ /* 길게 끌지 않는다: 시케인을 지나면 바로, 비스듬히(약 17°) 합류 */
+ const zz=Math.min(TL-1,Math.max(z.b+40/GS,at+120/GS)),B=pt(zz,0),
+  line=[0,.25,.5,.75].map(u=>[A[0]+(P[0]-A[0])*u,A[1]+(P[1]-A[1])*u]).concat(ftHermite(P,hA,[B[0],B[1]],B[2]-sd*.3,40)),
   D=ftProject(ftEven(line,60),za,zz);
  /* 다른 도로가 멀 때만 런오프 원본(RO.b)을 넓혀 펜스·시설이 함께 따라오게 한다 */
  const b=RO.b[sd<0?0:1],du=TL/b.length;
