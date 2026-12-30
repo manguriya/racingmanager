@@ -15,25 +15,28 @@ const BR_TYRE={default:['#d0342c','#ece9e2'],suzuka:['#ece9e2','#ece9e2'],zandvo
 function brWall(sc,c,wid,skip0,fit,rows){
  /* 다른 코너의 안쪽(라운딩 구간)에는 방호벽을 겹쳐 놓지 않는다 */
  const skip=(s,sd)=>skip0(s,sd)||efList().some(f=>f.sd===sd&&efGap(f,s)*GS<50)||ks(s)*sd>.3||(q=>escHit(q[0],q[1],8))(pt(s,sd*(wid(s,sd)-14)));/* 코너 안쪽과 탈출로 위에는 방호벽을 두지 않는다 */
- const tec=TK().st||c.kmh>=322;
+ const tec=TK().st||c.kmh>=(cleanEdge()?250:322);/* 정리한 트랙: 고속 충돌 지점은 테크프로 */
  if(!tec)return brTyres(sc,c,wid,skip,fit,Math.max(2,Math.min(rows+1,3)));
  const pitch=tec?10.5:6.2,gap=tec?6.6:5.8,depth=tec?Math.max(2,Math.min(rows,2)):rows+1,
   cols=BR_TYRE[TK().id]||BR_TYRE.default,h=3.5;
  const edge=s=>wid(s,c.sd)-7,at=(s,o)=>pt(s,c.sd*o);
+ /* 테크프로는 이어진 구간 단위로 모았다가 놓는다. 정리한 트랙에서는 10블록(약 105px) 미만 토막은 버린다 (직선에 조각이 생김) */
+ let pend=[];const flush=()=>{if(!cleanEdge()||TK().st||pend.length>=10)pend.forEach(f=>f());pend=[]};
  let q=null,d=0,n=0,prev=null;
  for(let s=c.a;s<=c.z;s+=.6){const o=edge(s),p=at(s,o);if(q)d+=Math.hypot(p[0]-q[0],p[1]-q[1]);q=p;if(d<pitch)continue;d-=pitch;n++;
   /* 시가지는 벽이 도로에 바짝 붙어 있다: 폭에 들어가는 줄 수만 벽에 붙여 놓는다 (런오프가 넓어야만 놓던 조건은 시가지에 적용하지 않는다) */
   const st=!!TK().st,dp=st?Math.min(depth,Math.floor((o-43.5)/gap)+1):depth;
-  if(skip(s,c.sd)||(st?dp<1:o-depth*gap<44||!fit(s,0))){prev=null;continue}
-  if(tec){const s1=s+Math.max(1,pitch-1.2),o1=edge(s1),mod=n;
+  if(skip(s,c.sd)||(st?dp<1:o-depth*gap<44||!fit(s,0))){flush();prev=null;continue}
+  if(tec){const mod=n;pend.push(()=>{const s1=s+Math.max(1,pitch-1.2),o1=edge(s1);
    brMark(c.sd,s,s1,7+(dp-1)*gap+2.4);/* 테크프로 */
    for(let r=0;r<dp;r++){const f=r*gap,P=[at(s,o-f+2.4),at(s1,o1-f+2.4),at(s1,o1-f-2.4),at(s,o-f-2.4)],front=r===dp-1&&(!st||dp>1),
      red=!front&&mod%2===0,banner=front&&TK().st&&Math.floor(mod/6)%3===0;
     const mute=cityLook(),side=mute?(front?'#5f646d':red?'#6d7480':'#a9adb4'):banner?'#d9a81c':front?'#73777e':red?'#8f231c':'#b9bcc2',
      top=mute?(front?'#8b9099':red?'#8f97a3':'#d4d7dc'):banner?'#f2c230':front?'#a8acb3':red?'#d8392f':'#f1f2f4';
     BRZ.b.push({P,h:front?3.2:5,side,top});
-    sc.add(P[0][1],x=>s3Prism(x,P,0,front?3.2:5,side,top))}
-   continue}}}
+    sc.add(P[0][1],x=>s3Prism(x,P,0,front?3.2:5,side,top))}});
+   continue}}
+ flush()}
 /* 타이어 방호벽: 줄마다 실제 길이를 따라 같은 간격으로 놓는다 (곡선에서 벌어지거나 눌리지 않게).
    이웃 코너가 같은 자리를 또 지나가면 이미 놓인 타이어 위에는 놓지 않는다 */
 const _brUsed=new WeakMap();
