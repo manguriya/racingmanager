@@ -90,7 +90,7 @@ function roCover(spans,N,u){const on=new Uint8Array(N),g=Math.round(RO_JOIN/GS/u
  return{on,k:Array.from(d,v=>sm01(Math.min(1,v*GS/RO_END)))}}
 /* 가장자리 정리(2026-12-30, 몬차 시범): 색 띠는 코너 진입~탈출에만, 직선은 흰 선·잔디·가드레일. 시속 250 이상 충돌 지점은 타이어 대신 테크프로 (barrier.js). 다른 트랙에 쓰려면 id 추가 */
 const CLEAN_EDGE=['monza'];
-const cleanEdge=()=>CLEAN_EDGE.includes(TK().id);
+const cleanEdge=()=>CLEAN_EDGE.includes(rsKey());/* 편집 사본(monza-edit, monza-copy)도 원본과 같게 */
 function roGround(x,skip0,wid=roB){
  roBuild();
  const skip=(s,sd)=>skip0(s,sd)||ftIn(s)||famousIn(s);/* 전용 구간 바닥은 ftDraw */
