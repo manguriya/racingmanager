@@ -14,9 +14,12 @@ const err=Math.random()<P[2]*(1-PRO.err*proEff(t,d)/100)*(1.5-cm)*(1-(o.qb||0)*.
 const lap=qRef()*(1+(118-(sc-e))*.0011)*(1+o.rain*.1)/Math.pow((1-tyrePen(tire,o.rain,d.wet))*(tire=='I'||tire=='W'?TIRE[tire].g:1),LEXP)/Math.pow(1-tempPen(tire,wxFore(1)),LEXP)*qTempNorm();return{...qLimit(d,o.push,lap,o.rain),err,tire}}
 function newWk(){const n=TK().l;wxNew(TK(),n);
 const q={seg:0,ps:[['S','norm'],['S','norm']],e:[]};G.teams.forEach((t,ti)=>t.drivers.forEach((d,di)=>q.e.push({ti,di,t:[null,null,null],er:[false,false,false],tr:['','','']})));
-const b=()=>rnd(-.25,.25);G.wk={race:G.race,ph:'fp',fp:0,fpp:['set','set'],fpRes:null,set:[0,0],qb:[0,0],kn:proStartKn(),bias:{S:b(),M:b(),H:b(),I:b(),W:b()},sp:[[],[]],spInit:false,q};G.pick=['M','M'];save()}
+const b=()=>rnd(-.25,.25);G.wk={lapx:LAPX,race:G.race,ph:'fp',fp:0,fpp:['set','set'],fpRes:null,set:[0,0],qb:[0,0],kn:proStartKn(),bias:{S:b(),M:b(),H:b(),I:b(),W:b()},sp:[[],[]],spInit:false,q};G.pick=['M','M'];save()}
+/* 랩 수 배율 적용 전에 시작해 둔 주말: 날씨·피트 계획을 새 랩 수에 맞춘다 */
+function lapFix(){const w=G.wk;if(!w||w.lapx===LAPX)return;const n=TK().l,f=a=>a&&a.length&&a.length<n?lapStretch(a,n):a;
+  G.plan=f(G.plan);G.wl=f(G.wl);if(G.wx){G.wx.act=f(G.wx.act);G.wx.al=f(G.wx.al)}(w.sp||[]).forEach(s=>s.forEach(x=>x.l*=LAPX));delete w.aip;w.lapx=LAPX;save()}
 function prep(){if(!G.wk||G.wk.race!=G.race)newWk();wkGo()}
-function wkGo(k){const w=G.wk;k=k||w.ph;if(k=='fp'&&(w.q.seg>0||w.q.ai!=null))k='q';if(k=='st'&&w.q.seg<3)k='q';w.ph=k;buildTrack(TI(G.cal[G.race%RACES]));({fp:fpView,q:qView,st:prepView})[k]()}
+function wkGo(k){lapFix();const w=G.wk;k=k||w.ph;if(k=='fp'&&(w.q.seg>0||w.q.ai!=null))k='q';if(k=='st'&&w.q.seg<3)k='q';w.ph=k;buildTrack(TI(G.cal[G.race%RACES]));({fp:fpView,q:qView,st:prepView})[k]()}
 const wkHead=t=>`<div class="top"><h1>R${G.race+1} ${TK().n} · ${t}</h1><div>${WX(wx0(),wxCloudF(1))}${wx0()?' '+mmFmt(wxMM(wx0())):''} · 노면 ${Math.round(wxFore(1))}° <button onclick="hub()">← 본부</button></div></div>`;
 const wkTabs=cur=>{const w=G.wk,ok={fp:w.q.seg==0&&w.q.ai==null,q:true,st:w.q.seg>=3};return`<div class="cp" style="margin-bottom:10px">${[['fp','① 프랙티스'],['q','② 예선'],['st','③ 전략 · 레이스']].map(([k,n])=>`<button class="${cur==k?'on':''}" ${ok[k]?'':'disabled'} onclick="wkGo('${k}')">${n}</button>`).join('')}</div>`};
 /* --- practice --- */
@@ -180,10 +183,10 @@ function aiInit(c,plan){if(AIQ()<2||!G||!G.wk||!G.plan)return null;
  try{if(wetTyre(plan[0]))return null;const C=G.wk.aip||(G.wk.aip={}),key=c.team.name+'|'+c.di;
   if(C[key]!==undefined)return C[key];return C[key]=aiBest(c.team,c.drv,c.di)}catch(e){return null}}
 /* 지금까지의 랩당 마모 */
-const aiRate=c=>c.age>0?c.wear/c.age:(TIRE[c.tire]?TIRE[c.tire].w:6);
+const aiRate=c=>c.age>0?c.wear/c.age:(TIRE[c.tire]?TIRE[c.tire].w:6)*EVK;
 /* 남은 랩을 버틸 수 있는 가장 빠른 마른 타이어 */
-function aiNextTyre(c,rem){const base=TIRE[c.tire]?TIRE[c.tire].w:6,k=aiRate(c)/base,used=cmpUsed(c);
- for(const t of['S','M','H'])if(k*TIRE[t].w*rem<=88&&cmpValid([...used,t]))return t;
+function aiNextTyre(c,rem){const base=(TIRE[c.tire]?TIRE[c.tire].w:6)*EVK,k=aiRate(c)/base,used=cmpUsed(c);
+ for(const t of['S','M','H'])if(k*TIRE[t].w*EVK*rem<=88&&cmpValid([...used,t]))return t;
  return cmpValid([...used,'H'])?'H':cmpPick(c,rem)}
 /* AI 우천 대응. 이슬비(AIWX.drizzle)는 2랩 이상 이어질 때만 인터 */
 const AIWX={drizzle:.1};
@@ -213,7 +216,7 @@ function aiPitTyre(c){const want=aiWx(c);if(want)c.nt=want;else if(c.nt=='I'||c.
 function aiPitNow(c,rem,sc){const TH={S:50,M:58,H:66,I:60,W:65}[c.tire]||58,q=c.aiq??1;
  if(q<=0)return c.wear>TH+rnd(0,16)||(sc&&c.wear>45);
  if(q==1)return c.wear>TH+rnd(0,8)||(sc&&c.wear>35);
- if(sc&&c.wear>25&&c.age>3&&c.stops<3)return true;/* 세이프티카: 싸게 갈아탄다 */
+ if(sc&&c.wear>25&&c.age>3*LAPX&&c.stops<3)return true;/* 세이프티카: 싸게 갈아탄다 */
  if(c.wear>86)return true;/* 계획과 달리 너무 닳았다 */
  if(c.aiSp&&c.aiSp.some(s=>!s.done))return false;/* 계획이 남아 있으면 계획대로 */
  return c.wear>45&&c.wear+aiRate(c)*rem>97}/* 계획이 없으면 '완주 못 할 것 같을 때' 들어간다 */

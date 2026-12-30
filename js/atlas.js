@@ -144,7 +144,7 @@ async function atlImpRun(file){
 const ATL_ST={new:['새 트랙','ok'],replace:['덮어쓰기','wr'],same:['동일 · 건너뜀','mut'],error:['오류','er']};
 function atlImpRow(it,sel){const t=it.t||null,h=it.head||{},pv=t?t.points:it.pv,can=it.status=='new'||it.status=='replace',[sl,sc]=ATL_ST[it.status];
  const map=pv?atlMap({n:h.name||'트랙',p:pv.flatMap(q=>q)},84,58,6,false):'<div class="atph">미리보기 없음</div>';
- const meta=t?`${t.km}km · ${t.laps}랩 · ${t.corners}코너 · ${t.dir==1?'↻ 시계':'↺ 반시계'} · ${t.street?'시가지':'상설'}${it.build?` · 코스 생성 확인됨(코너 ${it.build.corners} · DRS ${it.build.drs})`:''}`:'';
+ const meta=t?`${t.km}km · ${t.laps*LAPX}랩 · ${t.corners}코너 · ${t.dir==1?'↻ 시계':'↺ 반시계'} · ${t.street?'시가지':'상설'}${it.build?` · 코스 생성 확인됨(코너 ${it.build.corners} · DRS ${it.build.drs})`:''}`:'';
  const msgs=[...it.errors.map(m=>`<li class="er">${E(m)}</li>`),...it.warns.map(m=>`<li class="wr">${E(m)}</li>`),...(it.note?[`<li class="mut">${E(it.note)}</li>`]:[])].join('');
  return`<div class="atir ${it.status}"><label class="atick"><input type="checkbox" ${can?'':'disabled'} ${sel.has(it.i)?'checked':''} onchange="atlImpTog(${it.i})" aria-label="${E(h.name||'트랙')} 선택"></label><div class="atim">${map}</div>
  <div class="ati"><div><b>${E(h.name||'(이름 없음)')}</b> <span class="mut">${E(h.id||'')}</span> <span class="atst ${sc}">${sl}</span></div>${meta?`<div class="mut" style="font-size:12px">${meta}</div>`:''}${msgs?`<ul class="atmsg">${msgs}</ul>`:''}</div></div>`}

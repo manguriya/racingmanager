@@ -189,7 +189,7 @@ if(c.passT>0){to=c.pa.off+c.psgn*18;if(Math.abs(to)>30){c.psgn*=-1;to=c.pa.off+c
 let ch=null;if(act)for(const a of R.cars){if(a===c||a.dnf||a.ps||a.fin)continue;const g=c.d-a.d;if(g>0&&g<30&&Math.abs(a.off-c.off)<16&&(!ch||g<c.d-ch.d))ch=a}c.cp=ch?1:0;/* 뒤차가 바짝 붙음 → 침착함 압박(prsOf) */
 c.dfCd-=dt;
 if(ch&&(kA<.25||bz)&&!(c.toY&&ch===c.toY)){c.dfT=3;if(c.dfAct<=0&&c.dfCd<=0&&Math.random()<dt*(ch.ft&&ch.ft.a===c&&ch.ft.ph==='bait'&&c.df<RU.def.free?(ch.ft.read?.15:4):.6)*(c.mode=='def'?2.5+3*mdQ(c.drv,'def'):1)*(1+reaQ(c.drv))*(.4+(c.drv.def??50)/100)*(c.drv.tr=='공격형'?1.3:c.drv.tr=='안정형'?.7:1)){c.dfCd=.6;const pb=(c.drv.tr=='공격형'?.06:c.drv.tr=='안정형'?.008:.02)*cmpX(c,1.5,1);
-if(bz){if(Math.random()<pb*.7){c.dfAct=.5;c.dfTo=Math.max(-26,Math.min(26,ch.off+rnd(-3,3)));rcEv(c,'브레이킹 중 진로 변경',RU.brk.s);rcBrkHit(c,ch)}}else if(c.df<RU.def.free||Math.random()<pb){c.df++;c.dfAct=.7;c.dfTo=Math.max(-26,Math.min(26,ch.off+rnd(-3,3)));if(c.df>RU.def.free)rcEv(c,'방어 진로 변경 반복',RU.def.s)}}}
+if(bz){if(Math.random()<pb*.7*EVK){c.dfAct=.5;c.dfTo=Math.max(-26,Math.min(26,ch.off+rnd(-3,3)));rcEv(c,'브레이킹 중 진로 변경',RU.brk.s);rcBrkHit(c,ch)}}else if(c.df<RU.def.free||Math.random()<pb*EVK){c.df++;c.dfAct=.7;c.dfTo=Math.max(-26,Math.min(26,ch.off+rnd(-3,3)));if(c.df>RU.def.free)rcEv(c,'방어 진로 변경 반복',RU.def.s)}}}
 else if((c.dfT-=dt)<=0)c.df=0;
 if(c.dfAct>0){c.dfAct-=dt;to=c.dfTo}
 /* 2) 트랙 리미트는 '시도'가 아니라 결과: 한계 코너링·휠락·옆 차의 압박으로 선 밖에 나가면 tlStep(js/sanction.js)이 위치로 판정 */
@@ -203,7 +203,7 @@ if(rv){const gap=Math.abs(c.off-rv.off),inside=c.off*cin>rv.off*cin,away=c.off>=
 if(bz&&inside&&c.d>rv.d-8&&!(c.ent===rv&&c.entU>R.t)){c.ent=rv;c.entU=R.t+1.8;c.entC=cin;if(c.pl||rv.pl){rEv('race:msg',c,{kind:'battle',vs:rv.code},'#'+c.num+' '+c.code+' vs #'+rv.num+' '+rv.code+' 휠 투 휠',4)}}
 const rEnt=rv.ent===c&&rv.entU>R.t,cEnt=c.ent===rv&&c.entU>R.t,chain=(cEnt&&c.entC!==cin)||(rEnt&&rv.entC!==cin);
 if(rEnt||cEnt){
-if(!inside||chain){if(c.sq>0){c.sq-=dt;to=Math.max(-44,Math.min(44,rv.off-away*14))}else if(gap>=12&&Math.random()<dt*.35*(c.drv.tr=='공격형'?1.6:c.drv.tr=='안정형'?.4:1)*cmpX(c,1.5,1))c.sq=.7;else if(gap<15)to=Math.max(-28,Math.min(28,rv.off+away*15))}
+if(!inside||chain){if(c.sq>0){c.sq-=dt;to=Math.max(-44,Math.min(44,rv.off-away*14))}else if(gap>=12&&Math.random()<dt*EVK*.35*(c.drv.tr=='공격형'?1.6:c.drv.tr=='안정형'?.4:1)*cmpX(c,1.5,1))c.sq=.7;else if(gap<15)to=Math.max(-28,Math.min(28,rv.off+away*15))}
 c.sqCh=chain/* 페널티는 상대가 실제로 트랙 밖으로 밀려났을 때 limitCut 에서 */
 }}
 else{if(c.sq>0)c.sq=0;c.sqCh=false}
@@ -238,8 +238,8 @@ to=incAvoid(c,to);
 {const tl=c.sq>0?44:30;mvs(c,Math.max(-tl,Math.min(tl,to)))}/* 압박(c.sq) 중에는 상대 쪽으로 더 파고들 수 있다 */
 tlStep(c,dt,kC,neu,to);
 if(blk)vd=Math.min(vd,blk.v);
-if(!neu&&c.d>0&&Math.abs(kC)>.55&&Math.random()<dt*INC.pSpin*(1+RFX.spin*c.vis)*(1+SLD.spin*Math.abs(c.sl||0))*(1-PRO.spin*proEff(c.team,c.drv)/100)*(1+R.rain*(c.tire=='W'?.5:c.tire=='I'?(R.rain>.65?2:.6):8))*(1.4-c.drv.tm/100)*(1+FAT.spin*fatigue(c))*cmpX(c,1.45,.8)*(c.wear>80?3:1)*(c.mode=='push'?1.6:1)*(c.drv.tr=='공격형'?1.4:c.drv.tr=='안정형'?.6:1)){incStart(c,'spin',R.rain>.3?'노면 미끄러움':'코너 이탈');return}
-if(!neu&&c.d>0&&c.v>BASE*.55&&kA<.3&&Math.abs(ks(c.d+85))>.5&&Math.random()<dt*INC.pLock*(1+R.rain*3)*(c.wear>70?2:1)*(c.mode=='push'?1.5:1)*(1.6-(c.drv.brk??c.drv.pace)/100)*(1+FAT.lock*fatigue(c))*cmpX(c,1.3,.8)){if(ftTake(c,'브레이킹 실수')||incStart(c,'lock','브레이킹 실수'))return}
+if(!neu&&c.d>0&&Math.abs(kC)>.55&&Math.random()<dt*EVK*INC.pSpin*(1+RFX.spin*c.vis)*(1+SLD.spin*Math.abs(c.sl||0))*(1-PRO.spin*proEff(c.team,c.drv)/100)*(1+R.rain*(c.tire=='W'?.5:c.tire=='I'?(R.rain>.65?2:.6):8))*(1.4-c.drv.tm/100)*(1+FAT.spin*fatigue(c))*cmpX(c,1.45,.8)*(c.wear>80?3:1)*(c.mode=='push'?1.6:1)*(c.drv.tr=='공격형'?1.4:c.drv.tr=='안정형'?.6:1)){incStart(c,'spin',R.rain>.3?'노면 미끄러움':'코너 이탈');return}
+if(!neu&&c.d>0&&c.v>BASE*.55&&kA<.3&&Math.abs(ks(c.d+85))>.5&&Math.random()<dt*EVK*INC.pLock*(1+R.rain*3)*(c.wear>70?2:1)*(c.mode=='push'?1.5:1)*(1.6-(c.drv.brk??c.drv.pace)/100)*(1+FAT.lock*fatigue(c))*cmpX(c,1.3,.8)){if(ftTake(c,'브레이킹 실수')||incStart(c,'lock','브레이킹 실수'))return}
 
 if(!c.ot&&!(c.fl&&c.fl.bat))c.bat=Math.min(100,c.bat+dt*(c.brk>0?7+c.brk*.1:.8)*(.8+bB*.004)*puRegen(c)*batRegen(c)*((c.em=='auto'?c.am:c.em)=='off'?1.35:1));
 const dq=(.95+drvSpd(c.drv,'pace',R.rain)*.001)*grip(c)*m.s*c.noise,perf=pE*dq,pa=AS.df*dq;c.perfQ=perf;
@@ -363,7 +363,7 @@ const PED={brkUp:9,brkOff:7,thrUp:2.2,thrSk:2,thrOff:12,lo:.8,df:.45,drag:14,acc
 function lockCheck(c,dt,sc){if((c.lkR||0)>0)c.lkR-=dt;if((c.lkT||0)>0){c.lkT-=dt;if(c.lkT<=0){c.lkT=0;c.lkR=LOCK.rec;}return}
  const hard=c.brk>=LOCK.brk;if(!hard){if(c.brk<20)c.lkArm=true;return}
  if(c.lkArm===false||sc||c.d<=0||c.v<60||(c.lkR||0)>0||Math.abs(c.off)>LOCK.edge)return;/* 이미 가장자리 밖(런오프에서 복귀 중)이면 휠락을 걸지 않는다 — 걸리면 |off| 가 46 으로 한 번에 끌려와 순간이동한다 */c.lkArm=false;
- const p=LOCK.p*(1.6-(c.drv.brk??50)/100)*(1+R.rain*2.2)*(c.wear>60?1.6:1)*(c.mode=='push'?1.4:1)*(c.dive>0?3:1)*(1.3-.6*Math.min(1,c.v/200))*(1+FAT.lock*fatigue(c))*(1+.8*Math.max(0,1/massK(c)-1));/* 연료가 무거울수록(초반) 제동 부담↑ */
+ const p=EVK*LOCK.p*(1.6-(c.drv.brk??50)/100)*(1+R.rain*2.2)*(c.wear>60?1.6:1)*(c.mode=='push'?1.4:1)*(c.dive>0?3:1)*(1.3-.6*Math.min(1,c.v/200))*(1+FAT.lock*fatigue(c))*(1+.8*Math.max(0,1/massK(c)-1));/* 연료가 무거울수록(초반) 제동 부담↑ */
  if(Math.random()<p){c.lkT=LOCK.t0+Math.random()*LOCK.t1;c.lkA=Math.atan2(c.ov||0,Math.max(c.v,20)*GS);c.lkD=c.d;c.wear=Math.min(100,c.wear+LOCK.wear);if(c.pl)rEv('race:msg',c,{kind:'lock'},'#'+c.num+' '+c.code+' 휠락! 앞바퀴가 잠겨 코너 바깥으로 밀립니다',5)}}
 /* 세이프티카: 선두는 SC 속도, 뒤차는 앞차와 간격(SCR.gap)까지 빠르게 따라붙고 추월은 하지 않는다 */
 const SCR={lead:.42,max:.72,min:.25,gap:32,k:1.8};

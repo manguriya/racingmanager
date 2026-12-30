@@ -98,7 +98,7 @@ function partRepair(c){if(!c.pv)return;const sp=c.pl?spares():{},out=[];
 function partStep(dt){for(const c of R.cars)if(!c.fin&&!c.dnf){c.tAll=(c.tAll||0)+dt;if(c.mode=='push')c.tPush=(c.tPush||0)+dt;
  if(c.d>0&&!R.done){partLive(c);const m=partMin(c),w=c.pw2||0;
   if(m<PRT.fail&&w<2){c.pw2=2;partMsg(c,'부품 내구도 위험 — 고장 확률 급증. 피트 점검 권장')}else if(m<PRT.slow&&w<1){c.pw2=1;partMsg(c,'부품 마모 — 성능 저하 구간')}
-  if(c.ps==0)for(const n in PRT.list){const v=c.pv[n];if(v<PRT.fail&&!(c.fl&&c.fl[n])&&Math.random()<dt*PRT.hz*(1+(PRT.fail-v)*PRT.failK)*(1.3-c.team.st.mech*.006)*specF(c.team.st[PSPEC[n]])){partFail(c,n);if(c.dnf)break}}
+  if(c.ps==0)for(const n in PRT.list){const v=c.pv[n];if(v<PRT.fail&&!(c.fl&&c.fl[n])&&Math.random()<dt*EVK*PRT.hz*(1+(PRT.fail-v)*PRT.failK)*(1.3-c.team.st.mech*.006)*specF(c.team.st[PSPEC[n]])){partFail(c,n);if(c.dnf)break}}
    if(c.ps==0&&!c.dnf)partWearOut(c,dt)}}}
 /* 마모 배율 k: 달린 비율(done 0~1) × 공격 주행 비중 × 고온 × 메카닉. 결과 정산(partFinish)과 레이스 중 예측(predict.js partForecast)이 같은 식을 쓴다.
    tt = 노면 온도(기본: 지금 R.tt). 부품별 마모량 = PRT.list[부품][1] × k */

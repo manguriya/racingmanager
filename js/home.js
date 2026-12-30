@@ -7,7 +7,7 @@
 const RB=JSON.parse(JSON.stringify(RULES)),PB=PRT.hz,WB={wet0:WXC.wet0,wetUp:WXC.wetUp};
 const RDEF={pit:RB.pit.min,cmp:RB.cmp.min,pen:1,cutf:RB.cut.free,eng:ENGLIM.n,engPen:ENGLIM.pen,fail:1,spCut:SPC.cut,debt:3,rain:1};
 function rulesApply(){const r=Object.assign({},RDEF,(typeof G!=='undefined'&&G&&G.rules)||{});
- RULES.pit.min=r.pit;RULES.cmp.min=r.cmp;RULES.cut.free=r.cutf;
+ RULES.pit.min=r.pit;RULES.cmp.min=r.cmp;RULES.cut.free=r.cutf*LAPX;/* 랩이 늘어난 만큼 경고 허용 횟수도 */
  for(const k in RB)for(const p of['s','s2'])if(RB[k][p]!=null)RULES[k][p]=Math.round(RB[k][p]*r.pen);
  ENGLIM.n=r.eng;ENGLIM.pen=r.engPen;SPC.cut=r.spCut;PRT.hz=PB*r.fail;
  WXC.wet0=WB.wet0*r.rain;WXC.wetUp=WB.wetUp*r.rain}
@@ -138,7 +138,7 @@ ${S('일정','다음 시즌에도 같은 서킷 순서','fixed',[[false,'매 시
 ${Rr('의무 피트스톱','경기 중 최소 피트인 횟수','pit',[[0,'없음'],[1,'1회'],[2,'2회']])}
 ${Rr('타이어 2종 사용','마른 타이어를 2종류 이상 써야 함','cmp',[[1,'자유'],[2,'필수']])}
 ${Rr('페널티 강도','가산 시간 배율 (경고만 = 시간 가산 없음)','pen',[[0,'경고만'],[.5,'관대'],[1,'표준'],[2,'엄격']])}
-${Rr('트랙 리미트 경고 횟수','이 횟수까지는 경고만','cutf',[[1,'1회'],[2,'2회'],[3,'3회']])}
+${Rr('트랙 리미트 경고 횟수','이 횟수까지는 경고만','cutf',[[1,'2회'],[2,'4회'],[3,'6회']])}
 ${Rr('엔진 사용 한도','시즌당 드라이버별 엔진 수','eng',[[2,'2기'],[3,'3기'],[4,'4기'],[99,'무제한']])}
 ${Rr('한도 초과 시 그리드 후퇴','초과 1기마다','engPen',[[3,'−3'],[5,'−5'],[10,'−10']])}
 ${Rr('부품 고장','마모된 부품이 고장 나는 빈도','fail',[[0,'없음'],[.5,'낮음'],[1,'보통'],[1.5,'높음']])}

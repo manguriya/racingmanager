@@ -71,11 +71,12 @@ function wxLevels(n,rr,sun){
   a.push(v)}
  return a}
 /* 새 주말 날씨: 실제(act·al·air·sun) + 예보(plan·wl·fa·fs). G.plan 이 예보(강우 세기), 실제는 G.wx.act */
+const lapStretch=(a,n)=>Array.from({length:n},(_,i)=>a[Math.min(a.length-1,Math.floor(i/LAPX))]);
 function wxNew(T,n){
- const c=clim(T),lv=radarLv(),e=wxErr(lv),al=wxLevels(n,c.r,c.s),act=al.map(i=>WXL[i].r);
+ const c=clim(T),lv=radarLv(),e=wxErr(lv),al=lapStretch(wxLevels(Math.ceil(n/LAPX),c.r,c.s),n),/* 날씨 변화 횟수는 랩 수 배율 전과 같게 */act=al.map(i=>WXL[i].r);
  const air=Math.round((c.a+rnd(-WXC.airJit,WXC.airJit))*10)/10,sun=clampN(Math.round((c.s+rnd(-WXC.sunJit,WXC.sunJit))*100)/100,.1,1);
  /* 예보 오차: 확률 e 로 한 단계(가끔 두 단계) 어긋남 */
- const wl=al.map(v=>Math.random()<e?clampN(v+(Math.random()<.5?-1:1)*(Math.random()<.25?2:1),0,WXN):v),plan=wl.map(i=>WXL[i].r);
+ const wl=lapStretch(al.filter((v,i)=>i%LAPX==0).map(v=>Math.random()<e?clampN(v+(Math.random()<.5?-1:1)*(Math.random()<.25?2:1),0,WXN):v),n),plan=wl.map(i=>WXL[i].r);
  const te=WXC.tErr0-WXC.tErrStep*lv,se=WXC.sErr0-WXC.sErrStep*lv;
  G.plan=plan;G.wl=wl;G.rain0=plan[0];
  G.wx={air,sun,fa:Math.round((air+rnd(-te,te))*10)/10,fs:clampN(Math.round((sun+rnd(-se,se))*100)/100,.1,1),act,al,lv,e:Math.round(e*100),te:Math.round(te*10)/10}}
