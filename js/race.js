@@ -88,7 +88,7 @@ $('#tw').ondblclick=e=>{const r=e.target.closest('tr');if(r){R.sel=R.cars[+r.dat
 $('#st').onpointerdown=$('#tw').onpointerdown;$('#st').ondblclick=$('#tw').ondblclick;if(innerWidth<800)document.body.classList.add('notw','noside');else document.body.classList.remove('notw','noside');
 layersInit();camInput();const ro=new ResizeObserver(()=>fit());['#hd','#ctl'].forEach(s=>ro.observe($(s)));R.ro=ro;fit();if(typeof uiHud=='function')uiHud();cancelAnimationFrame(raf);let last=performance.now();
 const loop=now=>{if(!fpsGate(now)){raf=requestAnimationFrame(loop);return}PERF.frame(now);R.live=true;const dt=Math.min(.25,(now-last)/1000);/* 화면이 버벅여도 시계가 늦어지지 않도록 4fps 까지 보정 */PERF.auto(now,(now-last)/1000);last=now;let left=dt*R.speed*PACE;const t0=performance.now();while(left>1e-6){const u=Math.min(1/60,left);step(u);left-=u}PERF.rec('step',performance.now()-t0);
-draw();if(now-R.lastMon>200){R.lastMon=now;PERF.time('mon',mon)}raf=requestAnimationFrame(loop)};rcLoad(R,()=>{last=performance.now();raf=requestAnimationFrame(loop)})}
+if(!$('#pod'))draw();/* 시상식이 화면을 덮는 동안은 트랙을 그리지 않는다 (fps) */if(now-R.lastMon>200){R.lastMon=now;PERF.time('mon',mon)}raf=requestAnimationFrame(loop)};rcLoad(R,()=>{last=performance.now();raf=requestAnimationFrame(loop)})}
 /* 경기 들어가기 전 로딩 화면: 배경(날씨별)을 굽는 동안 진행률을 보여 준다. 끝나면 go() 로 경기 시작 */
 function rcLoad(R0,go){
  const T=TK(),wl=WXL[(R0.lv||[0])[0]],ov=document.createElement('div');ov.id='rcLoad';
@@ -385,7 +385,7 @@ if(c.d>=0&&c.lapStart===null)c.lapStart=R.t;
 if(c.d>=0){const sec=Math.floor(((c.d%TL)/TL)*3);if(c.sec<0){c.sec=sec;c.ss=R.t}else if(sec!==c.sec){const tm=R.t-c.ss,p=c.sec;c.sec=sec;c.ss=R.t;c.sc[p]=tm<=R.gb[p]?'p':tm<=c.sb[p]?'g':'y';if(tm<R.gb[p])R.gb[p]=tm;if(tm<c.sb[p])c.sb[p]=tm}}
 if(!c.fin&&c.d>=endL(c)*TL){c.fin=true;c.endL=endL(c);R.fin.push(c);c.finT=R.t;c.pen+=c.penF||0;c.penF=0;for(const s of(c.dts||[]).splice(0)){const x=s.k=='DT'?RULES.dt.late:RULES.sg.late;c.pen+=x;R.rcl.push({l:LAPS,c,why:SANC[s.k]+' 미이행 → 기록 합산',s:x})}if(R.fin.length==1)chequer(c);if(c.stops<RULES.pit.min)rcEv(c,'의무 피트스톱 미이행',RULES.pit.s);if(!cmpOK(c))rcEv(c,'타이어 2종 미사용',RULES.cmp.s);c.last=R.t-c.lapStart;c.hist.push({at:R.t,l:c.endL,t:c.last,w:c.wear,k:c.tire,mw:mdOf(c).w,p:order().indexOf(c)+1,g:(c.finT-R.fin[0].finT+(LAPS-c.endL)*(R.fin[0].last||0))*K});return}
 const L=c.d<0?1:Math.floor(c.d/TL)+1;
-if(L>c.lap&&!c.fin){c.lap=L;c.age++;c.last=R.t-c.lapStart;c.lapStart=R.t;if(!c.best||c.last<c.best)c.best=c.last;c.hist.push({at:R.t,l:L-1,t:c.last,w:c.wear,k:c.tire,mw:mdOf(c).w,p:o.indexOf(c)+1,g:(o[0].d-c.d)/Math.max(80,c.v)*K});c.noise=1+rnd(-.014,.014)*(1.4-.8*(c.drv.con??50)/100);
+if(L>c.lap&&!c.fin){c.lap=L;c.age++;c.last=R.t-c.lapStart;c.lapStart=R.t;if(c.noLap)c.noLap=false;/* 적기 재출발 직후의 짧은 구간은 베스트 랩에서 제외 */else if(!c.best||c.last<c.best)c.best=c.last;c.hist.push({at:R.t,l:L-1,t:c.last,w:c.wear,k:c.tire,mw:mdOf(c).w,p:o.indexOf(c)+1,g:(o[0].d-c.d)/Math.max(80,c.v)*K});c.noise=1+rnd(-.014,.014)*(1.4-.8*(c.drv.con??50)/100);
 const rem=LAPS-(L-1);
 if(c.pl&&c.sp&&!c.ps){const s=c.sp.find(s=>!s.done&&s.l==L);if(s){s.done=true;c.pit=true;c.nt=s.t;c.nm=s.m;rEv('race:pit',c,{kind:'plan',lap:L,tire:s.t},'#'+c.num+' '+c.code+' 계획 피트인 (랩 '+L+' 종료 시)',5)}}
 if(!c.pl&&!c.ps&&!c.pit&&c.aiSp){const s=c.aiSp.find(s=>!s.done&&s.l==L);if(s){s.done=true;if(rem>1){c.pit=true;c.nt=wetTyre(R.rt)||s.t}}}

@@ -27,7 +27,7 @@ function scRun(dt,o){const L=o.find(c=>!c.dnf&&!c.fin&&!c.ps&&!c.ix);if(!L)retur
  if(R.scPh==='in'){R.scD+=BASE*.62*dt;const k=rel(R.scD-P.a);if(R.scIn||k<30){R.scIn+=BASE*.62*dt;R.scOff=P.side*Math.min(62,R.scIn*.6)}
   if(R.scIn>130){R.scPh='lead';R.scOff=0;R.scPick=TL-rnd(80,420);R.scPrev=rel(L.d);rEv('race:msg',null,{kind:'sc'},'세이프티카 복귀 · 선두가 재출발 시점 결정',5)}return}
  const r=rel(L.d),crossed=r<R.scPrev-TL/2;if(crossed||(!L.pl&&R.scPrev<R.scPick&&r>=R.scPick))scGreen();else R.scPrev=r}
-function scGreen(){if(R.flag!=2||R.scPh!=='lead')return;if(debBusy())return;/* 트랙에 파편이 남았으면 재개하지 않고 기다린다 */R.flag=0;R.scPh=null;R.greenAt=R.t;rcRestart();rEv('race:sc',null,{on:false})}
+function scGreen(){if(R.flag!=2||R.scPh!=='lead')return;if(debBusy())return;/* 트랙에 파편이 남았으면 재개하지 않고 기다린다 */R.flag=0;R.scPh=null;R.greenAt=R.t;rcRestart();rEv('race:sc',null,{on:false},'세이프티카 종료 · 재출발, 결승선 통과 후 추월 가능',5)}
 /* ---------- 레드 플래그: 전 차량 피트 → 대기·타이어 교체 → 당시 순위로 스탠딩 재출발 ---------- */
 function redFlag(why){if(R.red||R.done||R.cd>0||R.fin.length)return;const o=order().filter(c=>!c.dnf&&!c.fin);if(!o.length)return;
  const lead=o[0].d,lap=Math.max(0,Math.floor(lead/TL));R.redUsed=true;R.redN=(R.redN|0)+1;R.flag=0;R.scPh=null;R.scT=0;
@@ -44,8 +44,8 @@ function redRun(dt){const x=R.red,P=pitG();if(x.ph==='in'){let all=true;
  for(const c of R.cars)pose(c,dt)}
 function redRestart(){const x=R.red;if(!x||x.ph!=='wait')return;incClearAll();
  x.o.forEach((c,i)=>{const wx=c.pl?null:aiWx(c),wet=c.tire=='I'||c.tire=='W';if(c.pit||(!c.pl&&(c.wear>30||(wx?tsAvail(c,wx)!=c.tire:wet)))){c.tire=c.pl?c.nt:tsAvail(c,wx||'M');c.wear=0;c.age=0;c.pit=false}
-  c.d=(x.lap-x.down[i])*TL-(Math.floor(i/2)*34+(i%2)*12+16);c.off=i%2?-13:13;c.v=0;c.inPit=false;c.parked=false;c.ps=0;c.pslope=null;c.yaw=0;c.sl=0;c.lapStart=null});
- R.red=null;R.cd=R.cd0=5.5+Math.random();R.goAt=R.t}
+  c.d=(x.lap-x.down[i])*TL-(Math.floor(i/2)*34+(i%2)*12+16);c.off=i%2?-13:13;c.v=0;c.inPit=false;c.parked=false;c.ps=0;c.pslope=null;c.yaw=0;c.sl=0;c.lapStart=null;c.noLap=true});
+ R.red=null;R.cd=R.cd0=5.5+Math.random();R.goAt=R.t;rEv('race:sc',null,{on:false,red:true},'레드 플래그 해제 · 스탠딩 재출발',5)}
 function hudMark(c,why){R.inc={p:pt(c.d,c.off),who:'#'+c.num+' '+c.code,why,d:c.d,at:performance.now()}}
 {const r=rEv;rEv=function(type,c,...a){if(R&&c&&(type==='race:spin'||type==='race:dnf')){hudMark(c,type==='race:dnf'?'리타이어':'스핀');}return r(type,c,...a)}}
 {const st=step;step=function(dt){if(R.red&&!R.done){redRun(dt);incWorld(dt);return}st(dt)}}
