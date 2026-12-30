@@ -1,5 +1,5 @@
 /* Phase 2 ④⑤ 타이어 적정 온도 · 트랙 에볼루션 · 고무 자국 (상수는 EVO) */
-const EVO={start:.15,laps:.7,grip:.025,wash:.02,temp:.003,tempMax:.06};
+const EVO={start:.15,laps:.7,grip:.025,wash:.02,temp:.001,tempMax:.015};
 const tempPen=(t,tt)=>{const o=TIRE[t].opt;return o&&tt!=null?Math.min(EVO.tempMax,Math.max(0,o[0]-tt,tt-o[1])*EVO.temp):0};
 const rubGrip=t=>TIRE[t].opt?1+EVO.grip*(R.rubL||0):1;
 function rubStep(dt){gravStep(dt);if(R.rubL==null)R.rubL=R.rain>.15?0:EVO.start;

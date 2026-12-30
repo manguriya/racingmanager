@@ -43,7 +43,7 @@ function fpRun(di){const w=G.wk,S=fpSS(),n=fpN(di),rain=wx0();if(w.fp>=3||n<FPS.
 const t=ME(),d=t.drivers[di],p=w.fpp[di],tire=p=='set'?'M':p=='qs'?'S':p,reuse=fpReuse(di),used=p!='set'&&(reuse||tsIsUsed(0,di,wetTyre(rain)||tire))?tsUsedWear(0,di,wetTyre(rain)||tire):0,tt=wxFore(1);
 const r=qCalc(t,d,{rain,tire,push:p=='qs'?'att':'norm',set:csEff(di),qb:w.qb[di],used});
 const w0=used||0;let wear=w0,best=1e9,sum=0;
-for(let l=0;l<n;l++){const lt=r.t*(1+rnd(0,.012))*Math.pow(gripE(r.tire,w0,rain,d,tt)/gripE(r.tire,wear,rain,d,tt),LEXP);best=Math.min(best,lt);sum+=lt;wear=Math.min(100,wear+wplB(d,t,r.tire,rain,tt)*rnd(.9,1.1))}
+for(let l=0;l<n;l++){const lt=r.t*(1+rnd(0,.012))*Math.pow(gripE(r.tire,w0,rain,d,tt)/gripE(r.tire,wear,rain,d,tt),PEXP);best=Math.min(best,lt);sum+=lt;wear=Math.min(100,wear+wplB(d,t,r.tire,rain,tt)*rnd(.9,1.1))}
 if(p!='set')tsUse(0,di,r.tire,Math.max(1,(wear-w0)*TSC.carry),reuse);
 const k=n/FPS.ref,up=Math.min(100,w.set[di]+k*(p=='set'?(rnd(11,16)*(2-specF(t.st.ana))+proOf(d.name)*PRO.set+(stLv(t,'re'+di)-50)*.04)*(typeof simSetK=='function'?simSetK(t):1)*(1-w.set[di]/160):3));
 w.set[di]=Math.round(up*10)/10;
@@ -116,9 +116,9 @@ let _plC={k:'',v:0};
 const pitLoss=t=>{const P=pitG(),T=TK(),b=pitBase(t),k=[TL,GS,K,P.a,P.z,P.c,T.id,b.toFixed(2)].join();if(_plC.k!==k)_plC={k,v:pitEst(P.a,P.z,P.c,TL,GS,K,Number(T.km)||5,pitKmh(T),b,P.la,P.lz).loss/K};return _plC.v};
 const wpl=(d,t,tire,rain,tt)=>twFactor(tt)*(d.tr=='공격형'?1.1:d.tr=='안정형'?.9:1)*(TL/1900)*WK*TW.w*TIRE[tire].w*tyreWearK(tire,rain)*1.06*(1.25-d.tm*.005)*(1.1-t.rd.chs*.002);
 const wplB=(d,t,tire,rain,tt)=>wpl(d,t,tire,rain,tt)*(1+(G.wk.bias[tire]||0)*(1-(G.wk.kn[tire]||0)/3));
-const gripE=(tire,wear,rain,d,tt)=>{const u=wear/100,pen=tyrePen(tire,rain,d.wet);return TIRE[tire].g*(1-tempPen(tire,tt))*(1-pen)*(1-Math.min(.45,.06*u+.22*u*u*u+(wear>75?(wear-75)*.006:0)))};
+const gripE=(tire,wear,rain,d,tt)=>{const u=wear/100,pen=tyrePen(tire,rain,d.wet);return TIRE[tire].g*(1-tempPen(tire,tt))*(1-pen)*(1-tyreFall(wear))};
 function simPlan(di,start,stops,sm){const t=ME(),d=t.drivers[di],n=TK().l,sup=1+csEff(di)*.00012,st=[...stops].sort((a,b)=>a.l-b.l);let tire=start,md=sm||'norm',wear=0,tm=0;const rows=[];
-for(let l=1;l<=n;l++){const rain=G.plan[l-1]||0;tm+=LAPREF()/Math.pow(gripE(tire,wear,rain,d,wxFore(l))*sup,LEXP)/mdOf({drv:d,mode:md}).s;wear=Math.min(100,wear+wplB(d,t,tire,rain,wxFore(l))*mdOf({drv:d,mode:md}).w);const s=l<n?st.find(s=>s.l==l):null;rows.push({l,tire,life:100-wear,pit:!!s});if(s){tm+=pitLoss(t);tire=s.t;md=s.m||'norm';wear=0}}
+for(let l=1;l<=n;l++){const rain=G.plan[l-1]||0;tm+=LAPREF()/Math.pow(gripE(tire,wear,rain,d,wxFore(l))*sup,PEXP)/mdOf({drv:d,mode:md}).s;wear=Math.min(100,wear+wplB(d,t,tire,rain,wxFore(l))*mdOf({drv:d,mode:md}).w);const s=l<n?st.find(s=>s.l==l):null;rows.push({l,tire,life:100-wear,pit:!!s});if(s){tm+=pitLoss(t);tire=s.t;md=s.m||'norm';wear=0}}
 return{rows,tm}}
 function bestPlan(di,k,free){const n=TK().l,T=Object.keys(TIRE),sets=[];if(k==0)sets.push([]);
 for(let a=2;a<n;a++){if(k==null||k==1)sets.push([a]);if(k==null||k==2)for(let b=a+2;b<n;b++)sets.push([a,b])}
@@ -151,7 +151,7 @@ function stTyres(){const w=G.wk,me=ME(),d0=me.drivers[0];tsInit();
  const chips=(i,k)=>{const v=tsInv(0,i);if(!v)return'';const L=[...Array(tsNew(v,k)).fill(100),...[...tsM(v,k)].sort((a,b)=>a-b).map(x=>Math.round(100-x))],used=L.filter(x=>x<100).length;
   return`<div class="tys">${L.map(l=>`<span class="ty ${l>=100?'new':l>=85?'ok':l>=65?'mid':'low'}" style="--l:${l}%;--c:${TIRE[k].c}" title="${TIRE[k].n} ${l>=100?'새 세트':'쓴 세트 · 잔량 '+l+'%'}"><b>${l}</b></span>`).join('')||'<span class="ty none">없음</span>'}</div><small>${L.length}세트${used?` · <b class="tyu">쓴 것 ${used}</b>`:''}</small>`};
  return`<div class="tyt"><div class="tyr tyh"><span>타이어</span>${me.drivers.map((d,i)=>`<span>#${i+1} ${E(d.name)}</span>`).join('')}<span>랩당 마모 · 수명</span></div>${Object.keys(TIRE).map(k=>{const v=wplB(d0,me,k,k=='W'?.9:k=='I'?.4:0,wxForeAvg()),kn=w.kn[k]||0;
-  return`<div class="tyr"><span class="tyn" title="그립 ${TIRE[k].g.toFixed(2)} · 데이터 ${Math.round(kn/3*100)}%"><img class="tyre" src="${tyreImg(k)}" alt=""> <b>${TIRE[k].n}</b><small>${TIRE[k].opt?TIRE[k].opt.join('~')+'°':'비'} · 그립 ${TIRE[k].g.toFixed(2)}</small></span>${me.drivers.map((d,i)=>`<span>${chips(i,k)}</span>`).join('')}<span class="tyw"><b>${v.toFixed(1)}%</b> · 약 ${Math.floor(100/v)}랩<small>오차 ±${Math.round(25*(1-kn/3))}% · 데이터 ${Math.round(kn/3*100)}%</small></span></div>`}).join('')}</div>`}
+  return`<div class="tyr"><span class="tyn" title="그립 ${TIRE[k].g.toFixed(3)} · 데이터 ${Math.round(kn/3*100)}%"><img class="tyre" src="${tyreImg(k)}" alt=""> <b>${TIRE[k].n}</b><small>${TIRE[k].opt?TIRE[k].opt.join('~')+'°':'비'} · 그립 ${TIRE[k].g.toFixed(3)}</small></span>${me.drivers.map((d,i)=>`<span>${chips(i,k)}</span>`).join('')}<span class="tyw"><b>${v.toFixed(1)}%</b> · 약 ${Math.floor(100/v)}랩<small>오차 ±${Math.round(25*(1-kn/3))}% · 데이터 ${Math.round(kn/3*100)}%</small></span></div>`}).join('')}</div>`}
 
 /* ================= AI 지능 (난이도 iq: 0 쉬움 · 1 보통 = 예전과 같은 동작 · 2 어려움) =================
    난이도는 AI의 '속도'가 아니라 '판단'을 바꾼다. iq 1 은 예전 코드와 똑같이 움직인다.
@@ -164,7 +164,7 @@ function aiSet(t,di){const q=AIQ();if(q<1||!G.wk||!t||!t.st)return 0;
  if(a[k]==null){const sk=((t.st['re'+di]??50)+(t.st.ana??50))/2;a[k]=Math.round(Math.max(0,Math.min(90,18+sk*.5+rnd(-10,10))))}
  return q>=2?a[k]:Math.round(a[k]*.3)}
 function aiSim(t,d,sup,start,stops){const n=TK().l,st=[...stops].sort((a,b)=>a.l-b.l);let tire=start,wear=0,tm=0;
- for(let l=1;l<=n;l++){const rain=G.plan[l-1]||0,tt=wxFore(l);tm+=LAPREF()/Math.pow(gripE(tire,wear,rain,d,tt)*sup,LEXP);
+ for(let l=1;l<=n;l++){const rain=G.plan[l-1]||0,tt=wxFore(l);tm+=LAPREF()/Math.pow(gripE(tire,wear,rain,d,tt)*sup,PEXP);
   wear=Math.min(100,wear+wpl(d,t,tire,rain,tt));const s=l<n?st.find(s=>s.l==l):null;if(s){tm+=pitLoss(t);tire=s.t;wear=0}}
  return tm}
 function aiBest(t,d,di){const n=TK().l,sup=1+aiSet(t,di)*.00012,wet=Math.max(0,...(G.plan||[0]))>.15,T=wet?Object.keys(TIRE):['S','M','H'],

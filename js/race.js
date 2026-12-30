@@ -120,7 +120,7 @@ const fuelKg=c=>FUEL.max*(1-raceProg(c));
 const massK=c=>(FUEL.mass+FUEL.ref)/(FUEL.mass+fuelKg(c));
 const fatigue=c=>{const p=Math.max(0,(raceProg(c)-FAT.from)/(1-FAT.from));return p*p*(1.5-(c.drv.con??50)/100)};
 const latV=(lat,v)=>lat*Math.max(AEROG.min,Math.min(AEROG.max,1+AEROG.k*((v/AEROG.ref)**2-1)));
-const grip=c=>{const w=c.wear,u=w/100,r=R.rain||0,pen=tyrePen(c.tire,r,c.drv.wet);return TIRE[c.tire].g*(1-tempPen(c.tire,R.tt))*rubGrip(c.tire)*(c.gvK||1)*partPerf(c)*famK(c)*(1+(c.sup||0)*.00012)*(1-pen)*(1-Math.min(.45,.06*u+.22*u*u*u+(w>75?(w-75)*.006:0)))};
+const grip=c=>{const w=c.wear,u=w/100,r=R.rain||0,pen=tyrePen(c.tire,r,c.drv.wet);return TIRE[c.tire].g*(1-tempPen(c.tire,R.tt))*rubGrip(c.tire)*(c.gvK||1)*partPerf(c)*famK(c)*(1+(c.sup||0)*.00012)*(1-pen)*(1-tyreFall(w))};
 /* 체커기(F1 방식): 선두가 결승선을 통과하면 나머지 차량은 다음 결승선 통과가 마지막이다.
    endL = 그 차가 마치게 되는 랩 수. 순위는 완주 랩 수 → 통과 순서(끝난 차) / 주행 거리(달리는 차) */
 const endL=c=>c.endL||LAPS;

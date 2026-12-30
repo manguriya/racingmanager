@@ -5,7 +5,7 @@
    · 마모 배율 = 하중(지금 평균) / 보강(설계 평균). 조정값: TSPV
    시즌 1 = C1~C5, 시즌 2부터 C6 추가. 세이브(선택 필드): G.tyre · G.tyreNext = {s,max,avg} */
 const TSPC={1:{w:2.5,opt:[37,52]},2:{w:3.4,opt:[34,49]},3:{w:4.6,opt:[31,46]},4:{w:6.2,opt:[28,42]},5:{w:8.4,opt:[25,38]},6:{w:11.2,opt:[22,34]}};
-const TSPV={grip:.004,ref:56,k:.01,lo:.85,hi:1.18};
+const TSPV={grip:.001,ref:56,k:.01,lo:.85,hi:1.18};
 /* 가장 무른 컴파운드 번호(2026 지정 기준). 표에 없는 서킷은 트랙 마모 계수로 정함 */
 const TSP_NOM={'albert-park':5,shanghai:4,suzuka:3,miami:5,montreal:5,monaco:5,'barcelona-catalunya':4,'red-bull-ring':5,silverstone:3,'spa-francorchamps':4,hungaroring:5,zandvoort:4,monza:5,madrid:4,baku:5,bahrain:4,singapore:5,austin:4,'mexico-city':5,interlagos:5,'las-vegas':5,lusail:3,'yas-marina':5,jeddah:5,imola:5};
 const TSP_C6=['imola','monaco','montreal','baku'];   /* C6 가 있는 시즌에 C4·C5·C6 */
@@ -23,7 +23,8 @@ function tspNom(id,sp=tspSpec()){let c=TSP_NOM[id];
   return[c-2,c-1,c]}
 function tspApply(){if(typeof G=='undefined'||!G||!G.cal)return;const T=TK();if(!T)return;
   const sp=tspSpec(),n=tspNom(T.id,sp);
-  ['H','M','S'].forEach((r,i)=>{TIRE[r].w=tspWear(n[i],sp);TIRE[r].opt=TSPC[n[i]].opt;TIRE[r].g=+(TSP_BASE[r].g+(n[2]-5)*TSPV.grip).toFixed(3)});
+  const mid=tspWear(n[1],sp)*TYW.mid;
+  ['H','M','S'].forEach((r,i)=>{TIRE[r].w=mid*TYW[r];TIRE[r].opt=TSPC[n[i]].opt;TIRE[r].g=+(TSP_BASE[r].g+(n[2]-5)*TSPV.grip).toFixed(3)});
   TIRE.I.w=TSP_BASE.I.w*tspNet(sp);TIRE.W.w=TSP_BASE.W.w*tspNet(sp)}
 {const f=prep;prep=function(){tspApply();return f.apply(this,arguments)}}
 {const f=startRace;startRace=function(){tspApply();return f.apply(this,arguments)}}
