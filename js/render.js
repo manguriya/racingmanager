@@ -249,7 +249,7 @@ for(const sd of[-1,1])for(const run of FL[sd<0?0:1])for(let i=1;i<run.length;i++
  if(TK().st&&inStPocket(p,q))continue;
  if(cityLook()){cityRail(sc,p,q,i);sc.shadow([p,q],9);continue}
  sc.add((p[1]+q[1])/2-.5,x=>{if(TK().st){const h=5*S3.tilt;s3Poly(x,[p,q,[q[0],q[1]-h],[p[0],p[1]-h]],'#b9bdc3');x.strokeStyle='#eef0f3';x.lineWidth=3.2}else{x.strokeStyle='#e4e8ec';x.lineWidth=2.6}
-  const h=TK().st?5*S3.tilt:2;x.beginPath();x.moveTo(p[0],p[1]-h);x.lineTo(q[0],q[1]-h);x.stroke()});s3Fence(sc,p,q,11);sc.shadow([p,q],9)}
+  const h=TK().st?5*S3.tilt:2;x.beginPath();x.moveTo(p[0],p[1]-h);x.lineTo(q[0],q[1]-h);x.stroke()});s3Fence(sc,p,q,11);sc.shadow([p,q],9*tsFence())}
 /* 충격 흡수재: 위험도에 따라 1~3줄. 시가지의 급제동 코너(이스케이프)는 테크프로 */
 BRZ.key=TR;BRZ.p=[[],[]];BRZ.t=[];BRZ.b=[];/* 충돌 판정용 충격 흡수재 위치 기록 초기화 (js/barrier.js) */
 for(const c of RO.c){const rows=c.sev>.75?3:c.sev>.6?2:c.sev>.45||c.type==='st'?1:0;
@@ -282,13 +282,13 @@ G.teams.forEach((t,i)=>pitBay(x,t,PL.c+(i-(G.teams.length-1)/2)*PS/GS,PSD,sc));
  CROWD=crowdNew();
  for(const q of standList()){const gi=CROWD.gr.push({at:q.at,half:q.len/2,hold:0,m:0,e:0})-1,sd=q.side,gnd=q.kind==='g',rows=standRows(q),c=STDM[gnd?'g':'s'],a=q.at-q.len/2,b=q.at+q.len/2,onPit=s=>sd===PSD&&pit(s);
   if(!gnd){for(let s=a;s<=b;s+=12/GS){if(onPit(s))continue;for(let r=0;r<rows;r++){const o=sd*(c.r0+r*c.dr),m=pt(s,o);if(!clear(m,56))continue;
-      const z=5+r*4.6,B=s3Quad(s3Frame(m[0],m[1],m[2]),-6.25,-4,6.25,4),men=[];
+      const z=(5+r*4.6)*tsStand(),B=s3Quad(s3Frame(m[0],m[1],m[2]),-6.25,-4,6.25,4),men=[];
       for(let j=-1;j<=1;j++){const h=crowdH(s*GS+r*7.3+j*3.1);if(h%100<9)continue;const ss=s+j*4/GS+(r%2?1:0),oo=o+((h>>>5)%3-1)*.4,p=pt(ss,oo);p[1]-=z*S3.tilt;p[2]-=sd*Math.PI/2;/* 트랙 쪽을 바라봄 */const m_=crowdAdd(p,h,gi);if(m_)men.push(m_)}
       sc.shadow(B,z);sc.add(m[1],x=>{s3Prism(x,B,0,z,'#7a808c',r%2?'#9097a2':'#b4bac3',r?null:(i,at)=>s3Poly(x,[at(0,.2),at(1,.2),at(1,.85),at(0,.85)],Math.floor(s*GS/48)%2?'#2f5f9e':'#c0433a'));if(still)for(const m_ of men)crowdMan(x,m_)})}}
     /* 지붕: 뒷줄이 화면 위쪽인 관중석만 (아래쪽이면 관중을 가리므로, 대신 높은 뒷벽이 보인다) */
-    {const bo=sd*(c.r0+(rows-1)*c.dr+9),Z=5+(rows-1)*4.6+22;for(let s=a;s<b;s+=24/GS){const e=Math.min(b,s+24/GS),p=pt(s,bo),q=pt(e,bo);
+    {const bo=sd*(c.r0+(rows-1)*c.dr+9),Z=(5+(rows-1)*4.6+22)*tsStand();for(let s=a;s<b;s+=24/GS){const e=Math.min(b,s+24/GS),p=pt(s,bo),q=pt(e,bo);
       if(onPit(s)||onPit(e)||Math.cos(p[2])*sd>-.35||!clear(p,70)||!clear(q,70))continue;const u=pt(e,bo-sd*11),v=pt(s,bo-sd*11);
-      sc.shadow([p,q,u,v],11);
+      sc.shadow([p,q,u,v],11*tsStand()*tsStand());
       const roof=x=>{x.strokeStyle='#59616f';x.lineWidth=1.8;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(p[0],p[1]-Z*S3.tilt);x.stroke();
         s3Poly(x,[p,q,u,v],Math.floor(s*GS/24)%2?'#eef1f5':'#d5dae2',Z);x.strokeStyle='#5d6676';x.lineWidth=2;x.beginPath();x.moveTo(v[0],v[1]-Z*S3.tilt);x.lineTo(u[0],u[1]-Z*S3.tilt);x.stroke()};sc.add(p[1]+.5,roof);CROWD.roofs.push({x:p[0],y:p[1],fn:roof})}}
     if(sd!==PSD)for(let s=a-10/GS;s<b+10/GS;s+=12/GS){const p=pt(s,sd*54),q=pt(Math.min(b+10/GS,s+12/GS),sd*54);sc.add((p[1]+q[1])/2,x=>s3Poly(x,[p,q,[q[0],q[1]-4*S3.tilt],[p[0],p[1]-4*S3.tilt]],'#cfd3d8'))}}
@@ -316,7 +316,7 @@ for(let s=100;s<TL-100;s+=140/GS){const q=Math.floor(s/(140/GS)),sd=q%2?1:-1;if(
 /* 런오프(자갈·아스팔트)와 펜스 안쪽에는 나무를 심지 않는다: 나무 밑동과 잎 높이 두 점을 실제 펜스 거리로 검사 */
 const RZ=[];for(let s=0;s<TL;s+=4){const c=pt(s,0),q=pt(s,1);RZ.push([c[0],c[1],q[0]-c[0],q[1]-c[1],roB(s,1),roB(s,-1)])}
 const inRo=(a,b,m)=>RZ.some(z=>{const u=a-z[0],v=b-z[1],d=(u*z[2]+v*z[3]>=0?z[4]:z[5])+m;return u*u+v*v<d*d});
-yield .62;venueProps(BG,{sc});lsBelt(x,BG,{sc,free,take,inRo,skip:(s,sd)=>sd===PSD&&pit(s)});yield .72;/* 울타리·출입구·팀 트럭·주차장·건물 (js/venue.js) */
+yield .62;venueProps(BG,{sc});tsProps({sc,free,take});/* 제동 표지판·전광판 (js/trackside.js) */lsBelt(x,BG,{sc,free,take,inRo,skip:(s,sd)=>sd===PSD&&pit(s)});yield .72;/* 울타리·출입구·팀 트럭·주차장·건물 (js/venue.js) */
 yield .78;sc.guard=true;const vin=venueIn(BG),pat=BG.vn&&BG.vn.loops.length?vnPatrol(BG.vn):[];/* 순찰로 위도 비운다 *//* 바이옴 소품은 울타리 바깥에만 */
 biomeProps(BG,{free0:free,sc,free:(a,b,r,h)=>free(a,b,r,h)&&!vin(a,b,r+14)&&!vin(a,b-(h||0)*S3.tilt,r+14)&&!bnNear(pat,a,b,r+6),take,inRo})}
 CROWD.list.sort((a,b)=>a.y-b.y);CROWD.grid.clear();

@@ -111,6 +111,6 @@ window.APP_FILES=[
   'js/citystyle.js',
   'js/terrain.js',
   'js/landmarks.js',
-  'js/mood.js',
+  'js/mood.js','js/trackside.js',
   'js/main.js'
   ];
