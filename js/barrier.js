@@ -5,11 +5,20 @@
    BRZ.p[0|1][구간 번호] = 안쪽으로 튀어나온 거리 (없으면 undefined). 그릴 때(render.js 방호벽 루프) 채운다 → js/incident.js 의 roF·incTyre 가 읽는다 */
 const BRZ={key:null,p:[[],[]],t:[],b:[]};/* t·b = 놓인 타이어·테크프로 블록 (충돌 변형용, js/dent.js) */
 /* 타이어 하나 */
-function brTyre(x,a,b,col){const up=3.5*S3.tilt;
+function brTyre(x,a,b,col){const up=3.5*S3.tilt,dark=cleanEdge();/* 정리한 트랙: 타이어는 검게, 색은 벨트에만 */
+ if(dark)col='#34373d';
  x.fillStyle=shC(.13);x.beginPath();x.arc(a+3.4,b+2.5,3.8,0,7);x.fill();x.fillStyle=shC(.24);x.beginPath();x.arc(a+2,b+1.5,3.2,0,7);x.fill();
  x.fillStyle='#24262b';x.beginPath();x.arc(a,b,3.1,0,7);x.fill();
  x.fillStyle=col;x.beginPath();x.arc(a,b-up,3.1,0,7);x.fill();
- x.fillStyle='#17181c';x.beginPath();x.arc(a,b-up,1.45,0,7);x.fill()}
+ x.fillStyle=dark?'#24262b':'#17181c';x.beginPath();x.arc(a,b-up,dark?1.2:1.45,0,7);x.fill()}
+/* 정리한 트랙: 타이어 한 줄 밑에 어두운 바탕을 깔아 사이로 바닥이 비치지 않게 (null 이나 벌어진 곳은 끊는다) */
+function brBase(sc,row,pitch=6.6){if(!cleanEdge())return;const up=3.5*S3.tilt*.7;
+ for(let i=1;i<row.length;i++){const f=row[i-1],g=row[i];if(!f||!g||Math.hypot(f[0]-g[0],f[1]-g[1])>pitch*1.6)continue;
+  sc.add(Math.min(f[1],g[1])-.5,x=>{x.strokeStyle='#2a2c31';x.lineWidth=8;x.lineCap='round';x.beginPath();x.moveTo(f[0],f[1]-up);x.lineTo(g[0],g[1]-up);x.stroke()})}}
+/* 정리한 트랙: 전용 구간 타이어의 트랙 쪽 벨트 (130px 마다 색 교대) */
+function brBelt(sc,row,cols){if(!cleanEdge())return;const up=3.5*S3.tilt;
+ for(let i=1;i<row.length;i++){const f=row[i-1],g=row[i];if(!f||!g||Math.hypot(f[0]-g[0],f[1]-g[1])>11)continue;const col=cols[Math.floor(i/20)%2];
+  sc.add(Math.max(f[1],g[1])+6,x=>{x.strokeStyle=col;x.lineWidth=4.4;x.lineCap='round';x.beginPath();x.moveTo(f[0],f[1]-up);x.lineTo(g[0],g[1]-up);x.stroke()})}}
 function brMark(sd,a,z,prot){const A=BRZ.p[sd<0?0:1];for(let k=Math.floor(a/2);k<=Math.floor(z/2);k++){const i=((k%Math.ceil(TL/2))+Math.ceil(TL/2))%Math.ceil(TL/2);if(!(A[i]>=prot))A[i]=prot}}
 const BR_TYRE={default:['#d0342c','#ece9e2'],suzuka:['#ece9e2','#ece9e2'],zandvoort:['#2f7d55','#2f7d55']};
 function brWall(sc,c,wid,skip0,fit,rows){
@@ -20,8 +29,8 @@ function brWall(sc,c,wid,skip0,fit,rows){
  const pitch=tec?10.5:6.2,gap=tec?6.6:5.8,depth=tec?Math.max(2,Math.min(rows,2)):rows+1,
   cols=BR_TYRE[TK().id]||BR_TYRE.default,h=3.5;
  const edge=s=>wid(s,c.sd)-7,at=(s,o)=>pt(s,c.sd*o);
- /* 테크프로는 이어진 구간 단위로 모았다가 놓는다. 정리한 트랙에서는 10블록(약 105px) 미만 토막은 버린다 (직선에 조각이 생김) */
- let pend=[];const flush=()=>{if(!cleanEdge()||TK().st||pend.length>=10)pend.forEach(f=>f());pend=[]};
+ /* 테크프로는 이어진 구간 단위로 모았다가 놓는다. 정리한 트랙에서는 타이어에서 바꾼 벽(250~321)의 10블록(약 105px) 미만 토막은 버린다 (직선에 조각이 생김) */
+ let pend=[];const flush=()=>{if(!cleanEdge()||TK().st||c.kmh>=322||pend.length>=10)pend.forEach(f=>f());pend=[]};
  let q=null,d=0,n=0,prev=null;
  for(let s=c.a;s<=c.z;s+=.6){const o=edge(s),p=at(s,o);if(q)d+=Math.hypot(p[0]-q[0],p[1]-q[1]);q=p;if(d<pitch)continue;d-=pitch;n++;
   /* 시가지는 벽이 도로에 바짝 붙어 있다: 폭에 들어가는 줄 수만 벽에 붙여 놓는다 (런오프가 넓어야만 놓던 조건은 시가지에 적용하지 않는다) */
@@ -52,14 +61,16 @@ function brTyres(sc,c,wid,skip,fit,depth){const pitch=6.6,gap=6.8,h=3.5,cols=BR_
    let left=r%2?pitch/2:0,n=0;
    for(let i=1;i<V.length;i++){const[x0,y0]=V[i-1],dx=V[i][0]-x0,dy=V[i][1]-y0,L=Math.hypot(dx,dy);if(L>24){left=0;continue}
     for(;left<=L;left+=pitch){const a=x0+dx*left/(L||1),b=y0+dy*left/(L||1);n++;if(near(a,b)){row.push(null);continue}
-     row.push([a,b,cols[Math.floor(n/8)%2],dx/(L||1),dy/(L||1)])}
+     row.push([a,b,cols[Math.floor(n/(cleanEdge()?20:8))%2],dx/(L||1),dy/(L||1)])}
     left-=L}
    placed.push(...row.filter(Boolean));
+   brBase(sc,row,pitch);
    for(const t of row){if(!t)continue;const k=c.sd>0?1:-1,o={a:t[0],b:t[1],col:t[2]};
     if(r===depth-1){o.wx=t[0]+t[4]*3.4*k;o.wy=t[1]-t[3]*3.4*k}BRZ.t.push(o)}
    /* 가장 트랙 쪽 줄에는 벨트를 덧댄다 */
    if(r===depth-1){const W=row.map(t=>{if(!t)return null;const k=c.sd>0?1:-1;return[t[0]+t[4]*3.4*k,t[1]-t[3]*3.4*k,t[2]]});
     for(let i=1;i<W.length;i++){const f=W[i-1],g=W[i];if(!f||!g||Math.hypot(f[0]-g[0],f[1]-g[1])>pitch*1.6)continue;
-     sc.add(Math.max(f[1],g[1])+.4,x=>{const up=h*S3.tilt;s3Poly(x,[f,g,[g[0],g[1]-up],[f[0],f[1]-up]],g[2]);x.strokeStyle='#2b2d31';x.lineWidth=1.1;x.beginPath();x.moveTo(f[0],f[1]-up);x.lineTo(g[0],g[1]-up);x.stroke()})}}}
+     sc.add(Math.max(f[1],g[1])+.4,x=>{const up=h*S3.tilt;s3Poly(x,[f,g,[g[0],g[1]-up],[f[0],f[1]-up]],g[2]);x.strokeStyle='#2b2d31';x.lineWidth=1.1;x.beginPath();x.moveTo(f[0],f[1]-up);x.lineTo(g[0],g[1]-up);x.stroke()});
+     if(cleanEdge())sc.add(Math.max(f[1],g[1])+6,x=>{const up=h*S3.tilt;x.strokeStyle=g[2];x.lineWidth=4.4;x.lineCap='round';x.beginPath();x.moveTo(f[0],f[1]-up);x.lineTo(g[0],g[1]-up);x.stroke()})}}}
   for(const t of placed){const k=Math.floor(t[0]/8)+','+Math.floor(t[1]/8);(G.get(k)||G.set(k,[]).get(k)).push(t);
    const[a,b,col]=t;sc.add(b,x=>brTyre(x,a,b,col))}}}

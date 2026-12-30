@@ -118,7 +118,8 @@ function roGround(x,skip0,wid=roB){
     const z=Math.max(0,cv.on.indexOf(0));
     for(let n=0;n<=N;n++){const i=(z+n)%N,s=(z+n)*u;if(!cv.on[i]||skip(s,sd)||(only&&!only.on[i])){flush();continue}
      let f=typeof from=='function'?from(s,sd):from,o=Math.min(typeof to=='function'?to(s,sd):to,wid(s,sd)-7);
-     if(o<=f){o=f}const k=cv.k[i]*(only?only.k[i]:1)*sm01(Math.max(0,Math.min(1,(near_[i]*GS-(col==='#60646b'?500:0))/160)));if(outer)f=o-(o-f)*k;else o=f+(o-f)*k;
+     if(o<=f){o=f}if(outer&&cleanEdge()&&o-f<8){flush();continue}/* 자갈 띠가 실처럼 남는 곳은 칠하지 않음 */
+     const k=cv.k[i]*(only?only.k[i]:1)*sm01(Math.max(0,Math.min(1,(near_[i]*GS-(col==='#60646b'?500:0))/160)));if(outer)f=o-(o-f)*k;else o=f+(o-f)*k;
      A.push(pt(s,sd*f));B.push(pt(s,sd*o))}
     flush()}};
  ribbon(all,38,300,'#60646b');

@@ -74,7 +74,7 @@ function brDentRaw(x){const D=R&&R.dent;if(!D||D.key!==TR||BRZ.key!==TR)return;
  L.slice().sort((a,b)=>a.y-b.y).forEach(q=>{if(!q.fly)brTyre(x,q.x,q.y,q.t.col);else{/* 튕겨 나간 타이어는 눕는다 */x.fillStyle=shC(.2);x.beginPath();x.arc(q.x+1,q.y+1,3.4,0,7);x.fill();x.fillStyle='#24262b';x.beginPath();x.arc(q.x,q.y,3.2,0,7);x.fill();x.fillStyle='#4a4236';x.beginPath();x.arc(q.x,q.y,1.4,0,7);x.fill()}});
  let prev=null;for(const i of[...D.near].sort((a,b)=>a-b)){const q=at(i),t=q.t;if(!t||t.wx==null||q.fly){prev=null;continue}
   const g=[t.wx+q.x-t.a,t.wy+q.y-t.b];
-  if(prev&&prev.i===i-1&&Math.hypot(g[0]-prev.g[0],g[1]-prev.g[1])<13){const f=prev.g;s3Poly(x,[f,g,[g[0],g[1]-up],[f[0],f[1]-up]],t.col);x.strokeStyle='#2b2d31';x.lineWidth=1.1;x.beginPath();x.moveTo(f[0],f[1]-up);x.lineTo(g[0],g[1]-up);x.stroke()}
+  if(prev&&prev.i===i-1&&Math.hypot(g[0]-prev.g[0],g[1]-prev.g[1])<13){const f=prev.g;s3Poly(x,[f,g,[g[0],g[1]-up],[f[0],f[1]-up]],t.col);x.strokeStyle=cleanEdge()?t.col:'#2b2d31';x.lineWidth=cleanEdge()?2.4:1.1;x.beginPath();x.moveTo(f[0],f[1]-up);x.lineTo(g[0],g[1]-up);x.stroke()}
   prev={i,g}}
  for(const[u,v]of men.slice(0,3)){brMan(x,u,v,0);brMan(x,u,v,1)}
  x.restore()}
