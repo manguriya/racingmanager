@@ -14,7 +14,9 @@ SP.push(['한빛 베이커리',35,'fin',0,28,0],['퀵런 택배',40,'top',10,36,
  ['노바 반도체',118,'pts',22,110,63],['스카이라인 호텔',135,'top',4,128,67],['아틀라스 중공업',142,'pts',28,135,68],['크라운 워치',165,'top',3,165,72],['오비탈 우주항공',178,'pts',35,180,74],['갤럭시 홀딩스',215,'top',2,230,78]);
 const SPT=[0,0,2,5,7,5,7,9,12,15, 0,0,1,3,4,6,8,10,11,13,14,17];
 
-function dbInit(){G.db||={v:1};const d=G.db;['trk','drv','team'].forEach(k=>d[k]||={});['seasons','races','awards'].forEach(k=>d[k]||=[]);G.repLog||=[];Object.values(d.trk).forEach(x=>{if(x.v!==2){x.v=2;x.bl=x.pt=x.bw=null;x.tr=null;(x.w||[]).forEach(q=>q.t=null)}if(x.tr===undefined)x.tr=null})}
+function dbInit(){G.db||={v:1};const d=G.db;['trk','drv','team'].forEach(k=>d[k]||={});['seasons','races','awards'].forEach(k=>d[k]||=[]);G.repLog||=[];Object.values(d.trk).forEach(x=>{if(x.v!==2){x.v=2;x.bl=x.pt=x.bw=null;x.tr=null;(x.w||[]).forEach(q=>q.t=null)}if(x.tr===undefined)x.tr=null;recFix(x)})}
+/* 랩 수 배율이 바뀌면 최단 레이스 시간을 새로 세운다. 적기 버그로 남은 말도 안 되게 짧은 랩 기록도 지운다 (우승자 명단은 유지) */
+function recFix(x){if(x.lx===LAPX)return;x.lx=LAPX;x.bw=null;const T=CIRC.find(t=>t.id===x.id);if(!T)return;const min=realRec(T).pl*.7;for(const k of['bl','tr'])if(x[k]&&x[k].t<min)x[k]=null}
 function repInit(){G.teams.forEach(t=>{if(t.rep==null)t.rep=Math.round(t.me?40+t.pts*1.5+(G.season-1)*50:30+Math.max(0,(t.car||50)-40)*4+t.pts*1.5+(G.season-1)*20);t.rep=Math.max(0,Math.min(REP_MAX,t.rep))})}
 const _ensure=ensure;ensure=function(){_ensure();dbInit();repInit()};
 function repAdd(t,v,why){const o=t.rep||0;if(v>0)v=Math.max(1,Math.round(v*Math.max(.5,1-.03*repTier(o))));t.rep=Math.max(0,Math.min(REP_MAX,o+v));if(t.me&&v&&why){G.repLog.unshift({s:G.season,r:G.race+1,d:Math.round(v),why});G.repLog.length=Math.min(G.repLog.length,80)}return t.rep-o}
@@ -24,7 +26,7 @@ function getDrv(d,t){const db=G.db.drv,x=db[d.name]||(db[d.name]={n:d.name,team:
 function getTeam(t){const db=G.db.team,x=db[t.name]||(db[t.name]={n:t.name,c:t.color,me:!!t.me,gp:0,w:0,p:0,pl:0,fl:0,pts:0,ch:0,dch:0,best:99,sea:{}});x.c=t.color;x.me=!!t.me;return x}
 /* 서킷 기록은 트랙 id 가 키 (cv6~). n 은 마지막으로 본 표시 이름 */
 /* 기록 v2: 모든 시간은 '표시 초'(실제 시간 환산) — 공식 랩 레코드(bl, 결승 패스티스트 랩만) · 폴 레코드(pt, 예선 1위 랩) · 트랙 레코드(tr, 연습·예선·결승 통틀어 최속) · 최단 레이스 시간(bw, 우승자의 총 레이스 시간 — 랩타임이 아님) */
-function getTrk(T){const db=G.db.trk,x=db[T.id]||(db[T.id]={id:T.id,v:2,n:T.n,g:0,bl:null,pt:null,tr:null,bw:null,w:[]});x.n=T.n;
+function getTrk(T){const db=G.db.trk,x=db[T.id]||(db[T.id]={id:T.id,v:2,n:T.n,g:0,lx:LAPX,bl:null,pt:null,tr:null,bw:null,w:[]});x.n=T.n;
  if(x.v!==2){/* 예전 세이브: 이전 시간 배율로 저장된 기록은 지금 기준과 맞지 않아 초기화 (우승자 명단은 유지) */x.v=2;x.bl=x.pt=x.bw=null;x.tr=null;(x.w||[]).forEach(q=>q.t=null)}
  if(x.tr===undefined)x.tr=null;return x}
 
