@@ -186,6 +186,7 @@ function kerbs(x,runs,skip,clear){const K=cityLook()?{...KB,...CITY_KB}:{...KB,k
  const segs=cornerSegs(K.k),within=(s,a,b)=>((s-a)%TL+TL)%TL<=b-a,
   outer=(s,sd)=>segs.some(g=>{if(g.sg===sd)return false;const L=g.b-g.a;return within(s,g.a-30/GS,g.a+L*.1)||within(s,g.b-L*.18,g.b+55/GS)});
  for(const sd of[-1,1])runs(s=>(ftZone(s)?ftKerb(s,sd):ks(s)*sd>K.k||outer(s,sd))&&!skip(s,sd),(a,b)=>{/* 블록 수·경계는 실제 가장자리 길이 기준 (라운딩 구간에서 블록이 눌리지 않게) */
+  livBand(x,a,b,sd,K,skip,clear);
   const NS=Math.max(2,Math.ceil(b-a)),ss=[a],cl=[0];let q=ptE(a,sd*K.mid);for(let k=1;k<=NS;k++){const s=a+(b-a)*k/NS,p=ptE(s,sd*K.mid);cl.push(cl[k-1]+Math.hypot(p[0]-q[0],p[1]-q[1]));ss.push(s);q=p}
   const n=Math.max(1,Math.round(cl[NS]/K.len)),sAt=d=>{let k=1;while(k<NS&&cl[k]<d)k++;return ss[k-1]+(ss[k]-ss[k-1])*Math.max(0,Math.min(1,(d-cl[k-1])/(cl[k]-cl[k-1]||1)))};
   for(let i=0;i<n;i++){const s0=sAt(i*cl[NS]/n),s1=sAt((i+1)*cl[NS]/n),L=s1-s0;if(skip(s0,sd)||skip(s1,sd)||!clear(ptE(s0,sd*K.out),K.out-3.5))continue;

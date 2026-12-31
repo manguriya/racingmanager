@@ -17,7 +17,7 @@ function brBase(sc,row,pitch=6.6){if(!cleanEdge())return;const up=3.5*S3.tilt*.7
   sc.add(Math.min(f[1],g[1])-.5,x=>{x.strokeStyle='#2a2c31';x.lineWidth=8;x.lineCap='round';x.beginPath();x.moveTo(f[0],f[1]-up);x.lineTo(g[0],g[1]-up);x.stroke()})}}
 /* 정리한 트랙: 전용 구간 타이어의 트랙 쪽 벨트 (130px 마다 색 교대) */
 function brBelt(sc,row,cols){if(!cleanEdge())return;const up=3.5*S3.tilt;
- for(let i=1;i<row.length;i++){const f=row[i-1],g=row[i];if(!f||!g||Math.hypot(f[0]-g[0],f[1]-g[1])>11)continue;const col=cols[Math.floor(i/20)%2];
+ for(let i=1;i<row.length;i++){const f=row[i-1],g=row[i];if(!f||!g||Math.hypot(f[0]-g[0],f[1]-g[1])>11)continue;const col=cols[Math.floor(i/20)%cols.length];
   sc.add(Math.max(f[1],g[1])+6,x=>{x.strokeStyle=col;x.lineWidth=4.4;x.lineCap='round';x.beginPath();x.moveTo(f[0],f[1]-up);x.lineTo(g[0],g[1]-up);x.stroke()})}}
 function brMark(sd,a,z,prot){const A=BRZ.p[sd<0?0:1];for(let k=Math.floor(a/2);k<=Math.floor(z/2);k++){const i=((k%Math.ceil(TL/2))+Math.ceil(TL/2))%Math.ceil(TL/2);if(!(A[i]>=prot))A[i]=prot}}
 const BR_TYRE={default:['#d0342c','#ece9e2'],suzuka:['#ece9e2','#ece9e2'],zandvoort:['#2f7d55','#2f7d55']};
@@ -42,8 +42,9 @@ function brWall(sc,c,wid,skip0,fit,rows){
      red=!front&&mod%2===0,banner=front&&TK().st&&Math.floor(mod/6)%3===0;
     const mute=cityLook(),side=mute?(front?'#5f646d':red?'#6d7480':'#a9adb4'):banner?'#d9a81c':front?'#73777e':red?'#8f231c':'#b9bcc2',
      top=mute?(front?'#8b9099':red?'#8f97a3':'#d4d7dc'):banner?'#f2c230':front?'#a8acb3':red?'#d8392f':'#f1f2f4';
-    BRZ.b.push({P,h:front?3.2:5,side,top});
-    sc.add(P[0][1],x=>s3Prism(x,P,0,front?3.2:5,side,top))}});
+    const lc=LIV[TK().id]&&!front&&!banner?cols[mod%cols.length]:null,sd2=lc?s3Shade(lc,.72):side,tp=lc||top;
+    BRZ.b.push({P,h:front?3.2:5,side:sd2,top:tp});
+    sc.add(P[0][1],x=>s3Prism(x,P,0,front?3.2:5,sd2,tp))}});
    continue}}
  flush()}
 /* 타이어 방호벽: 줄마다 실제 길이를 따라 같은 간격으로 놓는다 (곡선에서 벌어지거나 눌리지 않게).
@@ -61,7 +62,7 @@ function brTyres(sc,c,wid,skip,fit,depth){const pitch=6.6,gap=6.8,h=3.5,cols=BR_
    let left=r%2?pitch/2:0,n=0;
    for(let i=1;i<V.length;i++){const[x0,y0]=V[i-1],dx=V[i][0]-x0,dy=V[i][1]-y0,L=Math.hypot(dx,dy);if(L>24){left=0;continue}
     for(;left<=L;left+=pitch){const a=x0+dx*left/(L||1),b=y0+dy*left/(L||1);n++;if(near(a,b)){row.push(null);continue}
-     row.push([a,b,cols[Math.floor(n/(cleanEdge()?20:8))%2],dx/(L||1),dy/(L||1)])}
+     row.push([a,b,cols[Math.floor(n/(cleanEdge()?20:8))%cols.length],dx/(L||1),dy/(L||1)])}
     left-=L}
    placed.push(...row.filter(Boolean));
    brBase(sc,row,pitch);

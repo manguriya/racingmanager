@@ -116,7 +116,7 @@ function ftTyres(sc,FL){/* FL = 실제로 그려지는 펜스 선(다듬은 뒤)
    W=q.wall[side],run=FL[side].map(r=>r.filter(p=>{const a=(p[0]-q.A[0])*Math.cos(q.hA)+(p[1]-q.A[1])*Math.sin(q.hA);return a>=t.from&&a<=t.to&&W.some(w=>Math.hypot(w[0]-p[0],w[1]-p[1])<30)})).sort((a,b)=>b.length-a.length)[0]||[],
    V=run.map((p,i)=>{const a=run[Math.max(0,i-1)],b=run[Math.min(run.length-1,i+1)];return[p[0],p[1],Math.atan2(b[1]-a[1],b[0]-a[0])]});if(V.length<2)continue;
   for(let r=0;r<t.rows;r++){const inset=V.map(p=>{let nx=-Math.sin(p[2]),ny=Math.cos(p[2]);const s=ftProject([[p[0],p[1]]],q.za,q.zz)[0].s,c=pt(s,0);if((c[0]-p[0])*nx+(c[1]-p[1])*ny<0){nx=-nx;ny=-ny}return[p[0]+nx*(6+r*6.8),p[1]+ny*(6+r*6.8),s]});
-   const E=ftEven(inset,Math.max(2,Math.round(ftLen(inset)/6.6)));E.forEach((p,i)=>{if(roHit(p[0],p[1],48)||escHit(p[0],p[1],7))return;const col=cols[Math.floor(i/8)%2];BRZ.t.push({a:p[0],b:p[1],col});sc.add(p[1],x=>brTyre(x,p[0],p[1],col))});
+   const E=ftEven(inset,Math.max(2,Math.round(ftLen(inset)/6.6)));E.forEach((p,i)=>{if(roHit(p[0],p[1],48)||escHit(p[0],p[1],7))return;const col=cols[Math.floor(i/8)%cols.length];BRZ.t.push({a:p[0],b:p[1],col});sc.add(p[1],x=>brTyre(x,p[0],p[1],col))});
    const keep=p=>roHit(p[0],p[1],48)||escHit(p[0],p[1],7)?null:p;brBase(sc,E.map(keep));
    if(r===t.rows-1){const out=inset.map((p,i)=>[p[0]+(p[0]-V[i][0])/(6+r*6.8)*3.4,p[1]+(p[1]-V[i][1])/(6+r*6.8)*3.4]);brBelt(sc,ftEven(out,Math.max(2,Math.round(ftLen(out)/6.6))).map(keep),cols)}}
   const P=ftProject(V.map(p=>[p[0],p[1]]),q.za,q.zz);for(const p of P)brMark(sd,p.s,p.s+4,6+(t.rows-1)*6.8+4)}}
@@ -347,7 +347,7 @@ function famousTyres(sc,FL){for(const F of zones()){const cols=BR_TYRE[TK().id]|
  for(const[u0,u1,sd]of F.tyres){const za=u0*TL,zz=u1*TL,sOf=p=>ftProject([[p[0],p[1]]],za-60,zz+60)[0].s;
   const run=FL[sd<0?0:1].map(r=>r.filter(p=>{const s=sOf(p),c=pt(s,0);return s>=za&&s<=zz&&Math.hypot(p[0]-c[0],p[1]-c[1])<330})).sort((a,b)=>b.length-a.length)[0]||[];if(run.length<2)continue;
   for(let r=0;r<3;r++){const V=run.map(p=>{const i=run.indexOf(p),a=run[Math.max(0,i-2)],b=run[Math.min(run.length-1,i+2)],c=pt(sOf(p),0),l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;let nx=-(b[1]-a[1])/l,ny=(b[0]-a[0])/l;if((c[0]-p[0])*nx+(c[1]-p[1])*ny<0){nx=-nx;ny=-ny}return[p[0]+nx*(6+r*6.8),p[1]+ny*(6+r*6.8)]});
-   const E=ftEven(V,Math.max(2,Math.round(ftLen(V)/6.6)));E.forEach((p,i)=>{if(roHit(p[0],p[1],48)||escHit(p[0],p[1],7))return;const col=cols[Math.floor(i/8)%2];BRZ.t.push({a:p[0],b:p[1],col});sc.add(p[1],c=>brTyre(c,p[0],p[1],col))});
+   const E=ftEven(V,Math.max(2,Math.round(ftLen(V)/6.6)));E.forEach((p,i)=>{if(roHit(p[0],p[1],48)||escHit(p[0],p[1],7))return;const col=cols[Math.floor(i/8)%cols.length];BRZ.t.push({a:p[0],b:p[1],col});sc.add(p[1],c=>brTyre(c,p[0],p[1],col))});
    const keep=p=>roHit(p[0],p[1],48)||escHit(p[0],p[1],7)?null:p;brBase(sc,E.map(keep));
    if(r===2){const out=V.map((p,i)=>[p[0]+(p[0]-run[i][0])/(6+r*6.8)*3.4,p[1]+(p[1]-run[i][1])/(6+r*6.8)*3.4]);brBelt(sc,ftEven(out,Math.max(2,Math.round(ftLen(out)/6.6))).map(keep),cols)}}
   for(const p of run){const s=sOf(p);brMark(sd,s,s+4,24)}}}}

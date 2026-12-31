@@ -28,7 +28,7 @@ window.APP_FILES=[
   'js/runoff.js',
   'js/trackfeat.js',
   'js/venue.js',
-  'js/render.js',
+  'js/render.js','js/livery.js',
   'js/night.js',
   'js/marshal.js',
   'js/incident.js',
