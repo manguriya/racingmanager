@@ -35,7 +35,9 @@ function brWall(sc,c,wid,skip0,fit,rows){
   /* 시가지는 벽이 도로에 바짝 붙어 있다: 폭에 들어가는 줄 수만 벽에 붙여 놓는다 (런오프가 넓어야만 놓던 조건은 시가지에 적용하지 않는다) */
   const st=!!TK().st,dp=st?Math.min(depth,Math.floor((o-43.5)/gap)+1):depth;
   if(skip(s,c.sd)||(st?dp<1:o-depth*gap<44||!fit(s,0))){flush();prev=null;continue}
-  if(tec){const mod=n;pend.push(()=>{const s1=s+Math.max(1,pitch-1.2),o1=edge(s1);
+  if(tec){const mod=n;pend.push(()=>{const s1=s+Math.max(1,pitch-1.2),o1=edge(s1),Q=[at(s,o),at(s1,o1)];
+   if(Math.abs(o1-o)>4||Math.hypot(Q[1][0]-Q[0][0],Q[1][1]-Q[0][1])>pitch*1.7)return;
+   if(!brOk(Q[0],s,30,8)||!brOk(Q[1],s1,30,8))return;
    brMark(c.sd,s,s1,7+(dp-1)*gap+2.4);/* 테크프로 */
    for(let r=0;r<dp;r++){const f=r*gap,P=[at(s,o-f+2.4),at(s1,o1-f+2.4),at(s1,o1-f-2.4),at(s,o-f-2.4)],front=r===dp-1&&(!st||dp>1),
      red=!front&&mod%2===0,banner=front&&TK().st&&Math.floor(mod/6)%3===0;
@@ -56,13 +58,14 @@ function brTyres(sc,c,wid,skip,fit,depth){const pitch=6.6,gap=6.8,h=3.5,cols=trk
  /* 급커브 바깥(런오프가 깊은 곳)은 4 간격으로 찍은 점이 24 이상 벌어져 벽이 끊겨 보였다: 벌어진 곳만 점을 더 촘촘히 찍는다 */
  const dens=S=>{const o=[];for(let i=0;i<S.length;i++){o.push(S[i]);if(i+1<S.length){const a=S[i],b=S[i+1],p=pt(a,c.sd*(wid(a,c.sd)-7)),q=pt(b,c.sd*(wid(b,c.sd)-7)),n=Math.min(6,Math.ceil(Math.hypot(p[0]-q[0],p[1]-q[1])/12));for(let k=1;k<n;k++)o.push(a+(b-a)*k/n)}}return o};
  for(let S of runs){brMark(c.sd,S[0],S[S.length-1]+4,7+(depth-1)*gap+4.4);/* 타이어: 줄 수만큼 안쪽 + 트랙 쪽 벨트 */
-  const placed=[],n0=S.length;S=dens(S);const win=Math.round(120*S.length/n0);
-  for(let r=0;r<depth;r++){const V=roLoopCut(S.map(s=>{const p=pt(s,c.sd*(wid(s,c.sd)-7-r*gap));return[p[0],p[1]]}),win),row=[];
+  const placed=[],n0=S.length,S4=S,near4=(a,b)=>S4.reduce((m,s)=>{const q=pt(s,c.sd*30),d=(q[0]-a)**2+(q[1]-b)**2;return d<m[0]?[d,s]:m},[1e12,S4[0]])[1];S=dens(S);const win=Math.round(120*S.length/n0);
+  for(let r=0;r<depth;r++){const V=roLoopCut(S.map(s=>{const p=pt(s,c.sd*(wid(s,c.sd)-7-r*gap));return[p[0],p[1]]}),win),raw=[];
    let left=r%2?pitch/2:0,n=0;
    for(let i=1;i<V.length;i++){const[x0,y0]=V[i-1],dx=V[i][0]-x0,dy=V[i][1]-y0,L=Math.hypot(dx,dy);if(L>24){left=0;continue}
-    for(;left<=L;left+=pitch){const a=x0+dx*left/(L||1),b=y0+dy*left/(L||1);n++;if(near(a,b)){row.push(null);continue}
-     row.push([a,b,cols[Math.floor(n/(cleanEdge()?20:8))%cols.length],dx/(L||1),dy/(L||1)])}
+    for(;left<=L;left+=pitch){const a=x0+dx*left/(L||1),b=y0+dy*left/(L||1);n++;if(near(a,b)||!brOk([a,b],near4(a,b))){raw.push(null);continue}
+     raw.push([a,b,cols[Math.floor(n/(cleanEdge()?20:8))%cols.length],dx/(L||1),dy/(L||1)])}
     left-=L}
+   const row=brClean(raw);
    placed.push(...row.filter(Boolean));
    brBase(sc,row,pitch);
    for(const t of row){if(!t)continue;const k=c.sd>0?1:-1,o={a:t[0],b:t[1],col:t[2]};
@@ -74,3 +77,16 @@ function brTyres(sc,c,wid,skip,fit,depth){const pitch=6.6,gap=6.8,h=3.5,cols=trk
      if(cleanEdge())sc.add(Math.max(f[1],g[1])+6,x=>{const up=h*S3.tilt;x.strokeStyle=g[2];x.lineWidth=4.4;x.lineCap='round';x.beginPath();x.moveTo(f[0],f[1]-up);x.lineTo(g[0],g[1]-up);x.stroke()})}}}
   for(const t of placed){const k=Math.floor(t[0]/8)+','+Math.floor(t[1]/8);(G.get(k)||G.set(k,[]).get(k)).push(t);
    const[a,b,col]=t;sc.add(b,x=>brTyre(x,a,b,col))}}}
+/* ---------- 배치 검사: 방호벽·블록·도색이 펜스를 넘거나 다른 도로를 침범하지 않게 ---------- */
+const brSide=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+/* s 지점의 도로 중심에서 p 까지 가는 선이 펜스(BRZ.FL)를 가로지르지 않고, p 가 어느 도로에도 걸치지 않으면 참 */
+function brOk(p,s,road=43,tol=0){if(roHit(p[0],p[1],road))return false;const c=pt(s,0),d=Math.hypot(p[0]-c[0],p[1]-c[1])||1,k=Math.max(0,d-tol)/d;p=[c[0]+(p[0]-c[0])*k,c[1]+(p[1]-c[1])*k];
+ for(const side of BRZ.FL||[])for(const run of side)for(let i=1;i<run.length;i++){const a=run[i-1],b=run[i];
+  if(brSide(c,p,a)*brSide(c,p,b)<0&&brSide(a,b,c)*brSide(a,b,p)<0)return false}return true}
+/* 타이어 한 줄: 검사에 걸린 자리·급하게 꺾인 자리에서 끊고, 6개 미만 토막은 버린다 (null = 끊김) */
+function brClean(row){const out=[];let run=[];const end=()=>{if(run.length>5)out.push(...run,null);run=[]};
+ for(const t of row){if(!t){end();continue}const l=run[run.length-1];if(l&&(Math.hypot(t[0]-l[0],t[1]-l[1])>11||t[3]*l[3]+t[4]*l[4]<.6))end();run.push(t)}end();return out}
+/* 전용 구간 타이어 점들 → 검사·정리한 줄 (타이어·바탕·벨트가 같은 줄을 쓴다) */
+function brRow(E,sOf){const set=new Set(brClean(E.map((p,i)=>{if(roHit(p[0],p[1],48)||escHit(p[0],p[1],7)||!brOk(p,sOf(p),43,3))return null;
+  const a=E[Math.max(0,i-1)],b=E[Math.min(E.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[p[0],p[1],p,(b[0]-a[0])/l,(b[1]-a[1])/l]})).filter(Boolean).map(t=>t[2]));
+ return E.map(p=>set.has(p)?p:null)}

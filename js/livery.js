@@ -22,4 +22,4 @@ function trkCol(id=rsKey(),own=TK()&&TK().colors){const d=LIV[id]||[],o=own||{};
 /* 연석 바깥 도색 띠: 색마다 한 줄. 벽·시설에 닿는 곳은 그리지 않는다 */
 function livBand(x,a,b,sd,K,skip,clear){const c=trkCol().c;if(!c.length)return;x.save();x.lineCap='butt';x.lineJoin='round';
  c.forEach((col,i)=>{const o=K.out+2+i*3.6;x.strokeStyle=col;x.lineWidth=3.8;x.beginPath();let pen=false;
-  for(let s=a;s<=b;s+=2){const p=ptE(s,sd*o);if(skip(s,sd)||!clear(p,o-3.5)){pen=false;continue}pen?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]);pen=true}x.stroke()});x.restore()}
+  for(let s=a;s<=b;s+=2){const p=ptE(s,sd*o);if(skip(s,sd)||ftZone(s)||famousIn(s)||!clear(p,o-3.5)||!brOk(p,s,o-3)){pen=false;continue}pen?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]);pen=true}x.stroke()});x.restore()}
