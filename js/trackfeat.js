@@ -337,8 +337,11 @@ function famousDraw(x){const W=escWid(roB);zones();stPaint(x);for(const F of zon
 function chicDraw(x,F,W){const za=F.a*TL,zz=F.z*TL,N=80,path=P=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))},
   poly=(P,c)=>{path(P);x.closePath();x.fillStyle=c;x.fill()},line=(P,w,c)=>{path(P);x.lineWidth=w;x.strokeStyle=c;x.stroke()};
  for(const[u0,u1,sd,,grav]of F.gravel){if(!grav)continue;const I=[],O=[];
-  for(let n=0;n<=40;n++){const s=(u0+(u1-u0)*n/40)*TL,k=Math.min(1,Math.min(n,40-n)/8),o=62+Math.max(0,W(s,sd)-10-62)*k;I.push(pt(s,sd*56));O.push(pt(s,sd*o))}
-  const G=I.concat(O.reverse());poly(G,'#d8c493');
+  /* 앞뒤로 35% 넓혀 잡고, 바깥 선은 평균을 내 다듬은 뒤 완만한 곡선(부채꼴)으로 넓어지고 좁아지게 한다 */
+  const M=60,pad=(u1-u0)*.35,S=[...Array(M+1)].map((_,n)=>(u0-pad+(u1-u0+pad*2)*n/M)*TL);
+  let R=S.map(s=>Math.max(0,W(s,sd)-10-56));for(let r=0;r<6;r++)R=R.map((v,i)=>Math.min(v,(R[Math.max(0,i-2)]+R[Math.max(0,i-1)]+v+R[Math.min(M,i+1)]+R[Math.min(M,i+2)])/5));
+  S.forEach((s,n)=>{const k=sm01(Math.min(1,Math.min(n,M-n)/(M*.4)));I.push(pt(s,sd*56));O.push(pt(s,sd*(56+R[n]*k)))});
+  const G=I.concat(O.reverse());poly(G,'#d8c493');line(G.slice(M+1),2.5,'rgba(150,130,85,.45)');
   for(let j=0;j<G.length*5;j++){const a=G[j%G.length],b=G[(j*7+13)%G.length],t=(j*.618)%1,X=a[0]+(b[0]-a[0])*t,Y=a[1]+(b[1]-a[1])*t;if(ftInside(G,X,Y)){x.fillStyle=j%3?'#bda671':'#eadcb4';x.fillRect(X,Y,1.6,1.6)}}}
  const E=F.q&&F.q.esc;
  for(const sd of[-1,1]){const I=[],O=[];for(let n=0;n<=N;n++){const s=za+(zz-za)*n/N,k=Math.min(1,Math.min(n,N-n)/6);I.push(pt(s,sd*40));O.push(pt(s,sd*(40+17*k)))}poly(I.concat(O.slice().reverse()),'#2f8f55');line(O,1.6,'#e8e8e4')}

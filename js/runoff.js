@@ -123,12 +123,20 @@ function roGround(x,skip0,wid=roB){
     flush()}};
  ribbon(all,38,300,'#60646b');
  if(style==='ricard')for(let o=62,i=0;o<220;o+=17,i++)ribbon(all,o,(s,sd)=>Math.min(o+9,isTrapAt(s,sd)?gs(s,sd):300),o<125?'#2f8fd6':'#d23b3b');
- ribbon(traps,gs,300,'#d8c493',true);
+ const gw=traps.map(({sd,cv})=>{const W=new Float32Array(N),O=new Float32Array(N),step=.5*u*GS;
+  for(let i=0;i<N;i++){const s=i*u;if(!cv.on[i]||skip(s,sd))continue;const o=Math.min(300,wid(s,sd)-7);O[i]=o;
+   W[i]=Math.max(0,o-gs(s,sd))*cv.k[i]*sm01(Math.max(0,Math.min(1,near_[i]*GS/160)))}
+  for(let r=0;r<2;r++){for(let i=0;i<N*2;i++){const j=i%N;W[j]=Math.min(W[j],W[(j+N-1)%N]+step)}for(let i=N*2;i>0;i--){const j=i%N;W[j]=Math.min(W[j],W[(j+1)%N]+step)}}
+  /* 모서리를 둥글게 (원래 폭보다 넓어지지는 않는다) */
+  for(let r=0;r<3;r++){const P=W.slice();for(let i=0;i<N;i++)W[i]=Math.min(P[i],(P[(i+N-2)%N]+P[(i+N-1)%N]+P[i]+P[(i+1)%N]+P[(i+2)%N])/5)}
+  let A=[],B=[];const z=Math.max(0,W.indexOf(0)),flush=()=>{if(A.length>1){x.beginPath();A.concat(B.reverse()).forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle='#d8c493';x.fill()}A=[];B=[]};
+  for(let n=0;n<=N;n++){const i=(z+n)%N,s=(z+n)*u;if(W[i]<.5){flush();continue}A.push(pt(s,sd*(O[i]-W[i])));B.push(pt(s,sd*O[i]))}flush();
+  return{sd,W,O}});
  ribbon(all,42,50,'#3f9a55',false,bends);
  ribbon(edge,52,61,style==='turf'?'#4f9a46':style==='ricard'?'#e9ecef':'#cdb37c',false,bends);
  /* 자갈 알갱이 · 써레 자국 */
- for(const{sd,cv}of traps)for(let s=0;s<TL;s+=5){const i=Math.floor(s/u)%N;if(!cv.on[i]||skip(s,sd))continue;const w=wid(s,sd);
-  for(let o=w-7-(w-7-gs(s,sd))*cv.k[i]*sm01(Math.min(1,near_[i]*GS/160))+3;o<w-10;o+=7){const p=pt(s+(o*7%11)-5,sd*(o+(s*3%5)));x.fillStyle=(o+s|0)%3?'#bda671':'#eadcb4';x.fillRect(p[0],p[1],1.6,1.6)}}
+ for(const{sd,W,O}of gw)for(let s=0;s<TL;s+=5){const i=Math.floor(s/u)%N;if(W[i]<8)continue;
+  for(let o=O[i]-W[i]+3;o<O[i]-3;o+=7){const p=pt(s+(o*7%11)-5,sd*(o+(s*3%5)));x.fillStyle=(o+s|0)%3?'#bda671':'#eadcb4';x.fillRect(p[0],p[1],1.6,1.6)}}
  function isTrapAt(s,sd){const L=traps.find(l=>l.sd===sd);return!!L&&!!L.cv.on[((Math.floor(s/u)%N)+N)%N]}}
 
 /* 헤어핀 안쪽처럼 도로를 옆으로 민 선이 서로 엇갈려 생기는 고리를 잘라낸다 (win = 앞으로 몇 점까지 교차를 찾을지) */
