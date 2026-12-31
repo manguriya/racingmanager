@@ -104,7 +104,7 @@ function ftDraw(x){roB(0,1);for(const q of ftList()){
   COL={a:'#62666d',g:'#d8c493',p:'#2f9a58',r:'#c8433a'};
  /* 전용 시케인: 조각난 포장 다각형 대신 탈출로 길 하나만 깔끔하게 그린다 */
  const clean=q.esc;
- for(const g of q.ground){if(g.P.length<3||clean&&g.k==='a')continue;fill(g.P,COL[g.k]);
+ for(const g of q.ground){if(g.P.length<3||clean&&g.k==='a')continue;fill(g.k==='g'?ftRound(g.P):g.P,COL[g.k]);
   if(g.k==='g'){const xs=g.P.map(p=>p[0]),ys=g.P.map(p=>p[1]);for(let a=Math.min(...xs);a<Math.max(...xs);a+=6)for(let b=Math.min(...ys);b<Math.max(...ys);b+=6){const h=Math.abs(Math.sin(a*12.9+b*78.2)*43758)%1,px=a+h*5,py=b+(h*7%1)*5;if(!ftInside(g.P,px,py))continue;x.fillStyle=h<.5?'#bda671':'#eadcb4';x.fillRect(px,py,1.6,1.6)}}}
  if(clean){const M=q.esc.road.map(p=>[p.x,p.y]),C=[],a=q.esc.road[0].s,z=q.esc.road[q.esc.road.length-1].s,w=q.esc.half*2;
   for(let s=a;s<z;s+=6)C.push(pt(s,0));
@@ -324,12 +324,12 @@ const ftZone=s=>{const q=ftAt(s);if(q)return q;const F=zoneAt(s);return F?{ap:F.
 const famousIn=s=>!!zoneAt(s);
 /* 구간 바닥: 자동 런오프 대신. 좁은 포장 → 초록 도색(흰 경계선) → 바깥쪽 자갈밭(써레 자국). 펜스 밖으로 나가지 않는다 */
 function famousDraw(x){const W=escWid(roB);zones();stPaint(x);for(const F of zones()){
- const edge=(u0,u1,sd,off,taper)=>[...Array(61)].map((_,n)=>{const s=(u0+(u1-u0)*n/60)*TL,lim=Math.max(40,W(s,sd)-7),k=taper?Math.min(1,Math.sin(Math.PI*n/60)*1.7):1;return pt(s,sd*Math.min(lim,taper?40+(off-40)*k:off))});
+ const edge=(u0,u1,sd,off,taper)=>[...Array(61)].map((_,n)=>{const s=(u0+(u1-u0)*n/60)*TL,lim=Math.max(40,W(s,sd)-7),k=taper?sm01(Math.min(1,Math.min(n,60-n)/22)):1;return pt(s,sd*Math.min(lim,taper?40+(off-40)*k:off))});
  const path=P=>{x.beginPath();P.forEach((p,k)=>k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))};
  const fill=(u0,u1,sd,i,o,col,taper)=>{path(edge(u0,u1,sd,i,taper).concat(edge(u0,u1,sd,o,taper).reverse()));x.closePath();x.fillStyle=col;x.fill()};
  const line=(P,col,w)=>{path(P);x.strokeStyle=col;x.lineWidth=w;x.stroke()};
  if(F.chic){chicDraw(x,F,W);continue}
- for(const[u0,u1,sd,col='#cdb784',grav=true]of F.gravel){fill(u0,u1,sd,52,grav?190:150,col,true);
+ for(const[u0,u1,sd,col='#cdb784',grav=true]of F.gravel){const q=(u1-u0)*.25;fill(u0-q,u1+q,sd,52,grav?190:150,col,true);
   if(grav)for(let o=74;o<186;o+=9){x.setLineDash([22,5]);line(edge(u0,u1,sd,o,true).slice(7,-7),'rgba(120,98,60,.28)',1.3)}x.setLineDash([])}
  for(const sd of[-1,1]){fill(F.a,F.z,sd,36,66,'#6d7076');fill(F.a,F.z,sd,41,57,'#2f8f55');line(edge(F.a,F.z,sd,57),'#e8e8e4',1.6)}
  }}
@@ -354,3 +354,7 @@ function famousTyres(sc,FL){for(const F of zones()){const cols=trkCol().b;
    const keep=p=>roHit(p[0],p[1],48)||escHit(p[0],p[1],7)?null:p;brBase(sc,R_);
    if(r===2){const out=V.map((p,i)=>[p[0]+(p[0]-run[i][0])/(6+r*6.8)*3.4,p[1]+(p[1]-run[i][1])/(6+r*6.8)*3.4]);brBelt(sc,brRow(ftEven(out,Math.max(2,Math.round(ftLen(out)/6.6))),p=>ftProject([[p[0],p[1]]],za-60,zz+60)[0].s),cols)}}
   for(const p of run){const s=sOf(p);brMark(sd,s,s+4,24)}}}}
+/* 다각형의 꺾인 모서리를 둥글게 (모서리에서 최대 45 까지, 그림 전용) */
+function ftRound(P){const o=[],n=P.length;for(let i=0;i<n;i++){const a=P[(i+n-1)%n],b=P[i],c=P[(i+1)%n],
+  cut=q=>{const l=Math.hypot(q[0]-b[0],q[1]-b[1])||1,k=Math.min(45,l/2)/l;return[b[0]+(q[0]-b[0])*k,b[1]+(q[1]-b[1])*k]},p=cut(a),r=cut(c);
+  for(let j=0;j<=6;j++){const u=j/6,v=1-u;o.push([v*v*p[0]+2*u*v*b[0]+u*u*r[0],v*v*p[1]+2*u*v*b[1]+u*u*r[1]])}}return o}
