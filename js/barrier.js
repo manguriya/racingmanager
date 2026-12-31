@@ -27,7 +27,7 @@ function brWall(sc,c,wid,skip0,fit,rows){
  const tec=TK().st||c.kmh>=(cleanEdge()?250:322);/* 정리한 트랙: 고속 충돌 지점은 테크프로 */
  if(!tec)return brTyres(sc,c,wid,skip,fit,Math.max(2,Math.min(rows+1,3)));
  const pitch=tec?10.5:6.2,gap=tec?6.6:5.8,depth=tec?Math.max(2,Math.min(rows,2)):rows+1,
-  cols=BR_TYRE[TK().id]||BR_TYRE.default,h=3.5;
+  cols=BR_TYRE[rsKey()]||BR_TYRE.default,h=3.5;
  const edge=s=>wid(s,c.sd)-7,at=(s,o)=>pt(s,c.sd*o);
  /* 테크프로는 이어진 구간 단위로 모았다가 놓는다. 정리한 트랙에서는 타이어에서 바꾼 벽(250~321)의 10블록(약 105px) 미만 토막은 버린다 (직선에 조각이 생김) */
  let pend=[];const flush=()=>{if(!cleanEdge()||TK().st||c.kmh>=322||pend.length>=10)pend.forEach(f=>f());pend=[]};
@@ -42,7 +42,7 @@ function brWall(sc,c,wid,skip0,fit,rows){
      red=!front&&mod%2===0,banner=front&&TK().st&&Math.floor(mod/6)%3===0;
     const mute=cityLook(),side=mute?(front?'#5f646d':red?'#6d7480':'#a9adb4'):banner?'#d9a81c':front?'#73777e':red?'#8f231c':'#b9bcc2',
      top=mute?(front?'#8b9099':red?'#8f97a3':'#d4d7dc'):banner?'#f2c230':front?'#a8acb3':red?'#d8392f':'#f1f2f4';
-    const lc=LIV[TK().id]&&!front&&!banner?cols[mod%cols.length]:null,sd2=lc?s3Shade(lc,.72):side,tp=lc||top;
+    const lc=LIV[rsKey()]&&!front&&!banner?cols[mod%cols.length]:null,sd2=lc?s3Shade(lc,.72):side,tp=lc||top;
     BRZ.b.push({P,h:front?3.2:5,side:sd2,top:tp});
     sc.add(P[0][1],x=>s3Prism(x,P,0,front?3.2:5,sd2,tp))}});
    continue}}
@@ -50,7 +50,7 @@ function brWall(sc,c,wid,skip0,fit,rows){
 /* 타이어 방호벽: 줄마다 실제 길이를 따라 같은 간격으로 놓는다 (곡선에서 벌어지거나 눌리지 않게).
    이웃 코너가 같은 자리를 또 지나가면 이미 놓인 타이어 위에는 놓지 않는다 */
 const _brUsed=new WeakMap();
-function brTyres(sc,c,wid,skip,fit,depth){const pitch=6.6,gap=6.8,h=3.5,cols=BR_TYRE[TK().id]||BR_TYRE.default;
+function brTyres(sc,c,wid,skip,fit,depth){const pitch=6.6,gap=6.8,h=3.5,cols=BR_TYRE[rsKey()]||BR_TYRE.default;
  let G=_brUsed.get(sc);if(!G)_brUsed.set(sc,G=new Map());
  const near=(a,b)=>{const i=Math.floor(a/8),j=Math.floor(b/8);for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(const t of G.get((i+u)+','+(j+v))||[])if((t[0]-a)**2+(t[1]-b)**2<6.3*6.3)return true;return false};
  const runs=[];let run=[];for(let s=c.a;s<=c.z;s+=4){const o=wid(s,c.sd)-7;if(skip(s,c.sd)||o-depth*gap<44||!fit(s,0)){if(run.length>11)runs.push(run);run=[]}else run.push(s)}if(run.length>11)runs.push(run);
