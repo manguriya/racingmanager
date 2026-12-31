@@ -10,7 +10,7 @@ for(const[id,s]of Object.entries({
  bahrain:'tower .05 1 70 70;oasis .4 1 170 110;dune .6 0 280 170;dune .25 0 240 150',
  shanghai:'lake .3 1 220 140;wing .97 0 280 80;lake .7 0 240 150',
  interlagos:'lake .45 1 210 140;lake .2 1 170 110;village .65 0 240 170',
- 'mexico-city':'stadium .82 1 260 200;park .3 1 220 150',
+ 'mexico-city':'park .3 1 220 150',
  montreal:'rowing .85 0 440 80;biosphere .1 0 130 130;woods .5 1 220 80',
  zandvoort:'dune .2 0 240 150;dune .45 1 220 140;dune .7 0 260 160',
  hungaroring:'hill .3 0 260 180;hill .65 1 220 150;lake .8 0 150 100',

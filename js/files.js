@@ -107,7 +107,7 @@ window.APP_FILES=[
   'js/famebadge.js',
   'js/rdhub.js',
   'js/citylook.js',
-  'js/realsite.js',
+  'js/realsite.js','js/stadium.js',
   'js/citystyle.js',
   'js/terrain.js',
   'js/landmarks.js',
