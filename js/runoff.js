@@ -88,9 +88,8 @@ function roCover(spans,N,u){const on=new Uint8Array(N),g=Math.round(RO_JOIN/GS/u
  const d=new Float64Array(N).fill(1e9);for(let i=0;i<N;i++)if(!on[i])d[i]=0;
  for(let k=1;k<N*2;k++)d[k%N]=Math.min(d[k%N],d[(k-1)%N]+u);for(let k=N*2;k>0;k--)d[(k-1)%N]=Math.min(d[(k-1)%N],d[k%N]+u);
  return{on,k:Array.from(d,v=>sm01(Math.min(1,v*GS/RO_END)))}}
-/* 가장자리 정리(2026-12-30, 몬차 시범): 색 띠는 코너 진입~탈출에만, 직선은 흰 선·잔디·가드레일. 시속 250 이상 충돌 지점은 타이어 대신 테크프로 (barrier.js). 다른 트랙에 쓰려면 id 추가 */
-const CLEAN_EDGE=['monza'];
-const cleanEdge=()=>CLEAN_EDGE.includes(rsKey());/* 편집 사본(monza-edit, monza-copy)도 원본과 같게 */
+/* 가장자리 정리(2026-12-30, 몬차 시범): 색 띠는 코너 진입~탈출에만, 직선은 흰 선·잔디·가드레일. 시속 250 이상 충돌 지점은 타이어 대신 테크프로 (barrier.js). 2026-12-31 부터 모든 트랙(편집·직접 만든 트랙 포함)에 적용 */
+const cleanEdge=()=>!!TK();
 function roGround(x,skip0,wid=roB){
  roBuild();
  const skip=(s,sd)=>skip0(s,sd)||ftIn(s)||famousIn(s);/* 전용 구간 바닥은 ftDraw */

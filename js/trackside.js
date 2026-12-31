@@ -1,6 +1,8 @@
 /* ---------- 트랙 주변 소품 · 입체감 (trackside.js) · 그림 전용. mood.js 뒤에 로드.
-   몬차 시범(runoff.js CLEAN_EDGE): 제동 거리 표지판 · 대형 전광판 · 높은 캐치 펜스 · 높은 관중석.
+   전 트랙(runoff.js cleanEdge): 제동 거리 표지판 · 대형 전광판 · 높은 캐치 펜스 · 높은 관중석.
    표지판 숫자(150·100·50)는 화면 연출용이며 실제 거리와 정확히 같지는 않다. */
+/* 전광판 글자: 기본 트랙은 id 를 영문으로, 직접 만든 트랙은 이름을 쓴다 */
+const tsName=()=>{const k=rsKey();return/^[a-z]+(-[a-z]+)*$/.test(k)&&k!=='te-preview'?k.replace(/-/g,' ').toUpperCase():String(TK().name||'').replace(/\s*\(.*$/,'')};
 const tsFence=()=>cleanEdge()?1.8:1,tsStand=()=>cleanEdge()?1.7:1;
 {const fence=s3Fence;s3Fence=function(sc,p,q,H){fence(sc,p,q,H>=11?H*tsFence():H)}}/* 피트월 펜스(9)는 크루를 가리지 않게 그대로 */
 /* 제동 코너: 급하게 휘고, 앞 400px 이 거의 직선인 곳 */
@@ -24,5 +26,5 @@ function tsProps(E){if(!cleanEdge())return;const{sc,free,take}=E,PL=pitG(),
   sc.add(b+3,x=>{const k=S3.tilt,y0=b-30*k,H=26;x.fillStyle='#3b414d';for(const u of[-20,18])x.fillRect(a+u,y0,3,30*k);
    x.fillStyle='#14161c';x.fillRect(a-30,y0-H,60,H+2);
    const gr=x.createLinearGradient(a-27,y0-H,a+27,y0);gr.addColorStop(0,'#1d4f8f');gr.addColorStop(1,'#3aa6d8');x.fillStyle=gr;x.fillRect(a-27,y0-H+3,54,H-4);
-   x.fillStyle='#f4f4ef';x.font='bold 10px sans-serif';x.textAlign='center';x.fillText('MONZA',a,y0-H+13);x.fillStyle='#e8453a';x.fillRect(a-27,y0-6,54,3)})}
+   x.fillStyle='#f4f4ef';x.font='bold 10px sans-serif';x.textAlign='center';x.fillText(tsName(),a,y0-H+13,50);x.fillStyle='#e8453a';x.fillRect(a-27,y0-6,54,3)})}
  E.screens=done.length}
