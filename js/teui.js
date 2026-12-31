@@ -27,7 +27,16 @@ function teuiBuild(){const side=document.querySelector('.ted-side');if(!side||si
  const rev=document.querySelector('.ted-main [onclick="teRev()"]');
  if(rev){const row=rev.parentElement,d=document.createElement('details');d.className='athelp teui-shape';d.innerHTML='<summary>🛠 모양 변형 (뒤집기 · 회전 · 점 다시 배치 · 템플릿 · 지우기)</summary>';row.before(d);d.append(row)}
   const rc=document.createElement('div');rc.className='card';rc.innerHTML='<h3>안전지대 스타일</h3><div class="tetb" id="teRoSt"></div><p class="mut">트랙 미리보기에서 확인할 수 있어요. 시가지 서킷은 적용되지 않아요.</p>';pane.land.prepend(rc);teuiRo();
+  const cc=document.createElement('div');cc.className='card';cc.innerHTML='<h3>서킷 색</h3><div id="teCol"></div><p class="mut">＋ － 로 색 개수를 바꿔요. 🎬 트랙 미리보기에서 확인하고 저장하세요.</p>';rc.after(cc);teuiCol();
  teuiTab(TEUI.tab)}
 {const mount=teMount;teMount=function(fit){mount(fit);teuiBuild()}}
 function teuiRo(){const el=document.getElementById('teRoSt');if(el)el.innerHTML=[['','자동'],...Object.entries(RO_STYLE).map(([k,v])=>[k,v.n])].map(([k,n])=>`<button type="button" class="${(TE.m.roStyle||'')===k?'on':''}" onclick="TE.m.roStyle='${k}';teuiRo()">${n}</button>`).join('')}
 {const tool=teTool;teTool=function(t){tool(t);if(TEUI.tool[t]&&TEUI.tab!==TEUI.tool[t])teuiTab(TEUI.tool[t])}}
+
+/* ---------- 서킷 색 편집: 타이어·방호벽(b) · 연석(k) · 도색 띠(c) ---------- */
+const teColNow=()=>trkCol(String(TE.id||TE.m.id||'').replace(/-(copy|edit).*$/,''),TE.m.colors);
+function teuiCol(){const el=document.getElementById('teCol');if(!el)return;const L=teColNow();
+ el.innerHTML=[['b','타이어·방호벽',1],['k','연석',1],['c','도색 띠',0]].map(([g,n,min])=>`<div class="tetb"><span>${n}</span>${L[g].map((v,i)=>`<input type="color" value="${v}" aria-label="${n} ${i+1}" onchange="teColSet('${g}',${i},this.value)">`).join('')}<button type="button" onclick="teColAdd('${g}')" ${L[g].length<3?'':'disabled'}>＋</button><button type="button" onclick="teColDel('${g}')" ${L[g].length>min?'':'disabled'}>－</button></div>`).join('')+'<button type="button" onclick="TE.m.colors=null;teColDone()">기본 색으로</button>'}
+function teColEdit(g,fn){const a=[...teColNow()[g]];fn(a);TE.m.colors={...TE.m.colors,[g]:a};teColDone()}
+const teColSet=(g,i,v)=>teColEdit(g,a=>a[i]=v),teColAdd=g=>teColEdit(g,a=>a.push('#ffffff')),teColDel=g=>teColEdit(g,a=>a.pop());
+function teColDone(){TE.dirty=true;teuiCol();teMsgRender()}

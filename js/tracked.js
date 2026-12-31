@@ -19,8 +19,8 @@ function teUniqName(b){b=String(b||'내 서킷').replace(/[<>&"'`]/g,'').trim().
 /* ---------- 열기 ---------- */
 const teClone2=a=>a.map(q=>({...q}));
 function teInit(t,mode){/* t: 파일 형식 트랙(없으면 빈 캔버스) */
- const pts=t?teClone(t.points):[],n=pts.length,m=t?{id:t.id,name:t.name,km:t.km,laps:t.laps,corners:t.corners,street:!!t.street,night:t.night!=null?!!t.night:nightId(t.id),biome:t.biome||'',roStyle:t.roStyle||'',paint:t.paint||[],ab:t.abrasion??1,sh:t.sharp||0,air:t.climate?t.climate.air:22,sun:t.climate?t.climate.sun:.5,rain:t.climate?t.climate.rain:.2,author:t.author==='base'?'me':(t.author||'me')}
-  :{id:'',name:'',km:4.5,laps:10,corners:10,street:false,night:false,biome:'',roStyle:'',paint:[],ab:1,sh:TEC.sharp,air:22,sun:.5,rain:.2,author:'me'};
+ const pts=t?teClone(t.points):[],n=pts.length,m=t?{id:t.id,name:t.name,km:t.km,laps:t.laps,corners:t.corners,street:!!t.street,night:t.night!=null?!!t.night:nightId(t.id),biome:t.biome||'',roStyle:t.roStyle||'',colors:t.colors?JSON.parse(JSON.stringify(t.colors)):null,paint:t.paint||[],ab:t.abrasion??1,sh:t.sharp||0,air:t.climate?t.climate.air:22,sun:t.climate?t.climate.sun:.5,rain:t.climate?t.climate.rain:.2,author:t.author==='base'?'me':(t.author||'me')}
+  :{id:'',name:'',km:4.5,laps:10,corners:10,street:false,night:false,biome:'',roStyle:'',colors:null,paint:[],ab:1,sh:TEC.sharp,air:22,sun:.5,rain:.2,author:'me'};
  if(mode==='new'){m.name=teUniqName(t?t.name+' (편집)':'내 서킷');m.id=teUniqId(t?t.id+'-edit':'')}
  TE={open:true,mode,id:mode==='edit'?t.id:'',orig:t&&mode==='edit'?JSON.parse(JSON.stringify(t)):null,pts,m,ver:0,
   features:t&&t.features?JSON.parse(JSON.stringify(t.features.filter(f=>!f.keep))):null,featPts:JSON.stringify(pts),/* 시케인·헤어핀 전용 구간: 점을 안 바꿨을 때만 유지 */
@@ -317,7 +317,7 @@ function teBrDel(k){tePush();TE.br.splice(k,1);teAfter(true)}
 
 /* ---------- 검사 ---------- */
 function teRaw(){const m=TE.m,N=v=>(v===''||v==null)?NaN:Number(v),A=TE.pts;let a=0;for(let i=0;i<A.length;i++){const p=A[i],q=A[(i+1)%A.length];a+=p[0]*q[1]-q[0]*p[1]}
- const r={id:String(m.id).trim(),name:m.name,km:N(m.km),laps:N(m.laps),corners:N(m.corners),dir:a>=0?1:-1,street:!!m.street,...((m.night||nightId(String(m.id).trim()))?{night:!!m.night}:{}),...(m.biome?{biome:m.biome}:{}),...(m.roStyle?{roStyle:m.roStyle}:{}),...(m.paint.length?{paint:m.paint}:{}),abrasion:N(m.ab),sharp:N(m.sh),climate:{air:N(m.air),sun:N(m.sun),rain:N(m.rain)},points:teClone(A)};
+ const r={id:String(m.id).trim(),name:m.name,km:N(m.km),laps:N(m.laps),corners:N(m.corners),dir:a>=0?1:-1,street:!!m.street,...((m.night||nightId(String(m.id).trim()))?{night:!!m.night}:{}),...(m.biome?{biome:m.biome}:{}),...(m.roStyle?{roStyle:m.roStyle}:{}),...(m.colors?{colors:m.colors}:{}),...(m.paint.length?{paint:m.paint}:{}),abrasion:N(m.ab),sharp:N(m.sh),climate:{air:N(m.air),sun:N(m.sun),rain:N(m.rain)},points:teClone(A)};
  const au=String(m.author||'').trim();if(au)r.author=au;if(TE.br.length)r.bridges=teBrR();{const n=A.length||1,fr=v=>Math.round((((v%n)+n)%n)/n*1e4)/1e4%1;if(TE.st!=null)r.start=fr(TE.st);if(TE.cr)r.cornerAt=[...new Set(TE.cr.map(fr))].sort((a,b)=>a-b)}if(TE.pit)r.pit={...TE.pit};if(TE.stands)r.stands=teClone2(TE.stands);if(TE.runoff?.length)r.runoff=teClone2(TE.runoff);if(TE.venue)r.venue=JSON.parse(JSON.stringify(TE.venue));if(teFeat())r.features=teFeat();return r}
 const teFeat=()=>teFtBuild();
 function teLock(){if(TE.mode!=='edit'||!G)return'';if(G.race<RACES&&G.cal[G.race%RACES]===TE.id&&G.wk&&G.wk.race===G.race)return`이번 경기(R${G.race+1}) 주말 준비가 이미 시작돼서 이 트랙은 지금 저장할 수 없어요 — 날씨·랩 수가 이미 정해졌어요. 경기가 끝난 뒤에 고쳐 주세요`;return''}
@@ -512,7 +512,7 @@ function teRacePreview(){if(!teAlive())return;if(!G||!G.teams||!G.teams.length){
   TE.rv=o;teRvShow()},40)}
 function teBtTrack(c){let ab=Number(TE.m.ab);ab=isFinite(ab)?Math.max(TRK_LIM.abrasion[0],Math.min(TRK_LIM.abrasion[1],ab)):1;
  let sh=Number(TE.m.sh);sh=isFinite(sh)?Math.max(0,Math.min(1,sh)):0;const br=teBrR(),r=c.raw;
- return {...(teFeat()?{features:teFeat()}:{}),id:'te-preview',name:'preview',km:1,laps:1,corners:0,dir:1,street:!!TE.m.street,night:!!TE.m.night,biome:TE.m.biome,roStyle:TE.m.roStyle,paint:TE.m.paint,abrasion:ab,sharp:sh,climate:null,author:'custom',bridges:teBrOk(br)?br:[],points:c.x.pv,...(r.start!=null?{start:r.start}:{}),...(r.cornerAt?{cornerAt:r.cornerAt}:{}),...(r.pit?{pit:r.pit}:{}),...(r.stands?{stands:r.stands}:{}),...(r.runoff?{runoff:r.runoff}:{}),...(r.venue?{venue:r.venue}:{})}}
+ return {...(teFeat()?{features:teFeat()}:{}),id:'te-preview',name:'preview',km:1,laps:1,corners:0,dir:1,street:!!TE.m.street,night:!!TE.m.night,biome:TE.m.biome,roStyle:TE.m.roStyle,...(TE.m.colors?{colors:TE.m.colors}:{}),paint:TE.m.paint,abrasion:ab,sharp:sh,climate:null,author:'custom',bridges:teBrOk(br)?br:[],points:c.x.pv,...(r.start!=null?{start:r.start}:{}),...(r.cornerAt?{cornerAt:r.cornerAt}:{}),...(r.pit?{pit:r.pit}:{}),...(r.stands?{stands:r.stands}:{}),...(r.runoff?{runoff:r.runoff}:{}),...(r.venue?{venue:r.venue}:{})}}
 function teRvBuild(c){/* 게임 코스 상태(TR·TL·R·일정 …)를 미리보기용으로 잠시 바꿔 bake() 를 돌리고 되돌린다 */
  const keep=[CIRC,TR,TL,S0,KN,CORN,BB,XZONE,TW,BR,R,G.cal];let ab=Number(TE.m.ab);ab=isFinite(ab)?Math.max(TRK_LIM.abrasion[0],Math.min(TRK_LIM.abrasion[1],ab)):1;
  let sh=Number(TE.m.sh);sh=isFinite(sh)?Math.max(0,Math.min(1,sh)):0;const br=teBrR(),r=c.raw;
