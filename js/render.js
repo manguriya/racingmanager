@@ -246,6 +246,7 @@ yield .55;roGround(x,noRo,TK().st?roW:FW);ftDraw(x);
 const used=new Set(),cell=(a,b)=>Math.floor(a/24)+','+Math.floor(b/24);
 for(const sd of[-1,1])for(let s=0;s<TL;s+=10){if(noRo(s,sd))continue;for(let o=50;o<=WL.wid(s,sd)+28;o+=12){const p=pt(s,sd*o);used.add(cell(p[0],p[1]))}}
 /* 방호벽: 가드레일 + 캐치 펜스(런오프 끝). 위험 코너는 펜스 앞에 타이어 방호벽 */
+for(const side of FL)side.forEach((r,i)=>side[i]=roLoopCut(r,60));/* 펜스가 스스로 꼬인 고리 제거 */brUncross(FL);
 for(const sd of[-1,1])for(const run of FL[sd<0?0:1])for(let i=1;i<run.length;i++){const p=run[i-1],q=run[i];
  if(TK().st&&inStPocket(p,q))continue;
  if(cityLook()){cityRail(sc,p,q,i);sc.shadow([p,q],9);continue}

@@ -90,3 +90,7 @@ function brClean(row){const out=[];let run=[];const end=()=>{if(run.length>5)out
 function brRow(E,sOf){const set=new Set(brClean(E.map((p,i)=>{if(roHit(p[0],p[1],48)||escHit(p[0],p[1],7)||!brOk(p,sOf(p),43,3))return null;
   const a=E[Math.max(0,i-1)],b=E[Math.min(E.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[p[0],p[1],p,(b[0]-a[0])/l,(b[1]-a[1])/l]})).filter(Boolean).map(t=>t[2]));
  return E.map(p=>set.has(p)?p:null)}
+/* 서로 엇갈리는 펜스 토막은 뒤의 것을 끊는다 (runs 를 나눠 담는다) */
+function brUncross(FL){const kept=[];FL.forEach((side,k)=>{const out=[];for(const r of side){let run=[r[0]];
+  for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i];if(kept.some(([c,d])=>brSide(a,b,c)*brSide(a,b,d)<0&&brSide(c,d,a)*brSide(c,d,b)<0)){if(run.length>1)out.push(run);run=[b]}else{run.push(b);kept.push([a,b])}}
+  if(run.length>1)out.push(run)}FL[k]=out})}
