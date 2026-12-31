@@ -55,11 +55,12 @@ function brTyres(sc,c,wid,skip,fit,depth){const pitch=6.6,gap=6.8,h=3.5,cols=trk
  let G=_brUsed.get(sc);if(!G)_brUsed.set(sc,G=new Map());
  const near=(a,b)=>{const i=Math.floor(a/8),j=Math.floor(b/8);for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(const t of G.get((i+u)+','+(j+v))||[])if((t[0]-a)**2+(t[1]-b)**2<6.3*6.3)return true;return false};
  const runs=[];let run=[];for(let s=c.a;s<=c.z;s+=4){const o=wid(s,c.sd)-7;if(skip(s,c.sd)||o-depth*gap<44||!fit(s,0)){if(run.length>11)runs.push(run);run=[]}else run.push(s)}if(run.length>11)runs.push(run);
+ for(let i=runs.length-1;i>0;i--){const a=runs[i-1],b=runs[i],g=b[0]-a[a.length-1];if(g<=24){for(let s=a[a.length-1]+4;s<b[0];s+=4)a.push(s);a.push(...b);runs.splice(i,1)}}
  /* 급커브 바깥(런오프가 깊은 곳)은 4 간격으로 찍은 점이 24 이상 벌어져 벽이 끊겨 보였다: 벌어진 곳만 점을 더 촘촘히 찍는다 */
  const dens=S=>{const o=[];for(let i=0;i<S.length;i++){o.push(S[i]);if(i+1<S.length){const a=S[i],b=S[i+1],p=pt(a,c.sd*(wid(a,c.sd)-7)),q=pt(b,c.sd*(wid(b,c.sd)-7)),n=Math.min(6,Math.ceil(Math.hypot(p[0]-q[0],p[1]-q[1])/12));for(let k=1;k<n;k++)o.push(a+(b-a)*k/n)}}return o};
  for(let S of runs){brMark(c.sd,S[0],S[S.length-1]+4,7+(depth-1)*gap+4.4);/* 타이어: 줄 수만큼 안쪽 + 트랙 쪽 벨트 */
   const placed=[],n0=S.length,S4=S,near4=(a,b)=>S4.reduce((m,s)=>{const q=pt(s,c.sd*30),d=(q[0]-a)**2+(q[1]-b)**2;return d<m[0]?[d,s]:m},[1e12,S4[0]])[1];S=dens(S);const win=Math.round(120*S.length/n0);
-  for(let r=0;r<depth;r++){const V=roLoopCut(S.map(s=>{const p=pt(s,c.sd*(wid(s,c.sd)-7-r*gap));return[p[0],p[1]]}),win),raw=[];
+  for(let r=0;r<depth;r++){const V=roLoopCut(S.map(s=>{const p=pt(s,c.sd*(brAt(s,c.sd,wid(s,c.sd))-7-r*gap));return[p[0],p[1]]}),win),raw=[];
    let left=r%2?pitch/2:0,n=0;
    for(let i=1;i<V.length;i++){const[x0,y0]=V[i-1],dx=V[i][0]-x0,dy=V[i][1]-y0,L=Math.hypot(dx,dy);if(L>24){left=0;continue}
     for(;left<=L;left+=pitch){const a=x0+dx*left/(L||1),b=y0+dy*left/(L||1);n++;if(near(a,b)||!brOk([a,b],near4(a,b))){raw.push(null);continue}
@@ -94,3 +95,7 @@ function brRow(E,sOf){const set=new Set(brClean(E.map((p,i)=>{if(roHit(p[0],p[1]
 function brUncross(FL){const kept=[];FL.forEach((side,k)=>{const out=[];for(const r of side){let run=[r[0]];
   for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i];if(kept.some(([c,d])=>brSide(a,b,c)*brSide(a,b,d)<0&&brSide(c,d,a)*brSide(c,d,b)<0)){if(run.length>1)out.push(run);run=[b]}else{run.push(b);kept.push([a,b])}}
   if(run.length>1)out.push(run)}FL[k]=out})}
+/* 타이어를 그려진 펜스에 붙인다: 중심에서 바깥으로 그은 선이 펜스와 만나는 거리 (근처에 없으면 원래 폭) */
+function brAt(s,sd,w){const c=pt(s,0),e=pt(s,sd*(w+70));let best=w,gap=71;
+ for(const side of BRZ.FL||[])for(const run of side)for(let i=1;i<run.length;i++){const a=run[i-1],b=run[i],u=brSide(a,b,c),v=brSide(a,b,e);
+  if(u*v<0&&brSide(c,e,a)*brSide(c,e,b)<0){const d=(w+70)*u/(u-v);if(Math.abs(d-w)<gap){gap=Math.abs(d-w);best=d}}}return best}
