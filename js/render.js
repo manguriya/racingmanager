@@ -238,12 +238,12 @@ if(!lsOn(BI)){x.save();x.translate(3.2,2.4);line(0,TL,0,103,shC(.3,'30,38,20'));
 const runs=(test,fn)=>{const n=Math.ceil(TL/4),u=TL/n,m=[...Array(n)].map((_,i)=>test(i*u)),w=m.map((_,i)=>{for(let k=-7;k<=7;k++)if(m[(i+k+n)%n])return true;return false}),z=Math.max(0,w.indexOf(false));
 for(let i=0,a=-1;i<=n;i++){const on=i<n&&w[(z+i)%n];if(on&&a<0)a=i;if(!on&&a>=0){fn((z+a)*u,(z+i)*u);a=-1}}};
 const noRo=(s,sd)=>sd===PSD&&pit(s);
-const roW=roTaper(PL);
+const WL=vnWalls(),roW=WL.roW;
 /* 펜스 선을 먼저 정하고, 바닥·타이어벽이 그 선을 따른다 */
-const FL=[-1,1].map(sd=>roFence(sd,escWid(roW),noRo)),FW=roFenceWid(FL,roW);
+const{FL,FW}=WL;
 yield .55;roGround(x,noRo,TK().st?roW:FW);ftDraw(x);
 const used=new Set(),cell=(a,b)=>Math.floor(a/24)+','+Math.floor(b/24);
-for(const sd of[-1,1])for(let s=0;s<TL;s+=10){if(noRo(s,sd))continue;for(let o=50;o<=escWid(roB)(s,sd)+28;o+=12){const p=pt(s,sd*o);used.add(cell(p[0],p[1]))}}
+for(const sd of[-1,1])for(let s=0;s<TL;s+=10){if(noRo(s,sd))continue;for(let o=50;o<=WL.wid(s,sd)+28;o+=12){const p=pt(s,sd*o);used.add(cell(p[0],p[1]))}}
 /* 방호벽: 가드레일 + 캐치 펜스(런오프 끝). 위험 코너는 펜스 앞에 타이어 방호벽 */
 for(const sd of[-1,1])for(const run of FL[sd<0?0:1])for(let i=1;i<run.length;i++){const p=run[i-1],q=run[i];
  if(TK().st&&inStPocket(p,q))continue;
@@ -314,7 +314,7 @@ T(PL.a+36/GS,66*PSD,'PIT IN','#f2f2f2',9);T(PL.z-16/GS,66*PSD,'PIT OUT','#f2f2f2
 for(let s=60;s<TL-60;s+=380/GS)for(const sd of[-1,1]){if(pit(s)&&sd===PSD)continue;const p=pt(s,sd*104);if(roB(s,sd)>90||!free(p[0],p[1],6,10))continue;take(p[0],p[1],6);sc.add(p[1],x=>{const[a,b]=p;if(bnOnBldg(sc,a,b,5))return;x.fillStyle=shC(.26);x.beginPath();x.ellipse(a+2.7,b+2,5,2.6,.64,0,7);x.fill();x.fillStyle='#c75f1c';x.fillRect(a-4.5,b-1.5,9,3);s3Poly(x,[[a-3,b-1],[a+3,b-1],[a,b-11]],'#f07e2c');x.fillStyle='#fff';x.fillRect(a-1.7,b-6,3.4,1.8)})}
 for(let s=100;s<TL-100;s+=140/GS){const q=Math.floor(s/(140/GS)),sd=q%2?1:-1;if(pit(s)||Math.abs(ks(s))>.08||roB(s,sd)>100)continue;const p=pt(s,sd*118);if(!free(p[0],p[1],14,10))continue;take(p[0],p[1],14);const B=s3Quad(s3Frame(p[0],p[1],p[2]),-13,-2,13,2),col=G.teams[q%G.teams.length].color;sc.shadow(B,9);sc.add(p[1],x=>s3Prism(x,B,0,9,'#2a3044','#596177',(i,at)=>{if(i===0||i===2)s3Poly(x,[at(.05,.18),at(.95,.18),at(.95,.86),at(.05,.86)],col)}))}
 /* 런오프(자갈·아스팔트)와 펜스 안쪽에는 나무를 심지 않는다: 나무 밑동과 잎 높이 두 점을 실제 펜스 거리로 검사 */
-const RZ=[];for(let s=0;s<TL;s+=4){const c=pt(s,0),q=pt(s,1);RZ.push([c[0],c[1],q[0]-c[0],q[1]-c[1],roB(s,1),roB(s,-1)])}
+const RZ=[];for(let s=0;s<TL;s+=4){const c=pt(s,0),q=pt(s,1);RZ.push([c[0],c[1],q[0]-c[0],q[1]-c[1],WL.wid(s,1),WL.wid(s,-1)])}
 const inRo=(a,b,m)=>RZ.some(z=>{const u=a-z[0],v=b-z[1],d=(u*z[2]+v*z[3]>=0?z[4]:z[5])+m;return u*u+v*v<d*d});
 yield .62;venueProps(BG,{sc});tsProps({sc,free,take});/* 제동 표지판·전광판 (js/trackside.js) */lsBelt(x,BG,{sc,free,take,inRo,skip:(s,sd)=>sd===PSD&&pit(s)});yield .72;/* 울타리·출입구·팀 트럭·주차장·건물 (js/venue.js) */
 yield .78;sc.guard=true;const vin=venueIn(BG),pat=BG.vn&&BG.vn.loops.length?vnPatrol(BG.vn):[];/* 순찰로 위도 비운다 *//* 바이옴 소품은 울타리 바깥에만 */

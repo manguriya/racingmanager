@@ -46,6 +46,26 @@ const vnLen=P=>{let l=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.len
 function vnWalk(P,step){const o=[],n=P.length;let carry=0;o.push(P[0]);for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1]);let t=step-carry;while(t<=l){o.push([a[0]+(b[0]-a[0])*t/l,a[1]+(b[1]-a[1])*t/l]);t+=step}carry=l-(t-step)}return o}
 const vnSeg=(px,py,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((px-a[0])*dx+(py-a[1])*dy)/l)):0;return Math.hypot(px-a[0]-dx*t,py-a[1]-dy*t)};
 
+/* ---------- 실제 펜스 선 (2026-12-30) ----------
+   화면의 펜스·타이어 벽은 런오프 기본 폭(roB)보다 바깥에 놓이는 곳이 있다. 시설·나무를 roB 로만 피해 놓으면 주차장·광장 위로 벽이 지나갔다.
+   펜스 선을 배치보다 먼저 계산해 render.js(그리기)와 여기(배치)가 같은 선을 쓴다. */
+let _vw={tr:null};
+function vnWalls(){const PL=pitG(),key=JSON.stringify([rsKey(),PH,PL.side,PL.a,PL.z]);if(_vw.tr===TR&&_vw.key===key)return _vw;
+ const PSD=PL.side,pit=s=>{const r=((s+TL/2)%TL+TL)%TL-TL/2;return r>PL.a-30/GS&&r<PL.z+30/GS},noRo=(s,sd)=>sd===PSD&&pit(s);
+ zones();const roW=roTaper(PL),FL=[-1,1].map(sd=>roFence(sd,escWid(roW),noRo)),FW=roFenceWid(FL,roW),H=new Map(),P=[];
+ for(const side of FL)for(const r of side)for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/5)||1;
+  for(let k=0;k<=n;k++){const x=a[0]+(b[0]-a[0])*k/n,y=a[1]+(b[1]-a[1])*k/n,h=Math.floor(x/48)+','+Math.floor(y/48);P.push([x,y]);(H.get(h)||H.set(h,[]).get(h)).push([x,y])}}
+ const each=(x,y,r,fn)=>{for(let i=Math.floor((x-r)/48);i<=Math.floor((x+r)/48);i++)for(let j=Math.floor((y-r)/48);j<=Math.floor((y+r)/48);j++){const L=H.get(i+','+j);if(L)for(const p of L)if(fn(p))return true}return false};
+ /* 점에서 펜스까지 m 안인가 · 직사각형(중심 x,y · 각 a · 크기 w×h)을 펜스가 m 여유 안으로 지나가는가 */
+ const near=(x,y,m)=>each(x,y,m,p=>(p[0]-x)**2+(p[1]-y)**2<m*m),
+  cross=(x,y,a,w,h,m=6)=>{const c=Math.cos(a),s=Math.sin(a);return each(x,y,Math.hypot(w,h)/2+m,p=>{const dx=p[0]-x,dy=p[1]-y;return Math.abs(dx*c+dy*s)<w/2+m&&Math.abs(dy*c-dx*s)<h/2+m})};
+ /* 구간별 실제 폭: 그 자리에서 가장 먼 펜스까지. 코스 안쪽에서 펜스까지의 땅도 비운다 */
+ const N=Math.ceil(TL/6),u=TL/N,C=[],W=[new Float32Array(N),new Float32Array(N)];for(let i=0;i<N;i++){const p=pt(i*u,0),q=pt(i*u,1);C.push([p[0],p[1],q[0]-p[0],q[1]-p[1]])}
+ for(const p of P){let m=320*320,bi=-1;for(let i=0;i<N;i++){const d=(p[0]-C[i][0])**2+(p[1]-C[i][1])**2;if(d<m){m=d;bi=i}}if(bi<0)continue;
+  const z=C[bi],k=(p[0]-z[0])*z[2]+(p[1]-z[1])*z[3]>=0?1:0,d=Math.sqrt(m);for(let j=-2;j<=2;j++){const i=(bi+j+N)%N;if(d>W[k][i])W[k][i]=d}}
+ const wid=(s,sd)=>Math.max(roB(s,sd),W[sd<0?0:1][Math.floor((((s%TL)+TL)%TL)/u)%N]);
+ return _vw={tr:TR,key,FL,FW,roW,near,cross,wid}}
+
 /* 패독 뒤 '본부 구역' 배치.
    건물: 패독 뒤 도로를 따라 한 줄(코스가 휘면 같이 휜다). 자리가 모자라면 패독에서 가장 가까운 빈 땅에 한 묶음으로 모은다.
    주차장: 언제나 '붙어 있는 한 단지'(직선 격자). 패독·건물에 가장 가까우면서 가장 많이 들어가는 땅을 코스마다 찾는다. 가까운 칸부터 VIP → 직원 → 고객 */
@@ -58,6 +78,7 @@ function vnHub(B,H){
  const style=street?'compact':str>900?'wide':str>500?'standard':'deep',SH=[[6,2],[5,2],[3,2],[4,3]],[maxC,maxR]=SH[(['wide','standard','compact','deep'].indexOf(style)+vr)%4];
  const ok=(x,y,a,w,h,marks,list)=>{const F=s3Frame(x,y,a),P=[];
   for(const p of[-.5,-.25,0,.25,.5])for(const q of[-.5,0,.5])P.push(F(p*w,q*h));
+  if(vnWalls().cross(x,y,a,w,h))return false;
   for(const p of P){if(p[0]<BB.x-ext||p[0]>BB.x+BB.w+ext||p[1]<BB.y-ext||p[1]>BB.y+BB.h+ext||B.dist(p[0],p[1])<62||marks.has(cell(p[0],p[1]))||B.wd(p[0],p[1])<26||inRo(p[0],p[1],8))return false}
   for(const b of list){if(Math.hypot(b.x-x,b.y-y)>b.r+Math.hypot(w,h)/2+4)continue;for(const p of P){const dx=p[0]-b.x,dy=p[1]-b.y;if(Math.abs(dx*Math.cos(b.a)+dy*Math.sin(b.a))<b.w/2+3&&Math.abs(dy*Math.cos(b.a)-dx*Math.sin(b.a))<b.h/2+3)return false}}
   return true};
@@ -110,7 +131,7 @@ function vnSimplify(P,eps){const n=P.length;if(n<8)return P;let f=0,fd=0;for(let
 function vnFence(B,items,pad,vr){
  const{nx,ny,CS,fx,fy,TS}=B,N=nx*ny,M=new Uint8Array(N),seed=B.seed+vr*131;
  const disc=(x,y,r)=>{const i0=Math.max(1,Math.ceil((x-r-fx)/CS)),i1=Math.min(nx-2,Math.floor((x+r-fx)/CS)),j0=Math.max(1,Math.ceil((y-r-fy)/CS)),j1=Math.min(ny-2,Math.floor((y+r-fy)/CS));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if((fx+i*CS-x)**2+(fy+j*CS-y)**2<=r*r)M[j*nx+i]=1};
- for(let s=0;s<TL;s+=10){const p=pt(s,0),wide=bnSm(.42,.68,bnFbm(p[0]/620+5,p[1]/620-2,seed+301,2));disc(p[0],p[1],Math.max(roB(s,1),roB(s,-1))+22+wide*130)}
+ for(let s=0;s<TL;s+=10){const p=pt(s,0),wide=bnSm(.42,.68,bnFbm(p[0]/620+5,p[1]/620-2,seed+301,2));disc(p[0],p[1],Math.max(vnWalls().wid(s,1),vnWalls().wid(s,-1))+22+wide*130)}
  for(const q of standList()){const c=STDM[q.kind==='g'?'g':'s'],far=c.r0+standRows(q)*c.dr;for(let s=q.at-q.len/2;s<=q.at+q.len/2;s+=14){const p=pt(s,q.side*far);disc(p[0],p[1],34)}}
  for(let s=pad.s0;s<=pad.s1;s+=10){const p=pt(s,pad.sd*pad.o1);disc(p[0],p[1],36)}
  for(const s of items){const F=s3Frame(s.x,s.y,s.a);for(let u=0;u<=4;u++)for(let v=0;v<=3;v++){const p=F((u/4-.5)*s.w,(v/3-.5)*s.h);disc(p[0],p[1],58)}}
@@ -127,6 +148,11 @@ function vnSdf(B,loops){const{nx,ny,CS,fx,fy}=B,N=nx*ny,I=new Uint8Array(N),O=ne
 /* 저장된 시설 한 개 → 배치 객체 */
 function vnItem(q){const h=q.k==='hall'?VN_HALL.find(h=>h.n===q.n)||VN_HALL[0]:null,[w,d]=h?[h.w,h.d]:q.k==='lot'?VN.lot:q.k==='plaza'?VN.plaza:[46,46];
  return{kind:q.k,x:q.x,y:q.y,a:q.a||0,w,h:d,r:Math.hypot(w,d)/2,seed:Math.abs(Math.round(q.x))%997+7,...(h?{hall:h}:{}),...(q.k==='lot'?{role:q.role||'customer'}:{}),...(q.k==='plaza'?{pk:q.pk||'fan'}:{})}}
+/* 편집기에 저장된 시설이 펜스에 걸리면 가장 가까운 빈 자리로 밀고, 자리가 없으면 그리지 않는다 (저장 데이터는 그대로) */
+function vnClear(items,WL){const out=[],free=(s,x,y)=>!WL.cross(x,y,s.a,s.w,s.h)&&!roHit(x,y,62+Math.min(s.w,s.h)/2)&&!out.some(o=>vnOver({x,y,a:s.a,w:s.w,h:s.h,m:2},o));
+ for(const s of items){if(!WL.cross(s.x,s.y,s.a,s.w,s.h)){out.push(s);continue}
+  for(let r=8,done=false;r<=240&&!done;r+=8)for(let k=0;k<24&&!done;k++){const t=k*Math.PI/12,x=s.x+Math.cos(t)*r,y=s.y+Math.sin(t)*r;if(free(s,x,y)){out.push({...s,x,y});done=true}}}
+ return out}
 /* 트랙 편집기용: 배경을 그리지 않고 배치만 계산 (게임 코스 상태가 미리보기로 바뀐 동안 부른다) */
 function vnLayout(){const B=biomeSetup(biomeOf(TK()));bnGridInit(B);const D=B.D=new Float32Array(B.nx*B.ny);for(let j=0,k=0;j<B.ny;j++)for(let i=0;i<B.nx;i++,k++)D[k]=B.dist(B.fx+i*B.CS,B.fy+j*B.CS);VN_C.key=null;const V=vnBuild(B);VN_C.key=null;return V}
 
@@ -221,7 +247,7 @@ function vnBuild(B){
  const{nx,ny,CS,fx,fy,D,TS}=B,N=nx*ny,S=new Float32Array(N).fill(-60),rn=seeded(B.seed*13+5),V={S,nx,ny,CS,fx,fy,loops:[],ring:[],gates:[],sites:[],spurs:[],roads:[],links:[],court:[],trees:[],lamps:[]};
  const PL=pitG(),PSD=PL.side,sT=i=>PL.c+(i-(n-1)/2)*PS/GS,pad={s0:sT(0)-PS/2/GS-3,s1:sT(n-1)+PS/2/GS+3,o0:148,o1:238,sd:PSD};V.pad=pad;
  /* 1) 막힌 곳 판정: 런오프·관중석·피트·코스 */
- const RZ=[];for(let s=0;s<TL;s+=6){const c=pt(s,0),q=pt(s,1);RZ.push([c[0],c[1],q[0]-c[0],q[1]-c[1],roB(s,1),roB(s,-1)])}
+ const WL=vnWalls(),RZ=[];for(let s=0;s<TL;s+=6){const c=pt(s,0),q=pt(s,1);RZ.push([c[0],c[1],q[0]-c[0],q[1]-c[1],WL.wid(s,1),WL.wid(s,-1)])}
  const inRo=(a,b,m)=>{const R=160+m;for(const z of RZ){const u=a-z[0],v=b-z[1],e=u*u+v*v;if(e>R*R)continue;const d=(u*z[2]+v*z[3]>=0?z[4]:z[5])+m;if(e<d*d)return true}return false};
  const usedS=new Set(),used=new Set(),cell=(a,b)=>Math.floor(a/24)+','+Math.floor(b/24),markTo=(set,s,o)=>{const p=pt(s,o);set.add(cell(p[0],p[1]))};
  for(const q of standList()){const c=STDM[q.kind==='g'?'g':'s'],far=c.r0+standRows(q)*c.dr+22;for(let s=q.at-q.len/2-20;s<=q.at+q.len/2+20;s+=10)for(let o=c.r0-10;o<=far;o+=14){markTo(usedS,s,q.side*o);markTo(used,s,q.side*o)}}
@@ -229,7 +255,7 @@ function vnBuild(B){
  for(let s=pad.s0-6;s<=pad.s1+6;s+=8)for(let o=140;o<=pad.o1+10;o+=12)markTo(used,s,PSD*o);
  const blk=(a,b,m=0)=>inRo(a,b,m)||used.has(cell(a,b))||B.dist(a,b)<56+m;V.blk=blk;V.onSite=(a,b,m)=>V.sites.some(s=>{const dx=a-s.x,dy=b-s.y;return Math.abs(dx*Math.cos(s.a)+dy*Math.sin(s.a))<s.w/2+m&&Math.abs(dy*Math.cos(s.a)-dx*Math.sin(s.a))<s.h/2+m});V.blkR=(a,b)=>inRo(a,b,6)||usedS.has(cell(a,b))||B.dist(a,b)<58||B.wd(a,b)<18;
  /* 2) 본부 구역: 건물·주차장·패독 연결 도로 */
- const at=(u,v)=>pt(PL.c+u/GS,PSD*v),H=ov.items?{items:ov.items.map(q=>vnItem({...q,x:q.x*sc,y:q.y*sc})),blocks:[],u0:0,style:'custom',maxLot:0,home:at(0,250),inRow:false,left:[]}:vnHub(B,{PL,PSD,inRo,usedS,used,cell,vr}),hub=H.items;V.sites=hub;V.style=H.style;V.maxLot=H.maxLot;
+ const at=(u,v)=>pt(PL.c+u/GS,PSD*v),H=ov.items?{items:vnClear(ov.items.map(q=>vnItem({...q,x:q.x*sc,y:q.y*sc})),WL),blocks:[],u0:0,style:'custom',maxLot:0,home:at(0,250),inRow:false,left:[]}:vnHub(B,{PL,PSD,inRo,usedS,used,cell,vr}),hub=H.items;V.sites=hub;V.style=H.style;V.maxLot=H.maxLot;
  const line=(a,b,v)=>{const P=[];for(let u=a;;u+=12){const w=Math.min(u,b),p=at(w,v);P.push([p[0],p[1]]);if(w===b)break}return P},vline=(u,v0,v1)=>{const P=[];for(let v=v0;;v+=12){const w=Math.min(v,v1),p=at(u,w);P.push([p[0],p[1]]);if(w===v1)break}return P};
  const straight=(a,b)=>{const k=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/12)),P=[];for(let i=0;i<=k;i++)P.push([a[0]+(b[0]-a[0])*i/k,a[1]+(b[1]-a[1])*i/k]);return P};
  if(ov.items){const half=n*PS/2+60,main=line(-half,half,250);V.roads.push(main);for(const u of[-38,38])V.roads.push(vline(u,236,250));
@@ -268,7 +294,7 @@ function vnBuild(B){
  const hd=(x,y)=>{let m=1e18,bi=0;for(let i=0;i<TS.length;i++){const d=(TS[i][0]-x)**2+(TS[i][1]-y)**2;if(d<m){m=d;bi=i}}const a=TS[(bi+TS.length-2)%TS.length],b=TS[(bi+2)%TS.length];return Math.atan2(b[1]-a[1],b[0]-a[0])};
  const cand=[];for(let y=BB.y-VN.margin;y<BB.y+BB.h+VN.margin;y+=24)for(let x=BB.x-VN.margin;x<BB.x+BB.w+VN.margin;x+=24){const s=vnS(V,x,y);if(s>=14)cand.push([x,y,s])}
  const segs=[];for(const R of V.roads.concat(V.links))for(let i=0;i+1<R.length;i++)segs.push([R[i],R[i+1]]);
- const sites=V.sites,okSite=(x,y,a,w,h)=>{const F=s3Frame(x,y,a);
+ const sites=V.sites,okSite=(x,y,a,w,h)=>{if(WL.cross(x,y,a,w,h))return false;const F=s3Frame(x,y,a);
   for(const[u,v]of[[0,0],[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2],[0,-h/2],[0,h/2],[-w/2,0],[w/2,0]]){const p=F(u,v);if(vnS(V,p[0],p[1])<10||inRo(p[0],p[1],8)||used.has(cell(p[0],p[1]))||B.dist(p[0],p[1])<62)return false;for(const sg of segs)if(vnSeg(p[0],p[1],sg[0],sg[1])<7)return false}
   const r=Math.hypot(w,h)/2,me={x,y,a,w,h,m:8};for(const s of sites)if(s.w&&s.h?vnOver(me,{x:s.x,y:s.y,a:s.a,w:s.w,h:s.h,m:8}):Math.hypot(s.x-x,s.y-y)<(s.r+r)*.86)return false;
   {const ca=Math.cos(a),sa=Math.sin(a);for(const sg of segs){const L=Math.hypot(sg[1][0]-sg[0][0],sg[1][1]-sg[0][1]);if(Math.hypot((sg[0][0]+sg[1][0])/2-x,(sg[0][1]+sg[1][1])/2-y)>r+L/2+14)continue;for(let t=0;t<=1.001;t+=Math.min(.34,6/(L||1))){const px=sg[0][0]+(sg[1][0]-sg[0][0])*t-x,py=sg[0][1]+(sg[1][1]-sg[0][1])*t-y;if(Math.abs(px*ca+py*sa)<w/2+9&&Math.abs(py*ca-px*sa)<h/2+9)return false}}}for(const g of V.gates)if(Math.hypot(g.x-x,g.y-y)<r+46)return false;return true},
@@ -294,11 +320,11 @@ function vnBuild(B){
  /* 8) 가로수·가로등 */
  const all=segs.concat(V.spurs,V.rsegs),sdist=(x,y)=>{let m=1e9;for(const sp of all){const d=vnSeg(x,y,sp[0],sp[1]);if(d<m)m=d}return m};
  for(let i=cand.length-1;i>0;i--){const j=Math.floor(rn()*(i+1));[cand[i],cand[j]]=[cand[j],cand[i]]}
- for(const q of cand){if(V.trees.length>=VN.trees)break;const[x,y,s]=q,r=5+rn()*4.5;if(s<20||Math.abs(s-VN.road)<10||blk(x,y,r+6)||sdist(x,y)<r+9)continue;
+ for(const q of cand){if(V.trees.length>=VN.trees)break;const[x,y,s]=q,r=5+rn()*4.5;if(s<20||Math.abs(s-VN.road)<10||WL.near(x,y,r+7)||blk(x,y,r+6)||sdist(x,y)<r+9)continue;
   let bad=false;for(const t of sites)if(Math.hypot(t.x-x,t.y-y)<t.r*.95+r+6){bad=true;break}if(bad)continue;for(const g of V.gates)if(Math.hypot(g.x-x,g.y-y)<70){bad=true;break}if(bad)continue;
   for(const t of V.trees)if(Math.hypot(t[0]-x,t[1]-y)<(t[2]+r)*2.2){bad=true;break}if(!bad)V.trees.push([x,y,r,rn()])}
- for(const R of V.ring)for(const p of vnWalk(R,64)){if(blk(p[0],p[1],6)||!V.ringNear(p[0],p[1]))continue;const sx=vnS(V,p[0]+4,p[1]),sy=vnS(V,p[0],p[1]+4),gx=sx-vnS(V,p[0]-4,p[1]),gy=sy-vnS(V,p[0],p[1]-4),l=Math.hypot(gx,gy)||1;V.lamps.push([p[0]+gx/l*8,p[1]+gy/l*8])}
- for(const R of V.roads)for(let i=3;i<R.length;i+=6)if(!blk(R[i][0],R[i][1],4)&&!(V.inT&&V.inT(R[i][0],R[i][1])))V.lamps.push([R[i][0],R[i][1]]);
+ for(const R of V.ring)for(const p of vnWalk(R,64)){if(blk(p[0],p[1],6)||!V.ringNear(p[0],p[1]))continue;const sx=vnS(V,p[0]+4,p[1]),sy=vnS(V,p[0],p[1]+4),gx=sx-vnS(V,p[0]-4,p[1]),gy=sy-vnS(V,p[0],p[1]-4),l=Math.hypot(gx,gy)||1;if(!WL.near(p[0]+gx/l*8,p[1]+gy/l*8,9))V.lamps.push([p[0]+gx/l*8,p[1]+gy/l*8])}
+ for(const R of V.roads)for(let i=3;i<R.length;i+=6)if(!blk(R[i][0],R[i][1],4)&&!(V.inT&&V.inT(R[i][0],R[i][1])))if(!WL.near(R[i][0],R[i][1],9))V.lamps.push([R[i][0],R[i][1]]);
  VN_C.key=TR;VN_C.id=B.id;VN_C.n=n;VN_C.pk=pk;VN_C.pit=PH;VN_C.vn=V;return B.vn=V}
 
 /* ---------- 바닥 ---------- */
