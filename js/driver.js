@@ -6,6 +6,7 @@ const DRV={fuel:null,/* 시험용 연료 kg. null = 레이스 진행률에 따�
  on:window.RACE_TEST||/[?&]drv=1/.test(location.search)?1:0,
  grip:.55,        /* 코너에서 한계 접지력의 몇 % 를 쓸지 */
  ff:1,            /* 1 = 필요한 감속도만큼 브레이크를 밟는다 (0 = 이전의 속도 차 비례 방식) */
+ tc:1,            /* 1 = 미끄러지면 가속을 풀고 역조향 */
  brake:24,        /* 계획 감속도 (m/s²) — 클수록 늦게 제동 */
  look:[5,.12],
  num:null,        /* 볼 차량 번호 목록. null 이면 첫 차와 마지막 차 */
@@ -150,13 +151,16 @@ function drvMove(G,dt){DRV.cur=G;
  let left=rdt;while(left>1e-6){const h=Math.min(.02,left);left-=h;
   const V=Math.hypot(b.vx,b.vy),f=drvFrame(G.d),L=PHY.lf+PHY.lr,ld=DRV.look[0]+DRV.look[1]*V,
    aim=drvLine(G.d+ld/(s*f.t),s),al=Math.atan2(aim[1]-b.y,aim[0]-b.x)-b.a,alpha=Math.atan2(Math.sin(al),Math.cos(al)),
-   steer=Math.max(-1,Math.min(1,Math.atan2(2*L*Math.sin(alpha),ld)/PHY.steer)),vt=(drvTarget.V=V,Math.min(drvTarget(G.d,s),G.cap??1e9)),e=vt-V;
+   steer=Math.max(-1,Math.min(1,Math.atan2(2*L*Math.sin(alpha),ld)/PHY.steer)),vt=(drvTarget.V=V,Math.min(drvTarget(G.d,s),G.cap??1e9),DRV.tc&&Math.abs(G.lat||0)>42?18:1e9),e=vt-V;/* 밖으로 밀리면 속도를 낮춰 스스로 돌아온다 */
   G.inp={steer,thr:e>0?Math.min(1,e/4)*(1-.5*Math.abs(steer)):0,brk:e<-1?Math.min(1,-e/8):0};
   if(DRV.ff){const ab=DRV.brake*G.S.b;/* 필요한 감속도가 계획값에 가까워지면 그만큼 밟는다 */
    if(drvTarget.req>ab*.85){G.inp.thr=0;G.inp.brk=Math.min(1,Math.max(0,drvTarget.req-PHY.cd*V*V/PHY.m)*PHY.m/PHY.brk)}}
   /* 가속: 차량 출력·연료 무게만큼 (가장 센 차 = 1). 곧게 뻗은 구간의 마른 노면에서는 X 모드 */
   G.inp.thr*=Math.min(1,G.S.p);
   G.inp.x=G.inp.thr>.7&&!G.inp.brk&&Math.abs(steer)<.04&&e>8&&R.rain<.55;
+  if(DRV.tc){const vx=b.vx*Math.cos(b.a)+b.vy*Math.sin(b.a),vy=-b.vx*Math.sin(b.a)+b.vy*Math.cos(b.a),sl=Math.atan2(vy,Math.max(4,Math.abs(vx)));
+   G.inp.thr*=1-.5*Math.abs(steer);/* 핸들을 꺾은 만큼 가속을 덜 준다 */
+   if(Math.abs(sl)>.12){G.inp.thr*=Math.max(0,1-(Math.abs(sl)-.12)*8);G.inp.steer=Math.max(-1,Math.min(1,steer+sl/PHY.steer*.8))}}
   phStep(b,G.inp,h);
   /* 진행 거리: 지금 위치를 중심선에 다시 투영 (이동량만 더하면 코너에서 오차가 쌓인다) */
   G.t+=h;for(let n=0;n<2;n++){const q=drvFrame(G.d),dd=((b.x/s-q.p[0])*q.tx+(b.y/s-q.p[1])*q.ty)/q.t;G.d+=dd;G.run+=dd}
@@ -164,7 +168,7 @@ function drvMove(G,dt){DRV.cur=G;
   /* 옆으로 크게 벗어나면 라인 위로 되돌리고 횟수를 센다 */
   const g=drvFrame(G.d),off=((b.x/s-g.p[0])*g.nx+(b.y/s-g.p[1])*g.ny)/g.n;
   G.lat=off;
-  if(Math.abs(off)>55||!isFinite(off)){G.outs++;drvReset(G,G.d,20);break}}}
+  if(Math.abs(off)>(DRV.tc?100:55)||!isFinite(off)){G.outs++;drvReset(G,G.d,20);break}}}
 function drvDraw(x){if(!DRV.on||!DRV.cars)return;const s=incMD()/GS;
   const z=Math.max(.2,x.getTransform().a),COL=['#ff8a1f','#ffe23a'];
  for(const[n,G]of DRV.cars.entries()){DRV.cur=G;const b=G.b,col=DRV.solo?COL[n]||G.col:G.col;x.save();x.globalAlpha=DRV.solo?.95:.6;x.strokeStyle=col;x.lineWidth=DRV.solo?2.4/z:2;
