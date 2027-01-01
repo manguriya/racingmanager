@@ -5,7 +5,8 @@ const DRV={fuel:null,/* 시험용 연료 kg. null = 레이스 진행률에 따�
  solo:window.RACE_TEST?1:0,rate:1,/* solo: 주행 시험 화면(index-race.html). 기존 차는 멈추고 숨긴다 */
  on:window.RACE_TEST||/[?&]drv=1/.test(location.search)?1:0,
  grip:.55,        /* 코너에서 한계 접지력의 몇 % 를 쓸지 */
- brake:16,        /* 계획 감속도 (m/s²) — 클수록 늦게 제동 */
+ ff:1,            /* 1 = 필요한 감속도만큼 브레이크를 밟는다 (0 = 이전의 속도 차 비례 방식) */
+ brake:24,        /* 계획 감속도 (m/s²) — 클수록 늦게 제동 */
  look:[5,.12],
  num:null,        /* 볼 차량 번호 목록. null 이면 첫 차와 마지막 차 */
  opt:2500,err:6,  /* 랩타임 다듬기 횟수 · 능력이 낮을 때의 라인 오차(px) */
@@ -116,12 +117,12 @@ const drvLine=(d,s)=>{const p=pt(d,Math.max(-DRV.wide,Math.min(DRV.wide,drvOff(d
 function drvReset(G,d,V){DRV.cur=G;const s=incMD()/GS,a=drvLine(d,s),b=drvLine(d+4,s);
  return Object.assign(G,{b:phBody(a[0],a[1],Math.atan2(b[1]-a[1],b[0]-a[0]),V),d,inp:{}})}
 /* 앞쪽 라인의 굽은 정도로 지금 낼 수 있는 속도 (m/s) */
-function drvTarget(d,s){const S=DRV.cur?DRV.cur.S:DRV_DEF,step=6,du=step/(s*drvFrame(d).t),k=PHY.cl/PHY.m,mu=PHY.mu*DRV.grip*S.g;let v=105,a=drvLine(d,s),b=drvLine(d+du,s);
+function drvTarget(d,s){const S=DRV.cur?DRV.cur.S:DRV_DEF,step=6,du=step/(s*drvFrame(d).t),k=PHY.cl/PHY.m,mu=PHY.mu*DRV.grip*S.g,V=drvTarget.V||0;let v=105,req=0,a=drvLine(d,s),b=drvLine(d+du,s);
  for(let i=2;i<=45;i++){const c=drvLine(d+du*i,s),ux=b[0]-a[0],uy=b[1]-a[1],wx=c[0]-b[0],wy=c[1]-b[1],
    kap=Math.abs(Math.atan2(ux*wy-uy*wx,ux*wx+uy*wy))/(Math.hypot(ux,uy)||1),need=kap-mu*k;
-  if(need>0){const vc2=mu*PHY.g/need,dist=Math.max(0,(i-2)*step);v=Math.min(v,Math.sqrt(vc2+2*DRV.brake*S.b*dist))}
+  if(need>0){const vc2=mu*PHY.g/need,dist=Math.max(0,(i-2)*step);v=Math.min(v,Math.sqrt(vc2+2*DRV.brake*S.b*dist));req=Math.max(req,(V*V-vc2)/(2*Math.max(6,dist-V*.06)))}/* 페달 지연만큼 여유 */
   a=b;b=c}
- return v}
+ drvTarget.req=req;return v}
 /* 여러 대 주행 (P-4c 첫 부분): 앞차가 가까우면 옆으로 비켜 추월하고, 길이 막히면 속도를 맞춘다 */
 function drvTraffic(dt){for(const G of DRV.cars){let near=null,gap=60;
   for(const o of DRV.cars){if(o===G)continue;const g=sWrap(o.d-G.d,TL);if(g>0&&g<gap){gap=g;near=o}}
@@ -149,8 +150,10 @@ function drvMove(G,dt){DRV.cur=G;
  let left=rdt;while(left>1e-6){const h=Math.min(.02,left);left-=h;
   const V=Math.hypot(b.vx,b.vy),f=drvFrame(G.d),L=PHY.lf+PHY.lr,ld=DRV.look[0]+DRV.look[1]*V,
    aim=drvLine(G.d+ld/(s*f.t),s),al=Math.atan2(aim[1]-b.y,aim[0]-b.x)-b.a,alpha=Math.atan2(Math.sin(al),Math.cos(al)),
-   steer=Math.max(-1,Math.min(1,Math.atan2(2*L*Math.sin(alpha),ld)/PHY.steer)),vt=Math.min(drvTarget(G.d,s),G.cap??1e9),e=vt-V;
+   steer=Math.max(-1,Math.min(1,Math.atan2(2*L*Math.sin(alpha),ld)/PHY.steer)),vt=(drvTarget.V=V,Math.min(drvTarget(G.d,s),G.cap??1e9)),e=vt-V;
   G.inp={steer,thr:e>0?Math.min(1,e/4)*(1-.5*Math.abs(steer)):0,brk:e<-1?Math.min(1,-e/8):0};
+  if(DRV.ff){const ab=DRV.brake*G.S.b;/* 필요한 감속도가 계획값에 가까워지면 그만큼 밟는다 */
+   if(drvTarget.req>ab*.85){G.inp.thr=0;G.inp.brk=Math.min(1,Math.max(0,drvTarget.req-PHY.cd*V*V/PHY.m)*PHY.m/PHY.brk)}}
   /* 가속: 차량 출력·연료 무게만큼 (가장 센 차 = 1). 곧게 뻗은 구간의 마른 노면에서는 X 모드 */
   G.inp.thr*=Math.min(1,G.S.p);
   G.inp.x=G.inp.thr>.7&&!G.inp.brk&&Math.abs(steer)<.04&&e>8&&R.rain<.55;
