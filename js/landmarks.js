@@ -14,7 +14,7 @@ for(const[id,s]of Object.entries({
  montreal:'rowing .85 0 440 80;biosphere .1 0 130 130;woods .5 1 220 80',
  zandvoort:'dune .2 0 240 150;dune .45 1 220 140;dune .7 0 260 160',
  hungaroring:'hill .3 0 260 180;hill .65 1 220 150;lake .8 0 150 100',
- imola:'river .15 0 380 70;woods .5 1 200 140;village .85 0 220 150',
+ imola:'woods .5 1 200 140;village .85 0 220 150',
  'barcelona-catalunya':'hill .45 0 240 160;village .8 0 200 130'}))RS[id]=L2(s);
 /* 유원지 · 관람차: 높이가 있는 것은 세워 그리고 바닥 그림자를 둔다 (회전 없이, 화면 위쪽이 높이) */
 function lmFun(x,kind,W,H,rn){
