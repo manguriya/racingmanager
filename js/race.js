@@ -128,8 +128,8 @@ const gone=c=>c.fin&&c.d>endL(c)*TL+300;
 const lapped=(c,l)=>!c.dnf&&(R.fin.length?endL(c)<LAPS:l.d-c.d>=TL);
 function chequer(w){for(const c of R.cars)if(c!==w&&!c.dnf&&!c.fin)c.endL=Math.min(LAPS,Math.floor(Math.max(0,c.d)/TL)+1)}
 function order(){return[...R.cars].sort((a,b)=>{if(a.dnf!=b.dnf)return a.dnf?1:-1;const l=endL(b)-endL(a);if(l)return l;if(a.fin&&b.fin)return R.fin.indexOf(a)-R.fin.indexOf(b);if(a.fin)return-1;if(b.fin)return 1;return b.d-a.d})}
-function step(dt){if(R.done)return;if(R.intro===undefined)introStart();if(R.intro){introStep(dt);return}if(R.cd>0){R.cd-=dt/(2*PACE);return}/* 출발 신호: 화면 x1(속도값 2)에서 불 하나 = 1초. 트랙 K 와 무관 */R.t+=dt;R.rt=R.plan[Math.min(LAPS,R.lead)-1];R.rain+=Math.sign(R.rt-R.rain)*Math.min(Math.abs(R.rt-R.rain),dt*.06);R.ct=WXL[R.lv[Math.min(LAPS,R.lead)-1]].c;R.cl+=Math.sign(R.ct-R.cl)*Math.min(Math.abs(R.ct-R.cl),dt*.06);{const li=Math.min(LAPS,R.lead)-1;R.mmL[li]=(R.mmL[li]||0)+wxMM(R.rain)*dt*K/3600}{const tg=trkTemp(R.air,R.sun,R.rain,R.cl);R.tt+=(tg-R.tt)*Math.min(1,dt*WXC.lagT);R.twf=twFactor(R.tt);R.tth[Math.min(LAPS,R.lead)-1]=R.tt}wetStep(dt);rubStep(dt);R.rubH[Math.min(LAPS,R.lead)-1]=R.rubL;partStep(dt);
-vscStep(dt);nuStep();jumpStep();incWorld(dt);if(R.red)return;/* 이번 프레임에 적기 발령 */const o=order(),sc=R.flag==2,neu=R.flag>=2;let yel=false;R.lead=o[0].lap;if(sc)scRun(dt,o);
+function step(dt){if(R.done)return;if(DRV.solo){R.intro=0;R.cd=0;R.t+=dt;drvStep(dt*DRV.rate);return}if(R.intro===undefined)introStart();if(R.intro){introStep(dt);return}if(R.cd>0){R.cd-=dt/(2*PACE);return}/* 출발 신호: 화면 x1(속도값 2)에서 불 하나 = 1초. 트랙 K 와 무관 */R.t+=dt;R.rt=R.plan[Math.min(LAPS,R.lead)-1];R.rain+=Math.sign(R.rt-R.rain)*Math.min(Math.abs(R.rt-R.rain),dt*.06);R.ct=WXL[R.lv[Math.min(LAPS,R.lead)-1]].c;R.cl+=Math.sign(R.ct-R.cl)*Math.min(Math.abs(R.ct-R.cl),dt*.06);{const li=Math.min(LAPS,R.lead)-1;R.mmL[li]=(R.mmL[li]||0)+wxMM(R.rain)*dt*K/3600}{const tg=trkTemp(R.air,R.sun,R.rain,R.cl);R.tt+=(tg-R.tt)*Math.min(1,dt*WXC.lagT);R.twf=twFactor(R.tt);R.tth[Math.min(LAPS,R.lead)-1]=R.tt}wetStep(dt);rubStep(dt);R.rubH[Math.min(LAPS,R.lead)-1]=R.rubL;partStep(dt);
+vscStep(dt);nuStep();jumpStep();incWorld(dt);drvStep(dt);if(R.red)return;/* 이번 프레임에 적기 발령 */const o=order(),sc=R.flag==2,neu=R.flag>=2;let yel=false;R.lead=o[0].lap;if(sc)scRun(dt,o);
 const mv=(c,t,sp)=>{const e=t-c.off;c.off+=Math.sign(e)*Math.min(Math.abs(e),dt*sp)};
 const mvs=(c,t)=>steerTo(c,t,dt);
 o.forEach((c,i)=>{
@@ -179,7 +179,7 @@ feintStep(c,dt,neu,blk,kA);if(c.ft){c.passT=0;
   if(c.ft.ph==='go'&&blk&&blk.num===c.ft.a.num&&blk.d-c.d>13)blk=null;/* 반대쪽으로 갈아타며 뒤를 가로지를 때는 속도를 죽이지 않는다 */}
  if(c.passT>0){c.passT-=dt;if(!c.pa||c.d>c.pa.d+24||c.passT<=0)c.passT=0}
 else if(blk&&!neu&&!c.noPass&&!c.ft&&!(c.ftT>0)&&vd>blk.v*1.008&&Math.random()<passX(c,blk)*(1-RFX.pass*c.vis)*1.6*dt*(c.drv.tr=='공격형'?1.5:c.drv.tr=='안정형'?.7:1)*(.6+.8*(c.drv.ovt??50)/100)*(1.35-.7*(blk.drv.def??50)/100)*(1+2.5*(c.tow||0)*(kA<.25?1:.3))*(c.tuck>R.t?0:vd<blk.v*1.025&&LAPS-c.lap>1&&c.drv.tr!='공격형'?1-.7*awOf(c):1)){c.passT=2.5;c.pa=blk;c.psgn=blk.off>8?-1:blk.off<-8?1:(Math.random()<.5?1:-1);{const aw=awOf(c),f=x=>laneScore(c,Math.max(-30,Math.min(30,x)),vd,90);if(Math.random()<.25+.75*aw){const A=f(blk.off+18),B=f(blk.off-18);if(A!=B)c.psgn=A>B?1:-1}}}
-const rl=RL(c.d+c.v*.3*(1-.7*RLH(c.d)),.45+.55*drvSpd(c.drv,'cor',R.rain)/100);/* 조금 앞을 보고 라인을 잡는다 */c.tlT-=dt;c.lt-=dt;if(c.passT<=0&&c.lt<=0)laneFind(c,vd,kA,rl,blk,sc);
+const rl=drvRL(c,c.d+c.v*.3*(1-.7*RLH(c.d)),.45+.55*drvSpd(c.drv,'cor',R.rain)/100);/* 조금 앞을 보고 라인을 잡는다 */c.tlT-=dt;c.lt-=dt;if(c.passT<=0&&c.lt<=0)laneFind(c,vd,kA,rl,blk,sc);
 let to=Math.max(-33.5,Math.min(33.5,rl+(near&&near.d-c.d<30?c.lane*7*(1-Math.min(1,Math.abs(kC)*1.5)):0)+Math.sin(c.d*.011+c.num)*4*(1-(c.drv.con??50)/100)));/* 라인이 연석 직전(±31)까지 가므로, 흔들림·옆차 간격이 더해져도 흰 선(트랙 리미트) 밖으로 나가지 않게 ±33.5 로 제한 */if(c.tl!=null&&c.tlT>0&&c.passT<=0)to=c.tl;
 /* 슬립스트림 활용: 직선에서 앞차 뒤로 정렬해 바람막이를 받고, 가까워지면 옆으로 빠지며 추월 (판단력 높을수록 정확하게 붙음) */
 if(c.passT<=0&&near&&!neu&&!c.noPass&&kA<.22&&!(near.stopT>0)&&near.d-c.d>24&&near.d-c.d<SLP.see+15&&Math.abs(near.off-c.off)<26&&!(c.tl!=null&&c.tlT>0)){const aw=awOf(c);to=near.off+(1-aw)*rnd(-1,1)*8}
@@ -235,7 +235,7 @@ if(c.pit&&!c.fin&&c.d>0){const P=pitG(),ah=(((P.a-c.d)%TL)+TL)%TL,kk=Math.round(
  if(ah<PITX.lean&&kk>0&&kk<endL(c))to+=(P.side*PITX.edge-to)*q5(Math.min(1,(1-ah/PITX.lean)/.72))}/* 입구 훨씬 앞(lean)부터 q5 곡선으로 천천히 피트 쪽 가장자리에 붙고, 입구 앞 28% 지점에서 완전히 붙는다 */
 if(c.d>0)vd=Math.min(vd,fcap);
 to=incAvoid(c,to);
-{const tl=c.sq>0?44:30;mvs(c,Math.max(-tl,Math.min(tl,to)))}/* 압박(c.sq) 중에는 상대 쪽으로 더 파고들 수 있다 */
+{const tl=c.sq>0?44:c.evT>R.t?40:30;mvs(c,Math.max(-tl,Math.min(tl,to)))}/* 압박(c.sq) 중에는 상대 쪽으로 더 파고들 수 있다 */
 tlStep(c,dt,kC,neu,to);
 if(blk)vd=Math.min(vd,blk.v);
 if(!neu&&c.d>0&&Math.abs(kC)>.55&&Math.random()<dt*EVK*INC.pSpin*(1+RFX.spin*c.vis)*(1+SLD.spin*Math.abs(c.sl||0))*(1-PRO.spin*proEff(c.team,c.drv)/100)*(1+R.rain*(c.tire=='W'?.5:c.tire=='I'?(R.rain>.65?2:.6):8))*(1.4-c.drv.tm/100)*(1+FAT.spin*fatigue(c))*cmpX(c,1.45,.8)*(c.wear>80?3:1)*(c.mode=='push'?1.6:1)*(c.drv.tr=='공격형'?1.4:c.drv.tr=='안정형'?.6:1)){incStart(c,'spin',R.rain>.3?'노면 미끄러움':'코너 이탈');return}
@@ -243,7 +243,7 @@ if(!neu&&c.d>0&&c.v>BASE*.55&&kA<.3&&Math.abs(ks(c.d+85))>.5&&Math.random()<dt*E
 
 if(!c.ot&&!(c.fl&&c.fl.bat))c.bat=Math.min(100,c.bat+dt*(c.brk>0?7+c.brk*.1:.8)*(.8+bB*.004)*puRegen(c)*batRegen(c)*((c.em=='auto'?c.am:c.em)=='off'?1.35:1));
 const dq=(.95+drvSpd(c.drv,'pace',R.rain)*.001)*grip(c)*m.s*c.noise,perf=pE*dq,pa=AS.df*dq;c.perfQ=perf;
-let top=195*perf*AS.drag*(1+.085*(c.tow||0))*(c.xm?1+.015*c.xg:.985)*(c.ot?1+.05*c.otK:1)*(c.sm||1);c.pot=top/((1+.085*(c.tow||0))*(c.sm||1));/* 순수 주행 능력(슬립스트림·교통·양보 제한 전) — 블루 플래그에서 선두보다 확실히 빠른지 비교 */if(sc)top=Math.min(top,scv);top=Math.min(top,fcap);if(c.bfC&&c.yld)top=Math.min(top,Math.max(c.bfC.v*.85,BASE*.4));
+let top=195*perf*AS.drag*(1+.085*(c.tow||0))*(c.xm?1+.015*c.xg:.985)*(c.ot?1+.05*c.otK:1)*(c.sm||1);c.pot=top/((1+.085*(c.tow||0))*(c.sm||1));/* 순수 주행 능력(슬립스트림·교통·양보 제한 전) — 블루 플래그에서 선두보다 확실히 빠른지 비교 */if(sc)top=Math.min(top,scv);top=Math.min(top,fcap);if(c.avCap!==undefined)top=Math.min(top,c.avCap);if(c.bfC&&c.yld)top=Math.min(top,Math.max(c.bfC.v*.85,BASE*.4));
 if(i&&R.t-R.greenAt<.9)top=Math.min(top,Math.max(c.v,BASE*.35));/* 재출발: 뒤차는 반응이 한 박자 늦다 */
 const mK=massK(c),ft=fatigue(c);c.fuelKg=fuelKg(c);c.fat=ft;top*=mK**FUEL.top;
 drive(c,dt,top,135*m.lat*pa**3*(1+.25*(.4*q+.6*drvSpd(c.drv,'tm',R.rain)/100-.6))*(1-.18*c.dirty*AS.dirty)*mK**FUEL.lat*(1-FAT.lat*ft),mK**FUEL.brk*m.brk*(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+(drvSpd(c.drv,'brk',R.rain)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*m.pw*perf*(1+AEF.trac*(t.rd.chs-t.rd.eng)+.0014*focMod(t).acc)*mK**FUEL.pwr*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
@@ -311,7 +311,7 @@ const inX=d=>{const p=((d%TL)+TL)%TL;return XZONE.some(z=>z.a<=z.b?p>=z.a&&p<=z.
 /* 이상 라인에서 벗어날수록 코너 한계 속도가 낮아진다(추월·방어 라인의 대가). 직선에는 영향 없음 */
 const OFFL={bonus:.02,loss:.08,w:30};
 const BLKG={k:1.5,floor:.6,slow:25,nose:14,creep:32,lat:9,pass:13.5};/* slow = 이 속도 미만이면 '서 있는 차' · nose = 서 있는 차에 이만큼까지 기어서 접근 · creep = 그때의 기어가는 속도 · lat = 정차 직전에도 보장하는 옆 이동 속도 · pass = 서 있는 차는 옆 간격이 이 이상이면 막는 차가 아니다(비켜 갈 수 있음) *//* 앞차 간격 유지: k = 간격 부족 1당 줄이는 속도, floor = 앞차 속도 대비 최소 목표 */
-function drive(c,dt,top,lat,brake,power,blk){let vt=top;lat*=1+OFFL.bonus-OFFL.loss*Math.min(1,Math.abs(c.off-RL(c.d,1))/OFFL.w);
+function drive(c,dt,top,lat,brake,power,blk){let vt=top;lat*=1+OFFL.bonus-OFFL.loss*Math.min(1,Math.abs(c.off-drvRL(c,c.d,1))/OFFL.w);
 for(let x=0;x<=170;x+=10){const k=curAt(c.d+x);if(k>1e-4){const bz=2*brake*.85*x;let v=Math.sqrt(lat/k+bz);v=Math.sqrt(latV(lat,v)/k+bz);v=Math.sqrt(latV(lat,(v+Math.sqrt(lat/k+bz))/2)/k+bz);vt=Math.min(vt,v)}}/* 다운포스: 코너 한계 속도가 빠를수록 접지 한계가 커진다(공력 그립 AEROG) */
 if(blk){const g=blk.d-c.d;let f=Math.max(blk.v*BLKG.floor,blk.v+(g-27)*BLKG.k);
  if(blk.v<BLKG.slow){c.crp=R.t;if(g>BLKG.nose)f=Math.max(f,BLKG.creep)}/* 서 있는 차 뒤에서 영원히 서지 않는다: 천천히 다가가 옆으로 비켜 지나간다 (뒤차들이 막아 사고 차가 복귀하지 못하던 교착) */
@@ -340,9 +340,9 @@ function slideTarget(c){const k=ks(c.d),g=c.gLat||0,sg=Math.sign(k);if(!sg||c.v<
  return sg*lim(os*SLD.os-us*SLD.us,SLD.max)}
 const MOV={slip:.17,acc:110,yawMax:.35,yawRate:2.2,wb:15.8,steerMax:.45,steerRate:3};
 const lim=(v,m)=>Math.max(-m,Math.min(m,v));
-function steerTo(c,t,dt){if((c.lkT||0)>0)return;if((c.lkR||0)>0&&Math.abs(c.ov)>LOCK.exitOv)c.ov*=Math.exp(-LOCK.exitK*dt);/* 풀린 뒤 남은 옆 속도는 서서히 줄인다(한 번에 깎으면 차체가 휙 돌아감) */const h=RLH(c.d+c.v*.2),/* 헤어핀: 라인을 늦게 따라가지 않도록 조향 반응을 높인다 */e=t-c.off,top=Math.max(R.t-(c.crp??-9)<.4?BLKG.lat:0,Math.min(c.yld?40:30,c.v*GS*MOV.slip))*((c.lkR||0)>0?LOCK.recTop+(1-LOCK.recTop)*(1-c.lkR/LOCK.rec):1),
- want=Math.sign(e)*Math.min(top,Math.abs(e)*(2.5+2.5*h),Math.sqrt(1.4*MOV.acc*(1+h)*Math.abs(e)));
- c.ov+=lim(want-c.ov,MOV.acc*(1+h)*dt);let n=c.off+c.ov*dt;
+function steerTo(c,t,dt){if((c.lkT||0)>0)return;if((c.lkR||0)>0&&Math.abs(c.ov)>LOCK.exitOv)c.ov*=Math.exp(-LOCK.exitK*dt);/* 풀린 뒤 남은 옆 속도는 서서히 줄인다(한 번에 깎으면 차체가 휙 돌아감) */const ev=c.evT>R.t?1+.9*c.evA:1,/* 사고 회피 중에는 더 급하게 꺾는다 */h=RLH(c.d+c.v*.2),/* 헤어핀: 라인을 늦게 따라가지 않도록 조향 반응을 높인다 */e=t-c.off,top=Math.max(R.t-(c.crp??-9)<.4?BLKG.lat:0,Math.min(c.yld?40:30,c.v*GS*MOV.slip)*ev)*((c.lkR||0)>0?LOCK.recTop+(1-LOCK.recTop)*(1-c.lkR/LOCK.rec):1),
+ want=Math.sign(e)*Math.min(top,Math.abs(e)*(2.5+2.5*h),Math.sqrt(1.4*MOV.acc*ev*(1+h)*Math.abs(e)));
+ c.ov+=lim(want-c.ov,MOV.acc*ev*(1+h)*dt);let n=c.off+c.ov*dt;
  for(const a of R.cars){if(a===c||a.dnf||a.ps)continue;
   if(Math.abs(a.d-c.d)<20&&Math.abs(n-a.off)<13.3&&Math.abs(n-a.off)<Math.abs(c.off-a.off)){c.ov*=Math.max(0,1-10*dt);n=c.off;break}}
  c.off=n;if((c.lkR||0)>0&&Math.abs(c.off)>LOCK.edge){c.off=Math.sign(c.off)*LOCK.edge;if(c.ov*c.off>0)c.ov*=Math.exp(-LOCK.damp*dt)}}

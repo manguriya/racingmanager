@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Racing Manager (주행 시험)</title>
+<script>
+/* 테스트 전용 진입점: 로딩 화면·시작 배경 없이 test/test-start.js 설정으로 바로 시작합니다.
+   저장은 메모리에만 하므로 실제 세이브 슬롯은 건드리지 않고, 새로고침하면 처음 상태가 됩니다. */
+/* 주행 시험 전용: 새 물리로 달리는 차 2대와 주행 라인만 본다. ?track=monza 처럼 서킷 변경 */
+window.RACE_TEST=1;
+(function(){var q=new URLSearchParams(location.search),d={screen:'race',track:'imola',seed:'1',speed:'2'},add=false;
+  for(var k in d)if(!q.has(k)){q.set(k,d[k]);add=true}if(add)history.replaceState(null,'','?'+q)})();
+window.__lf=[];window.__errors=[];window.TEST_READY=false;
+addEventListener('error',function(e){__errors.push(String(e.message||e))});
+addEventListener('unhandledrejection',function(e){__errors.push(String(e.reason))});
+(function(){
+  var m=new Map(),s={getItem:function(k){return m.has(String(k))?m.get(String(k)):null},setItem:function(k,v){m.set(String(k),String(v))},
+    removeItem:function(k){m.delete(String(k))},clear:function(){m.clear()},key:function(i){return Array.from(m.keys())[i]??null},get length(){return m.size}};
+  Object.defineProperty(window,'localStorage',{value:s,configurable:true});
+  if(window.localStorage!==s)throw new Error('테스트 저장소를 만들지 못해 중단합니다 (실제 세이브 보호)');
+  window.__V='?v='+Date.now();/* 테스트에서는 캐시를 쓰지 않음 */
+  ['css/font.css','css/style.css','css/ui.css','css/home.css'].forEach(function(f){document.write('<link rel="stylesheet" href="'+f+__V+'">')});
+})();
+</script>
+</head><body><div id="app"></div>
+<script>
+['js/files.js','test/test-start.js'].forEach(function(f){document.write('<script src="'+f+__V+'"><\/script>')});
+</script>
+<script>
+/* 시작 배경(homebg.js)은 빼고, main.js 대신 test/test-boot.js 로 시작 */
+(window.APP_FILES||[]).filter(function(f){return f!=='js/homebg.js'&&f!=='js/main.js'}).concat('test/test-boot.js').forEach(function(f){
+  document.write('<script src="'+f+__V+'" onerror="__lf.push(\''+f+'\')"><\/script>');
+});
+</script>
+<style>/* 지도만 크게 */
+#app>*:not(canvas):not(#zm){display:none!important}
+#app>canvas{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important}
+#zm{position:fixed!important;right:10px;top:10px;z-index:20}
+#rt{position:fixed;left:8px;bottom:8px;z-index:9999;background:rgba(10,14,20,.9);color:#eee;font:12px/1.5 sans-serif;padding:8px 10px;border-radius:8px;max-width:calc(100vw - 32px)}
+#rt button,#rt select{margin:0 4px 4px 0}</style>
+<div id="rt"><div id="rtb"></div><div id="rti">불러오는 중…</div></div>
+<script>
+(function(){
+var wait=setInterval(function(){
+  if(!window.TEST_READY||typeof R==='undefined'||!R||!R.cars)return;clearInterval(wait);
+  var B=document.getElementById('rtb'),I=document.getElementById('rti'),st=function(c){return drvStyle(c).style},other=R.cars.find(function(c){return st(c)!==st(R.cars[0])})||R.cars[1],pick=[R.cars[0].num,other.num],KO={late:'늦은 정점',wide:'넓게',early:'이른 정점'};
+  function el(tag,text,fn){var e=document.createElement(tag);if(text)e.textContent=text;if(fn)e.onclick=fn;B.appendChild(e);return e}
+  var count=2;function apply(){var L=pick.slice();R.cars.forEach(function(c){if(L.length<count&&L.indexOf(c.num)<0)L.push(c.num)});DRV.num=L;DRV.cars=null;DRV.hits=0}
+  var cb=el('button','6대로',function(){count=count==2?6:2;cb.textContent=count==2?'6대로':'2대로';apply()});
+  [0,1].forEach(function(i){var s=el('select');R.cars.forEach(function(c){var o=document.createElement('option');o.value=c.num;o.textContent=(c.code||'')+' #'+c.num;s.appendChild(o)});
+    s.value=pick[i];s.onchange=function(){pick[i]=R.cars[s.selectedIndex].num;apply()}});
+  [1,2,4].forEach(function(v){el('button','x'+v,function(){DRV.rate=v})});
+  var rain=el('button','비 켜기',function(){R.rain=R.rain>0?0:.6;rain.textContent=R.rain>0?'비 끄기':'비 켜기'});
+  el('button','마모 +25%',function(){R.cars.forEach(function(c){c.wear=Math.min(100,(c.wear||0)+25)})});
+  var F=[100,50,5],fi=0;DRV.fuel=F[0];var fb=el('button','연료 100kg',function(){fi=(fi+1)%3;DRV.fuel=F[fi];fb.textContent='연료 '+F[fi]+'kg'});
+  el('button','새 타이어',function(){R.cars.forEach(function(c){c.wear=0})});
+  apply();dispatchEvent(new Event('resize'));
+  setTimeout(function(){var z=document.querySelector('#zm button');if(z){z.click();z.click()}},500);/* 처음에 서킷이 크게 보이게 */
+  setInterval(function(){
+    if(!DRV.cars){I.textContent='주행 준비 중…';return}
+    I.innerHTML='<div>접촉 '+(DRV.hits||0)+'회</div>'+DRV.cars.map(function(G,n){var v=Math.hypot(G.b.vx,G.b.vy)*3.6,L=G.laps;
+      return '<div><b style="color:'+(['#ff8a1f','#ffe23a'][n]||G.col)+'">'+(n>1?'● ':n?'┅ ':'━ ')+(G.code||G.car.num)+'</b> '+KO[st(G.car)]+' · '+Math.round(v)+'km/h'+(G.inp.x?' · X모드':'')+' · 최근 '+(L.length?L[L.length-1].toFixed(2):'-')+' · 최고 '+(L.length?Math.min.apply(null,L).toFixed(2):'-')+' · 이탈 '+G.outs+' · 마모 '+Math.round(G.car.wear||0)+'% · '+(G.job?'라인 계산 중':'라인 적용')+'</div>'}).join('');
+  },300);
+},200);
+})();
+</script>
+</body></html>

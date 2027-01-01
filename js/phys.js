@@ -3,34 +3,37 @@
    단위는 실제 값(m · s · kg · rad). 게임 좌표(px)·게임 시간(K 배)은 부르는 쪽에서 바꿔 넘긴다.
    아직 게임에는 연결하지 않았다 (순서는 '개발 계획.txt' 의 P 항목). */
 const PHY={h:1/240,g:9.81,
- m:800,iz:1100,lf:1.98,lr:1.62,hc:.28,      /* 질량 · 회전 관성 · 무게중심→앞축/뒤축 · 무게중심 높이 */
- mu:1.7,bk:12,                              /* 타이어 마찰계수 · 옆 힘이 차오르는 빠르기 */
- P:750e3,cd:.80,cl:2.9,bal:.45,             /* 출력(W) · 항력/다운포스 계수(0.5·ρ·C·A) · 앞 다운포스 비율 */
+ m:768,iz:1000,lf:1.87,lr:1.53,hc:.28,   /* 2027 규정: 최소 768kg · 휠베이스 3.4m */
+      /* 질량 · 회전 관성 · 무게중심→앞축/뒤축 · 무게중심 높이 */
+ mu:1.8,B:11,C:1.4,E:-.2,ls:.1,             /* 타이어 마찰계수 · 단순화한 Pacejka 계수 · 하중 민감도 */
+ ice:420e3,ers:300e3,cd:.80,cl:2.9,bal:.45,/* 엔진·MGU-K 출력(W) · 항력/다운포스 계수(0.5·ρ·C·A) · 앞 다운포스 비율 */
+ xcd:.65,xcl:.7,                            /* X(직선) 모드의 항력·다운포스 배율 (게임용 가정값) */
  brk:52000,bb:.58,steer:.4,                 /* 최대 제동력(N) · 앞 제동 비율 · 최대 조향각 */
  len:5.4,wid:2.0,rest:.25,fric:.35};        /* 차체 크기 · 반발 · 접촉 마찰 */
 const PHY_ROAD={mu:1,lat:1,lon:1,drag:0};    /* 노면: 마찰 배율 · 옆/앞뒤 배율 · 속도 비례 저항(1/s) */
 
 const phBody=(x,y,a,V=0)=>({x,y,a,vx:V*Math.cos(a),vy:V*Math.sin(a),om:0,dl:0,ax:0,acc:0});
 
-/* 고정 간격 한 걸음. inp={steer:-1..1, thr:0..1, brk:0..1} */
+/* 고정 간격 한 걸음. inp={steer:-1..1, thr:0..1, brk:0..1, ers:0..1(기본 1), x:X 모드} */
 function phSub(b,inp,sf,h){
  const c=Math.cos(b.a),s=Math.sin(b.a),u=b.vx*c+b.vy*s,w=-b.vx*s+b.vy*c,L=PHY.lf+PHY.lr,V2=u*u+w*w;
  b.dl=Math.max(-1,Math.min(1,inp.steer||0))*PHY.steer;
  /* 축 하중 = 무게 + 다운포스 ∓ 앞뒤 하중 이동 */
- const down=PHY.cl*V2,shift=PHY.m*b.ax*PHY.hc/L,
+ const down=PHY.cl*(inp.x?PHY.xcl:1)*V2*(sf.df??1),shift=PHY.m*b.ax*PHY.hc/L,
   Nf=Math.max(0,PHY.m*PHY.g*PHY.lr/L+down*PHY.bal-shift),Nr=Math.max(0,PHY.m*PHY.g*PHY.lf/L+down*(1-PHY.bal)+shift),
   mu=PHY.mu*sf.mu,thr=Math.max(0,Math.min(1,inp.thr||0)),brk=Math.max(0,Math.min(1,inp.brk||0)),
   dir=Math.max(-1,Math.min(1,u*2));/* 멈춘 차는 제동이 뒤로 밀지 않는다 */
- let Fxf=-PHY.brk*brk*PHY.bb*dir, Fxr=thr*Math.min(PHY.P/Math.max(Math.abs(u),1),mu*sf.lon*Nr)-PHY.brk*brk*(1-PHY.bb)*dir;
+ let Fxf=-PHY.brk*brk*PHY.bb*dir, Fxr=thr*Math.min((PHY.ice+PHY.ers*(inp.ers??1))/Math.max(Math.abs(u),1),mu*sf.lon*Nr)-PHY.brk*brk*(1-PHY.bb)*dir;
  /* 타이어: 바퀴 방향 기준 미끄럼각 → 옆 힘 (앞뒤 힘과 합쳐 마찰원 안) */
  const slow=Math.min(1,Math.hypot(u,w,b.om*L)/3),uu=Math.max(Math.abs(u),3),
   af=Math.atan2(w+PHY.lf*b.om,uu)-b.dl*(u<0?-1:1),ar=Math.atan2(w-PHY.lr*b.om,uu),
-  tyre=(Fx,a,N)=>{const mx=mu*N;if(!mx)return[0,0];let x=Fx/(mx*sf.lon),y=-Math.tanh(PHY.bk*a)*slow;
+  N0=PHY.m*PHY.g/2,
+  tyre=(Fx,a,N)=>{const mx=mu*N*Math.min(1.15,Math.pow(Math.max(N,1)/N0,-PHY.ls));/* 하중이 커질수록 마찰계수는 조금씩 준다 */if(!mx)return[0,0];let x=Fx/(mx*sf.lon),q=PHY.B*a,y=-Math.sin(PHY.C*Math.atan(q-PHY.E*(q-Math.atan(q))))*slow;
    const t=Math.hypot(x,y);if(t>1){x/=t;y/=t}return[x*mx*sf.lon,y*mx*sf.lat]},
-  [fx,fy]=tyre(Fxf,af,Nf),[rx,ry]=tyre(Fxr,ar,Nr),
+  [fx,fy]=tyre(Fxf,af,Nf*(sf.front??1)),[rx,ry]=tyre(Fxr,ar,Nr*(sf.rear??1)),
   cd=Math.cos(b.dl),sd=Math.sin(b.dl),
   Fx=fx*cd-fy*sd+rx, Fy=fx*sd+fy*cd+ry,
-  V=Math.sqrt(V2),res=PHY.cd*V+PHY.m*sf.drag,/* 공기 저항 + 노면 저항 (속도 벡터 반대) */
+  V=Math.sqrt(V2),res=PHY.cd*(inp.x?PHY.xcd:1)*V+PHY.m*sf.drag,/* 공기 저항 + 노면 저항 (속도 벡터 반대) */
   ax=(Fx*c-Fy*s-res*b.vx)/PHY.m, ay=(Fx*s+Fy*c-res*b.vy)/PHY.m;
  b.vx+=ax*h;b.vy+=ay*h;
  b.om+=(PHY.lf*(fx*sd+fy*cd)-PHY.lr*ry)/PHY.iz*h;

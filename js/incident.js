@@ -9,7 +9,7 @@
    차 상태: c.ix = {kind,S(경로),O(결과),st:'slide'|'rest'|'wait'|'crew'|'gone',hot,crew…}. 세이브 변경 없음.
    · 파편(deb)은 SC·VSC·적기 동안 마셜이 포스트에서 달려 나와 직접 수거한다 (incSweep). 수거가 끝나기 전에는 SC·VSC·적기를 풀지 않는다 (debBusy)
    값은 INC 에서 조정. 차를 그리는 곳은 render.js (파손 차는 gone 전까지 그림), 작업조·파편은 incDraw(x,V). */
-const INC={dt:.05,tmax:14,
+const INC={live:1,dt:.05,tmax:14,
  mu:{trk:1.05,curb:.95,pave:.9,grass:.55,grav:1.9},wetK:.45,lock:1.3,coast:.32,spinW:.05,
  hit:[14,40,78,125],/* 법선 속도 환산(km/h) 경계: 경·중·대·심각 */
  hitK:.7,react:1.6,towV:34,outV:16,men:58,age:110,debLife:70,
@@ -145,7 +145,7 @@ function incOutcome(c,kind,S){
 /* ④ 시작 */
 function incStart(c,kind,why){
  if(!R||c.ix||c.escR||c.dnf||c.fin||c.ps||!(c.d>0))return false;
- const S=(kind==='mech'||kind==='engine')?incCoast(c):incSlide(c,kind),O=incOutcome(c,kind,S),X=incW(),T='#'+c.num+' '+c.code;
+ const S=(kind==='mech'||kind==='engine')?incCoast(c):INC.live?incLive(c,kind):incSlide(c,kind),O=incOutcome(c,kind,S),X=incW(),T='#'+c.num+' '+c.code;
  c.ix={kind,why,S,O,t0:R.t,t:0,st:'slide',hot:true,age:0,hit:0,called:false,callAt:null,timer:0,crew:null,hs:new Set()};
  c.stopT=99;c.ov=0;c.lkT=c.lkR=0;/* 휠락 중에 사고로 넘어가면 타이머가 남아, 코스에 복귀한 뒤 휠락이 되살아나 옆으로 크게 튀었다 */c.dirty=c.slip=0;c.xm=c.ot=false;X.n++;
  if(kind==='spin')rEv('race:spin',c,{sc:false,lap:c.lap,why},T+' 스핀 ('+why+')',6);
@@ -213,11 +213,10 @@ function incWorld(dt){
  /* 오일 */
  W.oil=W.oil.filter(o=>o.live);
  if(W.oil.length&&!incNeutral())for(const c of R.cars){if(c.ix||c.dnf||c.ps||c.fin||!(c.v>60))continue;
-  for(const o of W.oil)if(sWrap(c.d-o.a,TL)>0&&sWrap(c.d-o.b,TL)<0&&Math.abs(c.off)<36&&Math.random()<dt*.55*(1-.5*(c.drv.tm||50)/100)){if(incStart(c,'spin','오일')){o.n=(o.n|0)+1;/* 이 기름띠에 당한 차 수 — 적기 판정 */if(c.ix.O.sev>=3)o.bad=true}break}}
+  for(const o of W.oil)if(sWrap(c.d-o.a,TL)>0&&sWrap(c.d-o.b,TL)<0&&Math.abs(c.off)<36&&Math.random()<dt*.55*(1-.5*(c.drv.tm||50)/100)){if(incStart(c,'spin','오일')){c.ix.oil=o;o.n=(o.n|0)+1;/* 이 기름띠에 당한 차 수 — 적기 판정 */if(c.ix.O.sev>=3)o.bad=true}break}}
  /* 펑크 난 타이어는 급격히 닳는다 */
  for(const c of R.cars)if(c.leak&&!c.dnf&&!c.ps)c.wear=Math.min(100,c.wear+dt*9);
  /* 회피 대상: 트랙 위에 선 파손차·작업 차량 */
- for(const c of R.cars)if(c.ix&&c.ix.st!=='slide'&&c.ix.st!=='gone'&&Math.abs(c.off)<44)W.haz.push({d:c.d,off:c.off});
  for(const c of R.cars)if(c.ix&&c.ix.crew)for(const e of[c.ix.crew.truck,c.ix.crew.med])if(e&&Math.abs(e.off)<42)W.haz.push({d:e.d,off:e.off});
  incSweep(W,dt);
  incLeave(W,dt);
@@ -225,10 +224,33 @@ function incWorld(dt){
  for(const f of W.fx){f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.k!=='sp'){const g=Math.exp(-dt*1.4);f.vx*=g;f.vy*=g}}
  W.fx=W.fx.filter(f=>f.t<f.life)}
 /* 레이스 흐름이 쓰는 회피: 트랙 위 정차 차량·작업 차량 옆으로 비켜 지나간다 */
-function incAvoid(c,to){const X=R.ix;if(!X||c.ix)return to;
+/* 사고 차 회피: 알아보는 시간·내다보는 거리·꺾는 힘이 능력치(incAware)를 따른다. 미끄러지는 중이면 어디로 갈지 보고 반대쪽으로 피한다 */
+const INCEV={react:[.08,.45],look:[1.2,1.8],room:20,edge:40,dec:130,crawl:45};
+function incEvade(c,to){
+ if(c.ps||c.fin||c.dnf)return to;
+ const aw=incAware(c),look=Math.max(170,c.v*GS*(INCEV.look[0]+INCEV.look[1]*aw));
+ for(const h of R.cars){if(h===c||!h.ix||h.ix.st==='gone')continue;
+  const ahead=sWrap(h.d-c.d,TL)*GS;if(ahead<-6||ahead>look||Math.abs(h.off)>52)continue;
+  const x=h.ix,seen=x.seen||(x.seen={});if(seen[c.num]===undefined)seen[c.num]=R.t+(INCEV.react[0]+(INCEV.react[1]-INCEV.react[0])*(1-aw)*(.6+.8*Math.random()))/K;
+  if(R.t<seen[c.num])continue;
+  /* 도착할 때쯤의 옆 위치 예측 */
+  let lat=0,hv=0;if(x.st==='slide'&&x.S.live){const o=x.S.P[Math.min(x.S.P.length-1,Math.floor(x.t/INC.dt))],a=head(h.d),k=K*GS/incMD();lat=(-o.vx*Math.sin(a)+o.vy*Math.cos(a))*k;hv=Math.max(0,(o.vx*Math.cos(a)+o.vy*Math.sin(a))*k/GS)}
+  const T=Math.min(1,Math.max(0,ahead)/Math.max(40,(c.v-hv)*GS)),pr=Math.max(-48,Math.min(48,h.off+lat*T*(.35+.5*aw))),
+   lo=Math.min(h.off,pr)-INCEV.room,hi=Math.max(h.off,pr)+INCEV.room;
+  c.sm=(c.sm||1)*(1-.07*Math.max(0,1-ahead/look));
+  if(to<=lo||to>=hi)continue;
+  const E=INCEV.edge,okL=lo>=-E,okR=hi<=E;let go;
+  if(okL&&okR)go=Math.abs(c.off-lo)+(lat<-8?-14:0)<Math.abs(c.off-hi)+(lat>8?-14:0)?lo:hi;/* 사고 차가 향하는 반대쪽을 선호 */
+  else go=okL?lo:okR?hi:(h.off>0?-E:E);
+  to=Math.max(-E,Math.min(E,go));c.evT=R.t+.5;c.evA=aw;
+  if(c.off>lo+4&&c.off<hi-4){/* 아직 길이 겹친다: 닿기 전에 줄일 수 있는 속도까지 */
+   const v=Math.sqrt(hv*hv+2*INCEV.dec*(.8+.4*aw)*Math.max(0,ahead-34)/GS);c.avCap=Math.min(c.avCap??1e9,Math.max(INCEV.crawl,v))}}
+ return to}
+function incAvoid(c,to){c.avCap=undefined;const X=R.ix;if(!X||c.ix)return to;
  for(const h of X.haz){const dl=sWrap(h.d-c.d,TL);if(dl>1&&dl<95&&Math.abs(to-h.off)<24){
   to=Math.max(-34,Math.min(34,h.off+(c.off>=h.off?1:-1)*26));c.sm=(c.sm||1)*(dl<60?.9:.97)}}
  to=incAvoidDeb(c,to,X);
+ to=incEvade(c,to);
  return to}
 /* 파편 회피 (능력치): 침착함·일관성·브레이킹 감각이 좋을수록 파편을 일찍·확실히 알아보고 비켜 간다.
    우천엔 시야가 나빠지고(우천 능력으로 완화), 못 알아본 파편은 그대로 밟는다. 값은 INCAV 에서 조정 */
@@ -250,7 +272,8 @@ function incTick(c,dt){
  const x=c.ix,S=x.S,P=S.P,O=x.O;x.age+=dt;x.t+=dt;
  if(x.callAt!=null&&!x.called&&x.t>=x.callAt)incCall(c);
  if(x.st==='slide'){
-  const f=x.t/INC.dt,i=Math.min(P.length-1,Math.floor(f)),j=Math.min(P.length-1,i+1),u=Math.min(1,f-i),A=P[i],B=P[j];
+  const f=x.t/INC.dt;if(S.live){while(!S.done&&P.length<f+3)S.step();incLiveJudge(c)}
+    const i=Math.min(P.length-1,Math.floor(f)),j=Math.min(P.length-1,i+1),u=Math.min(1,f-i),A=P[i],B=P[j];
   c.d=A.d+(B.d-A.d)*u;c.off=A.off+(B.off-A.off)*u;c.yaw=0;c.v=(A.V+(B.V-A.V)*u)/GS;
   if(A.x!==undefined){c.wp=[A.x+(B.x-A.x)*u,A.y+(B.y-A.y)*u];c.spin=incAng(A.ang+(B.ang-A.ang)*u-head(c.d))}
   else{c.wp=null;c.spin=A.b+(B.b-A.b)*u}
@@ -262,10 +285,11 @@ function incTick(c,dt){
     else if((sf==='trk'||sf==='pave'||sf==='curb')&&c.v>35&&r<.4)incPuff((R.rain||0)>.3?'foam':'tsm',q[0],q[1],rnd(-14,14),rnd(-14,14),rnd(2.5,5),rnd(.5,.9))}
   while(x.hit<S.imp.length&&S.imp[x.hit].i<=i){incImpact(c,S.imp[x.hit],x.hit);x.hit++}
   /* 미끄러지는 차가 다른 차와 겹치면 연쇄 접촉 */
-  if(c.v>30)for(const a of R.cars){if(a===c||a.ix||a.dnf||a.ps||a.fin||x.hs.has(a))continue;
+  if(S.live){for(const a of R.cars)if(a!==c&&!a.ps&&!a.fin&&!(a.ix?a.ix.st==='gone':a.dnf))incLiveHit(c,a)}
+    else if(c.v>30)for(const a of R.cars){if(a===c||a.ix||a.dnf||a.ps||a.fin||x.hs.has(a))continue;
    if(carHit(c,a)){x.hs.add(a);
     a.v*=.8;if(Math.random()<.28)incStart(a,'spin','사고 연루');else{incDamage(a,1,'#'+a.num+' '+a.code+' 사고 파편과 접촉')}}}
-  if(f>=P.length-1)incRest(c);return}
+  if(f>=P.length-1&&(!S.live||S.done))incRest(c);return}
  c.v=0;c.stopT=99;c.steer=(c.steer||0)*(1-Math.min(1,dt*5));/* 멈춘 뒤 앞바퀴는 서서히 바로 */
  if(x.st==='gone');/* 견인·철거된 차는 연기·불꽃을 더 내지 않는다 */else if(O.fire&&x.fire!==false){const q=pt(c.d,c.off);if(Math.random()<dt*14)incPuff('fire',q[0]+rnd(-4,4),q[1]+rnd(-4,4),rnd(-8,8),rnd(-14,-4),rnd(3,6),rnd(.3,.6));
   if(Math.random()<dt*7)incPuff('smoke',q[0],q[1],rnd(-8,8),rnd(-8,8),rnd(5,9),rnd(1.2,2.2))}
