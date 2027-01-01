@@ -28,13 +28,35 @@ var stadiumProps=function(sc,free,take,planOnly){const id=rsKey();if(!KM[id])ret
   put(220,120,(x,r,a,b,w,h,rn)=>{const P=(k,c)=>{x.fillStyle=c;x.beginPath();x.ellipse(a,b,w*k,h*k,0,0,7);x.fill()};P(.5,'#c9b98c');P(.46,'#3d93b8');P(.34,'#4aa5c6');for(let i=0;i<5;i++){const u=(rn()-.5)*w*.5,v=(rn()-.5)*h*.45;x.fillStyle='#fff';x.beginPath();x.ellipse(a+u,b+v,7,3,.4,0,7);x.fill()}box(x,a+w*.34,b,w*.18,5,'#a8845c')});
   for(let n=0;n<3;n++)put(105,68,pitch);
   put(120,120,(x,r,a,b,w)=>{const R=w*.5;x.fillStyle='#3f8a4a';x.beginPath();x.moveTo(a-R*.7,b+R*.7);x.arc(a-R*.7,b+R*.7,R*1.35,-Math.PI/2,0);x.fill();x.fillStyle='#c58a55';x.beginPath();x.moveTo(a-R*.7,b+R*.7);x.arc(a-R*.7,b+R*.7,R*.6,-Math.PI/2,0);x.fill();for(const[u,v]of[[0,0],[.35,0],[.35,-.35],[0,-.35]])box(x,a-R*.7+u*R,b+R*.7+v*R,5,5,'#fff')})
-  /* 트랙이 관중석 사이를 지나는 구간 */
-  for(const sd of[-1,1])for(let row=0;row<6;row++)for(let s=TL*.78;s<TL*.87;s+=7){const q=(t,o)=>pt(t,sd*(roB(t,sd)+14+o)),P=[q(s,row*13),q(s+7,row*13),q(s+7,row*13+12),q(s,row*13+12)];
-   if(P.some(p=>roHit(p[0],p[1],48)))continue;for(const p of P)take(p[0],p[1],10);sc.add(Math.max(...P.map(p=>p[1])),x=>{s3Poly(x,P,Math.floor(s/56)%2?['#1f8a5b','#f1efea','#c8323a'][row%3]:'#c9cdd3');x.fillStyle='#4a3f3a';x.fillRect((P[0][0]+P[2][0])/2,(P[0][1]+P[2][1])/2,2.5,2.5)})}}};}
+  foroSol(sc);}};}
+
 
 /* 건물·주차장을 놓는 코드도 경기장 자리를 피하도록: 예약 자리는 도로처럼 '막힘'으로 답한다 */
 const RO0=roHit;let stadMemo={};
 function stadHit(x,y,pad=0){const id=rsKey();if(id!=='miami'&&id!=='mexico-city')return false;
  if(stadMemo.key!==TR)stadMemo={key:TR,R:stadiumProps(null,null,null,true)};
+ if(id==='mexico-city'&&FORO.P.some(p=>Math.hypot(x-p[0],y-p[1])<55+pad*.6))return true;
  return stadMemo.R.some(r=>Math.abs(x-r.x)<r.w/2+pad&&Math.abs(y-r.y)<r.h/2+pad)}
 roHit=(x,y,r)=>RO0(x,y,r)||stadHit(x,y,Math.min(r,60));
+
+/* ---------- Foro Sol: T13~T15 S자를 감싸는 말굽 관중석. 곡면(왼쪽)은 트랙이 뚫고 지나간다 ----------
+   위치는 mexico-city 트랙 좌표 기준 (곡면 x=-380, 중심 y=245, 반폭 200, 길이 400) */
+const FORO=(()=>{const X=-380,Y=245,H=200,R=110,L=400,P=[],arc=(cx,cy,a0,a1)=>{for(let i=0;i<=8;i++){const a=a0+(a1-a0)*i/8;P.push([cx+Math.cos(a)*R,cy+Math.sin(a)*R])}};
+ for(let x=L;x>R;x-=24)P.push([X+x,Y-H]);arc(X+R,Y-H+R,-Math.PI/2,-Math.PI);for(let y=-H+R+24;y<H-R;y+=24)P.push([X,Y+y]);
+ arc(X+R,Y+H-R,Math.PI,Math.PI/2);for(let x=R+24;x<=L;x+=24)P.push([X+x,Y+H]);return{X,Y,H,L,P}})();
+function foroSol(sc){const{P,X,Y,H,L}=FORO,
+ nrm=i=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;let n=[-(b[1]-a[1])/l,(b[0]-a[0])/l];
+  if(n[0]*(X+L/2-P[i][0])+n[1]*(Y-P[i][1])<0)n=[-n[0],-n[1]];return n},/* n = 경기장 안쪽 */
+ at=(i,d)=>{const n=nrm(i);return[P[i][0]+n[0]*d,P[i][1]+n[1]*d]},
+ quad=(x,i,d0,d1,c)=>{const q=[at(i,d0),at(i+1,d0),at(i+1,d1),at(i,d1)];if(q.some(p=>RO0(p[0],p[1],44)))return false;
+  x.fillStyle=c;x.strokeStyle=c;x.lineWidth=1;x.beginPath();q.forEach((p,k)=>k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill();x.stroke();return true};
+ /* 경기장 안: 트랙을 따라가는 초록·파랑 런오프 도색 (S자 구간만) */
+ sc.add(-1e9,x=>{x.save();x.beginPath();x.rect(X+30,Y-H+50,L-40,(H-50)*2);x.clip();x.lineJoin='round';
+  for(const sd of[-1,1])for(const[o,w,c]of[[62,22,'#17a05d'],[84,22,'#1a63c4']]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();let pen=false;
+   for(let s=0;s<TL;s+=3){const p=pt(s,sd*o);if(p[0]<X+20||p[0]>X+L+20||Math.abs(p[1]-Y)>H||RO0(p[0],p[1],o-4)){pen=false;continue}pen?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]);pen=true}x.stroke()}x.restore()});
+ /* 관중석(안쪽 계단) + 주황 지붕(바깥) */
+ sc.add(1e9,x=>{const rn=seeded(911);for(let i=0;i<P.length-1;i++){quad(x,i,-8,62,'rgba(0,0,0,.25)');
+   for(let r=0;r<5;r++)if(quad(x,i,r*11,r*11+11,r%2?'#b7bcc4':'#cdd1d7'))for(let k=0;k<3;k++){const p=at(i,r*11+2+rn()*7),q=at(i+1,r*11+2+rn()*7),u=rn();
+     x.fillStyle=['#e8464a','#2f9a58','#f1efea','#30343b','#2f6fc4'][rn()*5|0];x.fillRect(p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u,2.6,2.6)}
+   if(quad(x,i,-52,2,i%2?'#d98a5e':'#e29a6f')){quad(x,i,-52,-44,'#b96f48');quad(x,i,-6,2,'#f2c3a0')}}
+  x.fillStyle='#fff';x.font='700 24px sans-serif';x.textAlign='center';x.save();x.translate(X-25,Y+92);x.rotate(-Math.PI/2);x.fillText('FORO SOL',0,8);x.restore()})}
