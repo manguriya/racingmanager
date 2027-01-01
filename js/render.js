@@ -246,7 +246,7 @@ yield .55;roGround(x,noRo,TK().st?roW:FW);ftDraw(x);
 const used=new Set(),cell=(a,b)=>Math.floor(a/24)+','+Math.floor(b/24);
 for(const sd of[-1,1])for(let s=0;s<TL;s+=10){if(noRo(s,sd))continue;for(let o=50;o<=WL.wid(s,sd)+28;o+=12){const p=pt(s,sd*o);used.add(cell(p[0],p[1]))}}
 /* 방호벽: 가드레일 + 캐치 펜스(런오프 끝). 위험 코너는 펜스 앞에 타이어 방호벽 */
-for(const side of FL)side.forEach((r,i)=>side[i]=roLoopCut(r,60));/* 펜스가 스스로 꼬인 고리 제거 */brUncross(FL);
+for(const side of FL)side.forEach((r,i)=>side[i]=roLoopCut(r,60));/* 펜스가 스스로 꼬인 고리 제거 */brUncross(FL);foroCut(FL);
 for(const sd of[-1,1])for(const run of FL[sd<0?0:1])for(let i=1;i<run.length;i++){const p=run[i-1],q=run[i];
  if(TK().st&&inStPocket(p,q))continue;
  if(cityLook()){cityRail(sc,p,q,i);sc.shadow([p,q],9);continue}
@@ -314,7 +314,7 @@ T(PL.a+36/GS,66*PSD,'PIT IN','#f2f2f2',9);T(PL.z-16/GS,66*PSD,'PIT OUT','#f2f2f2
  pg(PL.la-15/GS,()=>{x.fillStyle='#d8412f';x.beginPath();x.arc(0,0,8,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(0,0,5.8,0,7);x.fill();x.fillStyle='#111';x.font='bold 7px sans-serif';x.textAlign='center';x.fillText(kmh,0,2.4)});
  pg(PL.lz-15/GS,()=>{x.fillStyle='#8d9096';x.beginPath();x.arc(0,0,8,0,7);x.fill();x.fillStyle='#e9e9e4';x.beginPath();x.arc(0,0,5.8,0,7);x.fill();x.strokeStyle='#8d9096';x.lineWidth=.9;for(let i=-2;i<=2;i++){x.beginPath();x.moveTo(i*2.1-3,5);x.lineTo(i*2.1+3,-5);x.stroke()}})}
 for(let s=60;s<TL-60;s+=380/GS)for(const sd of[-1,1]){if(pit(s)&&sd===PSD)continue;const p=pt(s,sd*104);if(roB(s,sd)>90||!free(p[0],p[1],6,10))continue;take(p[0],p[1],6);sc.add(p[1],x=>{const[a,b]=p;if(bnOnBldg(sc,a,b,5))return;x.fillStyle=shC(.26);x.beginPath();x.ellipse(a+2.7,b+2,5,2.6,.64,0,7);x.fill();x.fillStyle='#c75f1c';x.fillRect(a-4.5,b-1.5,9,3);s3Poly(x,[[a-3,b-1],[a+3,b-1],[a,b-11]],'#f07e2c');x.fillStyle='#fff';x.fillRect(a-1.7,b-6,3.4,1.8)})}
-stadiumProps(sc,free,take);/* 경기장 자리를 먼저 잡는다 (js/stadium.js) */
+stadiumProps(sc,free,take,false,still);/* 경기장 자리를 먼저 잡는다 (js/stadium.js) */
 for(let s=100;s<TL-100;s+=140/GS){const q=Math.floor(s/(140/GS)),sd=q%2?1:-1;if(pit(s)||Math.abs(ks(s))>.08||roB(s,sd)>100)continue;const p=pt(s,sd*118);if(!free(p[0],p[1],14,10))continue;take(p[0],p[1],14);const B=s3Quad(s3Frame(p[0],p[1],p[2]),-13,-2,13,2),col=G.teams[q%G.teams.length].color;sc.shadow(B,9);sc.add(p[1],x=>s3Prism(x,B,0,9,'#2a3044','#596177',(i,at)=>{if(i===0||i===2)s3Poly(x,[at(.05,.18),at(.95,.18),at(.95,.86),at(.05,.86)],col)}))}
 /* 런오프(자갈·아스팔트)와 펜스 안쪽에는 나무를 심지 않는다: 나무 밑동과 잎 높이 두 점을 실제 펜스 거리로 검사 */
 const RZ=[];for(let s=0;s<TL;s+=4){const c=pt(s,0),q=pt(s,1);RZ.push([c[0],c[1],q[0]-c[0],q[1]-c[1],WL.wid(s,1),WL.wid(s,-1)])}

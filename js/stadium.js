@@ -1,12 +1,16 @@
 /* ---------- 경기장 (stadium.js): 마이애미 = 코스 안쪽 대형 경기장, 멕시코시티 = 트랙 양옆 관중석 (실제 m 크기 비율) ---------- */
 {const KM={miami:5.41,'mexico-city':4.3};
 /* 다른 시설·나무보다 먼저 자리를 예약(take)해 겹치지 않게 한다 */
-var stadiumProps=function(sc,free,take,planOnly){const id=rsKey();if(!KM[id])return;const m=TL*GS/(KM[id]*1000),used=[];
+var stadiumProps=function(sc,free,take,planOnly,still){const id=rsKey();if(!KM[id])return;const m=TL*GS/(KM[id]*1000),used=[];
  const reserve=r=>{for(let y=r.y-r.h/2;y<=r.y+r.h/2+16;y+=16)for(let x=r.x-r.w/2;x<=r.x+r.w/2;x+=16)take(x,y,16)};
+ const Z=[];for(let s=0;s<TL;s+=16){const c=pt(s,0);Z.push([c[0],c[1],Math.max(roB(s,1),roB(s,-1))+45])}
+ /* 속도를 위해 20px 격자에 미리 표시 */
+ const NO=new Set(),key=(a,b)=>a*100003+b;for(const[x,y,r]of Z)for(let a=Math.floor((x-r)/20);a<=(x+r)/20;a++)for(let b=Math.floor((y-r)/20);b<=(y+r)/20;b++)if((a*20+10-x)**2+(b*20+10-y)**2<r*r)NO.add(key(a,b));
+ const onRun=(x,y)=>NO.has(key(Math.floor(x/20),Math.floor(y/20)));
  /* 코스 안쪽 빈터에서 w×h(m)가 가장 크게 들어가는 자리 */
  const spot=(wm,hm)=>{for(let k=1;k>=.3;k-=.05){const w=wm*m*k,h=hm*m*k;let best=null;
    for(let y=BB.y;y<BB.y+BB.h;y+=40)for(let x=BB.x;x<BB.x+BB.w;x+=40){if(!rsInside(x,y)||used.some(u=>Math.abs(u.x-x)<(u.w+w)/2+20&&Math.abs(u.y-y)<(u.h+h)/2+20))continue;
-    let ok=true;for(let i=0;i<=10&&ok;i++)for(let j=0;j<=10&&ok;j++){const X=x+(i/10-.5)*w,Y=y+(j/10-.5)*h;if(RO0(X,Y,85))ok=false}
+    let ok=true;for(let i=0;i<=10&&ok;i++)for(let j=0;j<=10&&ok;j++){const X=x+(i/10-.5)*w,Y=y+(j/10-.5)*h;if(RO0(X,Y,85)||onRun(X,Y))ok=false}
     const d=Math.hypot(x-BB.x-BB.w/2,y-BB.y-BB.h/2);if(ok&&(!best||d<best.d))best={x,y,w,h,d,k}}
    if(best){used.push(best);if(!planOnly)reserve(best);return best}}return null};
  const box=(x,a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a-w/2,b-h/2,w,h)},line=(x,a,b,c,d,col,lw=1.2)=>{x.strokeStyle=col;x.lineWidth=lw;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()},
@@ -28,14 +32,14 @@ var stadiumProps=function(sc,free,take,planOnly){const id=rsKey();if(!KM[id])ret
   put(220,120,(x,r,a,b,w,h,rn)=>{const P=(k,c)=>{x.fillStyle=c;x.beginPath();x.ellipse(a,b,w*k,h*k,0,0,7);x.fill()};P(.5,'#c9b98c');P(.46,'#3d93b8');P(.34,'#4aa5c6');for(let i=0;i<5;i++){const u=(rn()-.5)*w*.5,v=(rn()-.5)*h*.45;x.fillStyle='#fff';x.beginPath();x.ellipse(a+u,b+v,7,3,.4,0,7);x.fill()}box(x,a+w*.34,b,w*.18,5,'#a8845c')});
   for(let n=0;n<3;n++)put(105,68,pitch);
   put(120,120,(x,r,a,b,w)=>{const R=w*.5;x.fillStyle='#3f8a4a';x.beginPath();x.moveTo(a-R*.7,b+R*.7);x.arc(a-R*.7,b+R*.7,R*1.35,-Math.PI/2,0);x.fill();x.fillStyle='#c58a55';x.beginPath();x.moveTo(a-R*.7,b+R*.7);x.arc(a-R*.7,b+R*.7,R*.6,-Math.PI/2,0);x.fill();for(const[u,v]of[[0,0],[.35,0],[.35,-.35],[0,-.35]])box(x,a-R*.7+u*R,b+R*.7+v*R,5,5,'#fff')})
-  foroSol(sc);}};}
+  foroSol(sc,still);}};}
 
 
 /* 건물·주차장을 놓는 코드도 경기장 자리를 피하도록: 예약 자리는 도로처럼 '막힘'으로 답한다 */
 const RO0=roHit;let stadMemo={};
 function stadHit(x,y,pad=0){const id=rsKey();if(id!=='miami'&&id!=='mexico-city')return false;
  if(stadMemo.key!==TR)stadMemo={key:TR,R:stadiumProps(null,null,null,true)};
- if(id==='mexico-city'&&FORO.P.some(p=>Math.hypot(x-p[0],y-p[1])<55+pad*.6))return true;
+ if(id==='mexico-city'&&(foroIn(x,y)||FORO.P.some(p=>Math.hypot(x-p[0],y-p[1])<80+pad*.8)))return true;
  return stadMemo.R.some(r=>Math.abs(x-r.x)<r.w/2+pad&&Math.abs(y-r.y)<r.h/2+pad)}
 roHit=(x,y,r)=>RO0(x,y,r)||stadHit(x,y,Math.min(r,60));
 
@@ -44,19 +48,27 @@ roHit=(x,y,r)=>RO0(x,y,r)||stadHit(x,y,Math.min(r,60));
 const FORO=(()=>{const X=-380,Y=245,H=200,R=110,L=400,P=[],arc=(cx,cy,a0,a1)=>{for(let i=0;i<=8;i++){const a=a0+(a1-a0)*i/8;P.push([cx+Math.cos(a)*R,cy+Math.sin(a)*R])}};
  for(let x=L;x>R;x-=24)P.push([X+x,Y-H]);arc(X+R,Y-H+R,-Math.PI/2,-Math.PI);for(let y=-H+R+24;y<H-R;y+=24)P.push([X,Y+y]);
  arc(X+R,Y+H-R,Math.PI,Math.PI/2);for(let x=R+24;x<=L;x+=24)P.push([X+x,Y+H]);return{X,Y,H,L,P}})();
-function foroSol(sc){const{P,X,Y,H,L}=FORO,
+function foroSol(sc,still){const{P,X,Y,H,L}=FORO,
  nrm=i=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;let n=[-(b[1]-a[1])/l,(b[0]-a[0])/l];
   if(n[0]*(X+L/2-P[i][0])+n[1]*(Y-P[i][1])<0)n=[-n[0],-n[1]];return n},/* n = 경기장 안쪽 */
  at=(i,d)=>{const n=nrm(i);return[P[i][0]+n[0]*d,P[i][1]+n[1]*d]},
  quad=(x,i,d0,d1,c)=>{const q=[at(i,d0),at(i+1,d0),at(i+1,d1),at(i,d1)];if(q.some(p=>RO0(p[0],p[1],44)))return false;
   x.fillStyle=c;x.strokeStyle=c;x.lineWidth=1;x.beginPath();q.forEach((p,k)=>k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill();x.stroke();return true};
+ /* 바닥: 도로를 뺀 안쪽을 아스팔트로 덮는다 */
+ sc.add(-1e9,x=>{x.fillStyle='#4b4d52';for(let a=X+20;a<X+L;a+=10)for(let b=Y-H+30;b<Y+H-30;b+=10)if(!RO0(a+5,b+5,50))x.fillRect(a,b,10.6,10.6)});
+ /* 관중 그룹: 가장 가까운 트랙 지점에 차가 오면 환호 */
+ let at0=0,d0=1e12;for(let s=0;s<TL;s+=10){const p=pt(s,0),d=(p[0]-X-L/2)**2+(p[1]-Y)**2;if(d<d0){d0=d;at0=s}}
+ const gi=CROWD.gr.push({at:at0,half:320/GS,hold:0,m:0,e:0})-1;
  /* 경기장 안: 트랙을 따라가는 초록·파랑 런오프 도색 (S자 구간만) */
  sc.add(-1e9,x=>{x.save();x.beginPath();x.rect(X+30,Y-H+50,L-40,(H-50)*2);x.clip();x.lineJoin='round';
   for(const sd of[-1,1])for(const[o,w,c]of[[62,22,'#17a05d'],[84,22,'#1a63c4']]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();let pen=false;
    for(let s=0;s<TL;s+=3){const p=pt(s,sd*o);if(p[0]<X+20||p[0]>X+L+20||Math.abs(p[1]-Y)>H||RO0(p[0],p[1],o-4)){pen=false;continue}pen?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]);pen=true}x.stroke()}x.restore()});
  /* 관중석(안쪽 계단) + 주황 지붕(바깥) */
  sc.add(1e9,x=>{const rn=seeded(911);for(let i=0;i<P.length-1;i++){quad(x,i,-8,62,'rgba(0,0,0,.25)');
-   for(let r=0;r<5;r++)if(quad(x,i,r*11,r*11+11,r%2?'#b7bcc4':'#cdd1d7'))for(let k=0;k<3;k++){const p=at(i,r*11+2+rn()*7),q=at(i+1,r*11+2+rn()*7),u=rn();
-     x.fillStyle=['#e8464a','#2f9a58','#f1efea','#30343b','#2f6fc4'][rn()*5|0];x.fillRect(p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u,2.6,2.6)}
+   for(let r=0;r<5;r++)if(quad(x,i,r*11,r*11+11,r%2?'#b7bcc4':'#cdd1d7')){const n=nrm(i);for(const u of[.12,.45,.78]){const p=at(i,r*11+6),q=at(i+1,r*11+6),h=crowdH(i*7.31+r*3.7+u*11);if(h%100<12)continue;const xy=[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u,Math.atan2(n[1],n[0])];if(!RO0(xy[0],xy[1],46)){const m_=crowdAdd(xy,h,gi);if(m_&&still)sc.add(2e9,x=>crowdMan(x,m_))}}}
    if(quad(x,i,-52,2,i%2?'#d98a5e':'#e29a6f')){quad(x,i,-52,-44,'#b96f48');quad(x,i,-6,2,'#f2c3a0')}}
   x.fillStyle='#fff';x.font='700 24px sans-serif';x.textAlign='center';x.save();x.translate(X-25,Y+92);x.rotate(-Math.PI/2);x.fillText('FORO SOL',0,8);x.restore()})}
+
+const foroIn=(x,y)=>x>FORO.X&&x<FORO.X+FORO.L&&Math.abs(y-FORO.Y)<FORO.H;
+/* 경기장 안을 지나는 펜스는 그리지 않는다 */
+function foroCut(FL){if(rsKey()!=='mexico-city')return;FL.forEach((side,k)=>{const out=[];for(const r of side){let run=[];for(const p of r){if(foroIn(p[0],p[1])){if(run.length>1)out.push(run);run=[]}else run.push(p)}if(run.length>1)out.push(run)}FL[k]=out})}
