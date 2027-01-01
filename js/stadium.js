@@ -27,7 +27,7 @@ var stadiumProps=function(sc,free,take,planOnly,still){const id=rsKey();if(!KM[i
   [woods,woods,vines,vines,vines,oval,woods].forEach((fn,i)=>put(...IMOLA[i],fn));
   /* 남쪽: 산테르노 강과 붉은 지붕의 이몰라 시가지 (빈자리에만) */
   const rn=seeded(517),wy=imolaRiver;
-  sc.add(-1e9,x=>{for(const[w,c]of[[74,'#5f7a45'],[46,'#4f8796']]){x.strokeStyle=c;x.lineWidth=w;x.lineCap='round';x.beginPath();for(let a=BB.x-300;a<=BB.x+BB.w+300;a+=30)x.lineTo(a,wy(a));x.stroke()}});
+  sc.add(-1e9,x=>{for(const[w,c]of[[74,'#5f7a45'],[46,'#4f8796']]){x.strokeStyle=c;x.lineWidth=w;x.lineCap='round';x.beginPath();for(let a=BB.x-1500;a<=BB.x+BB.w+1500;a+=30)x.lineTo(a,wy(a));x.stroke()}});
   for(let row=0;row<5;row++)for(let a=BB.x-200;a<BB.x+BB.w+200;a+=46){const X=a+rn()*10,Y=wy(a)+80+row*44,w=24+rn()*14,h=18+rn()*9,c=['#b5523a','#c4683f','#a8452f','#d07c4e'][rn()*4|0];if(rn()<.12||!free(X,Y,22))continue;
    if(take)take(X,Y,22);sc.add(Y-h,x=>{box(x,X+4,Y+5,w,h,'rgba(0,0,0,.22)');box(x,X,Y,w,h,'#e6d3b3');box(x,X,Y-3,w,h*.75,c);line(x,X-w/2,Y-3,X+w/2,Y-3,'rgba(255,255,255,.35)')})}}
  else if(id==='miami'){
@@ -90,3 +90,8 @@ function foroCut(FL){if(rsKey()!=='mexico-city')return;FL.forEach((side,k)=>{con
 
 /* 이몰라 산테르노 강의 y 위치 (패독 남쪽) */
 function imolaRiver(a){return BB.y+BB.h+390+Math.sin(a/260)*34}
+
+/* 이몰라: 강은 '물'로, 경기장 자리는 '막힘'으로 알려 나무·집·상징물이 겹치지 않게 한다 */
+{const setup=biomeSetup;biomeSetup=function(...z){const B=setup(...z);if(B&&rsKey()==='imola'){const wd=B.wd;B.wd=(a,b)=>Math.min(wd(a,b),Math.abs(b-imolaRiver(a))-37)}return B};
+ const props=biomeProps;biomeProps=function(B,E){if(rsKey()!=='imola')return props(B,E);const inRo=E.inRo,free=fn=>fn&&((a,b,r,h)=>!stadHit(a,b,r||8)&&fn(a,b,r,h));
+  return props(B,{...E,inRo:(a,b,m)=>inRo(a,b,m)||stadHit(a,b,m||0),free:free(E.free),free0:free(E.free0)})}}
