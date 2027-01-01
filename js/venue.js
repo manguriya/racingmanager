@@ -76,7 +76,7 @@ function vnHub(B,H){
  /* 직선 길이(피트 앞뒤): 주차 단지의 가로·세로 비율이 코스 디자인을 따른다 */
  let str=0;for(const d of[-1,1])for(let s=0;s<1400;s+=25){if(Math.abs(ks(PL.c+d*s/GS))>.18)break;str+=25}
  const style=street?'compact':str>900?'wide':str>500?'standard':'deep',SH=[[6,2],[5,2],[3,2],[4,3]],[maxC,maxR]=SH[(['wide','standard','compact','deep'].indexOf(style)+vr)%4];
- const ok=(x,y,a,w,h,marks,list)=>{const F=s3Frame(x,y,a),P=[];
+ const ok=(x,y,a,w,h,marks,list)=>{const F=s3Frame(x,y,a),P=[];if(stadHit(x,y,Math.max(w,h)/2))return false;
   for(const p of[-.5,-.25,0,.25,.5])for(const q of[-.5,0,.5])P.push(F(p*w,q*h));
   if(vnWalls().cross(x,y,a,w,h))return false;
   for(const p of P){if(p[0]<BB.x-ext||p[0]>BB.x+BB.w+ext||p[1]<BB.y-ext||p[1]>BB.y+BB.h+ext||B.dist(p[0],p[1])<62||marks.has(cell(p[0],p[1]))||B.wd(p[0],p[1])<26||inRo(p[0],p[1],8))return false}
