@@ -52,17 +52,19 @@ function foroSol(sc,still){const{P,X,Y,H,L}=FORO,
  nrm=i=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;let n=[-(b[1]-a[1])/l,(b[0]-a[0])/l];
   if(n[0]*(X+L/2-P[i][0])+n[1]*(Y-P[i][1])<0)n=[-n[0],-n[1]];return n},/* n = 경기장 안쪽 */
  at=(i,d)=>{const n=nrm(i);return[P[i][0]+n[0]*d,P[i][1]+n[1]*d]},
- quad=(x,i,d0,d1,c)=>{const q=[at(i,d0),at(i+1,d0),at(i+1,d1),at(i,d1)];if(q.some(p=>RO0(p[0],p[1],44)))return false;
+ quad=(x,i,d0,d1,c)=>{const q=[at(i,d0),at(i+1,d0),at(i+1,d1),at(i,d1)];if(!keep[i])return false;
   x.fillStyle=c;x.strokeStyle=c;x.lineWidth=1;x.beginPath();q.forEach((p,k)=>k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill();x.stroke();return true};
- /* 바닥: 도로를 뺀 안쪽을 아스팔트로 덮는다 */
- sc.add(-1e9,x=>{x.fillStyle='#4b4d52';for(let a=X+20;a<X+L;a+=10)for(let b=Y-H+30;b<Y+H-30;b+=10)if(!RO0(a+5,b+5,50))x.fillRect(a,b,10.6,10.6)});
+ const keep=P.slice(1).map((_,i)=>![-50,-25,0,30,60].some(d=>[i,i+1].some(j=>{const p=at(j,d);return RO0(p[0],p[1],44)})));
+ for(let i=0,j;i<keep.length;i=j+1){for(j=i;keep[j];j++);if(j-i<6)keep.fill(false,i,j)}
+ /* 바닥·도색: 별도 캔버스에 중심선을 굵게 겹쳐 긋고 도로 폭(±50)을 지운다 → 급코너에서도 띠가 꼬이지 않는다 */
+ sc.add(-1e9,x=>{const k=3,x0=X+20,y0=Y-H+30,w=L-20,h=(H-30)*2,cv=document.createElement('canvas');cv.width=w*k;cv.height=h*k;const g=cv.getContext('2d');
+  g.scale(k,k);g.translate(-x0,-y0);g.fillStyle='#4b4d52';g.fillRect(x0,y0,w,h);g.lineJoin=g.lineCap='round';
+  g.beginPath();for(let s=0;s<TL;s+=2){const p=pt(s,0);s?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}g.closePath();
+  for(const[wd,col]of[[190,'#1a63c4'],[148,'#17a05d']]){g.lineWidth=wd;g.strokeStyle=col;g.stroke()}
+  g.globalCompositeOperation='destination-out';g.lineWidth=100;g.strokeStyle='#000';g.stroke();x.drawImage(cv,x0,y0,w,h)});
  /* 관중 그룹: 가장 가까운 트랙 지점에 차가 오면 환호 */
  let at0=0,d0=1e12;for(let s=0;s<TL;s+=10){const p=pt(s,0),d=(p[0]-X-L/2)**2+(p[1]-Y)**2;if(d<d0){d0=d;at0=s}}
  const gi=CROWD.gr.push({at:at0,half:320/GS,hold:0,m:0,e:0})-1;
- /* 경기장 안: 트랙을 따라가는 초록·파랑 런오프 도색 (S자 구간만) */
- sc.add(-1e9,x=>{x.save();x.beginPath();x.rect(X+30,Y-H+50,L-40,(H-50)*2);x.clip();x.lineJoin='round';
-  for(const sd of[-1,1])for(const[o,w,c]of[[62,22,'#17a05d'],[84,22,'#1a63c4']]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();let pen=false;
-   for(let s=0;s<TL;s+=3){const p=pt(s,sd*o);if(p[0]<X+20||p[0]>X+L+20||Math.abs(p[1]-Y)>H||RO0(p[0],p[1],o-4)){pen=false;continue}pen?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]);pen=true}x.stroke()}x.restore()});
  /* 관중석(안쪽 계단) + 주황 지붕(바깥) */
  sc.add(1e9,x=>{const rn=seeded(911);for(let i=0;i<P.length-1;i++){quad(x,i,-8,62,'rgba(0,0,0,.25)');
    for(let r=0;r<5;r++)if(quad(x,i,r*11,r*11+11,r%2?'#b7bcc4':'#cdd1d7')){const n=nrm(i);for(const u of[.12,.45,.78]){const p=at(i,r*11+6),q=at(i+1,r*11+6),h=crowdH(i*7.31+r*3.7+u*11);if(h%100<12)continue;const xy=[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u,Math.atan2(n[1],n[0])];if(!RO0(xy[0],xy[1],46)){const m_=crowdAdd(xy,h,gi);if(m_&&still)sc.add(2e9,x=>crowdMan(x,m_))}}}

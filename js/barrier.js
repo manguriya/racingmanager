@@ -45,7 +45,8 @@ function brWall(sc,c,wid,skip0,fit,rows){
      top=mute?(front?'#8b9099':red?'#8f97a3':'#d4d7dc'):banner?'#f2c230':front?'#a8acb3':red?'#d8392f':'#f1f2f4';
     const lc=!banner?cols[mod%cols.length]:null,sd2=lc?s3Shade(lc,.72):side,tp=lc||top;
     BRZ.b.push({P,h:front?3.2:5,side:sd2,top:tp});
-    sc.add(P[0][1],x=>s3Prism(x,P,0,front?3.2:5,sd2,tp))}});
+    sc.add(P[0][1],x=>{/* 외톨이 조각(주변 30px 안에 블록 3개 이하)은 그리지 않는다 */
+      let n=0;for(const q of BRZ.b)if(Math.hypot(q.P[0][0]-P[0][0],q.P[0][1]-P[0][1])<30&&++n>3)break;if(n>3)s3Prism(x,P,0,front?3.2:5,sd2,tp)})}});
    continue}}
  flush()}
 /* 타이어 방호벽: 줄마다 실제 길이를 따라 같은 간격으로 놓는다 (곡선에서 벌어지거나 눌리지 않게).
