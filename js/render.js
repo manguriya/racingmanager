@@ -610,7 +610,7 @@ function introStart(){R.intro={t:0,k:0,t0:performance.now()};introShow()}
 /* 그리드 카드 배경: 팀 리버리(본체색 b · 패턴색 p · 포인트색 a · 패턴 종류)로 팀마다 다른 느낌을 낸다 */
 const _igBg=new Map();
 function igMix(a,b,t){const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),f=(s)=>Math.round(((A>>s)&255)*(1-t)+((B>>s)&255)*t);return'#'+[16,8,0].map(f).map(v=>v.toString(16).padStart(2,'0')).join('')}
-function igLiv(c){const L=trkCol(c,c.team.color)||{},H=h=>/^#[0-9a-f]{6}$/i.test(h||'')?h:null,b=H(L.b)||c.team.color,p=H(L.p)||b,a=H(L.a)||p,pt=L.pat|0,key=[pt,b,p,a].join('|');
+function igLiv(c){const L=livOf(c,c.team.color)||{},H=h=>/^#[0-9a-f]{6}$/i.test(h||'')?h:null,b=H(L.b)||c.team.color,p=H(L.p)||b,a=H(L.a)||p,pt=L.pat|0,key=[pt,b,p,a].join('|');
  let u=_igBg.get(key);
  if(!u){u='';try{const W=760,Hh=128,cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const x=cv.getContext('2d');const bg=x.createLinearGradient(0,0,W,Hh*.9);bg.addColorStop(0,igMix(b,'#ffffff',.3));bg.addColorStop(.45,b);bg.addColorStop(1,igMix(b,'#000000',.48));x.fillStyle=bg;x.fillRect(0,0,W,Hh);
   /* 차체와 같은 패턴 함수 · 앞(+x)이 카드 오른쪽 (차 그림이 있는 쪽) */
@@ -627,7 +627,7 @@ function igLiv(c){const L=trkCol(c,c.team.color)||{},H=h=>/^#[0-9a-f]{6}$/i.test
  const base=u?`url(${u}) center/100% 100% no-repeat, ${b}`:`linear-gradient(100deg,${b} 0%,${b} 58%,color-mix(in srgb,${b} 80%,#000) 100%)`,
  n=parseInt(b.slice(1),16),lt=(((n>>16)&255)*299+((n>>8)&255)*587+(n&255)*114)/1000>150;let lg='none';try{if(typeof brTeamUrl=='function')lg=`url('${new URL(brTeamUrl(c.team),document.baseURI).href}')`}catch(e){}return{base,ov:'none',lt,b,lg}}
 /* 차량 리버리 + 그 차 선수의 고유 헬멧(탑뷰용). 차 하나당 한 번만 만든다 */
-function carLiv(c,col){const L=trkCol(c,col);if(!c||!c.drv||typeof brHelmOf!='function')return L;if(c._lvS!==L){c._lvS=L;try{{const hm=brHelmOf(c.drv);c._lvH={...L,hm,hk:JSON.stringify(hm)}}}catch(e){c._lvH=L}}return c._lvH}
+function carLiv(c,col){const L=livOf(c,col);if(!c||!c.drv||typeof brHelmOf!='function')return L;if(c._lvS!==L){c._lvS=L;try{{const hm=brHelmOf(c.drv);c._lvH={...L,hm,hk:JSON.stringify(hm)}}}catch(e){c._lvH=L}}return c._lvH}
 function introShow(){const o=order(),T=TK?.(),dark=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return false;const n=parseInt(m[1],16);return(((n>>16)&255)*299+((n>>8)&255)*587+(n&255)*114)/1000>150},
  card=(c,i)=>{const full=String(c.drv.name||'').trim(),kor=c.drv.nat=='KOR'&&full.length>=2&&!/\s/.test(full),nm=full.split(/\s+/);
    /* 한국 선수는 '성 이름'(띄어쓰기), 그 밖에는 윗줄 이름 · 아랫줄 성 */
