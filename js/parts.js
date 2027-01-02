@@ -330,9 +330,10 @@ let DZAUTO=false;
 
 /* A-2 출발 전 부품 점검: 전략 화면의 '출발' 위에 닳은 내 부품(slow 미만)과 바로 교체 버튼. 확률·마모 수치는 바꾸지 않는다 */
 function stFix(i,n){const m=ME(),sp=spares(),c=partCost(i,n);if(!c)return;if(sp[n]>0)sp[n]--;else{if(m.money<c)return;m.money-=c}partNew(i,n);save();prepView()}
-function stPartsHTML(){const m=ME(),sp=spares(),L=[];engN();
-  m.drivers.forEach((d,i)=>{for(const n in PRT.list){const v=Math.floor(parts(i)[n]);if(v>=PRT.slow)continue;const c=partCost(i,n),bad=v<PRT.fail,
-    over=puOver(n,i)?ENGLIM.pen*((n=='eng'?m.engN:m.batN)[i]+1-puLim(n)==1?2:1):0;
-    L.push(`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:3px 0"><span style="color:${bad?'#e5604d':'#f5d142'}">${bad?'⛔ 고장 위험':'⚠ 성능 저하'} · #${i+1} ${E(d.name)} ${PNK[n]} ${v}%</span><button ${!sp[n]&&m.money<c?'disabled':''} onclick="stFix(${i},'${n}')">${sp[n]?'스페어로 교체':'교체 '+c+'💰'}</button>${over?`<span class="mut">할당 초과: 그리드 −${over}</span>`:''}</div>`)}});
-  return L.length?`<div class="st-parts" style="margin:6px 0"><b>출발 전 부품 점검</b>${L.join('')}</div>`:''}
-{const pv=prepView;prepView=function(){const r=pv.apply(this,arguments);document.querySelector('#app .st-end .st-go')?.insertAdjacentHTML('beforebegin',stPartsHTML());return r}}
+function stPartsHTML(){const m=ME(),sp=spares(),rows=[];let cnt=0;engN();
+  m.drivers.forEach((d,i)=>{const L=[];for(const n in PRT.list){const v=Math.floor(parts(i)[n]);if(v>=PRT.slow)continue;const c=partCost(i,n),bad=v<PRT.fail,
+     over=puOver(n,i)?ENGLIM.pen*((n=='eng'?m.engN:m.batN)[i]+1-puLim(n)==1?2:1):0;
+     L.push(`<span class="stp-it${bad?' bad':''}" title="${bad?'고장 위험':'성능 저하'}">${bad?'⛔':'⚠'} ${PNK[n]} <b>${v}%</b><button ${!sp[n]&&m.money<c?'disabled':''} onclick="stFix(${i},'${n}')">${sp[n]?'스페어로 교체':'교체 '+c+'💰'}</button>${over?`<small class="mut">그리드 −${over}</small>`:''}</span>`)}
+   cnt+=L.length;if(L.length)rows.push(`<div class="stp-row"><span class="stp-nm">#${i+1} ${E(d.name)}</span><div class="stp-list">${L.join('')}</div></div>`)});
+ return cnt?`<div class="st-parts"><div class="stp-hd"><b>출발 전 부품 점검</b> <span class="mut">${cnt}건 · ⚠ 성능 저하 ⛔ 고장 위험</span></div>${rows.join('')}</div>`:''}
+{const pv=prepView;prepView=function(){const r=pv.apply(this,arguments);document.querySelector('#app .st-end')?.insertAdjacentHTML('afterbegin',stPartsHTML());return r}}

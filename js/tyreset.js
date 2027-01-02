@@ -87,6 +87,17 @@ function tsRetHTML(){const w=G.wk,me=ME();tsInit();const si=w.tr;
   const due=tsRetN(si),wetNote=(si==1&&due==1)?' · 우천 유예: FP1·FP2 가 젖어 1세트만 반납, 1세트는 FP3 후':'';
   return`<h3>FP${si+1} 종료 — 반납할 타이어 ${due}세트 <span class="mut" style="font-size:12px">(다음 세션 시작 때 확정 · 고르지 않으면 자동${wetNote})</span></h3>${me.drivers.map((d,i)=>{const v=tsInv(0,i),pl=w.rp[i]||[];
     return`<div class="cp"><b>#${i+1} ${E(d.name.split(' ')[0])}</b> ${TS_DRY.map(k=>{const left=v.h[k]-pl.filter(x=>x==k).length-(k=='S'&&v.q3?1:0);return`<button ${pl.length>=due||left<=0?'disabled':''} onclick="tsRetPick(${i},'${k}')">${TIRE[k].n} 반납 <span class="mut">(${Math.max(0,left)})</span></button>`}).join('')}<button onclick="tsRetAuto(${i})">자동</button><button onclick="tsRetClr(${i})">초기화</button> <span class="mut">선택 ${pl.length}/${due}${pl.length?': '+pl.map(k=>TIRE[k].n).join(', '):''}</span></div>`}).join('')}`}
+/* ---- 세션 종료 반납 창: 끝난 프랙티스의 반납을 확정해야 다음으로 넘어간다 ---- */
+let TSNEXT=null;/* 반납 뒤에 이어서 갈 화면 */
+const tsDue=()=>{const w=G.wk;return!!(w&&w.inv&&w.tr<Math.min(3,w.fp))};
+const tsRetFull=i=>{const w=G.wk,pl=w.rp[i]||[];return pl.length>=tsRetN(w.tr)||!tsAuto(tsInv(0,i),pl)};
+function tsRetOK(){if(!tsDue()||![0,1].every(tsRetFull))return;tsDoReturn();save();
+  if(!tsDue()&&TSNEXT){const k=TSNEXT;TSNEXT=null;wkGo(k)}else fpView()}
+function tsPopup(){if(!tsDue())return;const w=G.wk,me=ME(),si=w.tr,due=tsRetN(si),ok=[0,1].every(tsRetFull);
+  const body=me.drivers.map((d,i)=>{const v=tsInv(0,i),pl=w.rp[i]||[],full=tsRetFull(i);
+    return`<div class="tsm-drv${full?' done':''}"><p><b>#${i+1} ${E(d.name)}</b><span>${full?'✔ ':''}선택 ${pl.length}/${due}</span></p><div class="tsm-ty">${TS_DRY.map(k=>{const left=v.h[k]-pl.filter(x=>x==k).length-(k=='S'&&v.q3?1:0),sel=pl.filter(x=>x==k).length;
+      return`<button ${pl.length>=due||left<=0?'disabled':''} onclick="tsRetPick(${i},'${k}')"><img src="${tyreImg(k)}" alt=""><b>${TIRE[k].n}</b><small>남음 ${Math.max(0,left)}${sel?' · 반납 '+sel:''}</small></button>`}).join('')}</div><div class="tsm-sub"><button onclick="tsRetAuto(${i})">추천대로 채우기</button><button onclick="tsRetClr(${i})">다시 고르기</button></div></div>`}).join('');
+  $('#app').insertAdjacentHTML('beforeend',`<div class="tsm" role="dialog" aria-modal="true" aria-label="타이어 반납"><div class="tsm-box"><h2>FP${si+1} 종료 · 타이어 반납</h2><p class="mut">드라이버마다 마른 타이어 <b>${due}세트</b>를 골라 반납해야 다음으로 넘어갑니다. 같은 종류는 쓴 세트부터 반납됩니다.</p>${body}<button class="big" ${ok?'':'disabled'} onclick="tsRetOK()">${ok?'반납하고 계속 →':'두 드라이버 모두 선택해 주세요'}</button></div></div>`)}
 /* ---- 경기 중 ---- */
 function tsRaceInit(c){if(!G.wk||!G.wk.inv&&!G.wk.q)return c;const ti=G.teams.indexOf(c.team),v=ti>=0?tsInv(ti,c.di):null;if(!v)return c;
   c.ts={};for(const k in TSET)c.ts[k]={h:v.h[k],n:v.n[k],m:[...tsM(v,k)].sort((a,b)=>a-b)};c.tire=tsAvail(c,c.tire);c.wear=tsTake(c);return c}

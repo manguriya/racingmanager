@@ -1462,3 +1462,25 @@ body:not(.rc) .pxi{display:flex;flex-direction:column;height:0;min-height:100%}
 .stc .bdg-b span{font-size:12px}
 .stc .bdg-b button.on{background:#ffc23d;border-color:#fff;color:#1a1206;box-shadow:0 0 0 2px rgba(255,194,61,.55)}
 .stc .bdg-b button.on b::before{content:'✔ '}
+/* 출발 전 부품 점검: 하단 전체 폭, 드라이버당 한 줄 */
+.st-end .st-parts{flex:1 0 100%;min-width:0;display:flex;flex-direction:column;gap:6px;padding-bottom:10px;border-bottom:1px solid #2a3555}
+.stp-hd span{font-size:12px;margin-left:6px}
+.stp-row{display:flex;gap:10px;align-items:flex-start}
+.stp-nm{flex:0 0 150px;font-weight:700;padding-top:6px}
+.stp-list{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+.stp-it{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 10px;border:1px solid #6b5a24;border-radius:8px;color:#f5d142;white-space:nowrap}
+.stp-it.bad{border-color:#7a2f28;color:#e5604d}
+.stp-it button{margin:0;padding:3px 9px}
+@media(max-width:600px){.stp-row{flex-direction:column;gap:2px}.stp-nm{flex:none;padding-top:0}}
+/* 프랙티스 타이어 반납 창 */
+.tsm{position:fixed;inset:0;z-index:1000;background:rgba(5,9,18,.82);display:flex;padding:16px;overflow:auto}
+.tsm-box{margin:auto;width:min(560px,100%);background:#131c33;border:2px solid #f5b942;border-radius:14px;padding:18px}
+.tsm-box h2{margin:0 0 6px;color:#f5b942}
+.tsm-drv{border:1px solid #2a3555;border-radius:10px;padding:10px;margin:10px 0}
+.tsm-drv.done{border-color:#3ecf8e}
+.tsm-drv p{display:flex;justify-content:space-between;margin:0 0 8px}
+.tsm-ty{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tsm-ty button{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:8px}
+.tsm-ty img{width:32px;height:32px}
+.tsm-sub{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+.tsm-box>.big{width:100%}

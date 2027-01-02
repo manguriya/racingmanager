@@ -19,7 +19,7 @@ const b=()=>rnd(-.25,.25);G.wk={lapx:LAPX,race:G.race,ph:'fp',fp:0,fpp:['set','s
 function lapFix(){const w=G.wk;if(!w||w.lapx===LAPX)return;const n=TK().l,f=a=>a&&a.length&&a.length<n?lapStretch(a,n):a;
   G.plan=f(G.plan);G.wl=f(G.wl);if(G.wx){G.wx.act=f(G.wx.act);G.wx.al=f(G.wx.al)}(w.sp||[]).forEach(s=>s.forEach(x=>x.l*=LAPX));delete w.aip;w.lapx=LAPX;save()}
 function prep(){if(!G.wk||G.wk.race!=G.race)newWk();wkGo()}
-function wkGo(k){lapFix();const w=G.wk;k=k||w.ph;if(k=='fp'&&(w.q.seg>0||w.q.ai!=null))k='q';if(k=='st'&&w.q.seg<3)k='q';w.ph=k;buildTrack(TI(G.cal[G.race%RACES]));({fp:fpView,q:qView,st:prepView})[k]()}
+function wkGo(k){lapFix();const w=G.wk;k=k||w.ph;if(k=='fp'&&(w.q.seg>0||w.q.ai!=null))k='q';if(k=='st'&&w.q.seg<3)k='q';if(k!='fp'){fpClose();if(tsDue()){TSNEXT=k;k='fp'}}else TSNEXT=null;w.ph=k;buildTrack(TI(G.cal[G.race%RACES]));({fp:fpView,q:qView,st:prepView})[k]()}
 const wkHead=t=>`<div class="top"><h1>R${G.race+1} ${TK().n} · ${t}</h1><div>${WX(wx0(),wxCloudF(1))}${wx0()?' '+mmFmt(wxMM(wx0())):''} · 노면 ${Math.round(wxFore(1))}° <button onclick="hub()">← 본부</button></div></div>`;
 const wkTabs=cur=>{const w=G.wk,ok={fp:w.q.seg==0&&w.q.ai==null,q:true,st:w.q.seg>=3};return`<div class="cp" style="margin-bottom:10px">${[['fp','① 프랙티스'],['q','② 예선'],['st','③ 전략 · 레이스']].map(([k,n])=>`<button class="${cur==k?'on':''}" ${ok[k]?'':'disabled'} onclick="wkGo('${k}')">${n}</button>`).join('')}</div>`};
 /* --- practice --- */
@@ -67,7 +67,7 @@ ${done?'':me.drivers.map((d,i)=>{const left=FPS.laps-S.laps[i],pb=([k,nm,ds])=>{
 </div><div class="fpx-out"><div class="card fpx-log"><h3>③ 결과 확인 · 주행 기록</h3>${S.runs.length||w.lastRuns?'':'<p class="mut">주행하면 기록이 쌓입니다.</p>'}${S.runs.length?'<h3>이번 세션 주행 기록</h3>'+fpRunsHTML(S.runs):w.lastRuns?'<h3>지난 세션 주행 기록</h3>'+fpRunsHTML(w.lastRuns):''}</div><div class="card fpx-rank"><h3>${w.fpRes?'FP'+(S.res?n+1:n)+' 순위':'기록 없음'}</h3>${w.fpRes?fpTable(w.fpRes):'<p class="mut">주행하면 전 팀의 기록이 표시됩니다.</p>'}</div></div><div class="card fpx-more"><h3>타이어 · 부품 · 데이터</h3><div><section>${tsCardHTML()}</section>
 <section>${partsCard()}
 <p class="mut" style="font-size:12px">세션마다 드라이버당 ${FPS.laps}랩을 나눠 씁니다. 주행 효과는 랩 수에 비례하며, 주행 사이에 차량 세팅을 바꿔 다시 확인할 수 있습니다.</p></section></div></div><div class="card fpx-end"><h3>④ 세션 마무리</h3>${tsRetHTML()}<p><button class="big" ${S.res?'':'disabled'} onclick="fpEnd()">FP${Math.min(3,n+1)} 종료</button> <button onclick="wkGo('q')">${done?'예선으로 →':'예선으로 넘어가기 →'}</button></p></div>
-</div>`}
+</div>`;tsPopup()}
 /* --- qualifying --- */
 const qCut=()=>{const c=Math.round(G.teams.length*2/4);return[c,c]};
 /* 세션(Q1~Q3)마다 여러 번 시도, 가장 빠른 랩을 채택 */
