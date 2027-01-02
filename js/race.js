@@ -311,11 +311,12 @@ const inX=d=>{const p=((d%TL)+TL)%TL;return XZONE.some(z=>z.a<=z.b?p>=z.a&&p<=z.
 /* 이상 라인에서 벗어날수록 코너 한계 속도가 낮아진다(추월·방어 라인의 대가). 직선에는 영향 없음 */
 const OFFL={bonus:.02,loss:.08,w:30};
 const BLKG={k:1.5,floor:.6,slow:25,nose:14,creep:32,lat:9,pass:13.5};/* slow = 이 속도 미만이면 '서 있는 차' · nose = 서 있는 차에 이만큼까지 기어서 접근 · creep = 그때의 기어가는 속도 · lat = 정차 직전에도 보장하는 옆 이동 속도 · pass = 서 있는 차는 옆 간격이 이 이상이면 막는 차가 아니다(비켜 갈 수 있음) *//* 앞차 간격 유지: k = 간격 부족 1당 줄이는 속도, floor = 앞차 속도 대비 최소 목표 */
-function drive(c,dt,top,lat,brake,power,blk){if(drvGame(c,dt,top,blk))return;let vt=top;lat*=1+OFFL.bonus-OFFL.loss*Math.min(1,Math.abs(c.off-drvRL(c,c.d,1))/OFFL.w);
+function drive(c,dt,top,lat,brake,power,blk){let vt=top;lat*=1+OFFL.bonus-OFFL.loss*Math.min(1,Math.abs(c.off-drvRL(c,c.d,1))/OFFL.w);
 for(let x=0;x<=170;x+=10){const k=curAt(c.d+x);if(k>1e-4){const bz=2*brake*.85*x;let v=Math.sqrt(lat/k+bz);v=Math.sqrt(latV(lat,v)/k+bz);v=Math.sqrt(latV(lat,(v+Math.sqrt(lat/k+bz))/2)/k+bz);vt=Math.min(vt,v)}}/* 다운포스: 코너 한계 속도가 빠를수록 접지 한계가 커진다(공력 그립 AEROG) */
 if(blk){const g=blk.d-c.d;let f=Math.max(blk.v*BLKG.floor,blk.v+(g-27)*BLKG.k);
  if(blk.v<BLKG.slow){c.crp=R.t;if(g>BLKG.nose)f=Math.max(f,BLKG.creep)}/* 서 있는 차 뒤에서 영원히 서지 않는다: 천천히 다가가 옆으로 비켜 지나간다 (뒤차들이 막아 사고 차가 복귀하지 못하던 교착) */
  vt=Math.min(vt,f)}/* 앞차와의 간격 유지: 간격이 좁아도 앞차가 달리고 있으면 그 속도의 floor 배 밑으로는 요구하지 않는다(예전엔 목표가 0 이 돼 코너에서 연쇄로 정차) */
+if(drvGame(c,dt,vt,power*PED.acc*Math.max(.12,1-.9*(c.v/Math.max(top,1))**3),brake*.85))return;/* 새 물리: 위에서 구한 목표 속도(경기 밸런스 기준)를 물리 차체가 따라간다 */
 /* 페달: 브레이크는 빠르게, 스로틀은 코너 탈출에서 서서히 밟는다. c.thr / c.brk 가 실제 밟는 양(%) */
 const e=vt-c.v,lock=(c.lkT||0)>0,braking=e<-1.2,near=(a,b,up,dn)=>a+Math.max(-dn*dt,Math.min(up*dt,b-a));
 const bt=braking?Math.min(1,.2-e/16):0,tt=braking||lock?0:Math.min(1,.45+Math.max(0,e)/28);

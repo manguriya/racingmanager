@@ -12,15 +12,13 @@ function rubInit(){const B=R.bg,Z=Math.min(3,Math.sqrt(PERF.px(14e6)/(B.w*B.h)))
  /* 자갈 바퀴 홈 캔버스(M.gcv/M.gx)는 자갈에 들어간 차가 처음 나올 때 rubGrv() 가 만든다 (대부분의 경기에선 안 쓰므로 메모리 절약) */
  /* 도로 고무 조각(마블) 전용 캔버스: 주행선 캔버스(농도 .25~.55로 겹침)와 분리해 진하게, 해상도도 더 높게 */
  {const Zm=Math.min(4,Math.sqrt(PERF.px(16e6)/(B.w*B.h))),mcv=document.createElement('canvas');mcv.width=B.w*Zm;mcv.height=B.h*Zm;const mx=mcv.getContext('2d');mx.setTransform(Zm,0,0,Zm,-B.x*Zm,-B.y*Zm);M.mcv=mcv;M.mx=mx}
-  /* 출발 때의 옅은 주행선은 바닥 이미지에 있다. 여기서는 '다 쌓였을 때의 주행선'을 따로 만들어 두고(흐린 선이라 절반 해상도),
-    트랙 고무가 늘어난 만큼만 진하게 겹친다. 마블은 같은 비율로 조금씩 뿌린다 */
- const F=document.createElement('canvas');F.width=cv.width/2;F.height=cv.height/2;const f=F.getContext('2d');f.setTransform(Z/2,0,0,Z/2,-B.x*Z/2,-B.y*Z/2);raceLine(f);
- M.full=F;M.mbl=marbleList();M.mi=0;return M}
+  /* 주행선과 고무 조각은 미리 만들지 않는다. 실제로 달린 자리에만 쌓인다 (rubMarks) */
+ M.mbl=[];M.mi=0;return M}
 /* 쌓인 정도 0~1: 출발값(EVO.start)에서 100% 까지. 비에 씻겨 rubL 이 줄면 같이 줄어든다 */
 const rubBuild=()=>Math.max(0,Math.min(1,((R.rubL??EVO.start)-EVO.start)/(1-EVO.start)));
-function rubMarbles(){const M=R.mk,n=Math.floor(M.mbl.length*rubBuild());
- if(n<M.mi){M.mi=n;return}/* 씻긴 뒤에는 다시 쌓인다 (화면에서 지우는 것은 rubDraw 의 씻김 처리) */
- for(;M.mi<n;M.mi++){if(M.gone&&M.gone[M.mi])continue;const[px,py,w,h,al]=M.mbl[M.mi];{const X=M.mx,rw=w*.62,rh=h*.62,ang=(px*7.3+py*3.1)%3.14;X.fillStyle=`rgba(0,0,0,${al*.35})`;X.beginPath();X.ellipse(px+.55,py+.6,rw,rh,ang,0,7);X.fill();
+function rubMarbles(){const M=R.mk;
+ if(R.rubL!=null&&R.rubL<=.001&&M.mbl.length){M.mbl=[];M.mi=0;M.gone=null;return}/* 비에 다 씻긴 뒤 */
+ for(;M.mi<M.mbl.length;M.mi++){if(M.gone&&M.gone[M.mi])continue;const[px,py,w,h,al]=M.mbl[M.mi];{const X=M.mx,rw=w*.62,rh=h*.62,ang=(px*7.3+py*3.1)%3.14;X.fillStyle=`rgba(0,0,0,${al*.35})`;X.beginPath();X.ellipse(px+.55,py+.6,rw,rh,ang,0,7);X.fill();
   X.fillStyle=`rgba(16,15,17,${al})`;X.beginPath();X.ellipse(px,py,rw,rh,ang,0,7);X.fill();
   X.fillStyle=`rgba(150,144,138,${al*.45})`;X.beginPath();X.ellipse(px-rw*.28,py-rh*.3,rw*.38,rh*.3,ang,0,7);X.fill()}M.n++}}
 /* 타이어 자국: 프레임마다 직선을 이어 붙이면 꺾임·계단·점(둥근 끝 겹침)이 생긴다.
@@ -32,6 +30,12 @@ function rubLog(g,st,m,x){const L=R.mk.log||(R.mk.log=[]);L.push([R.t,g,st.m,st.
 const rubBreak=c=>{c.rq0=c.rq1=null};
 /* 거리에 따라 천천히 변하는 흔들림 (프레임 난수 대신): 같은 위치는 항상 같은 값, 부드럽게 이어짐 */
 const rubWob=(d,seed)=>{const h=i=>{const v=Math.sin(i*127.1+seed*311.7)*43758.5453;return v-Math.floor(v)},t=d*GS/60,i=Math.floor(t),f=t-i,u=f*f*(3-2*f);return((h(i)*(1-u)+h(i+1)*u)-.5)*2};
+/* 고무 조각: 코너에서 하중을 받는 타이어에서만 떨어져 나가 바깥쪽에 남는다. 마모가 클수록 많이 떨어진다 */
+const SHED={every:55,min:.25,cap:7000};
+function rubShed(c,len){const M=R.mk,k=c.rk||0;if(k<SHED.min||M.mbl.length>=SHED.cap)return;
+ c.shd=(c.shd||0)+len*k*(1+.8*Math.max(0,1-(c.wear??100)/100))*(c.lkT>0||c.spin?3:1);
+ while(c.shd>=SHED.every*GS){c.shd-=SHED.every*GS;const s=ks(c.d)>0?-1:1,r=Math.random(),o=c.off+s*(9+r*r*20);if(Math.abs(o)>34)continue;
+  const m=pt(c.d-Math.random()*14/GS,o);M.mbl.push([m[0],m[1],.5+Math.random()*.9,.4+Math.random()*.6,.55+Math.random()*.4])}}
 function rubMarks(){const M=R.mk,dry=R.rain<=.15;
  for(const c of R.cars){if(c.dnf||c.inPit){c.rp=null;rubBreak(c);continue}
   const p=pt(c.d,c.off),q=c.rp;
@@ -46,10 +50,10 @@ function rubMarks(){const M=R.mk,dry=R.rain<=.15;
    /* 세기를 서서히 바꿔 끊김 없이 이어지게 한다 */
    const k=Math.min(1,Math.abs(ks(c.d))*1.6),brk=Math.max(0,Math.min(1,((c.rv??c.v)-c.v)/6)),go=R.t<5?1-R.t/5:0;
    const ea=1-Math.exp(-len/(70*GS));/* 이동 거리 기준으로 세기를 바꿔 프레임·배속과 무관하게 길게 번지듯 시작·끝남 */c.rb=(c.rb||0)+(brk-(c.rb||0))*ea*.5;c.rk=(c.rk||0)+(k-(c.rk||0))*ea*.6;c.rj=rubWob(c.d,c.num||1)*1.2;
-   const al=.01+.012*c.rk+.05*c.rb*c.rb+.06*go+(c.spin?.2:0)+(c.lkT>0?.34:0),nx=-Math.sin(p[2]),ny=Math.cos(p[2]),j=c.rj,j0=c.rj0??j,sw=c.spin?Math.sin(c.spin*2)*10:0;
+   const al=.016+.018*c.rk+.05*c.rb*c.rb+.06*go+(c.spin?.2:0)+(c.lkT>0?.34:0),nx=-Math.sin(p[2]),ny=Math.cos(p[2]),j=c.rj,j0=c.rj0??j,sw=c.spin?Math.sin(c.spin*2)*10:0;
    [-4.5,4.5].forEach((o,ln)=>{const P=[p[0]+nx*(o+j+sw),p[1]+ny*(o+j+sw)];{const g=.72+.28*rubWob(c.d*3,(c.num||1)+ln*7);rubQ(c,ln,P,al*.5,c.lkT>0?4.6:3.6);rubQ(c,ln,P,al*g,c.lkT>0?2.3:1.7)}});
    c.rj0=j;
-   if(Math.random()<.08*c.rk){const s=ks(c.d)>0?-1:1,m=pt(c.d+Math.random()*30/GS,RL(c.d,1)*.3+s*(12+Math.random()*Math.random()*24));M.x.fillStyle=`rgba(22,17,15,${.15+Math.random()*.3})`;M.x.beginPath();M.x.ellipse(m[0],m[1],.5+Math.random()*1.2,.4+Math.random()*.6,Math.random()*3,0,7);M.x.fill();M.n++}}
+   rubShed(c,len);}
   if(gz||!(dry&&R.cd<=0&&len<90*GS))rubBreak(c);/* 자국을 안 그린 구간(비·큰 이동)이 끼면 곡선을 끊어 먼 점끼리 이어지지 않게 */
   c.rp=p;c.rv=c.v}}
 /* 바닥 이미지(img)를 월드 사각형 B 에 맞춰 그리되, 화면에 보이는 부분만 복사한다 (drawTrack 과 같은 방식).
@@ -71,8 +75,7 @@ function rubDraw(V){if(NORUB)return;const M=R.mk||rubInit(),now=performance.now(
  if(!moved){const d=performance.now()-_t0;M.cost=M.cost==null?d:M.cost*.6+d*.4}}
 /* 여러 원본 캔버스를 V 시점으로 대상 캔버스(cv)에 합쳐 그린다 */
 function rubPaint(x,V,cv,M){const B=R.bg;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='low';/* 'high' 는 원본이 바뀔 때마다 축소본을 다시 만들어 비싸다 */x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(V.z,0,0,V.z,V.ox,V.oy);
- const bl=rubBuild(),cw=cv.width,ch=cv.height;
- if(bl>.003){x.globalAlpha=bl;rubBlit(x,M.full,B,V,cw,ch)}/* 쌓인 고무가 없으면(알파 0) 건너뛴다 */
+ const cw=cv.width,ch=cv.height;
  if(M.n>0){x.globalAlpha=.4+.4*(R.rubL||0);rubBlit(x,M.cv,B,V,cw,ch)}
  x.globalAlpha=1;if(M.mi>0||M.mHas){M.mHas=true;rubBlit(x,M.mcv,B,V,cw,ch)}
  if(M.gcv)rubBlit(x,M.gcv,B,V,cw,ch);

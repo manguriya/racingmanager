@@ -272,7 +272,7 @@ line(0,TL,0,76,'#e8e8e4');efPatch(x,38,'#e8e8e4');line(0,TL,0,71,'#44474c');efPa
 {const ap=dtlPat(x,'asphalt');line(0,TL,0,71,ap);efPatch(x,35.5,ap);line(PL.a,PL.z,lane,23,ap);for(const sd of[-1,1]){line(0,TL,sd*32,6,'rgba(0,0,0,.13)');line(0,TL,sd*27,7,'rgba(0,0,0,.06)')}}/* 노면 입자 · 가장자리 음영 */
 line(PL.z,TL+PL.a,34.5*PSD,3,'#fff');line(PL.a+75/GS,PL.z-75/GS,34.5*PSD,3,'#fff');line(0,TL,-34.5*PSD,3,'#fff');
 pitMerge(x,PL,1);
-raceLine(x,1,null,null,true);
+
 kerbs(x,runs,(s,d)=>{const r=((s+TL/2)%TL+TL)%TL-TL/2;return d*PSD>0&&r>PL.a-pitLead()&&r<PL.z+pitLead()},clear);
 /* 그리드 칸 표시선: 차량 위치(race.js raceCar 의 d·off)에서 '차량의 진행 방향 기준'으로 그린다.
    예전에는 출발선 앞 13칸(=26)에 있는 '도로 중심선 위의 점'에 선을 그려서, 출발선 앞이 코너인 트랙(헝가로링·오스틴 등)은 뒷줄 칸의 선이 차량보다 앞뒤로 어긋나고 기울었다(최대 약 30°).
@@ -331,7 +331,7 @@ const brs=BR.map(B=>{const ps=[];for(let s=B.a;s<=B.b;s+=6/GS)ps.push(pt(s,0));c
 const seg=(a,b,off,w,col,dx,dy)=>{g.beginPath();for(let s=a;;s+=3/GS){const v=Math.min(s,b),p=pt(v,off);s==a?g.moveTo(p[0]+(dx||0),p[1]+(dy||0)):g.lineTo(p[0]+(dx||0),p[1]+(dy||0));if(v==b)break}g.lineWidth=w;g.strokeStyle=col;g.stroke()};
 seg(B.a+14/GS,B.b-14/GS,0,112,shC(.32),12,9);seg(B.a+14/GS,B.b-14/GS,0,104,shC(.26),7,5);
 seg(B.a+26/GS,B.b-26/GS,0,98,'#8d939c');seg(B.a+26/GS,B.b-26/GS,0,90,'#c9ced6');
-seg(B.a,B.b,0,76,'#e8e8e4');seg(B.a,B.b,0,71,'#44474c');raceLine(g,1,B.a,B.b,true);seg(B.a,B.b,-34.5,3,'#fff');seg(B.a,B.b,34.5,3,'#fff');
+seg(B.a,B.b,0,76,'#e8e8e4');seg(B.a,B.b,0,71,'#44474c');seg(B.a,B.b,-34.5,3,'#fff');seg(B.a,B.b,34.5,3,'#fff');
 for(const sd of[-1,1])for(let s=B.a+30/GS;s<=B.b-30/GS;s+=14/GS){const p=pt(s,sd*46);g.fillStyle='#6d737c';g.beginPath();g.arc(p[0],p[1],2.1,0,7);g.fill()}
 return{cv:c,x:x0,y:y0,w:x1-x0,h:y1-y0}});
 return{cv,x:BB.x-M,y:BB.y-M,w:cv.width/Z,h:cv.height/Z,brs,mid:BG.mid,biome:BI,sea:BG.sea?BG.sea.side:null}}
