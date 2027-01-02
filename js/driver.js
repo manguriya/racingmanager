@@ -173,7 +173,7 @@ function drvGame(c,dt,vt,acc,dec,ped){
   const q=drvFrame(d);d+=((b.x/s-q.p[0])*q.tx+(b.y/s-q.p[1])*q.ty)/q.t;const g=drvFrame(d);off=((b.x/s-g.p[0])*g.nx+(b.y/s-g.p[1])*g.ny)/g.n}
  DRV.cur=save;DRV.grip=grip0;
  if(!isFinite(d+off)||Math.abs(off)>60){c.pb=null;c.pbOut=R.t+3;DRVG.drop++;return false}
- const dd=sWrap(d-G.d,TL);G.lag=Math.max(-DRVG.lagMax,Math.min(DRVG.lagMax,(G.lag||0)+G.rv*dt-dd));G.d+=dd;c.d+=dd;G.lat=off;/* 차체 방향(pose)은 옆 속도로 정해지므로 실제 움직임을 넘긴다. 0 이면 코를 앞에 둔 채 옆으로 밀려 보인다 */c.ov=(off-c.off)/dt;c.off=off;c.v=Math.max(0,dd/dt);
+ const dd=sWrap(d-G.d,TL);G.lag=Math.max(-DRVG.lagMax,Math.min(DRVG.lagMax,(G.lag||0)+G.rv*dt-dd));G.d+=dd;c.d+=dd;/* 차체 방향(pose)은 옆 속도로 정해지므로 물리 차체의 실제 옆 이동을 넘긴다. 지난 프레임의 물리 위치(G.lat)와 비교하고 상한을 둔다 — 경기 쪽 c.off 와 비교하면 값이 수천까지 튀고, 추월 때 기존 주행이 그 속도를 이어받아 차가 날아갔다 */c.ov=Math.max(-45,Math.min(45,(off-G.lat)/dt));G.lat=off;c.off=off;c.v=Math.max(0,dd/dt);
  c.bkp=G.inp.brk;c.thp=G.inp.thr;c.brk=Math.round(c.bkp*100);c.thr=Math.round(c.thp*100);
  c.gLat=Math.min(1,Math.abs(b.om)*Math.hypot(b.vx,b.vy)/35);c.gLatG=c.gLat*4;c.gLon=G.inp.brk?-G.inp.brk*4:G.inp.thr*1.5;DRVG.used++;return true}
 function drvTraffic(dt){const L=DRV.cars;for(const G of L){let near=null,gap=70,back=null,bg=35;
