@@ -125,18 +125,21 @@ function drvTarget(d,s){const S=DRV.cur?DRV.cur.S:DRV_DEF,step=6,du=step/(s*drvF
   a=b;b=c}
  drvTarget.req=req;return v}
 /* 여러 대 주행 (P-4c 첫 부분): 앞차가 가까우면 옆으로 비켜 추월하고, 길이 막히면 속도를 맞춘다 */
-/* ── 실제 경기에 새 주행 적용 (P-4d, 선택 옵션: 주소에 &phys=1) ──
+/* ── 실제 경기에 새 주행 적용 (P-4d, 선택 옵션: js/driver.js DRVG) ──
    순위·타이어·피트·SC·추월 판단은 경기 로직 그대로. 평상시 주행(속도·위치)만 물리 차체가 맡고,
    피트·사고·SC/VSC·휠락·완주 중이거나 라인에서 크게 벗어나면 기존 방식으로 넘긴다 */
-const DRVG={on:/[?&]phys=1/.test(location.search),grip:.62,assist:1,startT:6,vOn:28,vOff:18,dev:.7,esc:12,slip:.1,catch:1.5,lagMax:30,/* esc·slip = 미끄러짐 바로잡기 · catch·lagMax = 기준 주행과 벌어진 거리를 따라잡는 세기·한도 *//* 추월·차선 이동 폭 (1 = 기존 경기만큼. 클수록 코스를 벗어남) */tabs:{},used:0,drop:0};
+/* 기본 켜짐 (2027-01-02). 주소에 &phys=0 = 끄기, &phys=1 = skip 트랙도 켜기.
+   skip = 물리 차체가 라인을 못 따라가 느려지거나(2% 넘게) 자주 벗어나는 서킷 — 고칠 때까지 기존 주행 */
+const DRVG={on:!/[?&]phys=0/.test(location.search),force:/[?&]phys=1/.test(location.search),skip:['monaco','zandvoort','lusail','inje','everland','taebaek'],grip:.62,assist:1,startT:6,vOn:28,vOff:18,dev:.7,pdev:1,prate:22,max:20,hand:1,esc:12,slip:.1,catch:1.5,lagMax:30,/* esc·slip = 미끄러짐 바로잡기 · catch·lagMax = 기준 주행과 벌어진 거리를 따라잡는 세기·한도 *//* 추월·차선 이동 폭 (1 = 기존 경기만큼. 클수록 코스를 벗어남) */tabs:{},used:0,drop:0};
 /* 성향별 라인을 미리 편 표 */
 function drvGameLine(c,d){if(DRVG.tr!==TR){DRVG.tr=TR;DRVG.tabs={}}
  const k=drvKind(c);let T=DRVG.tabs[k];
  if(!T){const N=Math.max(64,Math.round(TL/4))&~15,o=new Float64Array(N);for(let i=0;i<N;i++)o[i]=drvRL(c,i*TL/N,1);T=DRVG.tabs[k]=drvSmooth(o,6)}
  const N=T.length,u=((d/TL*N)%N+N)%N,i=u|0,f=u-i;return T[i]*(1-f)+T[(i+1)%N]*f}
 function drvGame(c,dt,vt,acc,dec,ped){
- if(!DRVG.on||dt<=0)return false;
+ if(!DRVG.on||dt<=0||(!DRVG.force&&DRVG.skip.includes(TK().id)))return false;
  if(c.ps||c.inPit||c.ix||c.stopT>0||c.spin||c.wp||c.fin||c.dnf||c.lkT>0||c.lkR>0||R.flag>=2||c.pbOut>R.t){c.pb=null;return false}
+ if(DRVG.hand&&(c.passT>0||c.ft)){c.pb=null;return false}/* 추월 중(페인트 포함)에는 기존 주행에 넘긴다 */
  /* 정지 출발·저속에서는 물리 차체가 좌우로 헤매므로 속도가 붙을 때까지 기존 방식 */
  if(R.t<DRVG.startT||c.v*incMD()/K<(c.pb?DRVG.vOff:DRVG.vOn)){c.pb=null;return false}
  const s=incMD()/GS,mps=incMD()/K,save=DRV.cur,grip0=DRV.grip;let G=c.pb;DRV.grip=DRVG.grip;
@@ -144,8 +147,8 @@ function drvGame(c,dt,vt,acc,dec,ped){
   G=c.pb={game:1,car:c,tr:TR,S:drvStyle(c),at:R.t,side:0,d:c.d,lat:c.off,inp:{}};G.side=c.off-drvGameLine(c,c.d);drvReset(G,c.d,c.v*mps)}
  else{DRV.cur=G;/* 충돌·간격 보정으로 경기 쪽 위치가 바뀌었으면 차체도 옮긴다 */const p=pt(G.d,G.lat),q=pt(c.d,c.off);G.b.x+=(q[0]-p[0])*s;G.b.y+=(q[1]-p[1])*s;G.d=c.d}
  if(R.t-G.at>1){G.at=R.t;G.S=drvStyle(c)}
- DRV.cur=G;const b=G.b,want=Math.max(-20,Math.min(20,c.dev||0))*(DRVG.dev??1),rdt=dt*K;
- G.side+=Math.max(-22*rdt,Math.min(22*rdt,want-G.side));
+ DRV.cur=G;const b=G.b,passing=c.passT>0||c.yld||c.ft||c.dive>0||!!c.toY,/* 추월·양보 중에는 옆 이동 폭을 줄이지 않는다 — 줄이면 앞차와 13.5px 이상 벌어지지 못해 계속 막혔다 */want=Math.max(-DRVG.max,Math.min(DRVG.max,(c.dev||0)*(passing?DRVG.pdev:DRVG.dev))),rdt=dt*K;
+ {const rate=(passing?DRVG.prate:22)*rdt;G.side+=Math.max(-rate,Math.min(rate,want-G.side))}
  /* 목표 속도는 경기 로직(코너·제동·앞차 간격)이 구한 값. 서킷마다 랩타임이 어긋나지 않는다 */
  /* 기준 주행: 기존 방식처럼 목표 속도를 향해 가감속하는 가상의 차. 라인 길이·코너에서 벌어진 거리(lag)만큼 목표를 올리거나 내려 서킷마다 랩타임이 같게 */
  const R0=G.ref||(G.ref={v:c.v,bkp:c.bkp||0,thp:c.thp??1});R0.v=Math.max(0,R0.v+ped(R0));G.rv=R0.v;
