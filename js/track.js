@@ -18,7 +18,7 @@ const GS=2;
 const SHD=.75,PG=64;
 const PS=56;/* 차 크기 CARSZ .88 에 맞춤 (64×.88) */let PH=PS*3.5;/* 피트 차고 간격 / 차고 줄 반길이 */
 let TNF=1;/* 점 좌표 → 코스 좌표(TR) 배율. 에디터 미리보기가 쓴다 (게임 동작에는 영향 없음) */
-let TR=[],TL=0,S0=0,KN=[],CORN=[],BB={},XZONE=[],BR=[];/* BR: 다리(입체교차) 구간 [{a,b}] — 게임 거리(s) 기준. 데이터의 bridges 로 만든다 */
+let TR=[],TL=0,S0=0,KN=[],CORN=[],BB={},XZONE=[],BR=[],TRID='';/* BR: 다리(입체교차) 구간 [{a,b}] — 게임 거리(s) 기준. 데이터의 bridges 로 만든다 */
 /* ---------- 트랙 마모 계수 (Phase 2 ②) ----------
    W = 형상 계수 × 노면 거칠기(abrasion, tracks.json 필드, 1=보통). 타이어 마모량에 곱한다 (race.js · weekend.js).
    형상 계수 = (1 + hiK×(급코너 비율 − hi0)) × (1 + cnK×(코너 수 − cn0))
@@ -79,7 +79,7 @@ roundTight(d,RMIN/GS);
 const FT=typeof ftShape=='function'?ftShape(d,CIRC[ti].features):[];/* 시케인·헤어핀 전용 구간 (js/trackfeat.js) */
 const cum=[0];for(let i=1;i<=d.length;i++){const a=d[i-1],b=d[i%d.length];cum.push(cum[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1]))}
 TL=cum[d.length];const N=800;TR=[];const FM=[];let j=0;for(let i=0;i<N;i++){const s=i*TL/N;while(cum[j+1]<s)j++;const a=d[j],b=d[(j+1)%d.length],f=(s-cum[j])/(cum[j+1]-cum[j]);FM.push((j+f)/d.length);TR.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])}
-TR=TR.map(p=>[p[0]*GS,p[1]*GS]);/* 코스 배율 — 곡률(KN)·코너 판정은 각도 기준이라 영향 없음 */
+TR=TR.map(p=>[p[0]*GS,p[1]*GS]);TRID=CIRC[ti].id;/* 코스 배율 — 곡률(KN)·코너 판정은 각도 기준이라 영향 없음 */
 const xs=TR.map(p=>p[0]),ys=TR.map(p=>p[1]);BB={x:Math.min(...xs),y:Math.min(...ys)};BB.w=Math.max(...xs)-BB.x;BB.h=Math.max(...ys)-BB.y;
 const raw=[],at=i=>TR[(i+N)%N];for(let i=0;i<N;i++){const h1=Math.atan2(at(i)[1]-at(i-4)[1],at(i)[0]-at(i-4)[0]),h2=Math.atan2(at(i+4)[1]-at(i)[1],at(i+4)[0]-at(i)[0]);let dk=h2-h1;while(dk>Math.PI)dk-=6.2832;while(dk<-Math.PI)dk+=6.2832;raw.push(Math.max(-1,Math.min(1,dk/.3)))}
 KN=raw.map((_,i)=>{let s=0;for(let k=-6;k<=6;k++)s+=raw[(i+k+N)%N];return s/13});
@@ -242,6 +242,9 @@ function buildLine(){const n=RLN.n,ds=TL/n,C=[],N=[],H=[];
   const len=(e-k)*ds,w=sm((turn-1.57)/.87)*sm((450-len)/120);/* 450 이상으로 긴 코너는 제외 */
   if(w>0){const pad=Math.round((e-k)*.15);for(let j=k-pad;j<e+pad;j++){const u=(j-k)/(e-k),v=w*sm((u+.15)/.45)*sm((1.15-u)/.4),i=(s0+j+n)%n;if(v>hp[i])hp[i]=v}}
   k=e}
+ /* 직접 그린 라인이 있으면 그것을 쓴다 (js/userlines.js) */
+ const U=typeof USERLINE!=='undefined'&&!/[?&]myline=0/.test(location.search)&&USERLINE[TRID];
+ if(U&&Math.abs(U.TL-TL)<TL*.01)for(let i=0;i<n;i++)o[i]=U.o[i];
  o.hp=hp;RLN.tr=TR;RLN.off=o}
 const RL=(d,q)=>{if(RLN.tr!==TR)buildLine();const f=(((d/TL)%1)+1)%1*RLN.n,i=f|0,a=RLN.off[i%RLN.n];const h=RLN.off.hp?RLN.off.hp[i%RLN.n]:0;/* 헤어핀에서는 능력치가 낮아도 라인 폭이 크게 줄지 않게 */return(q+(1-q)*.75*h)*(a+(RLN.off[(i+1)%RLN.n]-a)*(f-i))};
 const RLH=d=>{RL(d,1);return RLN.off.hp?RLN.off.hp[((((d/TL)%1)+1)%1*RLN.n|0)%RLN.n]:0};

@@ -8,6 +8,7 @@ window.APP_FILES=[
   'js/drvbalance.js',
   'js/homerace.js',
   'js/perf.js',
+  'js/userlines.js',
   'js/track.js',
   'js/tracks.js',
   'js/trackio.js',

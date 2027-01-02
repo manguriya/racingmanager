@@ -36,7 +36,7 @@ function pitBay(x,t,s,sd=1,sc){const p=pt(s,0);if(sd<0)p[2]+=Math.PI;const W=PS-
    제동 구간·코너는 단계별로 덧칠해 서서히 진해지게 한다. k 는 전체 세기, [a,b] 를 생략하면 한 바퀴 전체.
    바닥 이미지(bake)·다리 데크·고무 층(rubber.js)이 함께 쓴다. */
 const RLC={half:36,col:'14,13,15',
- base:[[44,.022],[37,.026],[30,.03],[24,.034],[18,.038],[12,.036],[6,.024]],/* [폭, 진하기] */
+ base:[[24,.034],[19,.04],[15,.044],[11,.044],[7,.036]],/* [폭, 진하기] */
  start:[[22,.015],[16,.02],[10,.024],[5,.018]],/* 출발 때: 레코드라인에만 좁고 옅게 */
  heat:[.1,.18,.26,.34,.42,.5,.58,.66],hw:24};
 function raceLine(x,k=1,a,b,lite){const full=a==null,N=Math.ceil(TL*GS/5),u=TL/N,
@@ -46,7 +46,7 @@ function raceLine(x,k=1,a,b,lite){const full=a==null,N=Math.ceil(TL*GS/5),u=TL/N
  for(let n=0;n<3;n++)h=h.map((_,i)=>{let v=0;for(let j=-6;j<=6;j++)v+=h[(i+j+N)%N];return v/13});
  /* 도로 밖으로 나가지 않게 부드럽게 누른다 (딱 자르면 급코너에서 꺾인 선이 생긴다) */
  const soft=(v,l)=>{const k=l*.6,q=Math.abs(v);return q<=k?v:Math.sign(v)*(k+(l-k)*Math.tanh((q-k)/(l-k)))};
- const path=(s0,s1,off,w,al)=>{const lim=RLC.half-w/2;x.beginPath();for(let s=s0,first=true;;s+=u){const v=Math.min(s,s1),p=pt(v,soft(at(r,v)+off(v),lim));first?x.moveTo(p[0],p[1]):x.lineTo(p[0],p[1]);first=false;if(v==s1)break}
+ const path=(s0,s1,off,w,al)=>{const lim=RLC.half-Math.min(w,10)/2;/* 넓은 자국도 라인에서 안쪽으로 밀리지 않게 */x.beginPath();for(let s=s0,first=true;;s+=u){const v=Math.min(s,s1),p=pt(v,soft(at(r,v)+off(v),lim));first?x.moveTo(p[0],p[1]):x.lineTo(p[0],p[1]);first=false;if(v==s1)break}
   x.lineWidth=w;x.strokeStyle=`rgba(${RLC.col},${al*k})`;x.stroke()};
  /* 양 끝이 서서히 투명해지는 자국: s0~s1 을 잘게 나눠 끝에서 F 만큼은 smoothstep 으로 진하기를 줄인다 (뚝 끊기는 느낌 방지) */
  const taper=(s0,s1,off,w,al,F,pl=14)=>{const L=s1-s0;if(L<=0)return;const n=Math.max(3,Math.ceil(L*GS/pl)),f=Math.max(1e-6,Math.min(L/2,F));
