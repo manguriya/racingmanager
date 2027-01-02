@@ -184,8 +184,10 @@ function kerbs(x,runs,skip,clear){const K=cityLook()?{...KB,...CITY_KB}:{...KB,k
   up=(p,h)=>[p[0],p[1]-h*T];
  /* 연석 자리: 안쪽(정점)은 코너 전체, 바깥쪽은 진입과 탈출에만 (탈출 쪽을 더 길게) */
  const segs=cornerSegs(K.k),within=(s,a,b)=>((s-a)%TL+TL)%TL<=b-a,
-  outer=(s,sd)=>segs.some(g=>{if(g.sg===sd)return false;const L=g.b-g.a;return within(s,g.a-30/GS,g.a+L*.1)||within(s,g.b-L*.18,g.b+55/GS)});
- for(const sd of[-1,1])runs(s=>(ftZone(s)?ftKerb(s,sd):ks(s)*sd>K.k||outer(s,sd))&&!skip(s,sd),(a,b)=>{/* 블록 수·경계는 실제 가장자리 길이 기준 (라운딩 구간에서 블록이 눌리지 않게) */
+  outer=(s,sd)=>segs.some(g=>{if(g.sg===sd)return false;const L=g.b-g.a;return within(s,g.a-30/GS,g.a+L*.1)||within(s,g.b-L*.18,g.b+55/GS)}),
+  near=s=>segs.some(g=>within(s,g.a-110/GS,g.b+140/GS));/* 코너 근처에서만 (직선을 가장자리로 달리는 구간은 제외) */
+ for(const sd of[-1,1])/* 연석은 라인이 가장자리에 다가가는 자리(정점·진입·탈출)에 놓는다. 급코너 안쪽은 항상 */
+  runs(s=>(ftZone(s)?ftKerb(s,sd):(ks(s)*sd>.5||(near(s)&&[-14,0,14].some(e=>RL(s+e/GS,1)*sd>17))))&&!skip(s,sd),(a,b)=>{/* 블록 수·경계는 실제 가장자리 길이 기준 (라운딩 구간에서 블록이 눌리지 않게) */
   livBand(x,a,b,sd,K,skip,clear);
   const NS=Math.max(2,Math.ceil(b-a)),ss=[a],cl=[0];let q=ptE(a,sd*K.mid);for(let k=1;k<=NS;k++){const s=a+(b-a)*k/NS,p=ptE(s,sd*K.mid);cl.push(cl[k-1]+Math.hypot(p[0]-q[0],p[1]-q[1]));ss.push(s);q=p}
   const n=Math.max(1,Math.round(cl[NS]/K.len)),sAt=d=>{let k=1;while(k<NS&&cl[k]<d)k++;return ss[k-1]+(ss[k]-ss[k-1])*Math.max(0,Math.min(1,(d-cl[k-1])/(cl[k]-cl[k-1]||1)))};

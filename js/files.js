@@ -9,6 +9,7 @@ window.APP_FILES=[
   'js/homerace.js',
   'js/perf.js',
   'js/userlines.js',
+  'js/realline.js',
   'js/track.js',
   'js/tracks.js',
   'js/trackio.js',

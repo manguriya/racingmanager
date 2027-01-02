@@ -245,6 +245,7 @@ function buildLine(){const n=RLN.n,ds=TL/n,C=[],N=[],H=[];
  /* 직접 그린 라인이 있으면 그것을 쓴다 (js/userlines.js) */
  const U=typeof USERLINE!=='undefined'&&!/[?&]myline=0/.test(location.search)&&USERLINE[TRID];
  if(U&&Math.abs(U.TL-TL)<TL*.01)for(let i=0;i<n;i++)o[i]=U.o[i];
+ else if(!/[?&]real=0/.test(location.search)){const R2=cornerLine(n,ds,H,C,N,RLN.w);for(let i=0;i<n;i++)o[i]=.65*o[i]+.35*R2[i]}/* 랩타임 최적 라인에 코너 규칙 라인(js/realline.js)을 35% 섞는다. 끄기: &real=0 */
  o.hp=hp;RLN.tr=TR;RLN.off=o}
 const RL=(d,q)=>{if(RLN.tr!==TR)buildLine();const f=(((d/TL)%1)+1)%1*RLN.n,i=f|0,a=RLN.off[i%RLN.n];const h=RLN.off.hp?RLN.off.hp[i%RLN.n]:0;/* 헤어핀에서는 능력치가 낮아도 라인 폭이 크게 줄지 않게 */return(q+(1-q)*.75*h)*(a+(RLN.off[(i+1)%RLN.n]-a)*(f-i))};
 const RLH=d=>{RL(d,1);return RLN.off.hp?RLN.off.hp[((((d/TL)%1)+1)%1*RLN.n|0)%RLN.n]:0};
