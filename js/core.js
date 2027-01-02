@@ -1,5 +1,10 @@
 /* 랩 수 배율(2026-12-30): 트랙 파일의 기준 랩 수 × LAPX 로 경기한다. 랩당 마모·시간당 실수 확률에는 EVK(=1/LAPX)를 곱해 경기 전체의 총량은 유지 */
 const LAPX=2,EVK=1/LAPX;
+/* 2027 F1 규정 (2026-06 합의 · 10월 확정). 출력(kW): 내연 400→420, MGU-K 350→300 (오버테이크는 350 유지), 회생 350→375.
+   dist = 레이스 거리 305→290km (모나코 제외). boostK = 부스트 배치(0.7) × 300/350. regen = 회생 배율.
+   연료는 유량 +5% 와 거리 −5% 가 상쇄돼 FUEL.max 는 그대로다. */
+const REG27={ice:420e3,ers:300e3,ersOt:350e3,boostK:.7*300/350,regen:375/350,dist:290/305};
+const raceLaps=(id,base)=>Math.round(base*LAPX*(id==='monaco'?1:REG27.dist));
 let LAPS=12,RACES=10;let K=3;const BASE=165,PTS=[25,18,15,12,10,8,6,4,2,1];
 /* ---------- 레이스 규정 (값만 바꾸면 조정됨) ---------- */
 const RULES={

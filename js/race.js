@@ -113,7 +113,7 @@ const LOCK={brk:75,p:.02,t0:.6,t1:.9,wear:1,grip:.5,rec:1.2,recTop:.4,steer:.32,
    공력: 횡 접지 한계 = 기계 그립 + 다운포스(속도²). 저속 코너는 한계가 낮고 고속 코너(실버스톤 Copse·스즈카 130R)는 높다. ref 속도에서 1.0.
    피로: 5g 안팎의 하중이 반복되며 목·시야 피로가 누적 → 후반 락업·스핀 확률 증가(컨시스턴시 능력치가 높을수록 완만). */
 const FUEL={max:100,mass:768,ref:50,lat:.6,brk:.8,pwr:1,top:.05,wear:.2};
-const AEROG={ref:100,k:.22,min:.82,max:1.3,gLat0:1.6,gLat1:3.9,gBrk0:2.2,gBrk1:3.4,gAcc:1.7};
+const AEROG={ref:100,k:.21,min:.82,max:1.3,gLat0:1.6,gLat1:3.9,gBrk0:2.2,gBrk1:3.4,gAcc:1.7};
 const FAT={lock:.4,spin:.3,lat:.02,from:.35};
 const raceProg=c=>Math.max(0,Math.min(1,Math.max(0,c.d)/(TL*(c.endL||LAPS))));
 const fuelKg=c=>FUEL.max*(1-raceProg(c));
@@ -166,9 +166,9 @@ if(em=='auto'){/* 자동: 드라이버 판단력(추월·수비·안정)에 따�
  const res=last?3:cl(22-(iq-50)*.3,8,30),full=last?35:cl(92-(iq-50)*.5,72,96),was=c.am;let am='off';
  if(okA){if(gT<gate&&kA<.35&&c.bat>(was=='atk'?res*.4:res))am='atk';
   else if(straight&&((iq0>=55&&gB<.8&&c.bat>(was=='str'?res*.6:res+8))||c.bat>(was=='str'?full-15:full)))am='str'}
- c.am=am;w=am!='off';if(am=='str')k=.7}
+ c.am=am;w=am!='off';if(am=='str')k=REG27.boostK}
 else if(em=='atk')w=okA&&gT<gate&&kA<.5&&c.bat>(on?0:3);
-else if(em=='str'){w=okA&&straight&&c.bat>(on?0:8);k=.7}
+else if(em=='str'){w=okA&&straight&&c.bat>(on?0:8);k=REG27.boostK}
 c.ot=w;c.otK=k;if(w){vd*=1+.045*k*(.85+bB*.003)*(.94+.12*eneEff(c)/100);c.bat=Math.max(0,c.bat-11*(1.2-bB*.004)*batDrain(c)*dt)}}
 const g0=near?near.d-c.d:999,lt0=near?Math.abs(c.off-near.off):99,dwD=near&&lt0<11&&g0<90?1-g0/90:0,rg=near?slpRng(near.v):0,dw=near&&lt0<17&&g0<rg?(1-lt0/17*.6)*Math.pow(1-g0/rg,SLP.p):0;
 c.slip=dw*(1-Math.min(1,kA*2));c.towBy=c.slip>.01?near:null;/* 화면 표시용: 누구의 바람막이를 받는 중인지 */c.dirty=dwD*Math.min(1,kA*2.5);c.tow=Math.max(c.slip,(c.tow||0)-dt/1.2);vd*=1+.085*c.tow-.07*c.dirty;
@@ -241,9 +241,9 @@ if(blk)vd=Math.min(vd,blk.v);
 if(!neu&&c.d>0&&Math.abs(kC)>.55&&Math.random()<dt*EVK*INC.pSpin*roadRisk(c)*(1+RFX.spin*c.vis)*(1+SLD.spin*Math.abs(c.sl||0))*(1-PRO.spin*proEff(c.team,c.drv)/100)*(1+R.rain*(c.tire=='W'?.5:c.tire=='I'?(R.rain>.65?2:.6):8))*(1.4-c.drv.tm/100)*(1+FAT.spin*fatigue(c))*cmpX(c,1.45,.8)*(c.wear>80?3:1)*(c.mode=='push'?1.6:1)*(c.drv.tr=='공격형'?1.4:c.drv.tr=='안정형'?.6:1)){incStart(c,'spin',R.rain>.3?'노면 미끄러움':'코너 이탈');return}
 if(!neu&&c.d>0&&c.v>BASE*.55&&kA<.3&&Math.abs(ks(c.d+85))>.5&&Math.random()<dt*EVK*INC.pLock*roadRisk(c)*(1+R.rain*3)*(c.wear>70?2:1)*(c.mode=='push'?1.5:1)*(1.6-(c.drv.brk??c.drv.pace)/100)*(1+FAT.lock*fatigue(c))*cmpX(c,1.3,.8)){if(ftTake(c,'브레이킹 실수')||incStart(c,'lock','브레이킹 실수'))return}
 
-if(!c.ot&&!(c.fl&&c.fl.bat))c.bat=Math.min(100,c.bat+dt*(c.brk>0?7+c.brk*.1:.8)*(.8+bB*.004)*puRegen(c)*batRegen(c)*((c.em=='auto'?c.am:c.em)=='off'?1.35:1));
+if(!c.ot&&!(c.fl&&c.fl.bat))c.bat=Math.min(100,c.bat+dt*(c.brk>0?7+c.brk*.1:.8)*(.8+bB*.004)*puRegen(c)*batRegen(c)*REG27.regen*((c.em=='auto'?c.am:c.em)=='off'?1.35:1));
 const dq=(.95+drvSpd(c.drv,'pace',R.rain)*.001)*grip(c)*m.s*c.noise,perf=pE*dq,pa=AS.df*dq;c.perfQ=perf;
-let top=195*perf*AS.drag*(1+.085*(c.tow||0))*(c.xm?1+.015*c.xg:.985)*(c.ot?1+.05*c.otK:1)*(c.sm||1);c.pot=top/((1+.085*(c.tow||0))*(c.sm||1));/* 순수 주행 능력(슬립스트림·교통·양보 제한 전) — 블루 플래그에서 선두보다 확실히 빠른지 비교 */if(sc)top=Math.min(top,scv);top=Math.min(top,fcap);if(c.avCap!==undefined)top=Math.min(top,c.avCap);if(c.bfC&&c.yld)top=Math.min(top,Math.max(c.bfC.v*.85,BASE*.4));
+let top=TOPB*perf*AS.drag*(1+.085*(c.tow||0))*(c.xm?1+.015*c.xg:.985)*(c.ot?1+.05*c.otK:1)*(c.sm||1);c.pot=top/((1+.085*(c.tow||0))*(c.sm||1));/* 순수 주행 능력(슬립스트림·교통·양보 제한 전) — 블루 플래그에서 선두보다 확실히 빠른지 비교 */if(sc)top=Math.min(top,scv);top=Math.min(top,fcap);if(c.avCap!==undefined)top=Math.min(top,c.avCap);if(c.bfC&&c.yld)top=Math.min(top,Math.max(c.bfC.v*.85,BASE*.4));
 if(i&&R.t-R.greenAt<.9)top=Math.min(top,Math.max(c.v,BASE*.35));/* 재출발: 뒤차는 반응이 한 박자 늦다 */
 const mK=massK(c),ft=fatigue(c);c.fuelKg=fuelKg(c);c.fat=ft;top*=mK**FUEL.top;
 drive(c,dt,top,135*m.lat*pa**3*(1+.25*(.4*q+.6*drvSpd(c.drv,'tm',R.rain)/100-.6))*(1-.18*c.dirty*AS.dirty)*mK**FUEL.lat*(1-FAT.lat*ft),mK**FUEL.brk*m.brk*(c.dive>0?1.18:1)*150*grip(c)*(.9+cB*.002)*(1+(drvSpd(c.drv,'brk',R.rain)-65)*.0025),/* 브레이킹이 좋을수록 늦게 제동 */80*m.pw*perf*(1+AEF.trac*(t.rd.chs-t.rd.eng)+.0014*focMod(t).acc)*mK**FUEL.pwr*(c.ot?1+.35*c.otK:1)*(c.xm?1+.06*c.xg:1),blk);
@@ -323,7 +323,7 @@ if(braking){/* 다운포스: 빠를수록 강하게 설 수 있고, 잠긴 바�
 else{const acc=power*Math.max(.12,1-.9*(st.v/Math.max(top,1))**3)*PED.acc*((c.lkR||0)>0?LOCK.recAcc+(1-LOCK.recAcc)*(1-c.lkR/LOCK.rec):1);/* 휠락 중엔 가속하지 않고 굴러가며 서서히 줄고, 풀린 뒤에도 접지가 돌아오는 만큼만 가속한다 */dv=lock?-PED.drag*dt:Math.min(Math.max(0,e),acc*st.thp*fc*dt)-(st.thp<.15?PED.drag*dt:0)}
 return{dv,braking,lock,gUse,fc}}
 function drive(c,dt,top,lat,brake,power,blk){let vt=top;{const rg=roadGrip(c);lat*=rg;brake*=rg}/* 젖은 노면: 주행선은 덜 미끄럽고 벗어나면 미끄럽다 */lat*=1+OFFL.bonus-OFFL.loss*Math.min(1,Math.abs(c.off-drvRL(c,c.d,1))/OFFL.w);
-for(let x=0;x<=170;x+=10){const k=curAt(c.d+x);if(k>1e-4){const bz=2*brake*.85*x;let v=Math.sqrt(lat/k+bz);v=Math.sqrt(latV(lat,v)/k+bz);v=Math.sqrt(latV(lat,(v+Math.sqrt(lat/k+bz))/2)/k+bz);vt=Math.min(vt,v)}}/* 다운포스: 코너 한계 속도가 빠를수록 접지 한계가 커진다(공력 그립 AEROG) */
+for(let x=0;x<=280;x+=10){/* 최고속도가 오른 트랙에서도 제동 지점을 놓치지 않게 멀리 본다 */const k=curAt(c.d+x);if(k>1e-4){const bz=2*brake*.85*x;let v=Math.sqrt(lat/k+bz);v=Math.sqrt(latV(lat,v)/k+bz);v=Math.sqrt(latV(lat,(v+Math.sqrt(lat/k+bz))/2)/k+bz);vt=Math.min(vt,v)}}/* 다운포스: 코너 한계 속도가 빠를수록 접지 한계가 커진다(공력 그립 AEROG) */
 if(blk){const g=blk.d-c.d;let f=Math.max(blk.v*BLKG.floor,blk.v+(g-27)*BLKG.k);
  if(blk.v<BLKG.slow){c.crp=R.t;if(g>BLKG.nose)f=Math.max(f,BLKG.creep)}/* 서 있는 차 뒤에서 영원히 서지 않는다: 천천히 다가가 옆으로 비켜 지나간다 (뒤차들이 막아 사고 차가 복귀하지 못하던 교착) */
  vt=Math.min(vt,f)}/* 앞차와의 간격 유지: 간격이 좁아도 앞차가 달리고 있으면 그 속도의 floor 배 밑으로는 요구하지 않는다(예전엔 목표가 0 이 돼 코너에서 연쇄로 정차) */

@@ -16,7 +16,7 @@ function newWk(){const n=TK().l;wxNew(TK(),n);
 const q={seg:0,ps:[['S','norm'],['S','norm']],e:[]};G.teams.forEach((t,ti)=>t.drivers.forEach((d,di)=>q.e.push({ti,di,t:[null,null,null],er:[false,false,false],tr:['','','']})));
 const b=()=>rnd(-.25,.25);G.wk={lapx:LAPX,race:G.race,ph:'fp',fp:0,fpp:['set','set'],fpRes:null,set:[0,0],qb:[0,0],kn:proStartKn(),bias:{S:b(),M:b(),H:b(),I:b(),W:b()},sp:[[],[]],spInit:false,q};G.pick=['M','M'];save()}
 /* 랩 수 배율 적용 전에 시작해 둔 주말: 날씨·피트 계획을 새 랩 수에 맞춘다 */
-function lapFix(){const w=G.wk;if(!w||w.lapx===LAPX)return;const n=TK().l,f=a=>a&&a.length&&a.length<n?lapStretch(a,n):a;
+function lapFix(){const w=G.wk;if(!w)return;{const m=TK().l-1;(w.sp||[]).forEach(s=>s.forEach(x=>{if(x.l>m)x.l=m}))}/* 2027 거리 단축: 옛 전략의 피트 랩이 경기 밖이면 당긴다 */if(w.lapx===LAPX)return;const n=TK().l,f=a=>a&&a.length&&a.length<n?lapStretch(a,n):a;
   G.plan=f(G.plan);G.wl=f(G.wl);if(G.wx){G.wx.act=f(G.wx.act);G.wx.al=f(G.wx.al)}(w.sp||[]).forEach(s=>s.forEach(x=>x.l*=LAPX));delete w.aip;w.lapx=LAPX;save()}
 function prep(){if(!G.wk||G.wk.race!=G.race)newWk();wkGo()}
 function wkGo(k){lapFix();const w=G.wk;k=k||w.ph;if(k=='fp'&&(w.q.seg>0||w.q.ai!=null))k='q';if(k=='st'&&w.q.seg<3)k='q';if(k!='fp'){fpClose();if(tsDue()){TSNEXT=k;k='fp'}}else TSNEXT=null;w.ph=k;buildTrack(TI(G.cal[G.race%RACES]));({fp:fpView,q:qView,st:prepView})[k]()}

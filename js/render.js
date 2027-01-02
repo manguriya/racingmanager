@@ -540,7 +540,7 @@ function carShadow(x,a,D){const sh=shadowSet(D);
 /* 윙 동작(액티브 에어로): X-모드(c.xm·c.xg)에서 앞·뒤 윙 플랩이 눕고, 해제되면 다시 선다. 앞 윙이 먼저·빠르게, 뒷 윙은 조금 늦게 움직인다. 단계 0·1·2 를 비트로 돌려준다(js/meta.js DM_BODY) */
 let WDT=.016;
 function wingBits(c){if(!c)return 0;const tg=c.xm&&!c.dnf&&!c.inPit&&!c.ps?Math.min(1,c.xg||0):0,mv=(v,rate)=>(v||0)+Math.max(-WDT*rate,Math.min(WDT*rate,tg-(v||0))),lv=v=>v<.3?0:v<.85?1:2;
- c.wfv=mv(c.wfv,6);c.wrv=mv(c.wrv,3.5);return(lv(c.wfv)<<13)|(lv(c.wrv)<<15)}
+ c.wfv=mv(c.wfv,8);c.wrv=mv(c.wrv,5)/* 2027: 직선↔코너 모드 전환 시간 단축 */;return(lv(c.wfv)<<13)|(lv(c.wrv)<<15)}
 function drawAll(){const cv=$('#cv'),x=ctx,V=view();let t=performance.now();WDT=Math.min(.1,Math.max(0,(t-(R.wT0||t))/1000));R.wT0=t;
 if(t-(R.miniT||0)>66){R.miniT=t;mini();mview()}
 drawTrack(V);rubDraw(V);fxUpdate(V);PERF.rec('track',performance.now()-t);t=performance.now();
