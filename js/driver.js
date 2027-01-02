@@ -128,27 +128,31 @@ function drvTarget(d,s){const S=DRV.cur?DRV.cur.S:DRV_DEF,step=6,du=step/(s*drvF
 /* ── 실제 경기에 새 주행 적용 (P-4d, 선택 옵션: js/driver.js DRVG) ──
    순위·타이어·피트·SC·추월 판단은 경기 로직 그대로. 평상시 주행(속도·위치)만 물리 차체가 맡고,
    피트·사고·SC/VSC·휠락·완주 중이거나 라인에서 크게 벗어나면 기존 방식으로 넘긴다 */
-/* 기본 꺼짐: 화면에서 좌우로 흔들리며 미끄러져 보여 다시 껐다 (2027-01-02). &phys=1 로 켜면 skip 트랙도 켜진다.
+/* 기본 꺼짐: 화면에서 부자연스러워 다시 껐다 (2027-01-03). &phys=1 로 켜면 skip 트랙도 켜진다.
    skip = 물리 차체가 라인을 못 따라가 느려지거나(2% 넘게) 자주 벗어나는 서킷 — 고칠 때까지 기존 주행 */
-const DRVG={on:/[?&]phys=1/.test(location.search),force:/[?&]phys=1/.test(location.search),skip:['monaco','zandvoort','lusail','inje','everland','taebaek'],grip:.62,assist:1,startT:6,vOn:28,vOff:18,dev:.7,pdev:1,prate:22,max:20,hand:1,look:[12,.4],muMax:1.5,muK:1.3,esc:12,slip:.1,catch:1.5,lagMax:30,/* esc·slip = 미끄러짐 바로잡기 · catch·lagMax = 기준 주행과 벌어진 거리를 따라잡는 세기·한도 *//* 추월·차선 이동 폭 (1 = 기존 경기만큼. 클수록 코스를 벗어남) */tabs:{},used:0,drop:0};
+const DRVG={on:/[?&]phys=1/.test(location.search),force:/[?&]phys=1/.test(location.search),skip:['monaco','zandvoort','lusail','inje','everland','taebaek'],grip:.62,assist:1,startT:6,vOn:28,vOff:18,dev:.7,pdev:1,prate:22,max:20,hand:1,look:[18,.5],sm:1.5,muMax:1.5,muK:1.3,esc:12,slip:.1,catch:1.5,lagMax:30,/* esc·slip = 미끄러짐 바로잡기 · catch·lagMax = 기준 주행과 벌어진 거리를 따라잡는 세기·한도 *//* 추월·차선 이동 폭 (1 = 기존 경기만큼. 클수록 코스를 벗어남) */tabs:{},used:0,drop:0};
 /* 성향별 라인을 미리 편 표 */
 function drvGameLine(c,d){if(DRVG.tr!==TR){DRVG.tr=TR;DRVG.tabs={}}
  const k=drvKind(c);let T=DRVG.tabs[k];
  if(!T){const N=Math.max(64,Math.round(TL/4))&~15,o=new Float64Array(N);for(let i=0;i<N;i++)o[i]=drvRL(c,i*TL/N,1);T=DRVG.tabs[k]=drvSmooth(o,6)}
  const N=T.length,u=((d/TL*N)%N+N)%N,i=u|0,f=u-i;return T[i]*(1-f)+T[(i+1)%N]*f}
 function drvGame(c,dt,vt,acc,dec,ped){
+ if(typeof MIND!=='undefined'&&MIND.race)return mindGame(c,dt);
  if(!DRVG.on||dt<=0||(!DRVG.force&&DRVG.skip.includes(TK().id)))return false;
  if(c.ps||c.inPit||c.ix||c.stopT>0||c.spin||c.wp||c.fin||c.dnf||c.lkT>0||c.lkR>0||R.flag>=2||c.pbOut>R.t){c.pb=null;return false}
  if(DRVG.hand&&(c.passT>0||c.ft)){c.pb=null;return false}/* 추월 중(페인트 포함)에는 기존 주행에 넘긴다 */
  /* 정지 출발·저속에서는 물리 차체가 좌우로 헤매므로 속도가 붙을 때까지 기존 방식 */
  if(R.t<DRVG.startT||c.v*incMD()/K<(c.pb?DRVG.vOff:DRVG.vOn)){c.pb=null;return false}
+ if(!c.pb&&Math.abs(c.off)>34)return false;/* 코스 밖에서 돌아오는 중에는 넘겨받지 않는다 — 넘겨받는 순간 안쪽으로 순간이동했다 */
  const s=incMD()/GS,mps=incMD()/K,save=DRV.cur,grip0=DRV.grip;let G=c.pb;DRV.grip=DRVG.grip;
  if(!G||G.tr!==TR||Math.abs(sWrap(c.d-G.d,TL))>20||Math.abs(c.off-G.lat)>14){
   G=c.pb={game:1,car:c,tr:TR,S:drvStyle(c),at:R.t,side:0,d:c.d,lat:c.off,inp:{}};G.side=c.off-drvGameLine(c,c.d);drvReset(G,c.d,c.v*mps)}
  else{DRV.cur=G;/* 충돌·간격 보정으로 경기 쪽 위치가 바뀌었으면 차체도 옮긴다 */const p=pt(G.d,G.lat),q=pt(c.d,c.off);G.b.x+=(q[0]-p[0])*s;G.b.y+=(q[1]-p[1])*s;G.d=c.d}
  if(R.t-G.at>1){G.at=R.t;G.S=drvStyle(c)}
  DRV.cur=G;const b=G.b,passing=c.passT>0||c.yld||c.ft||c.dive>0||!!c.toY,/* 추월·양보 중에는 옆 이동 폭을 줄이지 않는다 — 줄이면 앞차와 13.5px 이상 벌어지지 못해 계속 막혔다 */want=Math.max(-DRVG.max,Math.min(DRVG.max,(c.dev||0)*(passing?DRVG.pdev:DRVG.dev))),rdt=dt*K;
- {const rate=(passing?DRVG.prate:22)*rdt;G.side+=Math.max(-rate,Math.min(rate,want-G.side))}
+ /* 흔들림 억제: 경기 쪽 목표 옆 위치(c.dev)의 잦은 변화를 한 번 걸러 따라간다. 추월·양보는 바로 반영 */
+ G.want=passing||!DRVG.sm||G.want===undefined?want:G.want+(want-G.want)*Math.min(1,rdt/DRVG.sm);
+ {const rate=(passing?DRVG.prate:22)*rdt;G.side+=Math.max(-rate,Math.min(rate,G.want-G.side))}
  /* 목표 속도는 경기 로직(코너·제동·앞차 간격)이 구한 값. 서킷마다 랩타임이 어긋나지 않는다 */
  /* 기준 주행: 기존 방식처럼 목표 속도를 향해 가감속하는 가상의 차. 라인 길이·코너에서 벌어진 거리(lag)만큼 목표를 올리거나 내려 서킷마다 랩타임이 같게 */
  const R0=G.ref||(G.ref={v:c.v,bkp:c.bkp||0,thp:c.thp??1});R0.v=Math.max(0,R0.v+ped(R0));G.rv=R0.v;
@@ -201,11 +205,13 @@ function drvHit(){const L=DRV.cars,r=PHY.wid;for(let i=0;i<L.length;i++)for(let 
   phImpulse(A,B,(p[0]+q[0])/2,(p[1]+q[1])/2,nx,ny);A.x+=nx*push;A.y+=ny*push;B.x-=nx*push;B.y-=ny*push;
   const T=L[i].touch||(L[i].touch=new Set());if(!T.has(j)){T.add(j);DRV.hits=(DRV.hits||0)+1}}}
 function drvStep(dt){
+ if(typeof MIND!=='undefined'&&MIND.race)return mindRace(dt);
  if(!DRV.on){DRV.cars=null;return}
  if(!(dt>0)||R.red||R.cd>0||R.intro>0)return;
  if(!DRV.cars||DRV.cars[0].TR!==TR){const L=DRV.num?[].concat(DRV.num).map(n=>R.cars.find(c=>c.num===n)).filter(Boolean):[R.cars[0],R.cars[R.cars.length-1]];
   DRV.cars=L.map((c,n)=>drvReset({TR,car:c,S:drvStyle(c),col:c.team&&c.team.color||'#3ff',code:c.code,laps:[],outs:0,run:0,t:0},R.cars[0].d-n*60,30))}
- drvTraffic(dt);for(const G of DRV.cars)drvMove(G,dt);drvHit();
+ const mind=DRV.solo&&typeof MIND!=='undefined'&&MIND.on;/* 시험 화면: 판단 주행 (js/mind.js) */
+ if(mind){for(const G of DRV.cars)mindMove(G,dt);mindCount()}else{drvTraffic(dt);for(const G of DRV.cars)drvMove(G,dt)}drvHit();
  const P=DRV.cars.slice(0,2),W=P.find(G=>G.job)||P[DRV.turn=((DRV.turn||0)+1)%P.length];if(W)drvPlan(W,dt)}/* 라인 계산은 앞의 2대만 */
 /* 시험용 사고: 한 대를 스핀시켜 잠시 세워 둔다 */
 function drvCrash(){const G=DRV.cars&&DRV.cars.find(G=>!(G.crash>0)&&Math.hypot(G.b.vx,G.b.vy)>25);if(!G)return;G.crash=9;G.b.om+=(Math.random()<.5?-1:1)*5}
@@ -242,6 +248,7 @@ function drvDraw(x){if(!DRV.on||!DRV.cars)return;const s=incMD()/GS;
   if(DRV.solo){if(n)x.setLineDash([9/z,7/z]);for(let d=0;d<=TL;d+=5){const p=drvLine(d,s);x[d?'lineTo':'moveTo'](p[0]/s,p[1]/s)}}
   else for(let i=-5;i<60;i++){const p=drvLine(G.d+i*6,s);x[i<-4?'moveTo':'lineTo'](p[0]/s,p[1]/s)}
   x.stroke();x.setLineDash([]);}
+  if(DRV.solo&&typeof MIND!=='undefined'&&MIND.on&&MIND.show&&G.mp){x.save();x.strokeStyle='#3ff';x.lineWidth=2/z;x.beginPath();G.mp.X.forEach((p,i)=>x[i?'lineTo':'moveTo'](p[0],p[1]));x.stroke();x.restore()}
   x.translate(b.x/s,b.y/s);x.rotate(b.a);x.globalAlpha=1;
   x.save();const k=Math.max(1.25*CARSZ,1.1/z);x.scale(k,k);/* 멀리서 봐도 차가 보이게 */paintFast(x,carLiv(G.car,G.col),G.car.num,0);drawCarWheels(x,G.inp.steer||0,G.car);x.restore();
   x.fillStyle='#fff';x.font='10px sans-serif';x.rotate(-b.a);x.fillText(G.code||'',8,-8);x.restore()}}

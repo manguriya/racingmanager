@@ -9,7 +9,9 @@ const PHY={h:1/240,g:9.81,
  ice:420e3,ers:300e3,cd:.80,cl:2.9,bal:.45,/* 엔진·MGU-K 출력(W) · 항력/다운포스 계수(0.5·ρ·C·A) · 앞 다운포스 비율 */
  xcd:.65,xcl:.7,                            /* X(직선) 모드의 항력·다운포스 배율 (게임용 가정값) */
  brk:52000,bb:.58,steer:.4,                 /* 최대 제동력(N) · 앞 제동 비율 · 최대 조향각 */
- len:5.4,wid:2.0,rest:.25,fric:.35};        /* 차체 크기 · 반발 · 접촉 마찰 */
+ len:5.4,wid:2.0,rest:.25,fric:.35,
+ /* b.real=1 인 차(판단 주행)에만: 핸들이 따라가는 빠르기(1/s) · 타이어 힘이 생기는 거리(m) */
+ str:40,relax:.5};        /* 차체 크기 · 반발 · 접촉 마찰 */
 const PHY_ROAD={mu:1,lat:1,lon:1,drag:0};    /* 노면: 마찰 배율 · 옆/앞뒤 배율 · 속도 비례 저항(1/s) */
 
 const phBody=(x,y,a,V=0)=>({x,y,a,vx:V*Math.cos(a),vy:V*Math.sin(a),om:0,dl:0,ax:0,acc:0});
@@ -17,7 +19,8 @@ const phBody=(x,y,a,V=0)=>({x,y,a,vx:V*Math.cos(a),vy:V*Math.sin(a),om:0,dl:0,ax
 /* 고정 간격 한 걸음. inp={steer:-1..1, thr:0..1, brk:0..1, ers:0..1(기본 1), x:X 모드} */
 function phSub(b,inp,sf,h){
  const c=Math.cos(b.a),s=Math.sin(b.a),u=b.vx*c+b.vy*s,w=-b.vx*s+b.vy*c,L=PHY.lf+PHY.lr,V2=u*u+w*w;
- b.dl=Math.max(-1,Math.min(1,inp.steer||0))*PHY.steer;
+ const cmd=Math.max(-1,Math.min(1,inp.steer||0))*PHY.steer;
+ b.dl=b.real?b.dl+(cmd-b.dl)*Math.min(1,h*PHY.str):cmd;
  /* 축 하중 = 무게 + 다운포스 ∓ 앞뒤 하중 이동 */
  const down=PHY.cl*(inp.x?PHY.xcl:1)*V2*(sf.df??1),shift=PHY.m*b.ax*PHY.hc/L,
   Nf=Math.max(0,PHY.m*PHY.g*PHY.lr/L+down*PHY.bal-shift),Nr=Math.max(0,PHY.m*PHY.g*PHY.lf/L+down*(1-PHY.bal)+shift),
@@ -28,9 +31,11 @@ function phSub(b,inp,sf,h){
  const slow=Math.min(1,Math.hypot(u,w,b.om*L)/3),uu=Math.max(Math.abs(u),3),
   af=Math.atan2(w+PHY.lf*b.om,uu)-b.dl*(u<0?-1:1),ar=Math.atan2(w-PHY.lr*b.om,uu),
   N0=PHY.m*PHY.g/2,
+  lagA=b.real?Math.min(1,Math.max(Math.abs(u),8)*h/PHY.relax):1,
   tyre=(Fx,a,N)=>{const mx=mu*N*Math.min(1.15,Math.pow(Math.max(N,1)/N0,-PHY.ls));/* 하중이 커질수록 마찰계수는 조금씩 준다 */if(!mx)return[0,0];let x=Fx/(mx*sf.lon),q=PHY.B*a,y=-Math.sin(PHY.C*Math.atan(q-PHY.E*(q-Math.atan(q))))*slow;
    const t=Math.hypot(x,y);if(t>1){x/=t;y/=t}return[x*mx*sf.lon,y*mx*sf.lat]},
-  [fx,fy]=tyre(Fxf,af,Nf*(sf.front??1)),[rx,ry]=tyre(Fxr,ar,Nr*(sf.rear??1)),
+  sf_=b.af=(b.af??af)+(af-(b.af??af))*lagA,sr_=b.ar=(b.ar??ar)+(ar-(b.ar??ar))*lagA,
+  [fx,fy]=tyre(Fxf,sf_,Nf*(sf.front??1)),[rx,ry]=tyre(Fxr,sr_,Nr*(sf.rear??1)),
   cd=Math.cos(b.dl),sd=Math.sin(b.dl),
   Fx=fx*cd-fy*sd+rx, Fy=fx*sd+fy*cd+ry,
   V=Math.sqrt(V2),res=PHY.cd*(inp.x?PHY.xcd:1)*V+PHY.m*sf.drag,/* 공기 저항 + 노면 저항 (속도 벡터 반대) */

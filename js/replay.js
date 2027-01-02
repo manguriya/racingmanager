@@ -8,9 +8,9 @@
    ■ 세이브 변경 없음. 값은 RPL, 기록할 차량 항목은 RPF 에서 조정. */
 const RPL={hz:12,keep:70,pre:8,preSC:12,prePen:12,post:7,maxEv:14,merge:3};
 const RPY={R:null,on:false,buf:[],ev:[],lastT:-9,clip:null,pos:0,rate:1,loop:true,pause:false,save:null,tn:0,drag:false};
-const RPF=['wp','dm','d','off','spin','yaw','v','steer','dirty','slip','xg','thr','brk','bat','wear','otK','inPit','dnf','xm','ot','tire','ps','fin','lap','stopT','leak'];
-const RPN=new Set(['d','off','spin','yaw','v','steer','dirty','slip','xg','thr','brk','bat','wear','otK']);
-const RPA=new Set(['spin','yaw']);
+const RPF=['wp','dm','d','off','spin','yaw','vyaw','vo','v','steer','dirty','slip','xg','thr','brk','bat','wear','otK','inPit','dnf','xm','ot','tire','ps','fin','lap','stopT','leak'];
+const RPN=new Set(['d','off','spin','yaw','vyaw','vo','v','steer','dirty','slip','xg','thr','brk','bat','wear','otK']);
+const RPA=new Set(['spin','yaw','vyaw']);
 const RP_IC={'race:penalty':'🚩','race:spin':'🌀','race:dnf':'💥','race:sc':'🚨','race:msg':'⚠️','race:inc':'💥'};
 const RP_PRI={'race:sc':5,'race:dnf':4,'race:inc':3,'race:spin':2,'race:msg':1,'race:penalty':1};
 const rpEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

@@ -327,7 +327,7 @@ for(let x=0;x<=280;x+=10){/* 최고속도가 오른 트랙에서도 제동 지�
 if(blk){const g=blk.d-c.d;let f=Math.max(blk.v*BLKG.floor,blk.v+(g-27)*BLKG.k);
  if(blk.v<BLKG.slow){c.crp=R.t;if(g>BLKG.nose)f=Math.max(f,BLKG.creep)}/* 서 있는 차 뒤에서 영원히 서지 않는다: 천천히 다가가 옆으로 비켜 지나간다 (뒤차들이 막아 사고 차가 복귀하지 못하던 교착) */
  vt=Math.min(vt,f)}/* 앞차와의 간격 유지: 간격이 좁아도 앞차가 달리고 있으면 그 속도의 floor 배 밑으로는 요구하지 않는다(예전엔 목표가 0 이 돼 코너에서 연쇄로 정차) */
-if(drvGame(c,dt,vt,power*PED.acc*Math.max(.12,1-.9*(c.v/Math.max(top,1))**3),brake*.85,st=>pedal(c,st,dt,vt,lat,brake,power,top).dv))return;/* 새 물리: 위에서 구한 목표 속도(경기 밸런스 기준)를 물리 차체가 따라간다 */
+c.mlat=lat;if(drvGame(c,dt,vt,power*PED.acc*Math.max(.12,1-.9*(c.v/Math.max(top,1))**3),brake*.85,st=>pedal(c,st,dt,vt,lat,brake,power,top).dv))return;/* 새 물리: 위에서 구한 목표 속도(경기 밸런스 기준)를 물리 차체가 따라간다 */
 const{dv,braking,lock,gUse,fc}=pedal(c,c,dt,vt,lat,brake,power,top);
 c.v=Math.max(0,c.v+dv-c.v*SLD.drag*Math.abs(c.sl||0)*dt);{/* 표시용 G: 횡G = 접지 사용률 × (기계+다운포스 한계), 종G = 페달 × 한계 (G-G 마찰원: 횡을 많이 쓰면 종 여력↓) */const q2=Math.min(1,(c.v/190)**2),lg=gUse*(AEROG.gLat0+AEROG.gLat1*q2);c.gLatG=lg;c.gLon=braking?-c.bkp*(AEROG.gBrk0+AEROG.gBrk1*q2)*fc*(lock?LOCK.grip:1):lock?0:c.thp*AEROG.gAcc*Math.max(0,1-(c.v/Math.max(top,1))**3)*fc}c.brk=Math.round(c.bkp*100);c.thr=Math.round(c.thp*100);c.d+=c.v*dt;
 if(lock){/* 앞바퀴가 잠기면 조향이 듣지 않는다: 차는 잠기기 직전의 진행 방향 그대로 직진하고, 트랙만 코너로 꺾여 상대적으로 바깥으로 밀려난다 */const dh=_wr(head(c.d)-head(c.lkD??c.d));c.lkD=c.d;c.lkA=lim(_wr((c.lkA||0)-dh),LOCK.max);c.ov=c.v*GS*Math.sin(c.lkA);let n=c.off+c.ov*dt;if(Math.abs(n)>LOCK.edge){n=Math.sign(n)*LOCK.edge;if(c.ov*n>0)c.ov*=Math.exp(-LOCK.damp*dt)}c.off=n;c.d-=c.v*(1-Math.cos(c.lkA))*dt/* 비스듬히 미끄러지는 만큼 트랙 방향 전진은 줄어든다(예전엔 옆으로 밀리면서도 전진은 그대로라 더 빨라 보임) */}
@@ -351,13 +351,42 @@ function steerTo(c,t,dt){if((c.lkT||0)>0)return;if((c.lkR||0)>0&&Math.abs(c.ov)>
   if(Math.abs(a.d-c.d)<20&&Math.abs(n-a.off)<13.3&&Math.abs(n-a.off)<Math.abs(c.off-a.off)){c.ov*=Math.max(0,1-10*dt);n=c.off;break}}
  c.off=n;if((c.lkR||0)>0&&Math.abs(c.off)>LOCK.edge){c.off=Math.sign(c.off)*LOCK.edge;if(c.ov*c.off>0)c.ov*=Math.exp(-LOCK.damp*dt)}}
 /* 차체 방향과 앞바퀴 각: 실제로 지나간 경로에서 구한다(각속도 제한으로 갑자기 꺾이지 않음) */
+/* 뒷바퀴 추종 표시 (끄기: 주소에 &axle=0)
+   차 위치(차 중심)는 경기 계산 그대로 두고, 뒷축은 옆으로 미끄러지지 않고 차 중심에 끌려온다고 보고 차체 방향을 정한다.
+   회전 중심이 차 가운데가 아니라 뒷바퀴 쪽이 되고, 앞바퀴는 앞축이 실제로 가는 방향을 가리킨다.
+   결과는 c.vyaw(그림 전용)에만 담는다 — 주행·충돌·사고 계산이 쓰는 c.yaw 는 바꾸지 않는다.
+   r·f = 차 중심→뒷축·앞축 (그림 좌표, meta.js F1WH) · sl = 언더·오버스티어 그림을 얼마나 남길지 */
+const AXLE={on:!/[?&]axle=0/.test(location.search),r:6.4,f:6.2,sl:.5,st:1.4,jump:20,turn:.6,rate:1.5,max:.5,tau:.18,lag:6,ptau:.08,prate:1.5};
+/* 접촉 떨림 완화 (그림 전용): 겹침 보정(sanction.js)이 밀어낸 차는 잠시 옆 위치를 부드럽게 따라 그린다. c.vo = 그림 위치 − 실제 위치 */
+function bumpPose(c,dt){const d=c.off-(c.po??c.off);c.po=c.off;if(c.bump>0)c.bump-=dt;
+ if(c.inPit||c.ix||c.wp||c.spin||Math.abs(d)>10){c.vo=0;return}
+ if(c.bump>0||c.vo){const v=lim(((c.vo||0)-d)*Math.exp(-dt/AXLE.tau),AXLE.lag);c.vo=Math.abs(v)<.05?0:v}}
+function axlePose(c,dt,sl){
+ if(!AXLE.on||c.inPit||c.ix||c.wp||c.spin||c.stopT>0||(c.lkT||0)>0||(c.lkR||0)>0){c.axle=c.vyaw=null;return false}
+ const B=c.pb&&c.pb.b;
+ if(B&&B.real){/* 판단 주행: 물리 차체의 실제 방향과 핸들 각을 그린다 (뒤가 흐르면 그대로 보인다) */
+  c.axle=null;const was=c.vyaw??c.yaw??0;c.vyaw=was+lim((lim(_wr(B.a-head(c.d)),AXLE.max)-was)*Math.min(1,dt/AXLE.ptau),AXLE.prate*dt);
+  c.steer=(c.steer||0)+lim(lim(B.dl*AXLE.st,MOV.steerMax)-(c.steer||0),MOV.steerRate*2*dt);return true}
+ const k=1.25*CARSZ,b=AXLE.r*k,wb=(AXLE.r+AXLE.f)*k,p=pt(c.d,c.off+(c.vo||0)),hd=head(c.d);let A=c.axle;
+ if(!A||A.tr!==TR||Math.hypot(p[0]-A.x,p[1]-A.y)>AXLE.jump||(p[0]-A.x)*Math.cos(A.h)+(p[1]-A.y)*Math.sin(A.h)<-1/* 뒤로 옮겨진 경우: 새로 잡는다 */){const h=hd+(c.vyaw??c.yaw??0);A=c.axle={tr:TR,x:p[0],y:p[1],rx:p[0]-Math.cos(h)*b,ry:p[1]-Math.sin(h)*b,h}}
+ const mx=p[0]-A.x,my=p[1]-A.y,move=Math.hypot(mx,my),n=Math.ceil(move);/* 배속이 높아도 같은 궤적이 되게 1px 씩 */
+ for(let i=1;i<=n;i++){const qx=A.x+mx*i/n,qy=A.y+my*i/n,vx=qx-A.rx,vy=qy-A.ry,L=Math.hypot(vx,vy);if(L>1e-6){A.rx=qx-vx/L*b;A.ry=qy-vy/L*b}}
+ A.x=p[0];A.y=p[1];A.h=Math.atan2(p[1]-A.ry,p[0]-A.rx);
+ /* 차체는 관성이 있어 한 번에 꺾이지 않는다 */
+ const was=c.vyaw??c.yaw??0;c.vyaw=was+lim(lim(_wr(A.h-hd),AXLE.max)+sl*AXLE.sl-was,AXLE.rate*dt);
+ let st=c.steer||0;
+ if(move>.05){const beta=lim(_wr(Math.atan2(my,mx)-A.h),AXLE.turn);st=lim(Math.atan(wb/b*Math.tan(beta))*AXLE.st/* 작은 꺾임도 눈에 보이게 */-sl*1.2*AXLE.sl,MOV.steerMax);
+  c.steer=(c.steer||0)+lim(st-(c.steer||0),MOV.steerRate*2*dt)}
+ return true}
 function pose(c,dt){if(dt<=0)return;
+ bumpPose(c,dt);
  /* 피트 안: 차는 그려진 길(pitRun 이 정한 곡선)을 따라가므로, 차체 방향은 그 길의 기울기(c.pslope)를 그대로 따른다 */
  const pit=c.inPit&&c.pslope!=null,
   sl=pit?0:(c.sl=(c.sl||0)+lim(slideTarget(c)-(c.sl||0),SLD.rate*dt)),/* 어긋남: 표시용, 위치·기록에 쓰지 않음 */
   ty=pit?lim(Math.atan(c.pslope),PITX.yawMax):lim(Math.atan2(c.ov||0,Math.max(c.v,20)*GS)+sl,MOV.yawMax+SLD.max);
  c.yaw=(c.yaw||0)+lim(ty-(c.yaw||0),(pit?PITX.yawRate:((c.lkT||0)>0||(c.lkR||0)>0)?LOCK.yawRate:MOV.yawRate)*dt);/* 휠락 중·회복 중엔 차체 회전을 느리게(락이 풀릴 때 휙 돌아오지 않도록) */
  const h=head(c.d)+c.yaw,ds=(c.d-(c.pd??c.d))*GS;let st=0;
+ if(axlePose(c,dt,sl)){c.pd=c.d;c.ph=h;return}
  if(ds>.05&&c.ph!=null&&(c.lkT||0)>0)st=Math.sign(_wr(head(c.d)-head(c.pd??c.d)))*LOCK.steer;/* 잠긴 채 코너 쪽으로 꺾어 둔 앞바퀴(안 돎) */
  else if(ds>.05&&c.ph!=null)st=lim(Math.atan(_wr(h-c.ph)/ds*MOV.wb)*1.6-(c.spin?lim(c.spin*.6,.5):0)-sl*1.2/* 카운터스티어 */,MOV.steerMax);
  c.pd=c.d;c.ph=h;c.steer=(c.steer||0)+lim(st-(c.steer||0),MOV.steerRate*dt)}

@@ -93,7 +93,7 @@ function hitStep(dt){for(const c of R.cars){const h=c.hitW;if(!h)continue;const 
   if(R.flag>=2||c.dnf||v.dnf||c.ps||v.ps||c.fin||v.fin||c.ix||v.ix){c.hitW=null;continue}
   if(R.t>h.until){c.hitW=null;if(h.miss)h.miss();continue}
   let L=v.d-c.d;L-=Math.round(L/TL)*TL;
-  if(Math.abs(L)*GS<2*carHalfL()+2){const e=v.off-c.off;c.off+=Math.sign(e)*Math.min(Math.abs(e),45*dt)}
+  if(Math.abs(L)*GS<2*carHalfL()+2){const e=v.off-c.off;c.off+=Math.sign(e)*Math.min(Math.abs(e),45*dt);c.bump=v.bump=.5}
   if(carHit(c,v)){c.hitW=null;h.fn()}}}
 const SEP={len:15,gap:13.3,rate:26,edge:34};
 function sepStep(dt){const C=R.cars.filter(c=>!c.dnf&&!c.ps&&!c.ix&&c.d>0&&!c.fin);
@@ -107,7 +107,7 @@ function sepStep(dt){const C=R.cars.filter(c=>!c.dnf&&!c.ps&&!c.ix&&c.d>0&&!c.fi
   let na=a.off-dir*ma,nb=b.off+dir*mb;
   if(fa&&fb){const la=Math.abs(na-cl(na,a)),lb=Math.abs(nb-cl(nb,b));/* 가장자리에 막힌 만큼은 상대가 더 비켜 준다 */nb=cl(nb+dir*la,b);na=cl(na-dir*lb,a)}
   else{na=fa?cl(na,a):a.off;nb=fb?cl(nb,b):b.off}
-  if(fa)a.off=na;if(fb)b.off=nb}}
+  if(fa)a.off=na;if(fb)b.off=nb;a.bump=b.bump=.5}}
 
 /* ---- 트랙 리미트 · 얻은 이득 ---- */
 /* 트랙 리미트 판정선: 흰 선 바깥 끝(38) + 안쪽 바퀴의 안쪽 가장자리(차 중심에서 4.2) = 네 바퀴가 모두 선 밖.

@@ -27,7 +27,8 @@ function rubQ(c,lane,P,al,w){const x=R.mk.x,k='rq'+lane,st=c[k];if(!st){c[k]={p:
  const m=[(st.p[0]+P[0])/2,(st.p[1]+P[1])/2];x.strokeStyle=`rgba(22,17,15,${al})`;x.lineWidth=w;x.lineCap='butt';x.beginPath();x.moveTo(st.m[0],st.m[1]);x.quadraticCurveTo(st.p[0],st.p[1],m[0],m[1]);x.stroke();if(al>.08)rubLog(0,st,m,x);c[k]={p:P,m:m};R.mk.n++}
 /* 다시보기 되감기용: 진한 자국·자갈 홈을 최근 75초만 기억 */
 function rubLog(g,st,m,x){const L=R.mk.log||(R.mk.log=[]);L.push([R.t,g,st.m,st.p,m,x.strokeStyle,x.lineWidth]);if(L.length>200&&L[0][0]<R.t-75)L.splice(0,L.findIndex(s=>s[0]>=R.t-75))}
-const rubBreak=c=>{c.rq0=c.rq1=null};
+const rubBreak=c=>{c.rq0=c.rq1=c.rq2=c.rq3=null};
+const SKID={a:.04,al:.28,gain:25,fade:25};/* 자국이 남기 시작하는 뒷바퀴 미끄럼각(rad) · 가장 진한 정도 · 각도에 대한 세기 · 진해지고 옅어지는 거리(m) */
 /* 거리에 따라 천천히 변하는 흔들림 (프레임 난수 대신): 같은 위치는 항상 같은 값, 부드럽게 이어짐 */
 const rubWob=(d,seed)=>{const h=i=>{const v=Math.sin(i*127.1+seed*311.7)*43758.5453;return v-Math.floor(v)},t=d*GS/60,i=Math.floor(t),f=t-i,u=f*f*(3-2*f);return((h(i)*(1-u)+h(i+1)*u)-.5)*2};
 /* 고무 조각: 코너에서 하중을 받는 타이어에서만 떨어져 나가 바깥쪽에 남는다. 마모가 클수록 많이 떨어진다 */
@@ -54,6 +55,11 @@ function rubMarks(){const M=R.mk,dry=R.rain<=.15;
    const al=.016+.018*c.rk+.05*c.rb*c.rb+.06*go+(c.spin?.2:0)+(c.lkT>0?.34:0),nx=-Math.sin(p[2]),ny=Math.cos(p[2]),j=c.rj,j0=c.rj0??j,sw=c.spin?Math.sin(c.spin*2)*10:0;
    [-4.5,4.5].forEach((o,ln)=>{const P=[p[0]+nx*(o+j+sw),p[1]+ny*(o+j+sw)];{const g=.72+.28*rubWob(c.d*3,(c.num||1)+ln*7);rubQ(c,ln,P,al*.5,c.lkT>0?4.6:3.6);rubQ(c,ln,P,al*g,c.lkT>0?2.3:1.7)}});
    c.rj0=j;
+   /* 판단 주행: 뒷바퀴가 미끄러지면 뒷바퀴 자리에 자국을 더한다 */
+   /* 세기를 거리에 따라 서서히 올리고 내려 토막 없이 이어지게 한다 */
+   c.sk=(c.sk||0)+((c.pb?Math.max(0,Math.min(1,((c.slr||0)-SKID.a)*SKID.gain)):0)-(c.sk||0))*(1-Math.exp(-len/(SKID.fade*GS)));
+   if(c.sk>.04){const h=p[2]+(c.vyaw||0),bx=p[0]-Math.cos(h)*7,by=p[1]-Math.sin(h)*7;
+    [-5,5].forEach((o,ln)=>rubQ(c,ln+2,[bx-Math.sin(h)*o,by+Math.cos(h)*o],SKID.al*c.sk,2.4))}else c.rq2=c.rq3=null;
    rubShed(c,len);}
   if(gz||!(dry&&R.cd<=0&&len<90*GS))rubBreak(c);/* 자국을 안 그린 구간(비·큰 이동)이 끼면 곡선을 끊어 먼 점끼리 이어지지 않게 */
   c.rp=p;c.rv=c.v}}

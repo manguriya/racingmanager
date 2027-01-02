@@ -34,7 +34,7 @@ window.APP_FILES=[
   'js/night.js',
   'js/marshal.js',
   'js/incident.js',
-  'js/driver.js',
+  'js/driver.js','js/mind.js',
   'js/dent.js',
   'js/rubber.js',
   'js/rainfx.js',
