@@ -8,7 +8,7 @@ const DRV={fuel:null,/* 시험용 연료 kg. null = 레이스 진행률에 따�
  ff:1,            /* 1 = 필요한 감속도만큼 브레이크를 밟는다 (0 = 이전의 속도 차 비례 방식) */
  tc:1,            /* 1 = 미끄러지면 가속을 풀고 역조향 */
  brake:24,        /* 계획 감속도 (m/s²) — 클수록 늦게 제동 */
- look:[5,.12],
+ look:[12,.4],
  num:null,        /* 볼 차량 번호 목록. null 이면 첫 차와 마지막 차 */
  opt:2500,err:6,  /* 랩타임 다듬기 횟수 · 능력이 낮을 때의 라인 오차(px) */
  wide:36,ln:{TR:null,TL:0,m:{}},cur:null,
@@ -128,9 +128,9 @@ function drvTarget(d,s){const S=DRV.cur?DRV.cur.S:DRV_DEF,step=6,du=step/(s*drvF
 /* ── 실제 경기에 새 주행 적용 (P-4d, 선택 옵션: js/driver.js DRVG) ──
    순위·타이어·피트·SC·추월 판단은 경기 로직 그대로. 평상시 주행(속도·위치)만 물리 차체가 맡고,
    피트·사고·SC/VSC·휠락·완주 중이거나 라인에서 크게 벗어나면 기존 방식으로 넘긴다 */
-/* 기본 켜짐 (2027-01-02). 주소에 &phys=0 = 끄기, &phys=1 = skip 트랙도 켜기.
+/* 기본 꺼짐: 화면에서 좌우로 흔들리며 미끄러져 보여 다시 껐다 (2027-01-02). &phys=1 로 켜면 skip 트랙도 켜진다.
    skip = 물리 차체가 라인을 못 따라가 느려지거나(2% 넘게) 자주 벗어나는 서킷 — 고칠 때까지 기존 주행 */
-const DRVG={on:!/[?&]phys=0/.test(location.search),force:/[?&]phys=1/.test(location.search),skip:['monaco','zandvoort','lusail','inje','everland','taebaek'],grip:.62,assist:1,startT:6,vOn:28,vOff:18,dev:.7,pdev:1,prate:22,max:20,hand:1,esc:12,slip:.1,catch:1.5,lagMax:30,/* esc·slip = 미끄러짐 바로잡기 · catch·lagMax = 기준 주행과 벌어진 거리를 따라잡는 세기·한도 *//* 추월·차선 이동 폭 (1 = 기존 경기만큼. 클수록 코스를 벗어남) */tabs:{},used:0,drop:0};
+const DRVG={on:/[?&]phys=1/.test(location.search),force:/[?&]phys=1/.test(location.search),skip:['monaco','zandvoort','lusail','inje','everland','taebaek'],grip:.62,assist:1,startT:6,vOn:28,vOff:18,dev:.7,pdev:1,prate:22,max:20,hand:1,look:[12,.4],muMax:1.5,muK:1.3,esc:12,slip:.1,catch:1.5,lagMax:30,/* esc·slip = 미끄러짐 바로잡기 · catch·lagMax = 기준 주행과 벌어진 거리를 따라잡는 세기·한도 *//* 추월·차선 이동 폭 (1 = 기존 경기만큼. 클수록 코스를 벗어남) */tabs:{},used:0,drop:0};
 /* 성향별 라인을 미리 편 표 */
 function drvGameLine(c,d){if(DRVG.tr!==TR){DRVG.tr=TR;DRVG.tabs={}}
  const k=drvKind(c);let T=DRVG.tabs[k];
@@ -155,14 +155,16 @@ function drvGame(c,dt,vt,acc,dec,ped){
  const vref=Math.max(0,G.rv+(G.lag||0)*DRVG.catch)*mps,aRef=(acc||0)*mps/K,dRef=(dec||0)*mps/K;drvTarget.V=Math.hypot(b.vx,b.vy);
  let left=rdt,d=G.d,off=G.lat;
  while(left>1e-6){const h=Math.min(.02,left);left-=h;
-  const V=Math.hypot(b.vx,b.vy),f=drvFrame(d),L=PHY.lf+PHY.lr,ld=DRV.look[0]+DRV.look[1]*V,aim=drvLine(d+ld/(s*f.t),s),
+  const V=Math.hypot(b.vx,b.vy),f=drvFrame(d),L=PHY.lf+PHY.lr,ld=DRVG.look[0]+DRVG.look[1]*V,aim=drvLine(d+ld/(s*f.t),s),
    al=Math.atan2(aim[1]-b.y,aim[0]-b.x)-b.a,alpha=Math.atan2(Math.sin(al),Math.cos(al)),
    steer=Math.max(-1,Math.min(1,Math.atan2(2*L*Math.sin(alpha),ld)/PHY.steer)),e=Math.min(vref,Math.abs(off)>42?18:1e9)-V;
   const I=G.inp={steer,thr:e>-.3?Math.max(0,Math.min(1,.25+e/3)):0,brk:e<-.8?Math.min(1,-e/4):0};
   const vx=b.vx*Math.cos(b.a)+b.vy*Math.sin(b.a),vy=-b.vx*Math.sin(b.a)+b.vy*Math.cos(b.a),sl=Math.atan2(vy,Math.max(4,Math.abs(vx)));
   if(Math.abs(sl)>.12){I.thr*=Math.max(0,1-(Math.abs(sl)-.12)*8);I.steer=Math.max(-1,Math.min(1,steer+sl/PHY.steer*.8))}
   I.x=I.thr>.7&&!I.brk&&Math.abs(steer)<.04&&e>8&&R.rain<.55;
-  phStep(b,I,h);
+  /* 접지 보정: 경기 로직의 코너 속도는 서킷에 따라 실제 타이어 한계(약 2.5g)를 넘는다. 라인을 따라 도는 데 필요한 만큼만 마찰을 보탠다 (최대 DRVG.muMax) */
+  const need=V*V*Math.abs(2*Math.sin(alpha)/ld)/(PHY.mu*PHY.g+PHY.cl*V*V/PHY.m);
+  phStep(b,I,h,{mu:Math.max(1,Math.min(DRVG.muMax,need*DRVG.muK)),lat:1,lon:1,drag:0});
   /* 자세 제어: 스핀은 경기 쪽(c.spin)이 정하므로, 그 밖의 미끄러짐은 옆 속도와 회전을 눌러 바로잡는다 */
   {const C=Math.cos(b.a),S=Math.sin(b.a),u=b.vx*C+b.vy*S,w=-b.vx*S+b.vy*C,ex=Math.abs(w)-Math.max(4,Math.abs(u))*DRVG.slip;
    if(ex>0){const k=Math.min(1,h*DRVG.esc),dw=-Math.sign(w)*ex*k;b.vx-=S*dw;b.vy+=C*dw;b.om*=1-k*.5}}
@@ -171,7 +173,7 @@ function drvGame(c,dt,vt,acc,dec,ped){
   const q=drvFrame(d);d+=((b.x/s-q.p[0])*q.tx+(b.y/s-q.p[1])*q.ty)/q.t;const g=drvFrame(d);off=((b.x/s-g.p[0])*g.nx+(b.y/s-g.p[1])*g.ny)/g.n}
  DRV.cur=save;DRV.grip=grip0;
  if(!isFinite(d+off)||Math.abs(off)>60){c.pb=null;c.pbOut=R.t+3;DRVG.drop++;return false}
- const dd=sWrap(d-G.d,TL);G.lag=Math.max(-DRVG.lagMax,Math.min(DRVG.lagMax,(G.lag||0)+G.rv*dt-dd));G.d+=dd;c.d+=dd;G.lat=off;c.off=off;c.ov=0;c.v=Math.max(0,dd/dt);
+ const dd=sWrap(d-G.d,TL);G.lag=Math.max(-DRVG.lagMax,Math.min(DRVG.lagMax,(G.lag||0)+G.rv*dt-dd));G.d+=dd;c.d+=dd;G.lat=off;/* 차체 방향(pose)은 옆 속도로 정해지므로 실제 움직임을 넘긴다. 0 이면 코를 앞에 둔 채 옆으로 밀려 보인다 */c.ov=(off-c.off)/dt;c.off=off;c.v=Math.max(0,dd/dt);
  c.bkp=G.inp.brk;c.thp=G.inp.thr;c.brk=Math.round(c.bkp*100);c.thr=Math.round(c.thp*100);
  c.gLat=Math.min(1,Math.abs(b.om)*Math.hypot(b.vx,b.vy)/35);c.gLatG=c.gLat*4;c.gLon=G.inp.brk?-G.inp.brk*4:G.inp.thr*1.5;DRVG.used++;return true}
 function drvTraffic(dt){const L=DRV.cars;for(const G of L){let near=null,gap=70,back=null,bg=35;

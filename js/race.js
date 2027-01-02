@@ -337,7 +337,7 @@ if(lock||(c.lkR||0)>0){/* 휠락·회복 중 코너 바깥쪽 라인(|off| 큼)�
 /* 언더·오버스티어(표시용): 코너에서 접지를 많이 쓸수록 차체가 경로에서 어긋난다. 언더 = 앞이 밀려 코너 바깥으로 코가 향함(접지 한계 근처·낡은 타이어·젖은 노면),
    오버 = 코너 탈출 가속·진입 제동 때 뒤가 흐르며 코가 안쪽으로 더 돎. 주행 기록에는 영향 없고 차체 방향·앞바퀴(카운터스티어)에만 반영 */
 const SLD={us:.16,os:.3,max:.3,rate:3,wet:1.6,drag:.35,spin:6};/* drag = 어긋난 만큼 속도가 깎이는 비율(1/초 · 라디안당), spin = 어긋남에 따른 스핀 확률 증가 */
-function slideTarget(c){const k=ks(c.d),g=c.gLat||0,sg=Math.sign(k);if(!sg||c.v<40||c.stopT>0||c.spin)return 0;
+function slideTarget(c){const k=ks(c.d),g=c.gLat||0,sg=Math.sign(k);if(!sg||c.v<40||c.stopT>0||c.spin||c.pb)return 0;/* 새 물리 주행은 실제 움직임으로 방향을 그린다 */
  const wet=1+SLD.wet*Math.min(1,R.rain||0),w=.5+(c.wear||0)/100,
   us=Math.max(0,g-.82)*5.5*w*(wet*.7)+((c.lkR||0)>0?c.lkR/LOCK.rec*1.2:0),/* 한계 근처에서만 */
   os=Math.max(0,g-.45)*((c.thp||0)>.55?((c.thp||0)-.55)*2.2:0)*(c.v<150?1.2:.7)*wet+(c.bkp||0)*Math.max(0,g-.5)*.9*wet;
