@@ -41,6 +41,7 @@ function rubMarks(){const M=R.mk,dry=R.rain<=.15;
   const p=pt(c.d,c.off),q=c.rp;
   if(!q){c.rp=p;c.rv=c.v;rubBreak(c);continue}
   const len=Math.hypot(p[0]-q[0],p[1]-q[1]);if(len<=3)continue;
+  if(R.cd<=0&&len<90*GS)wetPass(q,p);
   const gz=gravZone(c);
   if(gz&&len<90*GS&&c.v>2){/* 자갈 위: 바퀴 홈(어두운 모래) + 가장자리 밝은 능선 */
    const nx=-Math.sin(p[2]),ny=Math.cos(p[2]);[-4.5,4.5].forEach((o,ln)=>{const P=[p[0]+nx*o,p[1]+ny*o],Q=[p[0]+nx*(o+1.5),p[1]+ny*(o+1.5)+.5];

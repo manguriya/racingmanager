@@ -83,7 +83,7 @@ function fxPuddles(F,dt,V){const A=R.wetArt,P=A&&A.P;if(!P||(R.wet||0)<.58)retur
  for(const c of R.cars){if(c.dnf||c.inPit||c.ps||c.v<45)continue;const q=fxCar(c);
   for(const p of P){const ddx=p.x-q.x,ddy=p.y-q.y,rr=p.rx+14;if(ddx*ddx+ddy*ddy>rr*rr)continue;const ca=Math.cos(p.a),sa=Math.sin(p.a);
    for(const side of[-1,1])for(const lon of[7,-7]){const wx=q.x+q.nx*side*6.5+q.fx*lon,wy=q.y+q.ny*side*6.5+q.fy*lon,dx=wx-p.x,dy=wy-p.y,u=(dx*ca+dy*sa)/p.rx,v=(-dx*sa+dy*ca)/p.ry;if(u*u+v*v>1.1)continue;
-    let n=q.sp*dt*.16*(lon>0?.8:1.1);n=Math.floor(n)+(Math.random()<n%1?1:0);
+    let n=q.sp*dt*.16*(lon>0?.8:1.1)*(1-.8*(p.dry||0));/* 마른 주행선 위에서는 덜 튄다 */n=Math.floor(n)+(Math.random()<n%1?1:0);
     for(let k=0;k<n&&F.drops.length<FXC.maxDrop;k++)F.drops.push({x:wx,y:wy,z:1,vx:q.fx*q.sp*fxR(.12,.5)+q.nx*side*fxR(18,110)+fxR(-12,12),vy:q.fy*q.sp*fxR(.12,.5)+q.ny*side*fxR(18,110)+fxR(-12,12),vz:fxR(35,125)*(.55+.45*Math.min(1,q.sp/300)),s:fxR(1.4,3.2)});
     if(Math.random()<dt*14*Math.min(1,q.sp/200))F.smoke.push({x:wx,y:wy,vx:q.fx*q.sp*.08+q.nx*side*fxR(10,45),vy:q.fy*q.sp*.08+q.ny*side*fxR(10,45),age:0,life:fxR(.5,.95),s0:fxR(7,11),s1:fxR(20,34),al:fxR(.2,.34),water:true});
     if(Math.random()<dt*10)F.rip.push({x:wx,y:wy,age:0,life:fxR(.6,1.0),r1:fxR(5,10),al:.5})}}}}

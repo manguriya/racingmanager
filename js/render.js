@@ -380,7 +380,7 @@ const bgFree=B=>{if(B){cvFree(B.cv);if(B.mid&&!(R&&R.tc&&R.tc.B.mid===B.mid))cvF
 /* 경기가 끝나면(results) 다음 경기 시작까지 R 이 남아 있으므로, 화면 밖 캔버스(배경·고무 자국·젖은 노면·관중 아틀라스)를 놓아준다 */
 function releaseRace(){if(!R)return;if(R.tc){cvFree(R.tc.cv);if(R.tc.B.mid)cvFree(R.tc.B.mid.cv);R.tc=null}if(R.bgv){for(const k in R.bgv)bgFree(R.bgv[k]);R.bgv=null}bgFree(R.bg);R.bg=null;R.tk=null;nightFree(R);
  const M=R.mk;if(M){[M.cv,M.mcv,M.gcv,M.full].forEach(cvFree);R.mk=null}
- if(R.wetArt){[R.wetArt.a,R.wetArt.b,R.wetArt.p].forEach(cvFree);R.wetArt=null}
+ if(R.wetArt){[R.wetArt.a,R.wetArt.b,R.wetArt.p,R.wetArt.d,R.wetArt.o].forEach(cvFree);R.wetArt=null}
  if(typeof CROWD_ATLAS!=='undefined'&&CROWD_ATLAS){cvFree(CROWD_ATLAS);CROWD_ATLAS=null}}
 /* 시험 옵션 ?bgmap (추적캠 전용): 구운 바닥 전체를 화면에 한 번 올려 두고 매 프레임에는 CSS transform 으로 위치만 옮긴다.
    바닥 그림 밖이 보일 때만 #cvT 에 바깥 지형을 그린다 */
