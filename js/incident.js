@@ -25,10 +25,10 @@ const INC={live:1,dt:.05,tmax:14,
    · grass 잔디: 마른 날도 낮고, 젖으면 거의 얼음. 제동이 거의 듣지 않아 길게 미끄러짐
    · grav 자갈 트랩: 파고드는 저항으로 속도가 높을수록 세게 잡음(제동력 증가). 비 영향은 작음.
          다만 빠른 속도로 들어가면 하부·서스펜션이 손상된다(incOutcome 의 gdm), 너무 빠르면 박힘 */
-const INCSF={trk:{mu:1.05,wet:.45,lat:1,lon:1,drag:0,kick:0},
- curb:{mu:.95,wet:.62,lat:.95,lon:.95,drag:0,kick:.5},
+const INCSF={trk:{mu:1.05,wet:.38,lat:1,lon:1,drag:0,kick:0},
+ curb:{mu:.95,wet:.5,lat:.95,lon:.95,drag:0,kick:.5},
  pave:{mu:.9,wet:.42,lat:.95,lon:.9,drag:0,kick:.06},
- grass:{mu:.65,wet:.5,lat:.95,lon:.7,drag:.01,kick:.14},
+ grass:{mu:.8,wet:.35,lat:.95,lon:.7,drag:.01,kick:.14},
  grav:{mu:1.5,wet:.1,lat:1.1,lon:1.25,drag:.1,kick:.3}};
 function incMu(sf,kind){const F=INCSF[sf]||INCSF.grav;let m=F.mu*(1-F.wet*Math.min(1,R.rain||0));if(kind==='lock'&&(sf==='trk'||sf==='curb'))m*=INC.lock;return m}
 /* 파편 수거: n 동시 작업 마셜 수 · v 달리는 속도(px/s) · pick 줍는 시간(바퀴는 pickW) · react SC 선언 뒤 출동까지(초) · edge 이 안쪽(|off|)이 트랙 위

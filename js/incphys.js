@@ -1,7 +1,7 @@
 /* ---------- 스핀·코스 이탈을 공통 물리(phys.js)로 매 프레임 계산 (P-2) ----------
    incident.js 의 재생 코드가 쓰는 경로 형식(S.P · S.imp)을 그대로 쓰되, 필요한 만큼만 앞으로 계산한다.
    게임 px·게임 초 ↔ 실제 m·초: 길이 × md/GS, 시간 × K. INC.live=0 이면 예전의 '미리 계산' 방식. */
-const INCLV={mu:.42,kick:[1.1,2.3],rearLoss:.45,rearT:.9,lockFront:.35,lockT:1.1};/* mu = 노면 마찰 전체 배율(사고 정도 조절) */
+const INCLV={mu:.75,kick:[1.1,2.3],rearLoss:.45,rearT:.9,lockFront:.35,lockT:1.1};/* mu = 노면 마찰 전체 배율(사고 정도 조절) */
 function incLive(c,kind){
  const md=incMD(),s=md/GS,spin=kind==='spin',dt=INC.dt,h0=head(c.d),p0=pt(c.d,c.off),V0=c.v*GS,
   kr=incAng(head(c.d+8)-head(c.d-8))/(16*GS),cd=Math.sign(kr)||(Math.random()<.5?-1:1),dir=Math.random()<.75?cd:-cd,
