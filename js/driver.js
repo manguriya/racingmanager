@@ -128,13 +128,13 @@ function drvTarget(d,s){const S=DRV.cur?DRV.cur.S:DRV_DEF,step=6,du=step/(s*drvF
 /* ── 실제 경기에 새 주행 적용 (P-4d, 선택 옵션: 주소에 &phys=1) ──
    순위·타이어·피트·SC·추월 판단은 경기 로직 그대로. 평상시 주행(속도·위치)만 물리 차체가 맡고,
    피트·사고·SC/VSC·휠락·완주 중이거나 라인에서 크게 벗어나면 기존 방식으로 넘긴다 */
-const DRVG={on:/[?&]phys=1/.test(location.search),grip:.62,assist:1,startT:6,vOn:28,vOff:18,dev:.3,/* 추월·차선 이동 폭 (1 = 기존 경기만큼. 클수록 코스를 벗어남) */tabs:{},used:0,drop:0};
+const DRVG={on:/[?&]phys=1/.test(location.search),grip:.62,assist:1,startT:6,vOn:28,vOff:18,dev:.7,esc:12,slip:.1,catch:1.5,lagMax:30,/* esc·slip = 미끄러짐 바로잡기 · catch·lagMax = 기준 주행과 벌어진 거리를 따라잡는 세기·한도 *//* 추월·차선 이동 폭 (1 = 기존 경기만큼. 클수록 코스를 벗어남) */tabs:{},used:0,drop:0};
 /* 성향별 라인을 미리 편 표 */
 function drvGameLine(c,d){if(DRVG.tr!==TR){DRVG.tr=TR;DRVG.tabs={}}
  const k=drvKind(c);let T=DRVG.tabs[k];
  if(!T){const N=Math.max(64,Math.round(TL/4))&~15,o=new Float64Array(N);for(let i=0;i<N;i++)o[i]=drvRL(c,i*TL/N,1);T=DRVG.tabs[k]=drvSmooth(o,6)}
  const N=T.length,u=((d/TL*N)%N+N)%N,i=u|0,f=u-i;return T[i]*(1-f)+T[(i+1)%N]*f}
-function drvGame(c,dt,vt,acc,dec){
+function drvGame(c,dt,vt,acc,dec,ped){
  if(!DRVG.on||dt<=0)return false;
  if(c.ps||c.inPit||c.ix||c.stopT>0||c.spin||c.wp||c.fin||c.dnf||c.lkT>0||c.lkR>0||R.flag>=2||c.pbOut>R.t){c.pb=null;return false}
  /* 정지 출발·저속에서는 물리 차체가 좌우로 헤매므로 속도가 붙을 때까지 기존 방식 */
@@ -147,7 +147,9 @@ function drvGame(c,dt,vt,acc,dec){
  DRV.cur=G;const b=G.b,want=Math.max(-20,Math.min(20,c.dev||0))*(DRVG.dev??1),rdt=dt*K;
  G.side+=Math.max(-22*rdt,Math.min(22*rdt,want-G.side));
  /* 목표 속도는 경기 로직(코너·제동·앞차 간격)이 구한 값. 서킷마다 랩타임이 어긋나지 않는다 */
- const vref=vt*mps,aRef=(acc||0)*mps/K,dRef=(dec||0)*mps/K;drvTarget.V=Math.hypot(b.vx,b.vy);
+ /* 기준 주행: 기존 방식처럼 목표 속도를 향해 가감속하는 가상의 차. 라인 길이·코너에서 벌어진 거리(lag)만큼 목표를 올리거나 내려 서킷마다 랩타임이 같게 */
+ const R0=G.ref||(G.ref={v:c.v,bkp:c.bkp||0,thp:c.thp??1});R0.v=Math.max(0,R0.v+ped(R0));G.rv=R0.v;
+ const vref=Math.max(0,G.rv+(G.lag||0)*DRVG.catch)*mps,aRef=(acc||0)*mps/K,dRef=(dec||0)*mps/K;drvTarget.V=Math.hypot(b.vx,b.vy);
  let left=rdt,d=G.d,off=G.lat;
  while(left>1e-6){const h=Math.min(.02,left);left-=h;
   const V=Math.hypot(b.vx,b.vy),f=drvFrame(d),L=PHY.lf+PHY.lr,ld=DRV.look[0]+DRV.look[1]*V,aim=drvLine(d+ld/(s*f.t),s),
@@ -158,12 +160,15 @@ function drvGame(c,dt,vt,acc,dec){
   if(Math.abs(sl)>.12){I.thr*=Math.max(0,1-(Math.abs(sl)-.12)*8);I.steer=Math.max(-1,Math.min(1,steer+sl/PHY.steer*.8))}
   I.x=I.thr>.7&&!I.brk&&Math.abs(steer)<.04&&e>8&&R.rain<.55;
   phStep(b,I,h);
+  /* 자세 제어: 스핀은 경기 쪽(c.spin)이 정하므로, 그 밖의 미끄러짐은 옆 속도와 회전을 눌러 바로잡는다 */
+  {const C=Math.cos(b.a),S=Math.sin(b.a),u=b.vx*C+b.vy*S,w=-b.vx*S+b.vy*C,ex=Math.abs(w)-Math.max(4,Math.abs(u))*DRVG.slip;
+   if(ex>0){const k=Math.min(1,h*DRVG.esc),dw=-Math.sign(w)*ex*k;b.vx-=S*dw;b.vy+=C*dw;b.om*=1-k*.5}}
   /* 페이스 보정: 물리 차체의 가감속이 경기 밸런스보다 모자란 만큼 진행 방향 속도를 보탠다 (미끄러지는 중에는 끔) */
   if(DRVG.assist&&Math.abs(sl)<.12){const W=Math.hypot(b.vx,b.vy);if(W>3){const dW=W<vref?Math.min(vref-W,Math.max(0,aRef-b.ax)*h*I.thr):-Math.min(W-vref,Math.max(0,dRef+b.ax)*h*I.brk),m=1+dW*DRVG.assist/W;b.vx*=m;b.vy*=m}}
   const q=drvFrame(d);d+=((b.x/s-q.p[0])*q.tx+(b.y/s-q.p[1])*q.ty)/q.t;const g=drvFrame(d);off=((b.x/s-g.p[0])*g.nx+(b.y/s-g.p[1])*g.ny)/g.n}
  DRV.cur=save;DRV.grip=grip0;
  if(!isFinite(d+off)||Math.abs(off)>60){c.pb=null;c.pbOut=R.t+3;DRVG.drop++;return false}
- const dd=sWrap(d-G.d,TL);G.d+=dd;c.d+=dd;G.lat=off;c.off=off;c.ov=0;c.v=Math.max(0,dd/dt);
+ const dd=sWrap(d-G.d,TL);G.lag=Math.max(-DRVG.lagMax,Math.min(DRVG.lagMax,(G.lag||0)+G.rv*dt-dd));G.d+=dd;c.d+=dd;G.lat=off;c.off=off;c.ov=0;c.v=Math.max(0,dd/dt);
  c.bkp=G.inp.brk;c.thp=G.inp.thr;c.brk=Math.round(c.bkp*100);c.thr=Math.round(c.thp*100);
  c.gLat=Math.min(1,Math.abs(b.om)*Math.hypot(b.vx,b.vy)/35);c.gLatG=c.gLat*4;c.gLon=G.inp.brk?-G.inp.brk*4:G.inp.thr*1.5;DRVG.used++;return true}
 function drvTraffic(dt){const L=DRV.cars;for(const G of L){let near=null,gap=70,back=null,bg=35;

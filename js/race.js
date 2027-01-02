@@ -311,21 +311,24 @@ const inX=d=>{const p=((d%TL)+TL)%TL;return XZONE.some(z=>z.a<=z.b?p>=z.a&&p<=z.
 /* 이상 라인에서 벗어날수록 코너 한계 속도가 낮아진다(추월·방어 라인의 대가). 직선에는 영향 없음 */
 const OFFL={bonus:.02,loss:.08,w:30};
 const BLKG={k:1.5,floor:.6,slow:25,nose:14,creep:32,lat:9,pass:13.5};/* slow = 이 속도 미만이면 '서 있는 차' · nose = 서 있는 차에 이만큼까지 기어서 접근 · creep = 그때의 기어가는 속도 · lat = 정차 직전에도 보장하는 옆 이동 속도 · pass = 서 있는 차는 옆 간격이 이 이상이면 막는 차가 아니다(비켜 갈 수 있음) *//* 앞차 간격 유지: k = 간격 부족 1당 줄이는 속도, floor = 앞차 속도 대비 최소 목표 */
+/* 페달 계산: st = {v,bkp,thp}. 기존 주행은 차(c) 자신, 새 물리(js/driver.js)는 기준 주행 상태를 넘긴다. st.bkp·st.thp 를 갱신하고 속도 변화 dv 를 돌려준다 */
+function pedal(c,st,dt,vt,lat,brake,power,top){
+const e=vt-st.v,lock=(c.lkT||0)>0,braking=e<-1.2,near=(a,b,up,dn)=>a+Math.max(-dn*dt,Math.min(up*dt,b-a));
+const bt=braking?Math.min(1,.2-e/16):0,tt=braking||lock?0:Math.min(1,.45+Math.max(0,e)/28);
+st.bkp=near(st.bkp||0,bt,PED.brkUp,PED.brkOff);st.thp=near(st.thp??1,tt,PED.thrUp+PED.thrSk*(drvSpd(c.drv,'cor',R.rain)/100),PED.thrOff);
+const k0=curAt(c.d),gUse=Math.min(1,st.v*st.v*k0/latV(lat,st.v)),fc=Math.max(.6,Math.sqrt(1-gUse*gUse));c.gLat=gUse;
+let dv;
+if(braking){/* 다운포스: 빠를수록 강하게 설 수 있고, 잠긴 바퀴는 미끄러져 제동이 약해진다 */
+ const max=brake*1.15*(PED.lo+PED.df*Math.min(1,(st.v/200)**2))*(lock?LOCK.grip:1)*fc;dv=-Math.min(-e*Math.min(1,dt*30),(max*st.bkp+PED.drag)*dt)}
+else{const acc=power*Math.max(.12,1-.9*(st.v/Math.max(top,1))**3)*PED.acc*((c.lkR||0)>0?LOCK.recAcc+(1-LOCK.recAcc)*(1-c.lkR/LOCK.rec):1);/* 휠락 중엔 가속하지 않고 굴러가며 서서히 줄고, 풀린 뒤에도 접지가 돌아오는 만큼만 가속한다 */dv=lock?-PED.drag*dt:Math.min(Math.max(0,e),acc*st.thp*fc*dt)-(st.thp<.15?PED.drag*dt:0)}
+return{dv,braking,lock,gUse,fc}}
 function drive(c,dt,top,lat,brake,power,blk){let vt=top;lat*=1+OFFL.bonus-OFFL.loss*Math.min(1,Math.abs(c.off-drvRL(c,c.d,1))/OFFL.w);
 for(let x=0;x<=170;x+=10){const k=curAt(c.d+x);if(k>1e-4){const bz=2*brake*.85*x;let v=Math.sqrt(lat/k+bz);v=Math.sqrt(latV(lat,v)/k+bz);v=Math.sqrt(latV(lat,(v+Math.sqrt(lat/k+bz))/2)/k+bz);vt=Math.min(vt,v)}}/* 다운포스: 코너 한계 속도가 빠를수록 접지 한계가 커진다(공력 그립 AEROG) */
 if(blk){const g=blk.d-c.d;let f=Math.max(blk.v*BLKG.floor,blk.v+(g-27)*BLKG.k);
  if(blk.v<BLKG.slow){c.crp=R.t;if(g>BLKG.nose)f=Math.max(f,BLKG.creep)}/* 서 있는 차 뒤에서 영원히 서지 않는다: 천천히 다가가 옆으로 비켜 지나간다 (뒤차들이 막아 사고 차가 복귀하지 못하던 교착) */
  vt=Math.min(vt,f)}/* 앞차와의 간격 유지: 간격이 좁아도 앞차가 달리고 있으면 그 속도의 floor 배 밑으로는 요구하지 않는다(예전엔 목표가 0 이 돼 코너에서 연쇄로 정차) */
-if(drvGame(c,dt,vt,power*PED.acc*Math.max(.12,1-.9*(c.v/Math.max(top,1))**3),brake*.85))return;/* 새 물리: 위에서 구한 목표 속도(경기 밸런스 기준)를 물리 차체가 따라간다 */
-/* 페달: 브레이크는 빠르게, 스로틀은 코너 탈출에서 서서히 밟는다. c.thr / c.brk 가 실제 밟는 양(%) */
-const e=vt-c.v,lock=(c.lkT||0)>0,braking=e<-1.2,near=(a,b,up,dn)=>a+Math.max(-dn*dt,Math.min(up*dt,b-a));
-const bt=braking?Math.min(1,.2-e/16):0,tt=braking||lock?0:Math.min(1,.45+Math.max(0,e)/28);
-c.bkp=near(c.bkp||0,bt,PED.brkUp,PED.brkOff);c.thp=near(c.thp??1,tt,PED.thrUp+PED.thrSk*(drvSpd(c.drv,'cor',R.rain)/100),PED.thrOff);
-const k0=curAt(c.d),gUse=Math.min(1,c.v*c.v*k0/latV(lat,c.v)),fc=Math.max(.6,Math.sqrt(1-gUse*gUse));c.gLat=gUse;
-let dv;
-if(braking){/* 다운포스: 빠를수록 강하게 설 수 있고, 잠긴 바퀴는 미끄러져 제동이 약해진다 */
- const max=brake*1.15*(PED.lo+PED.df*Math.min(1,(c.v/200)**2))*(lock?LOCK.grip:1)*fc;dv=-Math.min(-e*Math.min(1,dt*30),(max*c.bkp+PED.drag)*dt)}
-else{const acc=power*Math.max(.12,1-.9*(c.v/Math.max(top,1))**3)*PED.acc*((c.lkR||0)>0?LOCK.recAcc+(1-LOCK.recAcc)*(1-c.lkR/LOCK.rec):1);/* 휠락 중엔 가속하지 않고 굴러가며 서서히 줄고, 풀린 뒤에도 접지가 돌아오는 만큼만 가속한다 */dv=lock?-PED.drag*dt:Math.min(Math.max(0,e),acc*c.thp*fc*dt)-(c.thp<.15?PED.drag*dt:0)}
+if(drvGame(c,dt,vt,power*PED.acc*Math.max(.12,1-.9*(c.v/Math.max(top,1))**3),brake*.85,st=>pedal(c,st,dt,vt,lat,brake,power,top).dv))return;/* 새 물리: 위에서 구한 목표 속도(경기 밸런스 기준)를 물리 차체가 따라간다 */
+const{dv,braking,lock,gUse,fc}=pedal(c,c,dt,vt,lat,brake,power,top);
 c.v=Math.max(0,c.v+dv-c.v*SLD.drag*Math.abs(c.sl||0)*dt);{/* 표시용 G: 횡G = 접지 사용률 × (기계+다운포스 한계), 종G = 페달 × 한계 (G-G 마찰원: 횡을 많이 쓰면 종 여력↓) */const q2=Math.min(1,(c.v/190)**2),lg=gUse*(AEROG.gLat0+AEROG.gLat1*q2);c.gLatG=lg;c.gLon=braking?-c.bkp*(AEROG.gBrk0+AEROG.gBrk1*q2)*fc*(lock?LOCK.grip:1):lock?0:c.thp*AEROG.gAcc*Math.max(0,1-(c.v/Math.max(top,1))**3)*fc}c.brk=Math.round(c.bkp*100);c.thr=Math.round(c.thp*100);c.d+=c.v*dt;
 if(lock){/* 앞바퀴가 잠기면 조향이 듣지 않는다: 차는 잠기기 직전의 진행 방향 그대로 직진하고, 트랙만 코너로 꺾여 상대적으로 바깥으로 밀려난다 */const dh=_wr(head(c.d)-head(c.lkD??c.d));c.lkD=c.d;c.lkA=lim(_wr((c.lkA||0)-dh),LOCK.max);c.ov=c.v*GS*Math.sin(c.lkA);let n=c.off+c.ov*dt;if(Math.abs(n)>LOCK.edge){n=Math.sign(n)*LOCK.edge;if(c.ov*n>0)c.ov*=Math.exp(-LOCK.damp*dt)}c.off=n;c.d-=c.v*(1-Math.cos(c.lkA))*dt/* 비스듬히 미끄러지는 만큼 트랙 방향 전진은 줄어든다(예전엔 옆으로 밀리면서도 전진은 그대로라 더 빨라 보임) */}
 if(lock||(c.lkR||0)>0){/* 휠락·회복 중 코너 바깥쪽 라인(|off| 큼)에서는 같은 d 간격이 월드에서 더 먼 거리라, d 로 속도를 주면 표시 속도보다 최대 1.8배 빨리 코너를 도는 것처럼 보였다 → 지금 위치에서 d 1칸이 월드 몇 px 인지(ppd)로 나눠 진행량을 맞춘다 */const q1=pt(c.d,c.off),q2=pt(c.d+.5,c.off),f=Math.max(.6,Math.min(2.2,Math.hypot(q2[0]-q1[0],q2[1]-q1[1])/.5/GS));c.d-=c.v*dt*(1-1/f)}}
