@@ -28,8 +28,14 @@ function debDraw(x,p){const{w,h}=p;
 const BR_FIX={wait:3,dur:12},brFix=t=>Math.max(0,Math.min(1,(R.t-t-BR_FIX.wait)/BR_FIX.dur));
 function brMan(x,px,py,i){const b=Math.sin(R.t*9+i*2)*.9,X=px+(i?5:-5),Y=py+3+b;x.fillStyle=shC(.25);x.beginPath();x.ellipse(X+1.5,py+6,3.2,1.8,0,0,7);x.fill();
  x.strokeStyle='#e8710a';x.lineWidth=1.3;x.beginPath();x.moveTo(X,Y);x.lineTo(px,py);x.stroke();x.fillStyle='#f28a1e';x.beginPath();x.arc(X,Y,2.7,0,7);x.fill();x.fillStyle='#f4f4f0';x.beginPath();x.arc(X,Y,1.4,0,7);x.fill()}
+/* s 지점에서 sd 쪽으로 '실제로 그려진' 펜스 선(BRZ.FL)과 만나는 점. 그려진 펜스가 없으면 null.
+   roB(계산상 펜스 거리)는 선을 다듬거나 편집한 곳에서 그림과 어긋날 수 있다 */
+function brFencePt(s,sd){const c=pt(s,0),w=roB(s,sd),R0=w+150,e=pt(s,sd*R0);let best=null,gap=1e9;
+ for(const side of BRZ.FL||[])for(const run of side)for(let i=1;i<run.length;i++){const a=run[i-1],b=run[i],u=brSide(a,b,c),v=brSide(a,b,e);
+  if(u*v<0&&brSide(c,e,a)*brSide(c,e,b)<0){const t=u/(u-v),d=Math.abs(R0*t-w);if(d<gap){gap=d;best=[c[0]+(e[0]-c[0])*t,c[1]+(e[1]-c[1])*t]}}}
+ return best}
 function brHit(c,sev,p){if(!R||BRZ.key!==TR||!(c.d>0))return;const sg=c.off<0?-1:1,hd=head(c.d),nx=-Math.sin(hd)*sg,ny=Math.cos(hd)*sg,
- hx=p[0]+nx*8,hy=p[1]+ny*8,depth=[2,4,7,11,15][sev],rad=[10,13,18,25,32][sev];
+ fp=brFencePt(c.d,sg),far=fp&&Math.hypot(fp[0]-p[0],fp[1]-p[1])>20,/* 충돌 계산 위치가 그림과 떨어지면 그려진 펜스를 기준으로 */hx=far?fp[0]:p[0]+nx*8,hy=far?fp[1]:p[1]+ny*8,depth=[2,4,7,11,15][sev],rad=[10,13,18,25,32][sev];
  const D=R.dent&&R.dent.key===TR?R.dent:(R.dent={key:TR,t:new Map(),b:new Map(),near:new Set(),wall:[]});
  let hit=0;const gp=pt(c.d,sg*(roF(c.d,sg)-7));/* 덮을 바닥색을 뽑는 점: 흡수재 바로 앞 맨바닥 (충돌마다 하나) */
  const push=(M,i,ax,ay,fly)=>{const d=Math.hypot(ax-hx,ay-hy);if(d>rad)return;hit++;
@@ -41,8 +47,11 @@ function brHit(c,sev,p){if(!R||BRZ.key!==TR||!(c.d>0))return;const sg=c.off<0?-1
  BRZ.b.forEach((b,i)=>push(D.b,i,(b.P[0][0]+b.P[2][0])/2,(b.P[0][1]+b.P[2][1])/2,false));
  if(hit)BRZ.t.forEach((t,i)=>{for(const j of D.t.keys()){const q=BRZ.t[j];if(Math.abs(q.a-t.a)<13&&Math.abs(q.b-t.b)<13){D.near.add(i);break}}});
  else{/* 흡수재가 없는 곳: 가드레일·콘크리트 벽이 휜다 */
-  const P=[],n=8;for(let i=0;i<=n;i++){const s=c.d+(i/n-.5)*2*rad/GS,q=pt(s,sg*roB(s,sg)),f=Math.sin(Math.PI*i/n)**2;P.push([q[0],q[1],nx*depth*f*.8,ny*depth*f*.8])}
-  D.wall.push({P,t0:R.t,sev,at:pt(c.d,sg*(roB(c.d,sg)-9))});if(D.wall.length>30)D.wall.shift()}}
+  const n=8;let P=[];for(let i=0;i<=n;i++){const q=brFencePt(c.d+(i/n-.5)*2*rad/GS,sg),f=Math.sin(Math.PI*i/n)**2,l=P[P.length-1];
+   if(!q||(l&&Math.hypot(q[0]-l[0],q[1]-l[1])>rad)){if(P.length>n/2)break;P=[];if(!q)continue}P.push([q[0],q[1],nx*depth*f*.8,ny*depth*f*.8])}
+  if(P.length<3)return;/* 그려진 펜스가 없는 곳에는 부서진 펜스를 만들지 않는다 */
+  const m=P[P.length>>1],o=pt(c.d,0),l=Math.hypot(o[0]-m[0],o[1]-m[1])||1;
+  D.wall.push({P,t0:R.t,sev,at:[m[0]+(o[0]-m[0])/l*9,m[1]+(o[1]-m[1])/l*9]});if(D.wall.length>30)D.wall.shift()}}
 /* 구운 배경에서 바닥색 한 점을 뽑는다 (배경이 바뀌면 다시) */
 const _gc=new WeakMap();let _gcv=null;
 function brGround(o,px,py){const B=R.bg;if(!B)return'#8a8578';let e=_gc.get(o);if(e&&e.B===B)return e.c;
